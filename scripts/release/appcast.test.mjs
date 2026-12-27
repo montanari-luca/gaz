@@ -57,7 +57,7 @@ function py(...args) {
 const published = [
   { version: "0.3.1-nightly.2", build: 24, channel: "nightly", url: `${releases}/v0.3.1-nightly.2/Ardia-0.3.1-nightly.2.zip` },
   { version: "0.3.1-nightly.1", build: 23, channel: "nightly", url: `${releases}/v0.3.1-nightly.1/Ardia-0.3.1-nightly.1.zip` },
-  { version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Ardia-0.3.0.zip`, deltas: [{ from: 20, url: `${releases}/v0.3.0/Ardia22-20.delta`, length: 7, signature: "sig-old-delta" }] },
+  { version: "0.3.0", build: 22, url: `${releases}/v0.3.0/Ardia-0.3.0.zip`, deltas: [{ from: 20, url: `${releases}/v0.3.0/Gaz22-20.delta`, length: 7, signature: "sig-old-delta" }] },
   { version: "0.3.0-nightly.1", build: 21, channel: "nightly", url: `${releases}/v0.3.0-nightly.1/Ardia-0.3.0-nightly.1.zip` },
   { version: "0.2.9", build: 20, url: `${releases}/v0.2.9/Ardia-0.2.9.zip` },
   { version: "0.2.8", build: 19, url: "https://example.com/elsewhere/Ardia-0.2.8.zip" },
@@ -66,7 +66,7 @@ const published = [
 
 test("enclosure reads the zip's own enclosure, wherever the item lists its deltas", () => {
   const dir = scratch("enclosure");
-  const deltas = [{ from: 21, url: `${releases}/v0.3.1/Ardia25-21.delta`, length: 9, signature: "sig-delta" }];
+  const deltas = [{ from: 21, url: `${releases}/v0.3.1/Gaz25-21.delta`, length: 9, signature: "sig-delta" }];
   for (const deltasFirst of [false, true]) {
     const path = join(dir, `feed-${deltasFirst}.xml`);
     writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst }]));
@@ -86,8 +86,8 @@ test("deltas lists each delta's from-build, url, length and signature, with - fo
         build: 25,
         url: `${releases}/v0.3.1/Ardia-0.3.1.zip`,
         deltas: [
-          { from: 24, url: `${releases}/v0.3.1/Ardia25-24.delta`, length: 11, signature: "sig-a" },
-          { from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 12 },
+          { from: 24, url: `${releases}/v0.3.1/Gaz25-24.delta`, length: 11, signature: "sig-a" },
+          { from: 22, url: `${releases}/v0.3.1/Gaz25-22.delta`, length: 12 },
         ],
       },
       published[0],
@@ -95,7 +95,7 @@ test("deltas lists each delta's from-build, url, length and signature, with - fo
   );
   const { status, out, err } = py("deltas", path, "0.3.1");
   assert.equal(status, 0, err);
-  assert.deepEqual(out.trim().split("\n"), [`24 ${releases}/v0.3.1/Ardia25-24.delta 11 sig-a`, `22 ${releases}/v0.3.1/Ardia25-22.delta 12 -`]);
+  assert.deepEqual(out.trim().split("\n"), [`24 ${releases}/v0.3.1/Gaz25-24.delta 11 sig-a`, `22 ${releases}/v0.3.1/Gaz25-22.delta 12 -`]);
   assert.equal(py("deltas", path, "0.3.1-nightly.2").out, "", "an item without deltas lists none");
 });
 
@@ -136,18 +136,18 @@ test("merge keeps the built item's deltas and every published item's deltas", ()
   const built = join(dir, "built.xml");
   const out = join(dir, "out.xml");
   writeFileSync(live, feed(published));
-  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 9, signature: "sig-new-delta" }];
+  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Gaz25-22.delta`, length: 9, signature: "sig-new-delta" }];
   writeFileSync(built, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, deltas }]));
   const merged = py("merge", live, built, "0.3.1", out);
   assert.equal(merged.status, 0, merged.err);
-  assert.equal(py("deltas", out, "0.3.1").out.trim(), `22 ${releases}/v0.3.1/Ardia25-22.delta 9 sig-new-delta`);
-  assert.equal(py("deltas", out, "0.3.0").out.trim(), `20 ${releases}/v0.3.0/Ardia22-20.delta 7 sig-old-delta`);
+  assert.equal(py("deltas", out, "0.3.1").out.trim(), `22 ${releases}/v0.3.1/Gaz25-22.delta 9 sig-new-delta`);
+  assert.equal(py("deltas", out, "0.3.0").out.trim(), `20 ${releases}/v0.3.0/Gaz22-20.delta 7 sig-old-delta`);
   assert.equal(py("check-above", out, "0.3.1").status, 0);
 });
 
 test("retarget points the zip's enclosure at the local copy and drops the deltas, which point at the real release", () => {
   const path = join(scratch("retarget"), "feed.xml");
-  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Ardia25-22.delta`, length: 9, signature: "sig-delta" }];
+  const deltas = [{ from: 22, url: `${releases}/v0.3.1/Gaz25-22.delta`, length: 9, signature: "sig-delta" }];
   writeFileSync(path, feed([{ version: "0.3.1", build: 25, url: `${releases}/v0.3.1/Ardia-0.3.1.zip`, length: 555, signature: "sig-zip", deltas, deltasFirst: true }]));
   const { status, out, err } = py("retarget", path, "0.3.1", "http://127.0.0.1:9/Ardia-0.3.1.zip", "777", "sig-local");
   assert.equal(status, 0, err);
@@ -194,7 +194,7 @@ for index, (build, version, name) in enumerate(zips):
     deltas = []
     if index == 0 and mode != "none":
         for old, _, _ in zips[1:1 + limit]:
-            delta = f"{os.environ.get('STUB_DELTA_APP', 'Ardia')}{build}-{old}.delta"
+            delta = f"{os.environ.get('STUB_DELTA_APP', 'Gaz')}{build}-{old}.delta"
             path = os.path.join(folder, delta)
             found = os.path.exists(path)
             open(os.path.join(os.environ["STUB_LOG"], "generate_appcast.deltas"), "a").write(f"{'found' if found else 'made'} {delta}\\n")
@@ -296,10 +296,10 @@ with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
     entries = [("CFBundleVersion", build), ("SUPublicEDKey", sys.argv[5])]
     if kind == "gpui":
         entries.append(("ArdiaMacApp", "gpui"))
-    archive.writestr("Ardia.app/Contents/Info.plist", plist(entries))
-    archive.writestr("Ardia.app/Contents/Resources/build", f"build={build}\\n")
+    archive.writestr("Gaz.app/Contents/Info.plist", plist(entries))
+    archive.writestr("Gaz.app/Contents/Resources/build", f"build={build}\\n")
     if sparkle != "-":
-        archive.writestr("Ardia.app/Contents/Frameworks/Sparkle.framework/Resources/Info.plist", plist([("CFBundleVersion", sparkle)]))
+        archive.writestr("Gaz.app/Contents/Frameworks/Sparkle.framework/Resources/Info.plist", plist([("CFBundleVersion", sparkle)]))
 `;
 
 function appZip(build, { kind = "gpui", sparkle = "2061" } = {}) {
@@ -347,9 +347,9 @@ function harness({ version, build, base, fixtures = {}, appKey = publicKey, newZ
   write(join(bin, "curl"), stubCurl);
   for (const [name, text] of Object.entries(fixtures)) writeFileSync(join(served, name), text);
   writeFileSync(join(dist, `Ardia-${version}${arch ? `-${arch}` : ""}.zip`), newZip ?? `build=${build}\n${"x".repeat(200)}`);
-  mkdirSync(join(dist, "export/Ardia.app/Contents"), { recursive: true });
+  mkdirSync(join(dist, "export/Gaz.app/Contents"), { recursive: true });
   writeFileSync(
-    join(dist, "export/Ardia.app/Contents/Info.plist"),
+    join(dist, "export/Gaz.app/Contents/Info.plist"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleVersion</key><string>${build}</string>${newKind === "gpui" ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}${appKey ? `<key>SUPublicEDKey</key><string>${appKey}</string>` : ""}</dict></plist>\n`,
   );
   writeFileSync(join(dir, "body.md"), "Notes.\n");
@@ -402,10 +402,10 @@ test("appcast.sh: a stable with earlier stables downloads them, verifies them, a
   const { status, out } = h.run({ GITHUB_ACTIONS: "true" });
   assert.equal(status, 0, out);
   assert.match(out, /PASS {2}2 signed Sparkle delta\(s\) for 0\.3\.1, from build\(s\) 22 20/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "Ardia25-20.delta", "Ardia25-22.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "Gaz25-20.delta", "Gaz25-22.delta", "appcast.xml"]);
   const verified = readFileSync(join(h.dist, "..", "bin", "ed25519.log"), "utf8");
   assert.match(verified, /Ardia-0\.3\.0\.zip/, "earlier zips are checked with the app's own key");
-  assert.match(verified, /Ardia25-22\.delta/, "and so are the deltas");
+  assert.match(verified, /Gaz25-22\.delta/, "and so are the deltas");
   const curled = readFileSync(join(h.log, "curl.log"), "utf8").trim().split("\n").sort();
   assert.deepEqual(curled, [`${releases}/v0.2.9/Ardia-0.2.9.zip`, `${releases}/v0.3.0/Ardia-0.3.0.zip`]);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n2\n/);
@@ -501,8 +501,8 @@ test("appcast.sh: a failed generate_appcast, an unsigned delta or one that doesn
   const live = lengthsMatch(published);
   for (const [mode, reason] of [
     ["crash", /generate_appcast failed with the earlier zips/],
-    ["unsigned", /Ardia25-22\.delta has no well-formed sparkle:edSignature/],
-    ["badsig", /Ardia25-22\.delta's EdDSA signature doesn't verify with the app's SUPublicEDKey/],
+    ["unsigned", /Gaz25-22\.delta has no well-formed sparkle:edSignature/],
+    ["badsig", /Gaz25-22\.delta's EdDSA signature doesn't verify with the app's SUPublicEDKey/],
   ]) {
     const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: servedZips(live) });
     const { status, out } = h.run({ STUB_DELTAS: mode, GITHUB_ACTIONS: "true" });
@@ -512,7 +512,7 @@ test("appcast.sh: a failed generate_appcast, an unsigned delta or one that doesn
     const runs = readFileSync(join(h.log, "generate_appcast.args"), "utf8").split("--\n").filter(Boolean);
     assert.equal(runs.length, 2, mode);
     assert.match(runs[1], /--maximum-deltas\n0\n/, mode);
-    assert.doesNotMatch(readFileSync(join(h.dist, "appcast.xml"), "utf8"), /Ardia25-/, mode);
+    assert.doesNotMatch(readFileSync(join(h.dist, "appcast.xml"), "utf8"), /Gaz25-/, mode);
     assert.equal(py("deltas", join(h.dist, "appcast.xml"), "0.3.1").out, "", mode);
     assert.match(readFileSync(h.summary, "utf8"), /Sparkle deltas: none \(/, mode);
   }
@@ -639,7 +639,7 @@ test("appcast.sh: a delta named after anything but Ardia isn't shipped", () => {
   const h = harness({ version: "0.3.1", build: 25, base: feed(live), fixtures: servedZips(live) });
   const { status, out } = h.run({ STUB_DELTA_APP: "Netnyahoo" });
   assert.equal(status, 0, out);
-  assert.match(out, /Netnyahoo25-22\.delta, not Ardia25-22\.delta/);
+  assert.match(out, /Netnyahoo25-22\.delta, not Gaz25-22\.delta/);
   assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1.zip", "appcast.xml"]);
   assert.equal(py("deltas", join(h.dist, "appcast.xml"), "0.3.1").out, "");
 });
@@ -681,10 +681,10 @@ test("appcast.sh: the deltas build side by side, each reported, and generate_app
   const runs = Object.values(deltaRuns(h));
   assert.equal(runs.length, 3);
   assert.ok(Math.max(...runs.map((run) => run.start)) < Math.min(...runs.map((run) => run.end)), "all three run at once");
-  assert.deepEqual(readFileSync(join(h.log, "generate_appcast.deltas"), "utf8").trim().split("\n").sort(), ["found Ardia25-22.delta", "found Ardia25-23.delta", "found Ardia25-24.delta"]);
+  assert.deepEqual(readFileSync(join(h.log, "generate_appcast.deltas"), "utf8").trim().split("\n").sort(), ["found Gaz25-22.delta", "found Gaz25-23.delta", "found Gaz25-24.delta"]);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--versions\n25\n--maximum-deltas\n3\n/);
   assert.match(out, /PASS {2}3 signed Sparkle delta\(s\) for 0\.3\.1-nightly\.3, from build\(s\) 24 23 22/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-22.delta", "Ardia25-23.delta", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Gaz25-22.delta", "Gaz25-23.delta", "Gaz25-24.delta", "appcast.xml"]);
   assert.ok(!existsSync(join(h.dist, "updates.trees")), "the unpacked apps are gone");
 });
 
@@ -711,7 +711,7 @@ test("appcast.sh: a delta from the other Mac app is built by default, and APPCAS
   assert.equal(some.status, 0, some.out);
   assert.match(some.out, /no delta: build 23 is the react-native app and this release the gpui app/);
   assert.match(readFileSync(join(skipping.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n1\n/);
-  assert.deepEqual(zipsIn(skipping.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(skipping.dist), ["Ardia-0.3.1-nightly.3.zip", "Gaz25-24.delta", "appcast.xml"]);
   assert.match(readFileSync(skipping.summary, "utf8"), /Sparkle deltas: 1 \(from builds 24; none from build\(s\) 23 22, the other Mac app/);
 
   const none = deltaHarness([{ kind: "react-native" }, { kind: "react-native" }, { kind: "react-native" }]);
@@ -747,22 +747,22 @@ test("appcast.sh: a GPUI stable over React Native builds serves the whole zip on
   assert.match(readFileSync(xml, "utf8"), new RegExp(`url="${releases}/v0\\.3\\.1/Ardia-0\\.3\\.1\\.zip"`));
 
   const failing = stableOverReactNative();
-  const warned = failing.run({ STUB_APPLY_FAIL: "Ardia25-22.delta", GITHUB_ACTIONS: "true" });
+  const warned = failing.run({ STUB_APPLY_FAIL: "Gaz25-22.delta", GITHUB_ACTIONS: "true" });
   assert.equal(warned.status, 0, warned.out);
   assert.match(warned.out, /delta from build 22 \(react-native → gpui\): started/);
   assert.match(warned.out, /^::warning::no delta from build 22: the delta doesn.t apply to build 22/m);
-  assert.deepEqual(zipsIn(failing.dist), ["Ardia-0.3.1.zip", "Ardia25-20.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(failing.dist), ["Ardia-0.3.1.zip", "Gaz25-20.delta", "appcast.xml"]);
   assert.equal(py("channel", join(failing.dist, "appcast.xml"), "0.3.1").out.trim(), "stable");
 });
 
 test("appcast.sh: a delta that doesn't build or doesn't apply drops only its build, with a warning", () => {
-  for (const env of [{ STUB_DELTA_FAIL: "Ardia25-23.delta" }, { STUB_APPLY_FAIL: "Ardia25-23.delta" }]) {
+  for (const env of [{ STUB_DELTA_FAIL: "Gaz25-23.delta" }, { STUB_APPLY_FAIL: "Gaz25-23.delta" }]) {
     const h = deltaHarness([{}, {}, {}]);
     const { status, out } = h.run({ APPCAST_DELTAS: "3", ...env, GITHUB_ACTIONS: "true" });
     assert.equal(status, 0, out);
     assert.match(out, /^::warning::no delta from build 23: (BinaryDelta create exited non-zero|the delta doesn.t apply to build 23)/m);
     assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n2\n/);
-    assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-22.delta", "Ardia25-24.delta", "appcast.xml"]);
+    assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Gaz25-22.delta", "Gaz25-24.delta", "appcast.xml"]);
   }
 });
 
@@ -771,17 +771,17 @@ test("appcast.sh: each delta takes the format the earlier app's Sparkle reads an
   const { status, out } = h.run({ APPCAST_DELTAS: "3" });
   assert.equal(status, 0, out);
   const runs = deltaRuns(h);
-  assert.equal(runs["Ardia25-24.delta"].format, "4");
-  assert.equal(runs["Ardia25-24.delta"].compression, "lzfse");
-  assert.equal(runs["Ardia25-23.delta"].format, "3");
-  assert.equal(runs["Ardia25-23.delta"].compression, "lzfse");
-  assert.equal(runs["Ardia25-22.delta"].format, "default");
-  assert.equal(runs["Ardia25-22.delta"].compression, "default");
+  assert.equal(runs["Gaz25-24.delta"].format, "4");
+  assert.equal(runs["Gaz25-24.delta"].compression, "lzfse");
+  assert.equal(runs["Gaz25-23.delta"].format, "3");
+  assert.equal(runs["Gaz25-23.delta"].compression, "lzfse");
+  assert.equal(runs["Gaz25-22.delta"].format, "default");
+  assert.equal(runs["Gaz25-22.delta"].compression, "default");
 
   const override = deltaHarness([{ sparkle: "2041" }]);
   const overridden = override.run({ APPCAST_DELTA_COMPRESSION: "lzma" });
   assert.equal(overridden.status, 0, overridden.out);
-  assert.equal(deltaRuns(override)["Ardia25-24.delta"].compression, "lzma");
+  assert.equal(deltaRuns(override)["Gaz25-24.delta"].compression, "lzma");
 });
 
 test("appcast.sh: APPCAST_PREFETCH_DIR reuses prefetched base zips and pre-unpacked trees without calling curl, and APPCAST_DELTA_SKIP_FIRST_APPLY skips apply only for the newest base", () => {
@@ -794,10 +794,10 @@ test("appcast.sh: APPCAST_PREFETCH_DIR reuses prefetched base zips and pre-unpac
     writeFileSync(join(buildDir, name), fixtures[name]);
   }
   const h = harness({ version: "0.3.1-nightly.3", build: 25, base: feed(live), fixtures, newZip: appZip(25, { kind: "gpui" }), newKind: "gpui", binaryDelta: true });
-  const { status, out } = h.run({ APPCAST_PREFETCH_DIR: prefetchDir, APPCAST_DELTAS: "2", APPCAST_DELTA_SKIP_FIRST_APPLY: "1", STUB_APPLY_FAIL: "Ardia25-24.delta" });
+  const { status, out } = h.run({ APPCAST_PREFETCH_DIR: prefetchDir, APPCAST_DELTAS: "2", APPCAST_DELTA_SKIP_FIRST_APPLY: "1", STUB_APPLY_FAIL: "Gaz25-24.delta" });
   assert.equal(status, 0, out);
   assert.ok(!existsSync(join(h.log, "curl.log")), "prefetched zips avoid curl");
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-23.delta", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Gaz25-23.delta", "Gaz25-24.delta", "appcast.xml"]);
 });
 
 test("appcast.sh: APPCAST_CROSS_APP_DELTAS=skip holds when generate_appcast builds the deltas itself", () => {
@@ -807,7 +807,7 @@ test("appcast.sh: APPCAST_CROSS_APP_DELTAS=skip holds when generate_appcast buil
   assert.match(out, /no BinaryDelta in .*: generate_appcast builds the deltas itself/);
   assert.match(out, /no delta: build 22 is the react-native app and this release the gpui app/);
   assert.match(readFileSync(join(h.log, "generate_appcast.args"), "utf8"), /--maximum-deltas\n1\n/);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Ardia25-24.delta", "appcast.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3.zip", "Gaz25-24.delta", "appcast.xml"]);
 });
 
 test("appcast.sh: an Intel nightly writes appcast-x86_64.xml and names its deltas for x86_64, so they never collide with Apple Silicon's", () => {
@@ -818,11 +818,11 @@ test("appcast.sh: an Intel nightly writes appcast-x86_64.xml and names its delta
   const h = harness({ version: "0.3.1-nightly.3", build: 25, base: feed(intel), fixtures: servedZips(intel), arch: "x86_64" });
   const { status, out } = h.run({ APPCAST_DELTAS: "2" });
   assert.equal(status, 0, out);
-  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3-x86_64.zip", "Ardia25-23-x86_64.delta", "Ardia25-24-x86_64.delta", "appcast-x86_64.xml"]);
+  assert.deepEqual(zipsIn(h.dist), ["Ardia-0.3.1-nightly.3-x86_64.zip", "Gaz25-23-x86_64.delta", "Gaz25-24-x86_64.delta", "appcast-x86_64.xml"]);
   const xml = readFileSync(join(h.dist, "appcast-x86_64.xml"), "utf8");
   assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Ardia-0\\.3\\.1-nightly\\.3-x86_64\\.zip"`));
-  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Ardia25-24-x86_64\\.delta" sparkle:deltaFrom="24"`));
-  assert.doesNotMatch(xml, /Ardia25-24\.delta/);
+  assert.match(xml, new RegExp(`url="${releases}/v0\\.3\\.1-nightly\\.3/Gaz25-24-x86_64\\.delta" sparkle:deltaFrom="24"`));
+  assert.doesNotMatch(xml, /Gaz25-24\.delta/);
   assert.equal(xml.match(/<item>/g).length, 3);
   const deltas = py("deltas", join(h.dist, "appcast-x86_64.xml"), "0.3.1-nightly.3").out.trim().split("\n");
   for (const line of deltas) {

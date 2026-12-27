@@ -99,10 +99,7 @@ impl PeopleLayer {
                 .text_size(px(type_size::small()))
                 .line_height(px(line_height::body()))
                 .text_color(p.destructive)
-                .child(tf(
-                    "Ardia doesn't know the filter {term}.",
-                    &[("term", term)],
-                ))
+                .child(tf("Gaz doesn't know the filter {term}.", &[("term", term)]))
         });
         Some(sheet_frame(
             "filter-live-folder",

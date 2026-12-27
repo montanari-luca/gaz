@@ -109,7 +109,7 @@ struct ClearOnLeavingTests {
     await third.close()
   }
 
-  @Test("A clear that never answers doesn't keep Ardia from opening")
+  @Test("A clear that never answers doesn't keep Gaz from opening")
   func stuck() async throws {
     let scratch = try Scratch()
     defer { scratch.remove() }

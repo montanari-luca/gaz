@@ -24,7 +24,7 @@ fn shown_error(error: ardia_engine::EngineError) -> String {
 }
 
 pub const UNLOCK_FOR: Duration = Duration::from_secs(5 * 60);
-pub const PASSWORDS_FILE_NAME: &str = "Ardia Passwords.csv";
+pub const PASSWORDS_FILE_NAME: &str = "Gaz Passwords.csv";
 
 #[derive(Default)]
 pub struct SettingsValues {
@@ -517,7 +517,7 @@ impl AppCoordinator {
                 let _ = found.send(crate::control_approvals::read_wire(&dir, now, doorbell));
             });
         } else {
-            let _ = found.send(json!({ "approvals": [], "problem": "Ardia has no data folder." }));
+            let _ = found.send(json!({ "approvals": [], "problem": "Gaz has no data folder." }));
         }
         let answer = async move { read.await.ok() };
         self.store_newest_answer(SettingsQuery::ControlApprovals, answer, |_| true);
@@ -587,7 +587,7 @@ impl AppCoordinator {
                 return self.run_off_thread(
                     move || {
                         let coordinator =
-                            me.upgrade().ok_or_else(|| "Ardia is closing.".to_owned())?;
+                            me.upgrade().ok_or_else(|| "Gaz is closing.".to_owned())?;
                         coordinator
                             .revoke_control_key(&dir, &key)
                             .map(|removed| json!({ "removed": removed }))
@@ -917,7 +917,7 @@ pub fn local_copy_folder(data_dir: &std::path::Path, isolated: bool) -> std::pat
 }
 
 pub fn local_copy_path(folder: &std::path::Path, day: &str) -> std::path::PathBuf {
-    let base = format!("Ardia data {day}");
+    let base = format!("Gaz data {day}");
     let mut path = folder.join(format!("{base}.jsonl"));
     let mut n = 2;
     while path.exists() {
@@ -1386,11 +1386,9 @@ mod tests {
     fn local_copies_never_overwrite_an_earlier_one() {
         let dir = tempfile::tempdir().expect("dir");
         let first = local_copy_path(dir.path(), "2026-11-26");
-        assert!(first.ends_with("Ardia data 2026-11-26.jsonl"));
+        assert!(first.ends_with("Gaz data 2026-11-26.jsonl"));
         std::fs::write(&first, b"").expect("write");
-        assert!(
-            local_copy_path(dir.path(), "2026-11-26").ends_with("Ardia data 2026-11-26 2.jsonl")
-        );
+        assert!(local_copy_path(dir.path(), "2026-11-26").ends_with("Gaz data 2026-11-26 2.jsonl"));
         let data = tempfile::tempdir().expect("data");
         let exported =
             export_local_copy(data.path(), dir.path(), 1_790_326_800_000, false).expect("export");

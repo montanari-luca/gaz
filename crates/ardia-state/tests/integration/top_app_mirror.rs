@@ -2306,7 +2306,7 @@ fn a_top_app_moved_into_little_ardia_stays_set_aside_for_its_profile() {
     });
     b.s.w.act(Action::MoveTab {
         tab: mail,
-        window: little.window.expect("Little Ardia"),
+        window: little.window.expect("Little Gaz"),
         index: 0,
     });
     let state = &b.s.w.state;

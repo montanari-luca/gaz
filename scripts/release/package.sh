@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: [ARDIA_ARCH=arm64|x86_64] scripts/release/package.sh <dist> <version> <identity> [--zip-only|--dmg-only]  (the update zip and the signed DMG of <dist>/export/Ardia.app, named Ardia-<version>-x86_64 for the Intel app)"
+usage="usage: [ARDIA_ARCH=arm64|x86_64] scripts/release/package.sh <dist> <version> <identity> [--zip-only|--dmg-only]  (the update zip and the signed DMG of <dist>/export/Gaz.app, named Ardia-<version>-x86_64 for the Intel app)"
 dist="${1:?$usage}"
 version="${2:?$usage}"
 identity="${3:-}"
@@ -11,7 +11,7 @@ case "$mode" in all | --zip-only | --dmg-only) ;; *) echo "error: unknown mode $
 . "$(dirname "$0")/lib.sh"
 . "$root/scripts/lib/hdiutil.sh"
 stem="$(mac_asset_stem "$version")"
-app="$dist/export/Ardia.app"
+app="$dist/export/Gaz.app"
 dmg="$dist/$stem.dmg"
 
 if [ "$mode" != --dmg-only ]; then
@@ -24,8 +24,8 @@ fi
 echo "==> Package DMG"
 staging="$dist/dmg"
 mkdir -p "$staging"
-rm -rf "$staging/Ardia.app"
-cp -cpR "$app" "$staging/Ardia.app" 2>/dev/null || { rm -rf "$staging/Ardia.app"; ditto "$app" "$staging/Ardia.app"; }
+rm -rf "$staging/Gaz.app"
+cp -cpR "$app" "$staging/Gaz.app" 2>/dev/null || { rm -rf "$staging/Gaz.app"; ditto "$app" "$staging/Gaz.app"; }
 ln -s /Applications "$staging/Applications"
 cp "$root/scripts/dmg/background.tiff" "$staging/.background.tiff"
 cp "$root/scripts/dmg/DS_Store" "$staging/.DS_Store"

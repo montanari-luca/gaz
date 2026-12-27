@@ -11,7 +11,7 @@ import { bundleVersion, connect, json, launchArgs, launchEnv, mainPid, positiveI
 export const USAGE = `Trains Ardia's own PGO profile: drives an instrumented Ardia (chrome_pgo_phase=1) through a weighted workload
 mix, checks the raw profiles it writes and merges them into one indexed .profdata for a chrome_pgo_phase=2 build.
 
-  node scripts/benchmarks/desktop/pgo-train.mjs run   --app <instrumented Ardia.app> --profraw-dir <dir> --out <file.profdata>
+  node scripts/benchmarks/desktop/pgo-train.mjs run   --app <instrumented Gaz.app> --profraw-dir <dir> --out <file.profdata>
                                                       --speedometer <checkout> --jetstream <checkout|url> --motionmark <checkout|url>
                                                       [--workloads a,b] [--repeats w=n,...] [--weights w=n,...] [--dry-run] [options]
   node scripts/benchmarks/desktop/pgo-train.mjs merge --profraw-dir <dir> --out <file.profdata> [--workloads a,b] [--weights w=n,...]

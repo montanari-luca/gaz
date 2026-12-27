@@ -6,8 +6,7 @@ use crate::primitives::a11y::Accessible;
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use ardia_state::ntp_extras::{
-    ASK_BODY, ASK_NOT_NOW, ASK_SHARE, ASK_TITLE, CHECK_IN_ACTION, CHECK_IN_TITLE, NtpExtras,
-    NtpExtrasChange, ReleaseNotes, WHATS_SENT,
+    CHECK_IN_ACTION, CHECK_IN_TITLE, NtpExtras, NtpExtrasChange, ReleaseNotes,
 };
 use ardia_theme::RgbaColor;
 use ardia_theme::motion::{duration, ease};
@@ -20,11 +19,11 @@ use gpui::{
 
 use crate::host::UiHost;
 use crate::look::Palette;
-use crate::msg::{Emit, Msg};
+use crate::msg::Emit;
 use crate::ntp::motion::{Curve, SMOOTH, Tween};
 use crate::primitives::controls::{
-    ACTION_TILE_GROUP, ActionTile, ArtworkButton, ButtonKind, CARD_LIFT, CardTone, CloseButton,
-    HoverCardLayout, PushButton, animated_hover_card, card_surface, inline_action,
+    ACTION_TILE_GROUP, ActionTile, ArtworkButton, CARD_LIFT, CardTone, CloseButton,
+    HoverCardLayout, card_surface, inline_action,
 };
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::sheets::{Dialog, SheetFocus};
@@ -33,19 +32,15 @@ use crate::primitives::tokens::space;
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 use crate::window::overlay_layers::MODAL_PRIORITY;
-use crate::winter_icon::themed_app_icon_svg;
+use crate::winter_icon::themed_app_icon;
 
 pub const SLOT_PAD: f32 = ardia_theme::tokens::space::M;
 pub const CHECK_IN_WIDTH: f32 = 282.0;
 pub const CHECK_IN_HEIGHT: f32 = 69.0;
 pub const CHECK_IN_ICON: f32 = 36.0;
-pub const ASK_WIDTH: f32 = 300.0;
-pub const ASK_ESTIMATED_HEIGHT: f32 = 118.0;
-pub const ASK_CLEAR_OF_BAR: f32 = 24.0;
 const CLOSE_INSET: f32 = ardia_theme::tokens::space::S;
 const NOTES_CLOSE_BOX: f32 = ardia_theme::tokens::icon_button::M.box_size;
 pub const CHECK_IN_DELAY: Duration = duration::SLOWER;
-pub const ASK_DELAY: Duration = duration::SLOWER.saturating_mul(2);
 pub const APPEAR: Duration = duration::SLOW;
 pub const POSTCARD_WIDTH: f32 = 320.0;
 pub const POSTCARD_HEIGHT: f32 = 200.0;
@@ -93,12 +88,6 @@ pub fn peek_overlaps(peek: Option<(f32, f32)>, x: f32, width: f32) -> PeekOverla
     }
 }
 
-pub fn ask_has_room(size: (f32, f32), bar: Rect, height: f32) -> bool {
-    let top = size.1 - SLOT_PAD - height;
-    let right = SLOT_PAD + ASK_WIDTH;
-    bar.x >= right + ASK_CLEAR_OF_BAR || bar.y + bar.h + ASK_CLEAR_OF_BAR <= top
-}
-
 pub fn postcard_frame(width: f32) -> Rect {
     Rect::new(
         width + POSTCARD_OVERHANG_RIGHT - POSTCARD_WIDTH,
@@ -117,7 +106,6 @@ pub fn notes_page_size(size: (f32, f32)) -> (f32, f32) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Card {
     CheckIn,
-    Ask,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -126,7 +114,6 @@ struct Leaving {
     since: Instant,
     change: NtpExtrasChange,
     report: bool,
-    share: bool,
 }
 
 #[derive(Clone)]
@@ -137,8 +124,7 @@ struct ExtrasUi {
     postcard_drop: Option<Instant>,
     postcard_scale: Tween,
     postcard_leaving: Option<Instant>,
-    ask_counted: std::cell::Cell<bool>,
-    moved_cards: std::cell::Cell<[bool; 2]>,
+    moved_card: std::cell::Cell<bool>,
 }
 
 impl Default for ExtrasUi {
@@ -150,24 +136,17 @@ impl Default for ExtrasUi {
             postcard_drop: None,
             postcard_scale: Tween::rest(1.0),
             postcard_leaving: None,
-            ask_counted: std::cell::Cell::new(false),
-            moved_cards: std::cell::Cell::new([false; 2]),
+            moved_card: std::cell::Cell::new(false),
         }
     }
 }
 
-static ASK_SHOWN_TABS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
 impl ExtrasUi {
-    fn note_moved_cards(&self, covered: bool, shown: [bool; 2]) {
-        let was = self.moved_cards.get();
-        let moved = shown.map(|shown| covered && shown);
-        for (now, before) in moved.iter().zip(was) {
-            if *now && !before {
-                ardia_telemetry::counts::count("sidebar_peek_card_moves");
-            }
+    fn note_moved_card(&self, moved: bool) {
+        if moved && !self.moved_card.replace(moved) {
+            ardia_telemetry::counts::count("sidebar_peek_card_moves");
         }
-        self.moved_cards.set(moved);
+        self.moved_card.set(moved);
     }
 
     fn leaving(&self, card: Card) -> Option<Leaving> {
@@ -205,7 +184,6 @@ fn leave(card: Card, change: NtpExtrasChange) -> Leaving {
         since: motion_clock::now(),
         change,
         report: false,
-        share: false,
     }
 }
 
@@ -216,7 +194,6 @@ pub struct NtpExtrasLayer {
     extras: NtpExtras,
     incognito: bool,
     size: (f32, f32),
-    bar: Rect,
     overlaps: PeekOverlaps,
     dark: bool,
     p: Palette,
@@ -227,7 +204,7 @@ pub struct NtpExtrasLayer {
 }
 
 impl NtpExtrasLayer {
-    pub fn new(c: &Chrome, page: Rect, bar: Rect, corner: AnyElement) -> Self {
+    pub fn new(c: &Chrome, page: Rect, corner: AnyElement) -> Self {
         let peek = c.layout.peek.map(|r| (r.x, r.right()));
         let absolute_page = c.layout.page();
         NtpExtrasLayer {
@@ -236,7 +213,6 @@ impl NtpExtrasLayer {
             extras: c.host.ntp_extras(),
             incognito: c.window.kind == ardia_state::windows::WindowKind::Incognito,
             size: (page.w, page.h),
-            bar,
             overlaps: peek_overlaps(peek, absolute_page.x, absolute_page.w),
             dark: c.look.dark,
             p: *c.p,
@@ -306,7 +282,7 @@ fn check_in(
         start_leaving(&click_ui, leaving, window, cx);
     })
     .child(
-        img(themed_app_icon_svg(layer.accent, layer.dark))
+        img(themed_app_icon(layer.accent, layer.dark))
             .flex_none()
             .size(px(CHECK_IN_ICON)),
     )
@@ -365,109 +341,6 @@ fn check_in(
             .absolute()
             .left(px(SLOT_PAD))
             .top(px(SLOT_PAD))
-            .child(card),
-    )
-}
-
-fn telemetry_ask(
-    layer: &NtpExtrasLayer,
-    ui: &Entity<ExtrasUi>,
-    state: &ExtrasUi,
-    now: Instant,
-) -> AnyElement {
-    let group = "ntp-telemetry-ask";
-    let emit = layer.emit.clone();
-    let (scale, opacity) = match state.leaving(Card::Ask) {
-        Some(l) => {
-            let t = leave_progress(l.since, now);
-            (1.0 + (LEAVE_SCALE - 1.0) * t, 1.0 - t)
-        }
-        None => (1.0, 1.0),
-    };
-    let share_ui = ui.clone();
-    let not_now_ui = ui.clone();
-    let close_ui = ui.clone();
-    let card = animated_hover_card(&layer.p, HoverCardLayout::Column, scale, opacity)
-        .id("ntp-telemetry-ask")
-        .debug_selector(|| "ntp-telemetry-ask".into())
-        .group(group)
-        .w(px(ASK_WIDTH))
-        .child(
-            div()
-                .flex()
-                .gap(px(space::ML))
-                .child(
-                    crate::primitives::shapes::IconTile::new(Icon::Stethoscope, &layer.p)
-                        .fill(layer.p.badge_fill),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .flex_col()
-                        .gap(px(space::XXS))
-                        .child(
-                            TextRole::BodyEmphasis
-                                .apply(div())
-                                .text_color(layer.p.text)
-                                .child(ASK_TITLE),
-                        )
-                        .child(
-                            TextRole::Caption
-                                .apply(div())
-                                .text_color(layer.p.text_secondary)
-                                .child(ask_body_with_link(emit)),
-                        ),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .justify_end()
-                .gap(px(space::M))
-                .child(
-                    PushButton::new("ntp-telemetry-not-now", ASK_NOT_NOW, &layer.p).on_click(
-                        move |_, window, cx| {
-                            start_leaving(
-                                &not_now_ui,
-                                leave(Card::Ask, NtpExtrasChange::TelemetryNotNow),
-                                window,
-                                cx,
-                            )
-                        },
-                    ),
-                )
-                .child(
-                    PushButton::new("ntp-telemetry-share", ASK_SHARE, &layer.p)
-                        .kind(ButtonKind::Primary)
-                        .on_click(move |_, window, cx| {
-                            let mut leaving = leave(Card::Ask, NtpExtrasChange::TelemetryShare);
-                            leaving.share = true;
-                            start_leaving(&share_ui, leaving, window, cx)
-                        }),
-                ),
-        )
-        .child(close_button(
-            "ntp-telemetry-close",
-            group,
-            &layer.p,
-            move |window, cx| {
-                start_leaving(
-                    &close_ui,
-                    leave(Card::Ask, NtpExtrasChange::TelemetryAskDismissed),
-                    window,
-                    cx,
-                )
-            },
-        ));
-    appear(
-        "ntp-telemetry-appear",
-        ASK_DELAY,
-        div()
-            .absolute()
-            .left(px(SLOT_PAD))
-            .bottom(px(SLOT_PAD))
             .child(card),
     )
 }
@@ -568,7 +441,7 @@ fn postcard(
                     .child(
                         ArtworkButton::plate(
                             "ntp-postcard-card",
-                            "What's new in Ardia",
+                            "What's new in Gaz",
                             corner,
                             &layer.p,
                         )
@@ -664,7 +537,7 @@ fn postage_stamp(accent: RgbaColor) -> AnyElement {
                 .border_color(frame)
                 .rounded(px(postcard::DETAIL_RADIUS))
                 .bg(hsla(RgbaColor::WHITE))
-                .child(img(themed_app_icon_svg(accent, false)).size(px(54.))),
+                .child(img(themed_app_icon(accent, false)).size(px(54.))),
         )
         .child(
             div()
@@ -859,15 +732,6 @@ impl NtpExtrasLayer {
         let ui = ui.clone();
         window.defer(cx, move |window, cx| {
             for leaving in &done {
-                if leaving.share {
-                    host.set_sharing(
-                        true,
-                        ardia_telemetry::SharingSource::Ask,
-                        Some(ardia_telemetry::AskPlacement {
-                            shown_tabs: ASK_SHOWN_TABS.load(std::sync::atomic::Ordering::Relaxed),
-                        }),
-                    );
-                }
                 host.change_ntp_extras(leaving.change);
                 if leaving.report {
                     emit.send(
@@ -918,17 +782,9 @@ impl RenderOnce for NtpExtrasLayer {
             window.request_animation_frame();
         }
         let page_open = state.notes_page;
-        let ask = (self.extras.telemetry_ask_due(self.incognito, false)
-            && ask_has_room(self.size, self.bar, ASK_ESTIMATED_HEIGHT))
-            || state.leaving(Card::Ask).is_some();
         let left =
             (self.extras.check_in && !self.incognito).then(|| check_in(&self, &ui, state, now));
-        state.note_moved_cards(self.overlaps.left > 0.0, [left.is_some(), ask]);
-        if ask && state.leaving(Card::Ask).is_none() && !state.ask_counted.get() {
-            ASK_SHOWN_TABS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            state.ask_counted.set(true);
-        }
-        let ask = ask.then(|| telemetry_ask(&self, &ui, state, now));
+        state.note_moved_card(self.overlaps.left > 0.0 && left.is_some());
         let opener = {
             let ui = ui.clone();
             let host = Arc::clone(&self.host);
@@ -971,8 +827,7 @@ impl RenderOnce for NtpExtrasLayer {
                     .bottom_0()
                     .left(px(shift.left))
                     .w(px(self.size.0))
-                    .children(left)
-                    .children(ask),
+                    .children(left),
             )
             .child(
                 div()
@@ -988,53 +843,6 @@ impl RenderOnce for NtpExtrasLayer {
                 this.child(gpui::deferred(page).with_priority(MODAL_PRIORITY))
             })
     }
-}
-
-fn ask_body_with_link(emit: Emit) -> impl IntoElement {
-    let pressed = emit.clone();
-    div()
-        .id("ntp-telemetry-ask-body")
-        .debug_selector(|| "ntp-telemetry-ask-body".into())
-        .role(crate::primitives::a11y::Role::Group)
-        .a11y_synthetic_children(|builder| {
-            let mut link = gpui::accesskit::Node::new(crate::primitives::a11y::Role::Link);
-            link.set_label(WHATS_SENT);
-            link.add_action(gpui::accesskit::Action::Click);
-            let id = builder.synthetic_node_id("whats-sent");
-            builder.push_child(id, link);
-        })
-        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, cx| {
-            pressed.send(
-                Msg::SettingsTo(crate::settings::destination::SettingsDestination::whats_sent()),
-                window,
-                cx,
-            )
-        })
-        .child(ask_body_text(emit))
-}
-
-fn ask_body_text(emit: Emit) -> impl IntoElement {
-    let body = format!("{ASK_BODY} {WHATS_SENT}");
-    let link = body.len() - WHATS_SENT.len()..body.len();
-    let underline = gpui::HighlightStyle {
-        underline: Some(gpui::UnderlineStyle {
-            thickness: px(1.),
-            color: None,
-            wavy: false,
-        }),
-        ..Default::default()
-    };
-    gpui::InteractiveText::new(
-        "ntp-telemetry-whats-sent",
-        gpui::StyledText::new(body).with_highlights([(link.clone(), underline)]),
-    )
-    .on_click(vec![link], move |_, window, cx| {
-        emit.send(
-            Msg::SettingsTo(crate::settings::destination::SettingsDestination::whats_sent()),
-            window,
-            cx,
-        )
-    })
 }
 
 #[cfg(test)]
@@ -1063,29 +871,18 @@ mod tests {
     }
 
     #[test]
-    fn each_left_card_counts_one_move_each_time_a_peek_comes_over_it() {
+    fn the_left_card_counts_one_move_each_time_a_peek_comes_over_it() {
         use crate::tests::page_chrome_counts::{sharing_on, taken};
         let sharing = sharing_on("peek-card-moves");
         let ui = ExtrasUi::default();
-        ui.note_moved_cards(false, [true, true]);
+        ui.note_moved_card(false);
         assert_eq!(taken(&sharing)("sidebar_peek_card_moves"), 0);
-        ui.note_moved_cards(true, [true, true]);
-        ui.note_moved_cards(true, [true, true]);
-        assert_eq!(taken(&sharing)("sidebar_peek_card_moves"), 2);
-        ui.note_moved_cards(true, [true, false]);
-        ui.note_moved_cards(true, [true, true]);
+        ui.note_moved_card(true);
+        ui.note_moved_card(true);
         assert_eq!(taken(&sharing)("sidebar_peek_card_moves"), 1);
-        ui.note_moved_cards(false, [true, true]);
-        ui.note_moved_cards(true, [false, true]);
+        ui.note_moved_card(false);
+        ui.note_moved_card(true);
         assert_eq!(taken(&sharing)("sidebar_peek_card_moves"), 1);
-    }
-
-    #[test]
-    fn the_ask_needs_room_beside_or_below_the_bar() {
-        let bar = Rect::new(400., 300., 652., 112.);
-        assert!(ask_has_room((1400., 900.), bar, 118.));
-        let tight = Rect::new(100., 700., 652., 112.);
-        assert!(!ask_has_room((800., 900.), tight, 118.));
     }
 
     #[gpui::test]

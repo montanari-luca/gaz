@@ -89,6 +89,8 @@ fn pages_open_only_web_addresses_and_an_opener_less_blank() {
         "about:blank#frag",
         "ardia://settings",
         "ardia://newtab",
+        "gaz://settings",
+        "gaz://newtab",
     ] {
         assert!(
             matches!(

@@ -150,7 +150,7 @@ class ChatGPTAccount(context: Context, private val secrets: ChatGPTSecrets = Cha
                 val current = connection ?: original
                 forget()
                 val revoked = revoke(current)
-                if (!revoked) noteProblem("Disconnected on this phone, but OpenAI didn’t confirm it. You can also remove Ardia in ChatGPT’s settings.")
+                if (!revoked) noteProblem("Disconnected on this phone, but OpenAI didn’t confirm it. You can also remove Gaz in ChatGPT’s settings.")
                 report(DISCONNECT_EVENT, mapOf("revoked" to revoked))
             } finally {
                 disconnecting = false

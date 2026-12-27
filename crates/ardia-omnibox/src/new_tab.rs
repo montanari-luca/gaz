@@ -1,6 +1,6 @@
 pub const NEW_TAB_ADDRESS: &str = "ardia://newtab";
 
-const NEW_TAB_SCHEMES: [&str; 3] = ["ardia://", "chrome://", "chrome-native://"];
+const NEW_TAB_SCHEMES: [&str; 4] = ["ardia://", "gaz://", "chrome://", "chrome-native://"];
 const NEW_TAB_HOST: &str = "newtab";
 
 pub fn is_new_tab_address(url: &str) -> bool {

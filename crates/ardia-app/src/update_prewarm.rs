@@ -1789,20 +1789,20 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let caches = dir.path();
         let install = caches
-            .join("dev.ardia.browser")
+            .join("dev.gaz.browser")
             .join("org.sparkle-project.Sparkle")
             .join("Installation");
-        let app_dir = install.join("abc123").join("Ardia.app");
-        let exe = make_bundle(&app_dir, "dev.ardia.browser", "146", "ardia");
+        let app_dir = install.join("abc123").join("Gaz.app");
+        let exe = make_bundle(&app_dir, "dev.gaz.browser", "146", "ardia");
         let other = install.join("def456").join("Other.app");
         make_bundle(&other, "com.example.other", "146", "other");
-        let old = install.join("ghi789").join("Ardia.app");
-        make_bundle(&old, "dev.ardia.browser", "145", "ardia");
+        let old = install.join("ghi789").join("Gaz.app");
+        make_bundle(&old, "dev.gaz.browser", "145", "ardia");
 
-        let found = staged_app_in("146", "dev.ardia.browser", caches).expect("staged app");
+        let found = staged_app_in("146", "dev.gaz.browser", caches).expect("staged app");
         assert_eq!(found.bundle, std::fs::canonicalize(&app_dir).unwrap());
         assert_eq!(found.executable, std::fs::canonicalize(&exe).unwrap());
-        assert_eq!(staged_app_in("147", "dev.ardia.browser", caches), None);
+        assert_eq!(staged_app_in("147", "dev.gaz.browser", caches), None);
     }
 
     #[test]
@@ -1811,15 +1811,15 @@ mod tests {
         let caches = dir.path().join("caches");
         let real = dir.path().join("real");
         std::fs::create_dir_all(real.join("Installation")).unwrap();
-        std::fs::create_dir_all(caches.join("dev.ardia.browser")).unwrap();
+        std::fs::create_dir_all(caches.join("dev.gaz.browser")).unwrap();
         std::os::unix::fs::symlink(
             &real,
             caches
-                .join("dev.ardia.browser")
+                .join("dev.gaz.browser")
                 .join("org.sparkle-project.Sparkle"),
         )
         .unwrap();
-        assert_eq!(installation_root("dev.ardia.browser", &caches), None);
+        assert_eq!(installation_root("dev.gaz.browser", &caches), None);
     }
 
     #[test]
@@ -2012,7 +2012,7 @@ mod tests {
 
     fn staged_with_script(root: &Path, name: &str, body: &str) -> (StagedApp, StagedCopy) {
         let bundle = root.join(name);
-        let exe = make_bundle(&bundle, "dev.ardia.browser", "146", "ardia");
+        let exe = make_bundle(&bundle, "dev.gaz.browser", "146", "ardia");
         write_script(&exe, body);
         let staged = StagedApp {
             bundle: bundle.clone(),
@@ -2036,8 +2036,8 @@ mod tests {
     fn parked_copy() -> StagedCopy {
         StagedCopy {
             version: "146".into(),
-            bundle: PathBuf::from("/tmp/Ardia.app"),
-            executable: PathBuf::from("/tmp/Ardia.app/Contents/MacOS/ardia"),
+            bundle: PathBuf::from("/tmp/Gaz.app"),
+            executable: PathBuf::from("/tmp/Gaz.app/Contents/MacOS/ardia"),
             modified: UNIX_EPOCH,
             executable_modified: UNIX_EPOCH,
         }
@@ -2127,7 +2127,7 @@ mod tests {
     fn completed_prewarm_reuses_same_staged_copy_and_retries_after_failure_or_replacement() {
         let prewarmer = fresh_prewarmer();
         let (_dir, root) = canonical_tempdir();
-        let (staged, copy) = staged_with_script(&root, "Ardia.app", "#!/bin/sh\nexit 0\n");
+        let (staged, copy) = staged_with_script(&root, "Gaz.app", "#!/bin/sh\nexit 0\n");
         assert!(prewarmer.warm_staged(staged.clone(), copy.clone(), trusting(), EVENTUALLY, None));
         assert!(wait_until(|| {
             let s = prewarmer.state.lock();
@@ -2296,7 +2296,7 @@ mod tests {
     fn reject_delivers_rejected_outcome_and_blocks_hold_timer() {
         let prewarmer = fresh_prewarmer();
         let (_dir, root) = canonical_tempdir();
-        let (staged, copy) = staged_with_script(&root, "Ardia.app", "#!/bin/sh\nexec sleep 10\n");
+        let (staged, copy) = staged_with_script(&root, "Gaz.app", "#!/bin/sh\nexec sleep 10\n");
         assert!(prewarmer.warm_staged(staged, copy, trusting(), EVENTUALLY, None));
         let (tx, rx) = std::sync::mpsc::channel();
         let _hold = prewarmer.park_install("146", Duration::from_millis(600), move |outcome| {
@@ -2334,7 +2334,7 @@ mod tests {
     fn cancel_handle_prevents_proceed_reject_and_timeout() {
         let prewarmer = fresh_prewarmer();
         let (_dir, root) = canonical_tempdir();
-        let (staged, copy) = staged_with_script(&root, "Ardia.app", "#!/bin/sh\nexec sleep 10\n");
+        let (staged, copy) = staged_with_script(&root, "Gaz.app", "#!/bin/sh\nexec sleep 10\n");
         assert!(prewarmer.warm_staged(staged, copy, trusting(), EVENTUALLY, None));
         let (tx, rx) = std::sync::mpsc::channel();
         let hold = prewarmer.park_install("146", Duration::from_millis(600), move |outcome| {
@@ -2433,7 +2433,7 @@ touch '{}'
         );
         let (staged, copy) = staged_with_script(
             &root,
-            "Ardia.app",
+            "Gaz.app",
             "#!/bin/sh
 sleep 0.2
 ",
@@ -2863,7 +2863,7 @@ sleep 0.2
         let marker = root.join("unregistered");
         let tool = root.join("lsregister-stand-in");
         write_script(&tool, &format!("#!/bin/sh\ntouch '{}'\n", marker.display()));
-        let (staged, copy) = staged_with_script(&root, "Ardia.app", "#!/bin/sh\nexit 0\n");
+        let (staged, copy) = staged_with_script(&root, "Gaz.app", "#!/bin/sh\nexit 0\n");
         let slow_check = Verifier {
             bundle: |_| {
                 std::thread::sleep(Duration::from_millis(300));
@@ -2906,7 +2906,7 @@ sleep 0.2
         let kid_file = root.join("kid.pid");
         let (staged, copy) = staged_with_script(
             &root,
-            "Ardia.app",
+            "Gaz.app",
             &family_sleeper(&leader_file, &kid_file, "exec sleep 10"),
         );
         assert!(prewarmer.warm_staged(staged, copy, trusting(), Duration::from_secs(30), None));
@@ -2945,7 +2945,7 @@ sleep 0.2
         let kid_file = root.join("kid.pid");
         let (staged, copy) = staged_with_script(
             &root,
-            "Ardia.app",
+            "Gaz.app",
             &family_sleeper(&leader_file, &kid_file, "sleep 0.5\nexit 0"),
         );
         assert!(prewarmer.warm_staged(staged, copy, trusting(), Duration::from_secs(30), None));
@@ -2972,7 +2972,7 @@ sleep 0.2
         let kid_file = root.join("kid.pid");
         let (staged, copy) = staged_with_script(
             &root,
-            "Ardia.app",
+            "Gaz.app",
             &family_sleeper(&leader_file, &kid_file, "exec sleep 10"),
         );
         assert!(prewarmer.warm_staged(staged, copy, trusting(), Duration::from_secs(30), None));
@@ -3102,7 +3102,7 @@ sleep 0.2
         let marker = root.join("ran");
         let (staged, copy) = staged_with_script(
             &root,
-            "Ardia.app",
+            "Gaz.app",
             &format!("#!/bin/sh\ntouch '{}'\nexec sleep 10\n", marker.display()),
         );
         let refusing = Verifier {
@@ -3127,19 +3127,19 @@ sleep 0.2
     fn bundles_with_symlinked_insides_are_not_launched() {
         let (_dir, root) = canonical_tempdir();
         let install = root
-            .join("dev.ardia.browser")
+            .join("dev.gaz.browser")
             .join("org.sparkle-project.Sparkle")
             .join("Installation")
             .join("abc");
-        let bundle = install.join("Ardia.app");
-        let exe = make_bundle(&bundle, "dev.ardia.browser", "146", "ardia");
+        let bundle = install.join("Gaz.app");
+        let exe = make_bundle(&bundle, "dev.gaz.browser", "146", "ardia");
         let staged = StagedApp {
             bundle: bundle.clone(),
             executable: exe,
             modified: UNIX_EPOCH,
         };
         assert!(bundle_layout_is_plain(&staged));
-        assert!(staged_app_in("146", "dev.ardia.browser", &root).is_some());
+        assert!(staged_app_in("146", "dev.gaz.browser", &root).is_some());
 
         let elsewhere = root.join("elsewhere");
         std::fs::create_dir_all(&elsewhere).unwrap();
@@ -3147,7 +3147,7 @@ sleep 0.2
         std::fs::rename(&macos, elsewhere.join("MacOS")).unwrap();
         std::os::unix::fs::symlink(elsewhere.join("MacOS"), &macos).unwrap();
         assert!(!bundle_layout_is_plain(&staged));
-        assert_eq!(staged_app_in("146", "dev.ardia.browser", &root), None);
+        assert_eq!(staged_app_in("146", "dev.gaz.browser", &root), None);
 
         let prewarmer = fresh_prewarmer();
         let copy = StagedCopy::of("146", &staged);

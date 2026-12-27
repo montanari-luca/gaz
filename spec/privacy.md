@@ -16,30 +16,40 @@ build scripts and docs aren't shipped and aren't scanned.
   `spec/engine/build.md`), so Chromium follows the system proxy.
 - **Chromium's system network context.** Chromium's stack with no profile: system proxy and policy, no profile's
   cookies, no extension proxy.
-- **The app's own client.** Ardia's own requests (telemetry, reports, Linux and Windows updates, plugin downloads, Live
+- **The app's own client.** Ardia's own requests (plugin downloads, Live
   Folders) leave Chromium out and use Rust's `reqwest` on every desktop OS (`crates/ardia-app/src/net.rs`), and Sparkle
   uses `URLSession` on the Mac. They follow the `HTTP_PROXY` and `HTTPS_PROXY` variables and the system proxy on macOS and Windows,
   but no extension or Chromium policy proxy, and they belong to no profile: they never carry a site's Chromium cookies
   and keep no cookie store.
   Once a request has been on HTTPS, no redirect takes it to HTTP, and only `http` and `https` addresses are followed, at
-  most ten times (`crates/ardia-app/src/net/redirects.rs`). A request with a body (telemetry, reports, sign-in) follows
+  most ten times (`crates/ardia-app/src/net/redirects.rs`). A request with a body (sign-in) follows
   no redirect, one with headers such as a token follows only on its own host and port, and only a plain `GET` such as the
   Mac update feed may go to another host. A plugin's own fetches use the same HTTPS rule: they may start on `http` and
   may cross hosts, with the plugin's headers and body, as `fetch` does on the web.
 - **Direct sockets.** A plugin's WebSocket and TCP calls and the Remote Control relay connect straight to the host,
   through no proxy.
 
+## No telemetry
+
+Gaz sends no usage counts, crash reports, freeze reports or daily "opened" count, and no setting turns any of it on.
+
+- The app never starts a telemetry client, so `ardia_telemetry::client()` is `None` and the counting calls still in the
+  code record nothing, on disk or in memory, and send nothing. They stay because removing them from about 350 files
+  would make every pull from Ardia conflict. `crates/ardia-telemetry` holds no server address, ingest key or sender.
+- Report a Problem is hidden and refuses to run until `PROBLEM_REPORT_ENDPOINT`
+  (`crates/ardia-state/src/commands/availability.rs`) names a server of Gaz's own.
+- The Command Line plugin (`ardia`) is Ardia's own prebuilt program and reports its use to Ardia unless `DO_NOT_TRACK=1`
+  is set in the shell. So setup doesn't preselect it, its description says so, and Gaz sets `DO_NOT_TRACK=1` for every
+  program it starts for a plugin (`crates/ardia-app/src/plugins/v3/host/process.rs`).
+- Crash dumps stay on this computer. Nothing reads them to send them.
+- The prebuilt engine still contains Ardia's addresses for usage counts, reports, kill switches and Linux updates. The
+  app never calls that code (see "Hosts named in the source" below).
+
 ## Endpoints Ardia contacts
 
 | Host | Purpose | Stack | System proxy | Private windows | Other profiles | Cookies and credentials | Gate | Off switch | Code |
 |---|---|---|---|---|---|---|---|---|---|
-| `ardia.dev` | Usage counts and crash reports (`/otel/v1/logs`), everything but the daily count below | The app's own client | Yes | App-wide counts; a private window adds to counts, never a URL or a title | App-wide, no profile | No Chromium cookies; an ingest key header that is the same in every copy of Ardia, not a per-user credential | Sharing on only | Settings › General › Share anonymous crash reports | `crates/ardia-telemetry/src/client.rs`, `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_telemetry_policy.h` |
-| `ardia.dev` | One anonymous "opened today" count a day (`daily_active` to `/otel/v1/logs`): app version, update channel, OS version, chip, and whether it's this copy's first day, week or month, with no persistent id | The app's own client | Yes | App-wide, nothing from any window | App-wide | No Chromium cookies; the same app ingest key | Sent by release builds whatever the sharing choice (Settings says so beside the switch); development builds and isolated test instances don't send it by default, unless the `telemetry` dev test value is set to `1` (`DEV_SEND_TEST_KEY`) | None in Settings: turning sharing off doesn't stop it | `crates/ardia-telemetry/src/daily.rs`, `crates/ardia-telemetry/src/client.rs` |
-| `ardia.dev` | Kill switches (`/switches.json`), once a launch, from the Linux engine shell only: the app itself no longer asks for them | Chromium system context (Linux) | Yes | App-wide, nothing from the window | App-wide | None (credentials omitted) | Automatic update checks on | Settings › General › Install updates automatically | `engine/ardiacore-linux/src/ardia/linux/ac_linux_updates_policy.h` |
-| `ardia.dev` | Update feed (`/appcast.xml`), Sparkle on the Mac | Sparkle's URLSession | Yes | App-wide | App-wide | No Chromium cookies | Automatic update checks on, or Check for Updates | Settings › General › Install updates automatically | `crates/ardia-app/resources/release/Info.plist` |
-| `ardia.dev` | Reports you send (`/api/feedback`); every report carries the install and session ids (`install_id`, `session_id`) whatever you attach; attachments go to the upload addresses it hands back | The app's own client | Yes | Can be sent from a private window: you write it and pick what to attach, which may include the current page's address | Only what you attach | No Chromium cookies; the same app ingest key | You press Send | Don't send a report | `crates/ardia-ui/src/report/state.rs`, `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_report_core.h` |
-| `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | Update downloads (GitHub redirects release assets to its asset hosts; Linux and Windows allow only these three), the Windows and Linux update feeds, official plugin downloads | Sparkle's URLSession (Mac), the app's own client (Linux, Windows, plugins) | Yes | App-wide | App-wide | None | Updates: automatic checks or Check for Updates; plugins: you install or update one | Install updates automatically; don't install the plugin | `apps/browser/official-plugins.json`, `engine/ardiacore-linux/src/ardia/linux/ac_linux_self_update_policy.h`, `scripts/windows/engine/src/ardia/win/webui/webui_updates.cc`, `scripts/windows/engine/src/ardia/win/webui/webui_update_policy.h` |
-| `api.github.com` | Linux release list for updates | Chromium system context | Yes | App-wide | App-wide | None | Automatic update checks on | Install updates automatically | `engine/ardiacore-linux/src/ardia/linux/ac_linux_updates_policy.h` |
+| `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | Official plugin downloads, from Ardia's GitHub releases (GitHub redirects release assets to its asset hosts). No build checks for app updates: `OWN_FEED` in `crates/ardia-app/src/updater/channel.rs` is off and the release Info.plist names no feed | The app's own client | Yes | App-wide | App-wide | None | You install or update a plugin | Don't install the plugin | `apps/browser/official-plugins.json`, `engine/ardiacore-linux/src/ardia/linux/ac_linux_self_update_policy.h`, `scripts/windows/engine/src/ardia/win/webui/webui_updates.cc`, `scripts/windows/engine/src/ardia/win/webui/webui_update_policy.h` |
 | `services.helium.imput.net` | The `!bang` list (`/bangs.json`), refreshed at most once a day when you type `!`; no query is sent | Ephemeral URLSession with no cookies (Mac), Chromium system context (Linux and Windows) | Yes | Any window can start it, a private one included: typing `!` there can start the once-a-day refresh of the public list, with no query, no cookies and no profile | App-wide | None | You type `!` in the address bar | None; the bundled list works offline | `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_bang_list_policy.h` |
 | `www.google.com`, `api.bing.com`, `duckduckgo.com`, `ac.ecosia.org`, `search.brave.com`, `www.startpage.com`, `search.yahoo.com`, `www.baidu.com`, `suggest.yandex.com` | Search suggestions from the profile's search engine as you type | The window profile's Chromium network context | Yes, plus extension and policy proxies | Off | Each window asks with its own profile | Mac and Windows: a built-in engine's own cookies from the profile, as Chrome does, never saved, and none for an extension's engine or a provider from the config; Linux: none | Suggest while typing on | Settings › Profiles › Suggest while typing | `crates/ardia-omnibox/src/engines.rs`, `engine/chromium/src/chrome/browser/ardia/ac_search_suggest.cc`, `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_suggest_policy.h` |
 | A page's icon host (from the page) | The icon a page reports, and the icon the app fetches when its own icon cache (`<data dir>/Favicons`, up to 7 days) has none and Chromium's icon store has none or hasn't answered yet, as on the first paint after launch. A sleeping tab, history row or suggestion with its own icon address also asks for it when Chromium's store only has an icon from another address for that page, which may be another page's icon on the same host. A bookmark with a saved icon address is fetched without asking Chromium's store | The tab's own profile's network context (a private tab's is its off-the-record one, as for the page's own requests) | Yes, plus extension and policy proxies | A private tab's reported icon loads through its own off-the-record profile and the app fetches no missing icon for it; the private window reads regular profiles' local icon stores read-only (see below, #3837) | Only the tab's own profile fetches | Mac: no cookies (the profile's icon fetcher); Linux: Chromium's page image download from the tab, which can send the tab profile's cookies for that host like the page's own requests | Shown tabs only | None | `crates/ardia-app/src/favicons.rs`, `crates/ardia-app/src/icon_loader.rs`, `engine/ardiacore-linux/src/ardia/linux/ac_linux_favicons.cc` |
@@ -92,8 +102,7 @@ document. The Incognito rules below are the same.
 - Nothing outside Chromium starts by itself from a private window, with one exception: suggestions, providers,
   plugins' omnibox rows, Live Folders, notifications and the app's missing-icon fetches are all off there, but typing
   `!` can start the bang list's once-a-day refresh (the `services.helium.imput.net` row: a cookie-free, query-free
-  fetch of the public list, outside any profile). Report a Problem can also be sent from one: you write it and pick
-  its attachments.
+  fetch of the public list, outside any profile).
 - The command bar in a private window suggests from the history and bookmarks of the profile it was opened from, as
   Chrome's incognito does. The read is local, and nothing browsed in the private window joins them. Remove from History on
   one of those suggestions removes the page from that profile's history.
@@ -168,67 +177,13 @@ They are not encrypted, like the session and history files beside them.
 - At launch only the visible tabs' pictures are read. Every other file in the folder is deleted.
 - At most 32 pictures and 24 MiB are kept, 2 MiB each. The least recently used go first.
 
-## Which crashes an instance may send
-
-With sharing on, the next launch reads the crash reports the system or Ardia's crash handler left on this computer. On
-Linux and Windows it reads them only from inside the profile its engine opened, so a launch with its own data folder
-never sends the everyday app's crashes, and the everyday app never sends that launch's.
-
-- **Linux.** `ardia-launch` gives the crash handler `<profile>/Ardia Crash Reports` in the profile the app itself will
-  use, whatever `--user-data-dir` or an inherited `BREAKPAD_DUMP_LOCATION` says. A launch that doesn't run the app, or
-  that names two data folders or an empty one, leaves its crashes in `Crash Reports`, which the app never reads. A test
-  runs the launcher and the app's own rule against each other for every way to name a folder. No earlier release wrote
-  to `Ardia Crash Reports`, so nothing misplaced can be waiting there. Starting the browser binary itself, without
-  `ardia-launch`, isn't covered: it writes wherever the `BREAKPAD_DUMP_LOCATION` it inherits says (#13403).
-- **Windows.** The app reads `<profile>\Crashpad`, and only with an engine that says every launch's crashes stay in its
-  own profile (`crashesStayInProfile`). With an older engine it reads nothing, because a launch given both
-  `ARDIA_DATA_DIR` and another profile's `--user-data-dir` left its crashes in that other profile (#13317). So for each
-  profile the app notes when it first ran with such an engine, and never reads a crash written before that, however long
-  sharing has been on. A launch with an older engine starts that over. It also reads nothing when
-  `BREAKPAD_DUMP_LOCATION` sends dumps elsewhere.
-- **macOS** keeps every copy's crash reports in one folder for the user. So each launch notes its process ID, start
-  time, version and build number in its own data folder (`telemetry-runs`; the notes are never sent, and each look for
-  crashes keeps the newest 64), and marks that note at each hourly look for crashes, when a page process ends and when it quits. A report is read only when it names
-  one of those launches: the browser by its own ID and start time, any other process by the browser that started it, and
-  only if it started before that launch's last mark, because macOS can give the ID to another copy later. A copied data
-  folder claims none of the original's. The version a crash is sent with comes from that note, because macOS's own
-  report can name the version an update put in the app's place. When the note has no version and the report's build ID
-  isn't the running one, no version is sent.
-
-A crash from while sharing was off is never sent, then or later. If the settings don't say when sharing was turned on,
-it counts from the first time the app looks, so no older crash is sent. What's sent is the module and offset of each
-frame, the signal or exception code, the kind of process, its uptime, version and build IDs: never the report itself,
-memory, folders or an unknown library's name.
-
-A report that a full queue refused is tried again by a later scan. A report read twice keeps one event ID, so the queue
-drops the repeat, and so does the server on the same day. On Linux and Windows a dump that can't be read yet is tried in
-five scans, then passed over. On macOS an unreadable report is passed over once a newer one is sent.
-
-## What a freeze report says
-
-With sharing on, a freeze of 0.4 seconds or more sends one `app_freeze` event. What held the main thread is two words
-from fixed lists, `wait` (such as `lock`, `file` or `ipc`) and `cause` (such as `file_panel` or `window_server`), plus
-percentages and counts. The lists are in `crates/ardia-profile/src/freeze/cause.rs`, and a test fails when a value isn't
-described in `crates/ardia-telemetry/port-fields.json`. On a Mac Ardia works them out from the names of the macOS
-functions it was stopped in. Those names stay on the Mac, as do file names, other programs' names and anything on the
-stack: what's sent is offsets into Ardia, its engine and macOS. With sharing off nothing is sent, then or later.
-
-A freeze that ends in a force quit is sent by the next launch. While sharing is on, a freeze that reaches 2 seconds is
-written to one file, `freeze-note` in the data folder: at most 4 KB, readable only by the user on macOS and Linux and
-with the data folder's permissions on Windows. It holds the event's own fields, Ardia's version and the sharing period's
-ID. It is emptied, then erased, when the freeze ends, before its 10-second report goes out, on quit and when sharing is
-turned off, and an empty note is never sent, even if erasing it fails. The next launch erases what is left before it
-sends anything, and sends it only when sharing is on and was never turned off since. A damaged, oversized or linked file
-is erased and never sent (`crates/ardia-profile/src/stuck_note.rs`).
-
 ## Where a Windows crash dump is kept
 
 On Windows a dump stays on the computer, in `Crashpad` inside the profile the engine opened. An app launch with
 `ARDIA_DATA_DIR` always uses the profile in that folder, or ends before the crash handler starts. Without it, and for a
 headless launch, a `UserDataDir` policy picks the profile first and `--user-data-dir` second, whatever the app's own
 data folder is. The app then refuses to start on a profile that isn't its own, but a crash before it checks leaves its
-dump in the profile the engine opened. Only the Ardia that normally uses that profile collects it, and it sends a report
-only under the sharing choice in its own Settings, which covers all its profiles. Like any file in the profile, the dump
+dump in the profile the engine opened. It is never sent. Like any file in the profile, the dump
 can be opened by other programs running as the same Windows user. `BREAKPAD_DUMP_LOCATION` is ignored whenever
 `ArdiaApp.dll` is beside `Ardia.exe`, as it is in every install.
 
@@ -253,7 +208,11 @@ Pages, links and patterns: Ardia opens these only as pages you navigate to, or m
 - Sites shown in ardia.dev's web demo (`crates/ardia-web-demo/src/seed/sites.rs`), which isn't part of the app:
   `www.instagram.com`, `excalidraw.com`, `caniuse.com`, `www.typescriptlang.org`, `tailwindcss.com`, `www.airbnb.com`,
   `www.themoviedb.org`, `news.ycombinator.com`, `rust-lang.org`, `vite.dev`, `react.dev`.
-- Links Ardia opens as pages: `chromewebstore.google.com` and `chrome.google.com` (an extension's store page),
+- Ardia's own addresses, baked into the prebuilt engine and never called by the app: `ardia.dev` for usage counts, reports,
+  kill switches and updates (`engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_telemetry_policy.h`,
+  `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_report_core.h`,
+  `engine/ardiacore-linux/src/ardia/linux/ac_linux_updates_policy.h`), and `api.github.com` for the Linux release list.
+- Links Ardia opens as pages: `ardia.dev` (Help › Release Notes), `chromewebstore.google.com` and `chrome.google.com` (an extension's store page),
   `accounts.google.com` (Google's sign-in page for Live Folders, opened in a tab), `www.atlassian.com`,
   `your-team.atlassian.net` (a placeholder), `crbug.com`.
 - Streaming sites matched by name for DRM and media handling (`crates/ardia-webkit/assets/webkit/page_media.js`,

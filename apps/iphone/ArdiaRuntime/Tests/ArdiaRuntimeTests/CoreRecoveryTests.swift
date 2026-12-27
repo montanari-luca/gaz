@@ -45,7 +45,7 @@ struct CoreRecoveryTests {
     await runtime.close()
   }
 
-  @Test("A store from a newer Ardia fails once and tells late listeners why")
+  @Test("A store from a newer Gaz fails once and tells late listeners why")
   func newerSchemaIsReported() async throws {
     let scratch = try Scratch()
     defer { scratch.remove() }

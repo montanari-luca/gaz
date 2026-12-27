@@ -35,7 +35,7 @@ internal object AppUpdateHandoff {
     private const val TOKEN_PREFS = "ardia_app_update_install"
     private const val TOKEN_KEY = "token"
     private val RELEASE_APK = Regex("^https://github\\.com/ardia-browser/ardia/releases/download/android-v((?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})(?:-nightly\\.(?:0|[1-9][0-9]{0,8}))?)/Ardia-([0-9A-Za-z.-]{1,40})\\.apk$")
-    private val APK_FILE = Regex("^Ardia-[0-9A-Za-z.-]{1,40}\\.apk$")
+    private val APK_FILE = Regex("^Gaz-[0-9A-Za-z.-]{1,40}\\.apk$")
     private val SHA256 = Regex("^[0-9a-f]{64}$")
 
     fun releaseApkName(url: String): String? {

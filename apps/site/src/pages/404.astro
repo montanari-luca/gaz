@@ -4,26 +4,26 @@ import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import hills from "../assets/paint/hills.png";
+import logo from "../assets/ardia-mark.png";
 ---
 
-<Base title="Not found · Ardia" description="There’s no page at this address." noindex>
+<Base title="Not found · Gaz" description="There’s no page at this address." noindex>
   <link slot="head" rel="expect" blocking="render" href="#missing-end" />
   <Header home={`${base}/`} />
   <main id="main" class="missing">
     <div class="wrap missing-grid">
       <div>
         <h1 class="poster">Page not found.</h1>
-        <p class="body">Check the address or head back to Ardia.</p>
+        <p class="body">Check the address or head back to Gaz.</p>
         <p class="back"><a class="link" href={`${base}/`}>Go to the homepage</a></p>
       </div>
       <Picture
         class="field"
-        src={hills}
+        src={logo}
         alt=""
         formats={["avif"]}
         fallbackFormat="webp"
-        widths={[420, 640, hills.width]}
+        widths={[420, 640, logo.width]}
         sizes="(max-width: 800px) 80vw, 520px"
         loading="eager"
       />

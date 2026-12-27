@@ -9,10 +9,10 @@ use crate::platform::watch::{self, WatchOptions};
 use crate::platform::wrapper::{self, CAPTURE_ENV};
 
 const USAGE: &str = "Usage:
-  ardia-hotpatch watch --repo <dir> --binary <Ardia.app/Contents/MacOS/ardia> --socket <path>
+  ardia-hotpatch watch --repo <dir> --binary <Gaz.app/Contents/MacOS/ardia> --socket <path>
                        --tokens <dev-tokens.json> --invocations <rustc-invocations.json>
                        --incremental <target/dev-hot/incremental> [--work-root <dir inside the socket's folder>] [--tokens-only]
-      Serve hot patches to a running dev Ardia: Tier 1 token edits and Tier 2 Rust edits in
+      Serve hot patches to a running dev Gaz: Tier 1 token edits and Tier 2 Rust edits in
       crates/ardia-ui, crates/ardia-theme and crates/ardia-app. Keys: r rebuild and restart
       (exits 75), t show tokens, x reset tokens, q or Ctrl-C quit.
   ardia-hotpatch index <binary>
@@ -180,7 +180,7 @@ mod tests {
         let options = watch_options(args(&[
             "--repo",
             "/r",
-            "--binary=/r/Ardia.app/Contents/MacOS/ardia",
+            "--binary=/r/Gaz.app/Contents/MacOS/ardia",
             "--socket",
             "/tmp/ardia-hot-1.sock",
             "--tokens",
@@ -194,7 +194,7 @@ mod tests {
         .expect("parses");
         assert_eq!(
             options.binary,
-            PathBuf::from("/r/Ardia.app/Contents/MacOS/ardia")
+            PathBuf::from("/r/Gaz.app/Contents/MacOS/ardia")
         );
         assert_eq!(options.work_root, PathBuf::from("/tmp/patches"));
         assert!(options.tokens_only);

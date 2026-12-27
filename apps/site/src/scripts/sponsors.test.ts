@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DONORS_MAX, donorsFrom, type Donor } from "../data/donors.ts";
-import { AUTOCAPTURE_PRIVATE_SELECTOR, NO_CAPTURE_SELECTOR, PRIVATE_SELECTOR } from "../data/telemetry.ts";
 import { liveDonors, mountLiveDonors, renderDonors, LIVE_REFRESH_MS } from "./sponsors.ts";
 
 test("donorsFrom keeps well-formed names and tiers and drops the rest", () => {
@@ -80,23 +79,6 @@ test("liveDonors returns the list, an empty list after a hide, and null on any f
   assert.equal(await liveDonors("/api/sponsors", answer(200, { sponsors: "nope" })), null);
   assert.equal(await liveDonors("/api/sponsors", async () => { throw new TypeError("offline"); }), null);
   assert.equal(await liveDonors("/api/sponsors", async () => new Response("<html>", { status: 200 })), null);
-});
-
-test("F1: the donor list is masked in replays and kept out of autocapture", () => {
-  const markup = readFileSync(new URL("../components/Sponsors.astro", import.meta.url), "utf8");
-  const list = markup.match(/<ul class="names"[^>]*>/)?.[0];
-  assert.ok(list, "the donor list in Sponsors.astro");
-  assert.match(list, /\sdata-private(\s|>)/);
-  assert.match(list, /\sdata-ac-no-capture(\s|>)/);
-  assert.ok(PRIVATE_SELECTOR.split(",").map((s) => s.trim()).includes("[data-private]"), "the replay recorder masks [data-private]");
-  assert.ok(AUTOCAPTURE_PRIVATE_SELECTOR.split(",").map((s) => s.trim()).includes("[data-private]"), "autocapture drops text under [data-private]");
-  assert.ok(NO_CAPTURE_SELECTOR.split(",").map((s) => s.trim()).includes("[data-ac-no-capture]"), "autocapture skips [data-ac-no-capture]");
-  const autocapture = readFileSync(new URL("./telemetry/autocapture.ts", import.meta.url), "utf8");
-  assert.match(autocapture, /const NO_CAPTURE = NO_CAPTURE_SELECTOR;/);
-  assert.match(autocapture, /from "\.\/elementText"/);
-  assert.doesNotMatch(autocapture, /\.textContent/, "autocapture reads text only through elementText");
-  const recorder = readFileSync(new URL("./telemetry/recorder.ts", import.meta.url), "utf8");
-  assert.match(recorder, /maskTextSelector: PRIVATE_SELECTOR/);
 });
 
 test("F2: the built page holds no donor names; only the live list fills it", () => {

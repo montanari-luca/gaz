@@ -1168,12 +1168,9 @@ jobs:
           sparkle_pid=$!
           python3 -I .github/release/unpack-build.py "$tarball" "$DIST" "$VERSION"
           rm "$tarball"
-          built_app="$archive/Products/Applications/Ardia.app"
+          built_app="$archive/Products/Applications/Gaz.app"
           [ "$(plutil -extract ArdiaMacApp raw "$built_app/Contents/Info.plist")" = gpui ]
           [ "$(lipo -archs "$built_app/Contents/MacOS/Ardia")" = "$arch" ]
-          if [ "$arch" = x86_64 ]; then
-            [ "$(plutil -extract SUFeedURL raw "$built_app/Contents/Info.plist")" = https://ardia.dev/appcast-x86_64.xml ]
-          fi
           [ "$(plutil -extract ArdiaGpuiCommit raw "$built_app/Contents/Info.plist")" = "$PORT_SHA" ]
           GIT_NO_LAZY_FETCH=1 git cat-file -e "$PORT_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth 1 --refetch --no-filter origin "$PORT_SHA"
           port_build_matches "$GITHUB_WORKSPACE" "$PORT_SHA" "$DIST/provenance.txt" 0
@@ -1213,7 +1210,7 @@ jobs:
           stem="$(mac_asset_stem "$VERSION" "$arch")"
           feed_name="$(mac_feed_name "$arch")"
           archive="$DIST/Ardia.xcarchive"
-          app="$DIST/export/Ardia.app"
+          app="$DIST/export/Gaz.app"
           work="$(mktemp -d "$RUNNER_TEMP/release-pack.XXXXXX")"
           preflight_pid=""
           trap 'if [ -n "$preflight_pid" ]; then kill "$preflight_pid" 2>/dev/null || true; wait "$preflight_pid" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
@@ -1493,8 +1490,8 @@ jobs:
             trap 'rm -rf "$unpacked" "${data:-$unpacked}"' EXIT
             data=$(mktemp -d "$HOME/.gpui-ux.XXXXXX")
             ditto -x -k "$RUNNER_TEMP/release/Ardia-$VERSION.zip" "$unpacked"
-            scripts/release/launch-check.sh "$unpacked/Ardia.app"
-            node scripts/gpui-ux-invariants.mjs "$unpacked/Ardia.app" "$data"
+            scripts/release/launch-check.sh "$unpacked/Gaz.app"
+            node scripts/gpui-ux-invariants.mjs "$unpacked/Gaz.app" "$data"
           ) 2>&1 | tee "$RUNNER_TEMP/gpui-ux.log"
       - name: GPUI UX report
         if: ${{ always() }}

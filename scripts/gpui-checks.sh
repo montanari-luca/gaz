@@ -28,7 +28,7 @@
 # Metal shaders, so they compile at run time instead. GPUI_CHECKS_RUNTIME_SHADERS=1 or 0 forces it on or off.
 # On a Mac outside CI, clippy, test, attached and dialogs also select ardia-test-features, so each of them resolves the
 # same features as the workspace and reuses its build instead of compiling gpui and Ardia's crates once per selection.
-# CARGO_TARGET_DIR is honoured; bundle writes Ardia.app to $GPUI_CHECKS_OUT (default: a temporary folder).
+# CARGO_TARGET_DIR is honoured; bundle writes Gaz.app to $GPUI_CHECKS_OUT (default: a temporary folder).
 set -euo pipefail
 case "${1:-}" in -h | --help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;; esac
 repo="$(cd "$(dirname "$0")/.." && pwd -P)"

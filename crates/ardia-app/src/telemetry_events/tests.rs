@@ -732,3 +732,14 @@ fn the_cross_os_gap_list_names_only_fields_the_shared_builders_send() {
         );
     }
 }
+
+#[test]
+fn a_start_without_a_telemetry_client_leaves_no_note_on_disk() {
+    let _scope = ardia_telemetry::scope::isolated();
+    let dir = tempfile::tempdir().expect("scratch folder");
+    super::note_this_run(dir.path());
+    let left = std::fs::read_dir(dir.path())
+        .expect("scratch folder")
+        .count();
+    assert_eq!(left, 0);
+}

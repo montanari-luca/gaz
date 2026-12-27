@@ -183,7 +183,7 @@ pub fn prepare_profile(config: &LaunchConfig) -> anyhow::Result<Prepared> {
     let instance = match crate::instance::claim(&config.data_dir)? {
         crate::instance::Claim::Ours(lock) => lock,
         crate::instance::Claim::Taken { pid } => anyhow::bail!(
-            "another Ardia{} has {} open",
+            "another Gaz{} has {} open",
             pid.map(|pid| format!(" (process {pid})"))
                 .unwrap_or_default(),
             config.data_dir.display()
@@ -197,7 +197,7 @@ pub fn prepare_profile(config: &LaunchConfig) -> anyhow::Result<Prepared> {
     );
     if let Some(pid) = crate::adopt::other_app_holding(&config.data_dir) {
         anyhow::bail!(
-            "another Ardia app (process {pid}) is using {}",
+            "another Gaz app (process {pid}) is using {}",
             config.data_dir.display()
         );
     }
@@ -893,11 +893,11 @@ mod tests {
         }
         assert!(
             app.bridge.lock().windows_installer.is_none(),
-            "the installer is dropped without starting while Ardia stays open"
+            "the installer is dropped without starting while Gaz stays open"
         );
         assert!(
             !app.is_shutting_down(),
-            "Ardia leaves shutdown so the next quit works"
+            "Gaz leaves shutdown so the next quit works"
         );
         assert_eq!(install_at_quit(&app, || false, NIGHTLY), None);
     }

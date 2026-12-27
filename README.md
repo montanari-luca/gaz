@@ -2,7 +2,7 @@
   <img src="apps/site/src/assets/app-icon.png" width="96" height="96" alt="">
 </p>
 
-<h1 align="center">Ardia</h1>
+<h1 align="center">Gaz</h1>
 
 <p align="center">
   Room to browse.<br>
@@ -18,9 +18,14 @@
   <a href="https://discord.gg/TdhuXrbcA6">Discord</a>
 </p>
 
-![Ardia with pinned tabs in the sidebar and Wikipedia open to The Hay Wain](apps/site/src/assets/shots/window.webp)
+![Gaz with pinned tabs in the sidebar and Wikipedia open to The Hay Wain](apps/site/src/assets/shots/window.webp)
+
+Gaz is a modified version of [Ardia](https://github.com/ardia-browser/ardia) with its telemetry removed.
+[What Gaz connects to](spec/privacy.md) lists every address it still uses.
 
 ## Install
+
+There are no ready-made Gaz builds yet. These downloads are Ardia's own, with Ardia's telemetry.
 
 | Platform | Downloads |
 | --- | --- |
@@ -65,5 +70,5 @@ This starts a hidden instance with a fresh profile. Run `scripts/gpui-checks.sh`
 
 ## License
 
-Ardia ships under [GPLv3](LICENSE). Ardia’s own source files use [Apache 2.0](LICENSE.Apache-2.0).
+Gaz ships under [GPLv3](LICENSE). Gaz’s own source files use [Apache 2.0](LICENSE.Apache-2.0).
 See [NOTICE](NOTICE) for Chromium, uBlock Origin and other third-party licenses.

@@ -2,7 +2,7 @@
 # Stable perf gate: a GPUI stable candidate against the previous published stable, the full launch, session and
 # windows phases of native-bench over interleaved rounds, all under the perflab lock (about 40 minutes on mini).
 #
-#   scripts/benchmarks/desktop/stable-gate.sh <candidate: Ardia.app, .dmg or .zip> [options]
+#   scripts/benchmarks/desktop/stable-gate.sh <candidate: Gaz.app, .dmg or .zip> [options]
 #     --previous <version>       the control stable (default: the newest published stable below the candidate)
 #     --control <app>            use this app (.app, .dmg or .zip) as the control instead of downloading one
 #     --control-bundle <file>    the bench bundle for a React Native control (0.2.50 and older): built from its own
@@ -69,13 +69,13 @@ unpack() {
   local from="$1" into="$2"
   rm -rf "$into" && mkdir -p "$into"
   case "$from" in
-    *.app) ditto --noextattr --noqtn "$from" "$into/Ardia.app" ;;
+    *.app) ditto --noextattr --noqtn "$from" "$into/Gaz.app" ;;
     *.zip) ditto -x -k "$from" "$into" ;;
     *.dmg)
       local mount
       mount="$(mktemp -d /tmp/stable-gate-mount.XXXXXX)"
       hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$from" >/dev/null || die "couldn't mount $from"
-      ditto --noextattr --noqtn "$mount/Ardia.app" "$into/Ardia.app"
+      ditto --noextattr --noqtn "$mount/Gaz.app" "$into/Gaz.app"
       hdiutil detach "$mount" >/dev/null 2>&1 || true
       rmdir "$mount" 2>/dev/null || true ;;
     *) die "an app to gate is an .app, .dmg or .zip: $from" ;;
@@ -117,7 +117,7 @@ if [ "$mode" = prepared ]; then
     code=12 die "the preparation in $out is older than 10 hours, and Chromium's parts change: run --only-prepare again"
   prepared_for candidate "$candidate"
   [ -z "$control" ] || prepared_for control "$control"
-  cand_app="$out/prep/candidate/app/Ardia.app" ctrl_app="$out/prep/control/app/Ardia.app"
+  cand_app="$out/prep/candidate/app/Gaz.app" ctrl_app="$out/prep/control/app/Gaz.app"
   [ -d "$cand_app" ] && [ -d "$ctrl_app" ] || code=12 die "the prepared copies in $out/prep are gone: run --only-prepare again"
   version="$(info "$cand_app" CFBundleShortVersionString)"
   control_version="$(info "$ctrl_app" CFBundleShortVersionString)"
@@ -211,8 +211,8 @@ for r in $(seq 1 "$rounds"); do
   note="stable-gate: round $r: $(tail -1 "$dir.quiet.log")"
   echo "$note"
   notes+=("$note")
-  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Ardia.app" \
-    --control "$out/prep/control/app/Ardia.app" --only launch,session,windows,energy --launch-runs 6 --runs 2 ${stored[@]+"${stored[@]}"} "${labels[@]}" --out "$dir"; then
+  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Gaz.app" \
+    --control "$out/prep/control/app/Gaz.app" --only launch,session,windows,energy --launch-runs 6 --runs 2 ${stored[@]+"${stored[@]}"} "${labels[@]}" --out "$dir"; then
     round_code=$((12 + r))
     [ "$r" -lt 3 ] || round_code=$((13 + r))
     code="$round_code" die "round $r failed ($dir.log)"

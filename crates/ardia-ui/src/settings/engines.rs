@@ -1,6 +1,6 @@
 use crate::primitives::a11y::Accessible;
 use crate::primitives::tokens::typography::TextRole;
-use crate::scale::px;
+use crate::{msg::Msg, scale::px};
 use ardia_state::engines::{
     RECOMMENDED_ENGINE, default_engine, engine_mode_footer, engine_name, rule_site_from_input,
     site_label, streaming_sites_description, with_website_engine,
@@ -11,7 +11,6 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*,
 };
 
-use crate::msg::Msg;
 use crate::primitives::controls::{ButtonKind, IconButton, PushButton, Segmented};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::list::{Row, group};
@@ -22,7 +21,7 @@ use crate::settings::subpages::{self, COMMAND, Sheet};
 
 pub const PREFIX: &str = "engines:";
 pub const ABOUT_ENGINES_TITLE: &str = "About Engines";
-pub const PASSKEYS_WAITING: &str = "WebKit pages can't use passkeys until Apple grants Ardia its browser passkey entitlement. Sign in with a passkey in Chromium meanwhile.";
+pub const PASSKEYS_WAITING: &str = "WebKit pages can't use passkeys until Apple grants Gaz its browser passkey entitlement. Sign in with a passkey in Chromium meanwhile.";
 pub const PASSKEYS_AUTHORIZED: &str =
     "Websites can use the passkeys saved on this Mac, in WebKit and Chromium pages.";
 pub const RULE_ERROR: &str = "Enter a website address, like netflix.com.";
@@ -704,9 +703,10 @@ pub fn rule_sheet(
         .into_any_element()
 }
 
-pub const PASSKEYS_NOT_CONFIGURED: &str = "Passkeys aren't set up on this Mac. Set up iCloud Keychain or another passkey app in System Settings, then reopen Ardia.";
-pub const PASSKEYS_NOT_DETERMINED: &str = "Allow Ardia to use the passkeys saved on this Mac, from the Passwords app and other passkey apps, in WebKit and Chromium pages.";
-pub const PASSKEYS_DENIED: &str = "Off. Turn Ardia on in System Settings › Privacy & Security › Passkeys Access for Web Browsers.";
+pub const PASSKEYS_NOT_CONFIGURED: &str = "Passkeys aren't set up on this Mac. Set up iCloud Keychain or another passkey app in System Settings, then reopen Gaz.";
+pub const PASSKEYS_NOT_DETERMINED: &str = "Allow Gaz to use the passkeys saved on this Mac, from the Passwords app and other passkey apps, in WebKit and Chromium pages.";
+pub const PASSKEYS_DENIED: &str =
+    "Off. Turn Gaz on in System Settings › Privacy & Security › Passkeys Access for Web Browsers.";
 pub const PASSKEYS_ALLOW: &str = "Allow Passkeys…";
 pub const PASSKEYS_OPEN_SETTINGS: &str = "Open System Settings";
 pub const PASSKEYS_SETTINGS_URL: &str = "x-apple.systempreferences:com.apple.preference.security";

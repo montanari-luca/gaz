@@ -13,25 +13,23 @@ fn wait_of(seconds_left: u32) -> String {
 
 fn tool_paused(tool: &str, seconds_left: u32) -> String {
     let wait = wait_of(seconds_left);
-    format!(
-        "You chose Don't Allow for another program run by {tool}. Ardia can ask again in {wait}."
-    )
+    format!("You chose Don't Allow for another program run by {tool}. Gaz can ask again in {wait}.")
 }
 
 fn unanswered(why: Unanswered, seconds_left: u32) -> String {
     let wait = wait_of(seconds_left);
     match why {
         Unanswered::Timeout => format!(
-            "Ardia asked whether this program may control it, and nobody answered in time. Try again in {wait}, and Ardia will ask again."
+            "Gaz asked whether this program may control it, and nobody answered in time. Try again in {wait}, and Gaz will ask again."
         ),
         Unanswered::Replaced => format!(
-            "Ardia's question about this program closed before anyone answered. Try again in {wait}, and Ardia will ask again."
+            "Gaz's question about this program closed before anyone answered. Try again in {wait}, and Gaz will ask again."
         ),
         Unanswered::Busy => format!(
-            "Ardia is asking something else right now. Try again in {wait}, and Ardia will ask about this program."
+            "Gaz is asking something else right now. Try again in {wait}, and Gaz will ask about this program."
         ),
         Unanswered::WindowClosed => {
-            format!("Ardia's window closed before anyone answered. Ardia can ask again in {wait}.")
+            format!("Gaz's window closed before anyone answered. Gaz can ask again in {wait}.")
         }
     }
 }
@@ -42,22 +40,22 @@ pub fn refusal(outcome: Outcome) -> String {
         Outcome::Unanswered { why, seconds_left } => return unanswered(why, seconds_left),
         Outcome::ToolPaused { seconds_left } => return tool_paused("the same tool", seconds_left),
         Outcome::Busy => {
-            "Ardia is asking something else right now. Try again, and Ardia will ask about this program."
+            "Gaz is asking something else right now. Try again, and Gaz will ask about this program."
         }
         Outcome::Replaced => {
-            "Ardia's question about this program closed before anyone answered. Try again, and Ardia will ask again."
+            "Gaz's question about this program closed before anyone answered. Try again, and Gaz will ask again."
         }
         Outcome::Deny | Outcome::Quiet => {
-            "You chose Don't Allow when Ardia asked whether this program may control it."
+            "You chose Don't Allow when Gaz asked whether this program may control it."
         }
         Outcome::Unshown => {
-            "Ardia has to ask before this program may control it, and nobody can see the question (no Ardia window is on screen, or Ardia runs in the background)."
+            "Gaz has to ask before this program may control it, and nobody can see the question (no Gaz window is on screen, or Gaz runs in the background)."
         }
         Outcome::Full => {
-            "Too many programs are connected to Ardia or waiting to be let in. Try again in a minute."
+            "Too many programs are connected to Gaz or waiting to be let in. Try again in a minute."
         }
         Outcome::Stopped => "Control was turned off before anyone answered.",
-        _ => "Ardia didn't let this program control it.",
+        _ => "Gaz didn't let this program control it.",
     }
     .to_owned()
 }

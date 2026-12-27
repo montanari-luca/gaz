@@ -34,7 +34,7 @@ One JSON line per Mac: macOS and arch, free disk, load, Rosetta 2 (`can_test.x86
 ```sh
 scripts/test-lab/run-macos.sh --host <mac-mini-host> --release v0.2.51-nightly.3
 scripts/test-lab/run-macos.sh --host <mac-mini-host> --dmg dist/Ardia.dmg --arch x86_64
-scripts/test-lab/run-macos.sh --app apps/browser/build-gpui/Ardia.app            # this Mac
+scripts/test-lab/run-macos.sh --app apps/browser/build-gpui/Gaz.app            # this Mac
 ```
 
 - `macos-check.mjs` launches the app with `open -g -n --arch <arch>`, `ARDIA_BACKGROUND=1`, `ARDIA_TEST_INPUT=1` and a short scratch `ARDIA_DATA_DIR` under `~` (seeded `session.json` with `cliControl: true`), then checks over `ArdiaControl.sock`: `hello`, `status` (a started window and not the mock engine), `new_tab` + `list_tabs` on a loopback page, a native injected click reaching the page, the process architecture (`ps -o flags` carries `P_TRANSLATED` under Rosetta), Ardia never becoming the frontmost app (`lsappinfo front`), and a clean `quit`. `--data` must not exist yet: the check creates it 0700 under a real directory in your home and refuses an existing path, a symlink, or one that resolves outside home, so it can never seed a live profile. Results carry `status` (`pass`, `skip`, `fail`) and `unverified`, and an app that resolves into `/Applications` or `/System`, in any letter case (APFS is case-insensitive), is refused before either launch. `run-macos.sh` hands the check a one-time claim token, which it writes to `<data>/.ardia-lab-claim`; the wrapper deletes only the one data directory that holds its own token (the ad hoc app copy lives inside it, never in a sibling), and its app copy lives in its own `mktemp -d`, so a refused or reused directory is never removed.

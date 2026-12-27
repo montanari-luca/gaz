@@ -68,7 +68,7 @@
     will-change: transform;
   }
 
-  & :is(.showcase-plate .clip, .band) { display: none; }
+  & .showcase-plate .clip { display: none; }
   & .demo-controls { display: none; }
   & .showcase-plate .window::before {
     content: "";

@@ -144,7 +144,7 @@ fn only_a_local_test_feed_replaces_the_release_feed() {
         "https://github.com/ardia-browser/ardia/releases/latest/download/appcast.xml"
     );
     assert_eq!(
-        release.asset_url("0.2.50", "Ardia-0.2.50-linux-update.txt"),
+        release.asset_url("0.2.50", "Gaz-0.2.50-linux-update.txt"),
         "https://github.com/ardia-browser/ardia/releases/download/v0.2.50/Ardia-0.2.50-linux-update.txt"
     );
     assert!(release.follows_redirects);
@@ -403,14 +403,11 @@ fn the_download_folder_holds_exactly_what_the_helper_installs() {
     names.sort();
     let (manifest, package) = if cfg!(target_arch = "aarch64") {
         (
-            "Ardia-0.2.50-linux-arm64-update.txt",
-            "Ardia-0.2.50-linux-arm64.deb",
+            "Gaz-0.2.50-linux-arm64-update.txt",
+            "Gaz-0.2.50-linux-arm64.deb",
         )
     } else {
-        (
-            "Ardia-0.2.50-linux-update.txt",
-            "Ardia-0.2.50-linux-x64.deb",
-        )
+        ("Gaz-0.2.50-linux-update.txt", "Gaz-0.2.50-linux-x64.deb")
     };
     assert_eq!(
         names,

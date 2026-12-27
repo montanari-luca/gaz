@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { checkEmitters, checkQuery, checkRepository, parseSchema } from "./telemetry-schema-check.mjs";
+import { checkQuery, checkRepository, parseSchema } from "./telemetry-schema-check.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const manifest = read("telemetry/schema.toml");
 const schema = parseSchema(manifest);
 const queries = "infra/queries.sql";
 
-test("the checked-in emitters and ClickHouse consumers agree in both directions", () => {
+test("the schema names every property the ClickHouse queries read", () => {
   const { reads } = checkRepository();
   assert.ok(reads > 0);
   assert.equal(schema.get("app_freeze").get("signature"), "HashedBucket");
@@ -41,38 +41,10 @@ test("SQL, OTel, map helpers and template substitutions cannot silently read mis
   assert.equal(checkQuery(schema, "scripts/symbols/job.mjs", read("scripts/symbols/job.mjs")), 7);
 });
 
-test("renaming a real emitter cannot leave a plausible but stale manifest", () => {
-  for (const [path, key, next, expected] of [
-    ["profile/src/names.rs", 'Frame => "frame"', 'Frame => "render"', "perf_gpui.frame_main_frame_p95_ms"],
-    ["profile/src/report.rs", "{prefix}_p95_ms", "{prefix}_p96_ms", "perf_gpui.frame_main_frame_p95_ms"],
-    ["profile/src/report.rs", '"freeze_ms"', '"duration_ms"', "app_freeze.freeze_ms"],
-    ["telemetry/src/daily.rs", '"weekly"', '"weekly_v2"', "daily_active.weekly"],
-    ["app/src/telemetry_events/memory.rs", '"browser_mb"', '"browser_kb"', "perf_memory.browser_mb"],
-    ["app/src/telemetry_events/launch.rs", '"main_ms"', '"main_time_ms"', "perf_launch.main_ms"],
-  ]) {
-    assert.throws(() => checkEmitters(schema, (file) => file === `crates/ardia-${path}` ? read(file).replace(key, next) : read(file)),
-      (error) => error.message.includes(`No emitter for ${expected}`) && error.message.includes("Undeclared emission"));
-  }
-});
-
-test("adding the typo to the contract alone cannot bless a zero", () => {
-  const bogus = parseSchema(manifest.replace('"frame_main_frame_p95_ms"', '"frame_main_frame_p95_ms", "frame_main_p95_ms"'));
-  assert.throws(() => checkEmitters(bogus), /No emitter for perf_gpui.frame_main_p95_ms/);
-});
-
 test("the manifest rejects duplicate properties, unit drift and unknown classes", () => {
   assert.throws(() => parseSchema('[app_freeze]\nSafeCount = ["foo", "foo"]'), /Duplicate property/);
   assert.throws(() => parseSchema('[app_freeze]\nSafeCount = ["freeze_ms"]'), /Check units/);
   assert.throws(() => parseSchema('[app_freeze]\nFreeText = ["url"]'), /Unknown privacy/);
-});
-
-test("each Android crash branch must emit its declared event and shared properties", () => {
-  for (const event of ["app_crashed", "app_background_evicted"]) {
-    assert.throws(() => checkEmitters(schema, (path) => path.endsWith("TelemetryRecord.kt")
-      ? read(path).replace(`"${event}"`, '"renamed"') : read(path)), new RegExp(`Missing schema or emitter for ${event}`));
-    assert.throws(() => checkEmitters(schema, (path) => path.endsWith("TelemetryRecord.kt")
-      ? read(path).replace('"reason" to FieldValue', '"new_reason" to FieldValue') : read(path)), new RegExp(`${event}[.]new_reason`));
-  }
 });
 
 test("phone and desktop crash schemas cannot substitute for one another", () => {

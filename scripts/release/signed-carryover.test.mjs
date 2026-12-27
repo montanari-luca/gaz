@@ -104,7 +104,7 @@ elif name == "open":
         if case == "later": subprocess.run(["curl", "-s", url], check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["curl", "-s", *cookie, url], check=True, stdout=subprocess.DEVNULL)
         if case != "nofeed": subprocess.run(["curl", "-s", feed], check=True, stdout=subprocess.DEVNULL)
-        open(os.path.join(os.environ["HOME"], "Library/Application Support/com.ardia.browser.signedcarry/gpui-adopted.json"), "w").write("{}")
+        open(os.path.join(os.environ["HOME"], "Library/Application Support/com.gaz.browser.signedcarry/gpui-adopted.json"), "w").write("{}")
     base, page = url.rsplit("/", 1)
     subprocess.run(["curl", "-s", f"{base}/seen/{page}"], check=True, stdout=subprocess.DEVNULL)
 `;
@@ -133,8 +133,8 @@ function setUp({ old = "gpui", item = false, hasTimeout = Boolean(realPath("time
   for (const file of [`${skill}/lib/harness.sh`, `${skill}/quit.swift`, "scripts/lib/launchservices.sh", "scripts/release/keychains.sh"]) cpSync(join(root, file), join(repo, file), { recursive: true });
   const script = join(repo, skill, "signed-carryover.sh");
   const source = readFileSync(join(root, skill, "signed-carryover.sh"), "utf8");
-  assert.ok(source.includes("for place in /Applications/Ardia.app "), "the check for an installed Ardia is gone");
-  writeFileSync(script, source.replace("for place in /Applications/Ardia.app ", `for place in "${dir}/Applications/Ardia.app" `));
+  assert.ok(source.includes("for place in /Applications/Gaz.app "), "the check for an installed Ardia is gone");
+  writeFileSync(script, source.replace("for place in /Applications/Gaz.app ", `for place in "${dir}/Applications/Gaz.app" `));
   mkdirSync(join(dir, "bin"));
   mkdirSync(join(dir, "home"));
   for (const tool of standIns) program(dir, tool, STAND_IN);
@@ -149,10 +149,10 @@ function setUp({ old = "gpui", item = false, hasTimeout = Boolean(realPath("time
   else ciTimeout(dir);
   writeFileSync(join(dir, "state.json"), JSON.stringify({ ...original, item, narrowed: false, cleaning: false, calls: [], opened: [] }));
   const app = (name, kind) => {
-    mkdirSync(join(dir, name, "Ardia.app/Contents/MacOS"), { recursive: true });
-    writeFileSync(join(dir, name, "Ardia.app/Contents/MacOS/Ardia"), `#!/bin/bash\nmkdir -p "$HOME/Library/Application Support/com.ardia.browser.signedcarry"\nmkdir -p "\${0%/MacOS/*}/Frameworks"\n(exec -a "\${0%/MacOS/*}/Frameworks/Ardia Helper" "${realPath("sleep")}" 120) &\nexec -a "$0" "${realPath("sleep")}" 120\n`, { mode: 0o755 });
-    writeFileSync(join(dir, name, "Ardia.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleName</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${name === "after" ? "0.2.53-nightly.7" : kind === "gpui" ? "0.2.53-nightly.6" : "0.2.50"}</string>${kind === "gpui" ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}</dict></plist>`);
-    return join(dir, name, "Ardia.app");
+    mkdirSync(join(dir, name, "Gaz.app/Contents/MacOS"), { recursive: true });
+    writeFileSync(join(dir, name, "Gaz.app/Contents/MacOS/Ardia"), `#!/bin/bash\nmkdir -p "$HOME/Library/Application Support/com.gaz.browser.signedcarry"\nmkdir -p "\${0%/MacOS/*}/Frameworks"\n(exec -a "\${0%/MacOS/*}/Frameworks/Ardia Helper" "${realPath("sleep")}" 120) &\nexec -a "$0" "${realPath("sleep")}" 120\n`, { mode: 0o755 });
+    writeFileSync(join(dir, name, "Gaz.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser</string><key>CFBundleName</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${name === "after" ? "0.2.53-nightly.7" : kind === "gpui" ? "0.2.53-nightly.6" : "0.2.50"}</string>${kind === "gpui" ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}</dict></plist>`);
+    return join(dir, name, "Gaz.app");
   };
   return { dir, script, args: [script, app("before", old), app("after", "gpui")], state: () => JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) };
 }
@@ -347,7 +347,7 @@ async function interrupted(name, { group = false } = {}) {
     }
   };
   await reached((state) => state.opened.length === 2, "the new build never started");
-  const launched = name === "late" ? () => existsSync(join(at.dir, "standing-by")) : () => running(at).filter((line) => line.includes("Ardia.app/Contents/")).length === 2;
+  const launched = name === "late" ? () => existsSync(join(at.dir, "standing-by")) : () => running(at).filter((line) => line.includes("Gaz.app/Contents/")).length === 2;
   await reached(launched, "what the new build launches never ran");
   assert.notDeepEqual(at.state().list, original.list);
   return { ...at, ended, send, reached, goOn: () => writeFileSync(join(at.dir, "go-on"), "") };
@@ -355,7 +355,7 @@ async function interrupted(name, { group = false } = {}) {
 function cleanedUp(at) {
   restored(at);
   assert.ok(at.state().calls.includes("delete-keychain"), String(at.state().calls));
-  assert.ok(!existsSync(join(at.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")), "the test data is still there");
+  assert.ok(!existsSync(join(at.dir, "home/Library/Application Support/com.gaz.browser.signedcarry")), "the test data is still there");
   assert.deepEqual(readdirSync(at.dir).filter((name) => name.startsWith("ac-signed-carry")), []);
   assert.deepEqual(running(at), []);
 }
@@ -395,8 +395,8 @@ test("the test app is stopped and the settings are back before anything is delet
   const at = await interrupted("waits");
   at.send("SIGTERM");
   await at.reached((state) => state.cleaning, "the clean-up never got to the keychains");
-  assert.deepEqual(running(at).filter((line) => line.includes("Ardia.app/Contents/")), [], "an app or its helper could still reach the restored keychain");
-  assert.ok(existsSync(join(at.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")));
+  assert.deepEqual(running(at).filter((line) => line.includes("Gaz.app/Contents/")), [], "an app or its helper could still reach the restored keychain");
+  assert.ok(existsSync(join(at.dir, "home/Library/Application Support/com.gaz.browser.signedcarry")));
   assert.ok(!at.state().calls.includes("delete-keychain"));
   at.goOn();
   assert.equal(await at.ended, 143);
@@ -426,11 +426,11 @@ function leftAlone(run) {
   assert.ok(!run.state().calls.includes("delete-keychain"), "the test keychain was deleted");
   const [work] = readdirSync(run.dir).filter((name) => name.startsWith("ac-signed-carry"));
   assert.ok(work && existsSync(join(run.dir, work, "www/requests.log")), "the work folder was deleted");
-  const data = join(run.dir, "home/Library/Application Support/com.ardia.browser.signedcarry");
+  const data = join(run.dir, "home/Library/Application Support/com.gaz.browser.signedcarry");
   assert.ok(existsSync(data), "the test data was deleted");
   assert.match(run.state().default, /carry\.keychain-db$/, "the settings were put back while an app could still be running");
   assert.match(run.out, /^FAIL {2}the keychain settings, the test keychain and the test data were left as they are\. Once no test app is running:$/m);
-  for (const step of [`security default-keychain -d user -s "${original.default}"`, `security list-keychains -d user -s "${original.list[0]}" "${original.list[1]}"`, `pkill -KILL -f "^`, `security delete-keychain "${run.state().default}"`, `rm -rf "${data}"`, "defaults delete com.ardia.browser.signedcarry"]) assert.ok(run.out.includes(step), `${step} is missing in ${run.out}`);
+  for (const step of [`security default-keychain -d user -s "${original.default}"`, `security list-keychains -d user -s "${original.list[0]}" "${original.list[1]}"`, `pkill -KILL -f "^`, `security delete-keychain "${run.state().default}"`, `rm -rf "${data}"`, "defaults delete com.gaz.browser.signedcarry"]) assert.ok(run.out.includes(step), `${step} is missing in ${run.out}`);
 }
 
 test("a test app that can't be killed is reported with its process number, and everything is left for it to end", allowed, async () => {
@@ -582,8 +582,8 @@ test("the published apps' own Info.plist files, as text and as binary, pick the 
   const cases = [];
   for (const [old, says] of [["0.2.50", "from the React Native app 0.2.50 to the GPUI app 0.2.53-nightly.7"], ["0.2.53-nightly.7", "from the previous GPUI build 0.2.53-nightly.7 to the new GPUI build 0.2.53-nightly.7"]]) for (const format of [(plist) => plist, asBinary]) {
     const prepare = (dir) => {
-      writeFileSync(join(dir, "before/Ardia.app/Contents/Info.plist"), format(infoOf(old)));
-      writeFileSync(join(dir, "after/Ardia.app/Contents/Info.plist"), format(infoOf("0.2.53-nightly.7")));
+      writeFileSync(join(dir, "before/Gaz.app/Contents/Info.plist"), format(infoOf(old)));
+      writeFileSync(join(dir, "after/Gaz.app/Contents/Info.plist"), format(infoOf("0.2.53-nightly.7")));
     };
     assert.equal(format(infoOf(old)).subarray(0, 6).toString() === "bplist", format === asBinary);
     cases.push({ old, says, promise: carry("good", { prepare }) });
@@ -608,7 +608,7 @@ test("an app that doesn't say clearly which one it is fails instead of picking a
     ["after", null, /doesn't say which app it is/],
     ["after", infoOf("0.2.50"), /the new app 0\.2\.50 is the React Native app/],
   ]) {
-    const file = (dir) => join(dir, where, "Ardia.app/Contents/Info.plist");
+    const file = (dir) => join(dir, where, "Gaz.app/Contents/Info.plist");
     const run = await carry("good", { prepare: (dir) => (plist === null ? rmSync(file(dir)) : writeFileSync(file(dir), plist)) });
     assert.equal(run.code, 1, run.all);
     assert.match(run.out, reason);
@@ -639,13 +639,13 @@ test("on a person's Mac it skips with its reason and never asks the keychain any
 });
 
 test("in CI a refusal fails before any keychain is changed", allowed, async () => {
-  const realApp = (dir) => mkdirSync(join(dir, "Applications/Ardia.app"), { recursive: true });
-  const realData = (dir) => mkdirSync(join(dir, "home/Library/Application Support/com.ardia.browser"), { recursive: true });
+  const realApp = (dir) => mkdirSync(join(dir, "Applications/Gaz.app"), { recursive: true });
+  const realData = (dir) => mkdirSync(join(dir, "home/Library/Application Support/com.gaz.browser"), { recursive: true });
   for (const [reason, options] of [
     [/isn't hosted by GitHub/, { env: { ...ci, RUNNER_ENVIRONMENT: "self-hosted" } }],
     [/SMOKE_REAL_IDENTITY isn't 1/, { env: { GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "github-hosted" } }],
-    [/has a real Ardia: .*Applications\/Ardia\.app/, { prepare: realApp }],
-    [/has a real Ardia: .*com\.ardia\.browser/, { prepare: realData }],
+    [/has a real Ardia: .*Applications\/Gaz\.app/, { prepare: realApp }],
+    [/has a real Ardia: .*com\.gaz\.browser/, { prepare: realData }],
     [/has a real Ardia: its Ardia Safe Storage keychain item/, { item: true }],
   ]) for (const old of ["gpui", "react-native"]) {
     const run = await carry("good", { ...options, old });
@@ -653,7 +653,7 @@ test("in CI a refusal fails before any keychain is changed", allowed, async () =
     assert.match(run.out, /^FAIL {2}the carry-over on the real keychain wasn't tested/);
     assert.match(run.out, reason);
     assert.ok(run.state().calls.every((call) => call === "find-generic-password"), String(run.state().calls));
-    assert.ok(!existsSync(join(run.dir, "home/Library/Application Support/com.ardia.browser.signedcarry")));
+    assert.ok(!existsSync(join(run.dir, "home/Library/Application Support/com.gaz.browser.signedcarry")));
     restored(run);
   }
 });

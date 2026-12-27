@@ -16,11 +16,6 @@ impl SharedChannel {
     }
 }
 
-pub(crate) fn channel_for_reports() -> impl Fn() -> Option<&'static str> + Send + 'static {
-    let channel = super::CHANNEL.with(Clone::clone);
-    move || channel.get().map(channel_name)
-}
-
 pub(super) fn saved_channel() -> UpdateChannel {
     chosen_channel(
         super::platform::default_string(super::CHANNEL_DEFAULTS_KEY).as_deref(),
@@ -76,6 +71,8 @@ pub fn channel_name(channel: UpdateChannel) -> &'static str {
         UpdateChannel::Nightly => "nightly",
     }
 }
+
+pub const OWN_FEED: bool = false;
 
 pub fn feed_configured(feed: &str, key: &str) -> bool {
     is_safe_feed(feed) && !key.trim().is_empty()
@@ -159,7 +156,7 @@ mod tests {
     #[test]
     fn an_installed_release_is_never_a_test_copy() {
         let release = Some(crate::cli::RELEASE_BUNDLE_ID);
-        let carry_over = Some("com.ardia.browser.carryover");
+        let carry_over = Some("com.gaz.browser.carryover");
         for (scratch, debug, bundle_id, test_copy) in [
             (false, false, release, false),
             (false, false, None, false),
@@ -174,19 +171,5 @@ mod tests {
                 "{scratch} {debug} {bundle_id:?}"
             );
         }
-    }
-
-    #[test]
-    fn reports_wait_for_the_saved_channel_and_follow_switches_across_threads() {
-        let report = channel_for_reports();
-        assert_eq!(report(), None);
-        super::super::CHANNEL.with(|current| {
-            current.set(chosen_channel(Some("nightly"), || UpdateChannel::Stable));
-            std::thread::scope(|scope| {
-                assert_eq!(scope.spawn(&report).join().unwrap(), Some("nightly"));
-                current.set(UpdateChannel::Stable);
-                assert_eq!(scope.spawn(&report).join().unwrap(), Some("stable"));
-            });
-        });
     }
 }

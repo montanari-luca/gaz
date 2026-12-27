@@ -221,11 +221,11 @@ function sha256Of(path) {
 }
 
 export function unpackApp(given, dir) {
-  const app = join(dir, "Ardia.app");
+  const app = join(dir, "Gaz.app");
   if (/\.tar(\.zst)?$/.test(given)) run("tar", ["-xf", given, "-C", dir]);
   else if (given.endsWith(".zip")) run("ditto", ["-x", "-k", given, dir]);
   else run("ditto", [given, app]);
-  if (!existsSync(join(app, "Contents/Info.plist"))) throw new UsageError(`${given} holds no Ardia.app`);
+  if (!existsSync(join(app, "Contents/Info.plist"))) throw new UsageError(`${given} holds no Gaz.app`);
   return app;
 }
 

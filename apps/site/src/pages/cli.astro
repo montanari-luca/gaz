@@ -14,27 +14,27 @@ import { aboutArdiaPage, breadcrumbs, computerUseDatasetJsonLd, faqPageJsonLd, h
 
 const home = homeUrl(Astro.site);
 const url = new URL("cli/", home).href;
-const title = "Ardia CLI · Browser automation from your terminal";
+const title = "Gaz CLI · Browser automation from your terminal";
 const description =
-  "Install the Command Line plugin to control Ardia from a terminal, a script, Claude Code or Codex. Review example commands and task benchmarks.";
+  "Install the Command Line plugin to control Gaz from a terminal, a script, Claude Code or Codex. Review example commands and task benchmarks.";
 const CLI_DOCS = "https://github.com/ardia-browser/plugins/blob/main/plugins/cli/docs/cli.md";
 
 const agentSummary = agentBenchSummary()
-  .map((a) => `${a.agent}: Ardia ${a.ardia} vs Aside ${a.aside} and OpenCode Browse ${a.opencode}`)
+  .map((a) => `${a.agent}: Gaz ${a.ardia} vs Aside ${a.aside} and OpenCode Browse ${a.opencode}`)
   .join("; ");
 
 const setupSteps = [
   {
-    name: "Install Ardia",
-    text: "Download Ardia for macOS or Linux and open it once.",
+    name: "Install Gaz",
+    text: "Download Gaz for macOS or Linux and open it once.",
   },
   {
     name: "Turn on the Command Line plugin",
-    text: "Open Settings › Plugins › Command Line and approve the installation. Ardia creates a link at ~/.local/bin/ardia and updates it with the app.",
+    text: "Open Settings › Plugins › Command Line and approve the installation. Gaz creates a link at ~/.local/bin/ardia and updates it with the app.",
   },
   {
     name: "Try a first task",
-    text: "Ardia installs skills for detected coding agents, skipping custom folders and skills you removed. Start a new agent session and ask “Use Ardia to read the title of example.com in a temporary tab, then close it.”",
+    text: "Gaz installs skills for detected coding agents, skipping custom folders and skills you removed. Start a new agent session and ask “Use Gaz to read the title of example.com in a temporary tab, then close it.”",
   },
 ];
 
@@ -67,7 +67,7 @@ const capabilities = [
   },
   {
     title: "Run tasks in the background",
-    body: "Keep reading while a task runs in a separate tab off screen. Ardia closes that tab when the task ends.",
+    body: "Keep reading while a task runs in a separate tab off screen. Gaz closes that tab when the task ends.",
   },
   {
     title: "Choose your tools",
@@ -75,17 +75,17 @@ const capabilities = [
   },
   {
     title: "Control access",
-    body: "Ardia asks before giving a third-party program control. Use the Stop button to end a session.",
+    body: "Gaz asks before giving a third-party program control. Use the Stop button to end a session.",
   },
   {
     title: "Compare token use",
-    body: "Compare Ardia MCP with Aside MCP and Ardia CLI with Ego Lite on 25 live tasks, or explore 144 runs on eight local web apps.",
+    body: "Compare Gaz MCP with Aside MCP and Gaz CLI with Ego Lite on 25 live tasks, or explore 144 runs on eight local web apps.",
   },
 ];
 
 const cliFaq = [
   {
-    question: "Does Ardia send my tabs or pages to an AI server?",
+    question: "Does Gaz send my tabs or pages to an AI server?",
     answer:
       "The CLI runs locally. If you connect an agent, it may send page content to its provider. Check the agent’s data settings before using it on private pages.",
   },
@@ -97,7 +97,7 @@ const cliFaq = [
   {
     question: "Can I pause or stop agent control at any time?",
     answer:
-      "Yes. Ardia displays a control pill whenever automation is active with a one-click Stop button, and you can toggle control directly in Settings.",
+      "Yes. Gaz displays a control pill whenever automation is active with a one-click Stop button, and you can toggle control directly in Settings.",
   },
   {
     question: "What affects token use?",
@@ -112,12 +112,12 @@ const jsonLd = [
     "@type": "TechArticle",
     headline: title,
     dateModified: "2026-12-14",
-    author: { "@type": "Organization", name: "Ardia", url: home },
-    publisher: { "@type": "Organization", name: "Ardia", url: home },
+    author: { "@type": "Organization", name: "Gaz", url: home },
+    publisher: { "@type": "Organization", name: "Gaz", url: home },
   },
   howToJsonLd({
-    name: "How to set up the Ardia CLI for Claude Code and Codex",
-    description: "Enable the Command Line plugin in Ardia and connect Claude Code or Codex to ardia browse and ardia computer.",
+    name: "How to set up the Gaz CLI for Claude Code and Codex",
+    description: "Enable the Command Line plugin in Gaz and connect Claude Code or Codex to ardia browse and ardia computer.",
     url,
     steps: setupSteps,
   }),
@@ -141,7 +141,7 @@ const jsonLd = [
   <main id="main">
     <section class="guide-intro" aria-labelledby="cli-title">
       <div class="wrap">
-        <h1 class="poster" id="cli-title">Ardia from the terminal</h1>
+        <h1 class="poster" id="cli-title">Gaz from the terminal</h1>
         <p class="lede">
           Open a page, fill out a form or check a download with <code>ardia browse</code>. On macOS, use <code>ardia computer</code> when a task continues in another app.
         </p>
@@ -167,7 +167,7 @@ const jsonLd = [
           </li>
           <li>
             <span class="poster fig">100%</span>
-            <span class="sub">Pass rate across all Ardia runs on every task</span>
+            <span class="sub">Pass rate across all Gaz runs on every task</span>
           </li>
         </ul>
       </div>
@@ -235,7 +235,7 @@ const jsonLd = [
         </dl>
         <p class="related-links">
           <a class="link" href={pagePath("benchmarks")}>See browser speed benchmarks →</a>
-          <a class="link" href={pagePath("vsDia")}>Ardia vs Dia →</a>
+          <a class="link" href={pagePath("vsDia")}>Gaz vs Dia →</a>
           <a class="link" href={pagePath("arc")}>Moving from Arc →</a>
         </p>
       </div>

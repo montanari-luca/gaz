@@ -1401,7 +1401,7 @@ jobs:
           volume="Ardia-PR-$PR"
           built=$(git rev-parse HEAD)
           stage=$(mktemp -d "$RUNNER_TEMP/dmg.XXXXXX")
-          mv "$RUNNER_TEMP/gpui-app/Ardia.app" "$stage/"
+          mv "$RUNNER_TEMP/gpui-app/Gaz.app" "$stage/"
           readme="$stage/README.txt"
           cat > "$readme" <<EOF
           Ardia Dev for pull request $PR: built from $built, its head
@@ -1414,7 +1414,7 @@ jobs:
           profile. Double-clicked, it says "Ardia couldn't start" and quits, so start it
           from Terminal once the dmg is mounted:
 
-            "/Volumes/$volume/Ardia.app/Contents/MacOS/ardia" --data-dir ~/ardia-pr-$PR --mock-engine
+            "/Volumes/$volume/Gaz.app/Contents/MacOS/ardia" --data-dir ~/ardia-pr-$PR --mock-engine
 
           macOS refuses an app Apple hasn't notarized when a browser downloaded it.
           Download the artifact with the GitHub CLI, which doesn't mark it:
@@ -1426,7 +1426,7 @@ jobs:
             xattr -d com.apple.quarantine Ardia-$HEAD_SHA.dmg
           EOF
           for attempt in 1 2 3; do
-            hdiutil create -quiet -volname "$volume" -srcfolder "$stage/Ardia.app" -srcfolder "$readme" -ov -format UDZO -imagekey zlib-level=1 "$DMG" && break
+            hdiutil create -quiet -volname "$volume" -srcfolder "$stage/Gaz.app" -srcfolder "$readme" -ov -format UDZO -imagekey zlib-level=1 "$DMG" && break
             [ "$attempt" = 3 ] && { echo "::error::DMG creation failed 3 times"; exit 1; }
             echo "::warning::DMG creation failed on attempt $attempt, retrying"
             sleep $((attempt * 5))
@@ -1437,7 +1437,7 @@ jobs:
           attach_rc=0
           if hdiutil attach -quiet -readonly -nobrowse -noverify -mountpoint "$mount" "$DMG"; then
             if cmp "$readme" "$mount/README.txt"; then
-              codesign --verify --deep --strict "$mount/Ardia.app" || attach_rc=$?
+              codesign --verify --deep --strict "$mount/Gaz.app" || attach_rc=$?
             else
               attach_rc=$?
             fi

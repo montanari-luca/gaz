@@ -45,7 +45,7 @@ sign_as "$identity" --options restrict,library,kill,runtime "$fwv/Helpers/app_mo
 sign_pids+=("$!")
 if [ -e "$fwv/Helpers/web_app_shortcut_copier" ]; then
   sign_as "$identity" --options restrict,library,kill,runtime \
-    --identifier com.ardia.browser.web_app_shortcut_copier "$fwv/Helpers/web_app_shortcut_copier" &
+    --identifier com.gaz.browser.web_app_shortcut_copier "$fwv/Helpers/web_app_shortcut_copier" &
   sign_pids+=("$!")
 fi
 sign_failed=0

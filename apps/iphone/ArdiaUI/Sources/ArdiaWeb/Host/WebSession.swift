@@ -539,7 +539,7 @@ extension WebSession {
       switch await vault.save(origin: pending.origin, username: pending.username, password: pending.password, profile: pending.profile) {
       case .saved: self?.haptics?.play(.success)
       case .cancelled: break
-      case .failed: self?.model?.toasts.show(Toast(key: "password-save-failed", title: "Ardia couldn’t save this password.", tone: .warning, outcome: .error))
+      case .failed: self?.model?.toasts.show(Toast(key: "password-save-failed", title: "Gaz couldn’t save this password.", tone: .warning, outcome: .error))
       }
     }
   }

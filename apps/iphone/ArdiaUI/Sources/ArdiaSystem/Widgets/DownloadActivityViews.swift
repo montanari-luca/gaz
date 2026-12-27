@@ -48,7 +48,7 @@
     }
 
     private var caption: Text? {
-      if isStale { return Text("Open Ardia to see its progress") }
+      if isStale { return Text("Open Gaz to see its progress") }
       return Text(verbatim: state.progressText)
     }
 

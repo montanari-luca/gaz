@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Kitchen Sink Companion",
   "version": "1.0.0",
-  "description": "Talks to the Kitchen Sink plugin over Ardia's private plugin bridge.",
+  "description": "Talks to the Kitchen Sink plugin over Gaz's private plugin bridge.",
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {

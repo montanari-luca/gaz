@@ -23,7 +23,6 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
   case blockTrackers
   case blockCookieBanners
   case clearDataOnExit
-  case anonymousStats
   case fillPasswords
   case offerToSavePasswords
   case keepPlaying
@@ -41,7 +40,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     case .collapseBottomBar: (.general, String(localized: "Collapse Bottom Bar"), "chevron.down.square.fill", "blue", "hide minimize toolbar address bar scrolling")
     case .nightShade: (.general, String(localized: "Night Shade"), "moon.fill", "indigo", "dim darken dark pages websites")
     case .pinchToSummarize: (.general, String(localized: "Pinch to Summarize"), "sparkles", "purple", "summary summaries")
-    case .setUpAgain: (.general, String(localized: "Set Up Ardia Again"), "arrow.counterclockwise", "blue", "onboarding welcome")
+    case .setUpAgain: (.general, String(localized: "Set Up Gaz Again"), "arrow.counterclockwise", "blue", "onboarding welcome")
     case .lightOrDark: (.appearance, String(localized: "Light or Dark"), "circle.lefthalf.filled", "indigo", "mode color scheme system")
     case .matchMyMac: (.appearance, String(localized: "Match My Mac"), "macbook", "blue", "color scheme")
     case .glassClarity: (.appearance, String(localized: "Glass Clarity"), "drop.halffull", "teal", "frosted clear transparency liquid")
@@ -58,7 +57,6 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     case .blockTrackers: (.privacy, String(localized: "Block Trackers"), "eye.slash.fill", "purple", "tracking content blocking")
     case .blockCookieBanners: (.privacy, String(localized: "Block Cookie Banners"), "rectangle.slash.fill", "orange", "consent popups content blocking")
     case .clearDataOnExit: (.privacy, String(localized: "Clear Data on Exit"), "rectangle.portrait.and.arrow.right", "red", "delete history cookies cache close quit")
-    case .anonymousStats: (.privacy, String(localized: "Anonymous Stats"), "chart.bar.fill", "blue", "share usage telemetry analytics")
     case .fillPasswords: (.passwords, String(localized: "Fill Passwords"), "key.fill", "blue", "autofill logins face ID passcode")
     case .offerToSavePasswords: (.passwords, String(localized: "Offer to Save Passwords"), "square.and.arrow.down.fill", "green", "logins never saved sites")
     case .keepPlaying: (.pictureInPicture, String(localized: "Keep Playing in the Background"), "play.fill", "green", "audio music video")

@@ -15,7 +15,7 @@
 //                        entitlements and without the hardened runtime; run it as the browser <name>-bg
 //
 //     --browsers <a,b>     ardia,dia,helium,chrome (default: all four, in that order)
-//     --apps <dir>         where the copies live (default /tmp/ac-xbench/apps): ardia/Ardia.app, dia/Dia.app,
+//     --apps <dir>         where the copies live (default /tmp/ac-xbench/apps): ardia/Gaz.app, dia/Dia.app,
 //                          helium/Helium.app, chrome/Google Chrome.app. Never a bundle in /Applications.
 //     --app <name>=<path>  repeatable: another copy for one browser (Ardia built from main, say)
 //     --rounds <n>         rounds (default 3). A round is every launch, then every session, browser by browser
@@ -142,7 +142,7 @@ const SETTLE_TEMPLATE_MS = 90_000;
 const HARNESS = 1;
 
 const BROWSERS = {
-  ardia: { name: "Ardia", bundle: "ardia/Ardia.app", hidden: true },
+  ardia: { name: "Ardia", bundle: "ardia/Gaz.app", hidden: true },
   dia: { name: "Dia", bundle: "dia/Dia.app", readOnly: true, guardPrefs: true, downloadUrl: (i) => `https://releases.diabrowser.com/release/Dia-${i.version}-${i.build}.dmg` },
   helium: { name: "Helium", bundle: "helium/Helium.app", restoreSwitch: true, downloadUrl: (i) => `https://github.com/imputnet/helium-macos/releases/download/${i.version}/helium_${i.version}_arm64-macos.dmg` },
   chrome: { name: "Google Chrome", bundle: "chrome/Google Chrome.app", restoreSwitch: true, downloadUrl: () => "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg" },

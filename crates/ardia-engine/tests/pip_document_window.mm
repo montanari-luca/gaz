@@ -168,12 +168,12 @@ static void CheckLittleLinkWindow() {
   NSAccessibilitySubrole originalSubrole = chooser.accessibilitySubrole;
   ardia_host::PreparePagePopup(chooser, little);
   Expect(chooser.level == little.level && [chooser.accessibilitySubrole isEqualToString:NSAccessibilityFloatingWindowSubrole],
-         "the account chooser floats with Little Ardia before it is shown");
+         "the account chooser floats with Little Gaz before it is shown");
   Expect(!ardia_pip::PreventsActivation(chooser), "a page popup can accept sign-in input");
   NSWindow *cancelled = popout();
   ardia_host::PreparePagePopup(cancelled, little);
   [cancelled close];
-  Expect(little.level == NSFloatingWindowLevel, "cancelling sign-in leaves Little Ardia floating");
+  Expect(little.level == NSFloatingWindowLevel, "cancelling sign-in leaves Little Gaz floating");
   NSWindow *desktop = popout();
   ardia_host::PreparePagePopup(desktop, ordinary);
   Expect(desktop.level == NSNormalWindowLevel && desktop.collectionBehavior == ordinary.collectionBehavior,
@@ -207,7 +207,7 @@ static void CheckLittleLinkWindow() {
   NSWindow *later = popout();
   Expect(later.level == NSNormalWindowLevel, "a window opened afterwards stays at the normal level");
   [little close];
-  Expect(chooser.level == NSNormalWindowLevel, "a sign-in popup left open stops floating when Little Ardia closes");
+  Expect(chooser.level == NSNormalWindowLevel, "a sign-in popup left open stops floating when Little Gaz closes");
   Expect([chooser.accessibilitySubrole isEqualToString:originalSubrole], "the surviving popup regains its original accessibility subrole");
   [chooser close];
   Expect(floated.level == NSNormalWindowLevel, "the popup stops floating once its opener closes");

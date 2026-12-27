@@ -48,21 +48,21 @@ cd "${home}" && HOME="${home}" exec "$@"
 }
 
 test("macos-check refuses installed apps, long or shared data dirs, and bad architectures", () => {
-  assert.throws(() => checkAppPath("/Applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/Applications/Ardia.app"), /resolves to \/Applications\/Ardia\.app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/System/Volumes/Data/Applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Users/someone/Ardia.app", () => "/APPLICATIONS/Ardia.app"), /never an installed app/);
-  assert.throws(() => checkAppPath("/Applications/Ardia.app/Contents/MacOS/Ardia"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Applications/Gaz.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Users/someone/Gaz.app", () => "/Applications/Gaz.app"), /resolves to \/Applications\/Gaz\.app/);
+  assert.throws(() => checkAppPath("/Users/someone/Gaz.app", () => "/System/Volumes/Data/Applications/Gaz.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/applications/Gaz.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Users/someone/Gaz.app", () => "/APPLICATIONS/Gaz.app"), /never an installed app/);
+  assert.throws(() => checkAppPath("/Applications/Gaz.app/Contents/MacOS/Ardia"), /never an installed app/);
   assert.throws(() => checkAppPath("/tmp/Ardia"), /\.app bundle/);
-  assert.doesNotThrow(() => checkAppPath("/Users/someone/test-lab/runs/x/Ardia.app"));
+  assert.doesNotThrow(() => checkAppPath("/Users/someone/test-lab/runs/x/Gaz.app"));
   assert.throws(() => checkDataDir("/tmp/ardia-data", "/Users/someone"), /must sit under/);
   assert.throws(() => checkDataDir(`/Users/someone/${"d".repeat(MAX_DATA_DIR_BYTES)}`, "/Users/someone"), /needs it under/);
   assert.doesNotThrow(() => checkDataDir("/Users/someone/.ardia-lab/abc", "/Users/someone"));
   const data = join(homedir(), ".ardia-lab", "t");
   assert.throws(() => parseArgs(["--app", "/tmp/A.app", "--data", data]), /required/);
   assert.throws(() => parseArgs(["--app", "/tmp/A.app", "--data", data, "--out", "/tmp/o", "--arch", "ppc"]), /arm64 or x86_64/);
-  assert.throws(() => parseArgs(["--app", "/Applications/Ardia.app", "--data", data, "--out", "/tmp/o"]), /never an installed app/);
+  assert.throws(() => parseArgs(["--app", "/Applications/Gaz.app", "--data", data, "--out", "/tmp/o"]), /never an installed app/);
   assert.equal(parseArgs(["--app", "/tmp/A.app", "--data", data, "--out", "/tmp/o", "--arch", "x86_64", "--as-signed"]).asSigned, true);
 });
 
@@ -93,12 +93,12 @@ test("macos-check claims only a fresh private scratch dir, never an existing pro
 
 test("every launcher refuses an installed app whatever case its path is spelled in", async () => {
   const installed = (path) => spawnSync("bash", ["-c", `. "${join(here, "lib.sh")}"; installed_app "$1"`, "_", path]).status === 0;
-  assert.ok(installed("/applications/Ardia.app"));
-  assert.ok(installed("/Applications/Ardia.app"));
+  assert.ok(installed("/applications/Gaz.app"));
+  assert.ok(installed("/Applications/Gaz.app"));
   assert.ok(installed("/SYSTEM/Applications/Safari.app"));
-  assert.ok(!installed(join(scratch, "Ardia.app")));
-  await assert.rejects(launch("/applications/Ardia.app"), /never an installed app/);
-  assert.throws(() => prepareApp("/applications/Ardia.app", join(scratch, "copy")), /installed in \/Applications/);
+  assert.ok(!installed(join(scratch, "Gaz.app")));
+  await assert.rejects(launch("/applications/Gaz.app"), /never an installed app/);
+  assert.throws(() => prepareApp("/applications/Gaz.app", join(scratch, "copy")), /installed in \/Applications/);
 });
 
 const onMac = { skip: process.platform !== "darwin" && "run-macos.sh's local mode drives plutil, lipo and codesign" };
@@ -134,7 +134,7 @@ test("launch() refuses a symlink that resolves into /Applications before it crea
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const installed = readdirSync("/Applications").find((name) => name.endsWith(".app"));
   assert.ok(installed, "this Mac has an app in /Applications");
-  const link = join(dir, "Ardia.app");
+  const link = join(dir, "Gaz.app");
   symlinkSync(join("/Applications", installed), link);
   const data = join(dir, "data");
   await assert.rejects(launch(link, { data, beforeOpen: () => { throw new Error("installed app reached beforeOpen"); } }), /never an installed app/);

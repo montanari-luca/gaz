@@ -793,104 +793,6 @@ pub fn export_status(reply: &Value) -> String {
     }
 }
 
-#[derive(Debug, serde::Deserialize)]
-pub struct SentGroup {
-    pub title: String,
-    pub items: Vec<String>,
-}
-
-#[derive(Debug, serde::Deserialize)]
-struct SentCopy {
-    groups: Vec<SentGroup>,
-    local: Vec<String>,
-}
-
-fn sent_copy() -> &'static SentCopy {
-    static COPY: std::sync::OnceLock<SentCopy> = std::sync::OnceLock::new();
-    COPY.get_or_init(|| {
-        serde_json::from_str(include_str!("whats_sent.json")).unwrap_or(SentCopy {
-            groups: Vec::new(),
-            local: Vec::new(),
-        })
-    })
-}
-
-pub const SHARING_TOGGLE: &str = "Share anonymous crash reports and usage stats";
-pub use crate::platform_copy::{
-    DAILY_COUNT_SHORT, KEPT_ON_THIS_COMPUTER as KEPT_ON_THIS_MAC, RESET_BODY, SHARING_FOOTNOTE,
-    VIEW_DATA_DETAIL,
-};
-pub const LOCAL_SUMMARY: &str = "Ardia keeps the last 7 days of what it records here (at most 8 MB), whether sharing is on or off, so a problem report can include what led up to it.";
-pub const VIEW_DATA: &str = "View My Data";
-pub const EXPORT_FAILED: &str = "Couldn't save your data";
-pub const NO_ID: &str = "No anonymous ID yet";
-pub const NO_ID_DETAIL: &str = "One is made the first time you share or send a problem report.";
-pub const RESET_ID: &str = "Reset My Anonymous ID";
-pub const RESET_TITLE: &str = "Reset your anonymous ID?";
-
-pub const WATCH_ROW_TITLE: &str = "Sharing to confirm a fix";
-pub const WATCH_STOP: &str = "Stop Now";
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct WatchStatus {
-    pub report: String,
-    pub until: i64,
-    pub turned_sharing_on: bool,
-}
-
-pub fn watch_status(saved: &Value) -> Option<WatchStatus> {
-    let watch = saved.get("watch")?;
-    Some(WatchStatus {
-        report: watch.get("report")?.as_str()?.to_owned(),
-        until: watch.get("until")?.as_i64()?,
-        turned_sharing_on: watch
-            .get("turnedSharingOn")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-    })
-}
-
-pub fn watch_long_date(ms: i64) -> String {
-    use chrono::TimeZone;
-    chrono::Local
-        .timestamp_millis_opt(ms)
-        .earliest()
-        .map(|at| at.format("%B %-d at %-I:%M\u{202f}%p").to_string())
-        .unwrap_or_default()
-}
-
-pub fn watch_row_detail(status: &WatchStatus, until: &str) -> String {
-    if status.turned_sharing_on {
-        format!(
-            "Sharing crash reports and usage for {} until {until}, then it turns off by itself.",
-            status.report
-        )
-    } else {
-        format!("Following {} until {until}.", status.report)
-    }
-}
-
-pub fn appear_as(name: &str) -> String {
-    format!("You appear to us as {name}")
-}
-
-pub fn id_detail(install_id: &str) -> String {
-    let short: String = install_id.chars().take(8).collect();
-    format!("ID {short}…, shown as a name and colors made from it. Never stored or sent.")
-}
-
-pub fn reset_done(name: &str) -> String {
-    format!("You now appear to us as {name}.")
-}
-
-pub fn exported_lines(lines: u64) -> String {
-    format!(
-        "Saved {} {} to Downloads",
-        grouped_thousands(lines),
-        if lines == 1 { "line" } else { "lines" }
-    )
-}
-
 pub(crate) fn grouped_thousands(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::new();
@@ -901,28 +803,6 @@ pub(crate) fn grouped_thousands(n: u64) -> String {
         out.push(c);
     }
     out
-}
-
-pub fn whats_sent_intro() -> String {
-    format!(
-        "Only while “{SHARING_TOGGLE}” is on, except what’s under “Even with sharing off” and “{KEPT_ON_THIS_MAC}”."
-    )
-}
-
-pub fn whats_sent_groups() -> Vec<(&'static str, &'static [String])> {
-    let mut groups: Vec<_> = sent_copy()
-        .groups
-        .iter()
-        .map(|g| (g.title.as_str(), g.items.as_slice()))
-        .collect();
-    groups.push((KEPT_ON_THIS_MAC, sent_copy().local.as_slice()));
-    groups.sort_by_key(|(title, _)| match *title {
-        "Even with sharing off" => 0,
-        "Never" => 1,
-        "Usage" => 3,
-        _ => 2,
-    });
-    groups
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -940,7 +820,7 @@ pub struct ControlApprovals {
     pub doorbell: bool,
 }
 
-pub const ALLOWED_PROGRAMS_BASE: &str = "A program that isn't part of Ardia asks before it can control Ardia. The ones you allowed for 30 minutes or always are listed here.";
+pub const ALLOWED_PROGRAMS_BASE: &str = "A program that isn't part of Gaz asks before it can control Gaz. The ones you allowed for 30 minutes or always are listed here.";
 
 pub fn control_approvals_of(value: &Value) -> ControlApprovals {
     ControlApprovals {
@@ -1200,93 +1080,6 @@ mod tests {
             Some("Saved “Bookmarks.html” to “Documents”.")
         );
         assert_eq!(host_label("https://www.github.com/login"), "github.com");
-    }
-
-    #[test]
-    fn whats_sent_puts_privacy_limits_before_the_usage_inventory() {
-        let groups = whats_sent_groups();
-        let titles: Vec<&str> = groups.iter().map(|(title, _)| *title).collect();
-        assert_eq!(&titles[..2], &["Even with sharing off", "Never"]);
-        assert_eq!(titles.last(), Some(&"Usage"));
-        assert!(titles.contains(&KEPT_ON_THIS_MAC));
-        assert!(titles.contains(&"With everything"));
-        assert!(groups.iter().all(|(_, items)| !items.is_empty()));
-        assert_eq!(exported_lines(1234), "Saved 1,234 lines to Downloads");
-        assert_eq!(exported_lines(1), "Saved 1 line to Downloads");
-        assert!(id_detail("0123456789abcdef").starts_with("ID 01234567…,"));
-    }
-
-    #[test]
-    fn whats_sent_discloses_individual_performance_reports_and_their_limits() {
-        let groups = whats_sent_groups();
-        let items = |name| groups.iter().find(|(title, _)| *title == name).unwrap().1;
-        let common = items("With everything");
-        assert!(common.iter().any(|s| s.contains("install ID")));
-        assert!(common.iter().any(|s| s.contains("session")));
-        let speed = items("Speed");
-        for terms in [
-            &["refreshes missed", "FPS", "submitted", "displayed"][..],
-            &[
-                "slow frame",
-                "activity",
-                "line number",
-                "preparing and submitting",
-            ],
-            &[
-                "click",
-                "control",
-                "attempts",
-                "1.5 seconds",
-                "private windows",
-            ],
-            &[
-                "once an hour",
-                "FPS",
-                "target time per frame",
-                "missed refreshes",
-            ],
-        ] {
-            assert!(
-                speed
-                    .iter()
-                    .any(|line| terms.iter().all(|term| line.contains(*term))),
-                "missing disclosure for {terms:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn whats_sent_lists_mouse_gesture_runs_by_action_and_never_the_page() {
-        let line = whats_sent_groups()
-            .into_iter()
-            .flat_map(|(_, items)| items.iter())
-            .find(|item| item.contains("mouse gesture ran"))
-            .expect("the mouse gesture line");
-        for action in [
-            "Back",
-            "Forward",
-            "Reload",
-            "Close Tab",
-            "Reopen Closed Tab",
-            "New Tab",
-            "Previous Tab",
-            "Next Tab",
-        ] {
-            assert!(line.contains(action), "{action}");
-        }
-        assert!(line.contains("once an hour"));
-        assert!(line.contains("Never which page"));
-    }
-
-    #[test]
-    fn hook_answers_used_and_refused_read_as_separate_counts() {
-        let line = whats_sent_groups()
-            .into_iter()
-            .flat_map(|(_, items)| items.iter())
-            .find(|item| item.contains("ardia command hook to decide"))
-            .expect("the hook decisions line");
-        assert!(line.contains("how many answers Ardia used, how many answers it refused"));
-        assert!(!line.contains("of those Ardia refused"));
     }
 
     #[test]

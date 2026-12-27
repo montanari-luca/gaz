@@ -4,9 +4,9 @@
 //
 // Gate recipe, what each row means and which rows don't compare across engines: scripts/benchmarks/perf/README.md.
 //
-//   node scripts/benchmarks/desktop/native-bench.mjs --app <Ardia.app> --out <dir> [options]
+//   node scripts/benchmarks/desktop/native-bench.mjs --app <Gaz.app> --out <dir> [options]
 //     --label <name>          name of this set of results (default: the folder two levels above the app, so
-//                             dist/0.2.22/export/Ardia.app is "0.2.22")
+//                             dist/0.2.22/export/Gaz.app is "0.2.22")
 //     --bundle <file>         Hermes benchmark bundle from release/legacy-desktop (required when
 //                             omitted). Pass the same file to a before and an after run so only native code differs.
 //                             It must match the app's NATIVE_API_VERSION, or every command fails with the skew.
@@ -15,7 +15,7 @@
 //                             candidate; each side's results land in <out>/<its label>/results.json.
 //     --control-bundle <file> the control's bundle (default: --app's bundle); --control-label <name> (default as --label)
 //     --prepared              --app (and --control) are copies this script already prepared (<out>/<label>/app/
-//                             Ardia.app: bundle swapped in, signed for the marker): run them in place, without
+//                             Gaz.app: bundle swapped in, signed for the marker): run them in place, without
 //                             building a bundle, copying or signing. `--only prepare` makes those copies and both templates, and exits.
 //     --runs <n>              session and windows runs (default 3); --launch-runs <n> cold launches (default 5)
 //     --idle <secs>           each idle window (default 60)
@@ -873,9 +873,9 @@ async function launchRun(side, i) {
   if (copy) {
     rmSync(copy, { recursive: true, force: true });
     mkdirSync(copy, { recursive: true });
-    execFileSync("cp", ["-Rc", side.app, join(copy, "Ardia.app")]);
+    execFileSync("cp", ["-Rc", side.app, join(copy, "Gaz.app")]);
   }
-  const app = new Instance(copy ? { ...side, app: join(copy, "Ardia.app") } : side, freshDir(side, `launch-${i}`));
+  const app = new Instance(copy ? { ...side, app: join(copy, "Gaz.app") } : side, freshDir(side, `launch-${i}`));
   const traceFile = join(app.dataDir, "startup-trace.json");
   if (opt["trace-startup"]) {
     const trace = startupTrace(app.gpui, opt["trace-startup"], traceFile);
@@ -1728,7 +1728,7 @@ const fail = (message) => {
   console.error(message);
   process.exit(64);
 };
-if (!opt.app) fail("usage: native-bench.mjs --app <Ardia.app> [--control <app>] [--out dir] [--only phases] … (--help)");
+if (!opt.app) fail("usage: native-bench.mjs --app <Gaz.app> [--control <app>] [--out dir] [--only phases] … (--help)");
 const JOURNEY_PHASES = ["newtabkey", "navigate"];
 const FRAME_PHASES = ["frames", "framecounts"];
 const PHASES = ["energy", "quick", "launch", "session", ...SESSION_PARTS, ...JOURNEY_PHASES, ...FRAME_PHASES, "profiles", COLD_PROFILES_PHASE, "windows", "throttle", "churn", "loading", "sample", "prepare"];

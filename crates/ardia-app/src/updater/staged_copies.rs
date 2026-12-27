@@ -164,7 +164,7 @@ mod tests {
         let root = dir.path().join("Installation");
         let has = |v| present_under(&root, v);
         assert_eq!(has("100"), Some(false));
-        let copy = root.join("abc/1/Ardia.app");
+        let copy = root.join("abc/1/Gaz.app");
         fs::create_dir_all(copy.join("Contents")).unwrap();
         let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>\
                      <key>CFBundleVersion</key><string>100</string></dict></plist>";

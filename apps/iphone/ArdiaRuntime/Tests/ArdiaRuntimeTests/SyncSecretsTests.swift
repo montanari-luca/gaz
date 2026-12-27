@@ -329,11 +329,11 @@ struct SyncSecretsTests {
   }
 
   func pair(_ scratch: Scratch) throws -> SyncPairing {
-    let folder = scratch.root.appending(path: "Ardia Sync", directoryHint: .isDirectory)
+    let folder = scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let bookmark = try folder.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
     let pairing = SyncPairing(
-      deviceId: device, deviceName: "iPhone", folderBookmark: bookmark, folderName: "Ardia Sync",
+      deviceId: device, deviceName: "iPhone", folderBookmark: bookmark, folderName: "Gaz Sync",
       folderIdentity: SyncPairing.identity(of: folder), expoSeen: "")
     try SyncPairingStore(directory: scratch.paths.sync).save(pairing)
     return pairing
@@ -379,7 +379,7 @@ struct SyncSecretsTests {
     defer { scratch.remove() }
     let (runtime, _) = await scratch.openRuntime()
     let old = try pair(scratch)
-    let folder = scratch.root.appending(path: "Ardia Sync", directoryHint: .isDirectory)
+    let folder = scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder.appending(path: chainTag), withIntermediateDirectories: true)
     try items.write(try derived(syncEntropyOf(phrase: phrase)), to: material)
     let damaged = Data("damaged".utf8)
@@ -427,7 +427,7 @@ struct SyncSecretsTests {
     let bookmark = try pair(scratch).folderBookmark
     SyncPairingStore(directory: scratch.paths.sync).remove()
     let expo: [String: Any] = [
-      "deviceId": device, "enabled": true, "folder": ["bookmark": bookmark.base64EncodedString(), "name": "Ardia Sync"],
+      "deviceId": device, "enabled": true, "folder": ["bookmark": bookmark.base64EncodedString(), "name": "Gaz Sync"],
     ]
     let data = try JSONSerialization.data(withJSONObject: expo)
     try data.write(to: scratch.paths.sync.appending(path: LegacySyncPairing.expoFile))
@@ -526,7 +526,7 @@ struct SyncSecretsTests {
     defer { scratch.remove() }
     let (runtime, sync, starting) = try await startHeldBeforeItsSession(scratch)
     let chain = "zseyjilvl6xq2alynk5nzp5suy"
-    let old = scratch.root.appending(path: "Ardia Sync/\(chain)", directoryHint: .isDirectory)
+    let old = scratch.root.appending(path: "Gaz Sync/\(chain)", directoryHint: .isDirectory)
     let new = scratch.root.appending(path: "Moved Sync/\(chain)", directoryHint: .isDirectory)
     for folder in [old, new] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
     let opening = Task { await runtime.open(paths: scratch.paths) }
@@ -545,7 +545,7 @@ struct SyncSecretsTests {
   func syncing(_ scratch: Scratch) async throws -> (CoreRuntime, SyncCoordinator) {
     let (runtime, _) = await scratch.openRuntime()
     _ = try pair(scratch)
-    let chain = scratch.root.appending(path: "Ardia Sync/zseyjilvl6xq2alynk5nzp5suy", directoryHint: .isDirectory)
+    let chain = scratch.root.appending(path: "Gaz Sync/zseyjilvl6xq2alynk5nzp5suy", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: chain, withIntermediateDirectories: true)
     try syncPrepareFresh(store: ProtectedLocalStore(directory: scratch.paths.sync), deviceId: device, ghosts: [])
     try items.write(try derived(entropy), to: material)
@@ -558,13 +558,13 @@ struct SyncSecretsTests {
     return (runtime, sync)
   }
 
-  @Test("Sync follows its folder when it moves while Ardia is open", .timeLimit(.minutes(1)))
+  @Test("Sync follows its folder when it moves while Gaz is open", .timeLimit(.minutes(1)))
   func folderMovesWhileSyncing() async throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
     let (runtime, sync) = try await syncing(scratch)
     let moved = scratch.root.appending(path: "Moved Sync", directoryHint: .isDirectory)
-    try FileManager.default.moveItem(at: scratch.root.appending(path: "Ardia Sync"), to: moved)
+    try FileManager.default.moveItem(at: scratch.root.appending(path: "Gaz Sync"), to: moved)
     #expect(await sync.cycleNow())
     #expect(sync.pairing?.deviceId == device)
     #expect(sync.session?.deviceId == device)
@@ -596,7 +596,7 @@ struct SyncSecretsTests {
     let scratch = try Scratch()
     defer { scratch.remove() }
     let (runtime, sync) = try await syncing(scratch)
-    let folder = scratch.root.appending(path: "Ardia Sync", directoryHint: .isDirectory)
+    let folder = scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
     let copy = scratch.root.appending(path: "Copy", directoryHint: .isDirectory)
     try FileManager.default.copyItem(at: folder, to: copy)
     try FileManager.default.removeItem(at: folder)

@@ -1,22 +1,10 @@
-import { capture } from "./telemetry";
 import { sentLink } from "../data/release";
 import { pagePath } from "../data/site";
 
 const LINK = sentLink("share");
-const DATA: ShareData = { url: LINK, title: "Ardia", text: "Download Ardia on your Mac:" };
+const DATA: ShareData = { url: LINK, title: "Gaz", text: "Download Gaz on your Mac:" };
 
 const root = document.documentElement;
-const inapp = root.dataset.inapp ?? null;
-
-function report(location: string | null, method: "email" | "share" | "copy" | "panel", outcome?: string, via?: string) {
-  capture("send_to_mac_clicked", {
-    location,
-    method,
-    ...(outcome ? { outcome } : {}),
-    ...(via ? { via } : {}),
-    ...(inapp ? { inapp } : {}),
-  });
-}
 
 async function copy(): Promise<boolean> {
   try {
@@ -28,38 +16,30 @@ async function copy(): Promise<boolean> {
 }
 
 function wire(panel: HTMLElement) {
-  const location = panel.dataset.location ?? null;
   const main = panel.querySelector<HTMLAnchorElement>('[data-send="main"]');
-  const email = panel.querySelector<HTMLAnchorElement>('[data-send="email"]');
   const share = panel.querySelector<HTMLButtonElement>('[data-send="share"]');
   const copyBtn = panel.querySelector<HTMLButtonElement>('[data-send="copy"]');
   const copyLabel = copyBtn?.querySelector<HTMLElement>("[data-copy-label]");
 
-  email?.addEventListener("click", () => report(location, "email"));
-
   const canShare = typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(DATA));
-  const openSheet = async (via: string) => {
+  const openSheet = async () => {
     try {
       await navigator.share(DATA);
-      report(location, "share", "shared", via);
-    } catch (e) {
-      report(location, "share", e instanceof DOMException && e.name === "AbortError" ? "cancelled" : "error", via);
-    }
+    } catch {}
   };
   main?.addEventListener("click", (e) => {
-    if (!canShare) return report(location, "email", undefined, "main");
+    if (!canShare) return;
     e.preventDefault();
-    void openSheet("main");
+    void openSheet();
   });
   if (share && canShare) {
     share.hidden = false;
-    share.addEventListener("click", () => void openSheet("link"));
+    share.addEventListener("click", () => void openSheet());
   }
 
   let timer = 0;
   copyBtn?.addEventListener("click", async () => {
     const ok = await copy();
-    report(location, "copy", ok ? "copied" : "blocked");
     if (!copyLabel) return;
     copyLabel.textContent = ok ? "Link copied" : "Blocked here: email it";
     clearTimeout(timer);
@@ -75,7 +55,6 @@ if (root.dataset.device === "phone") {
   for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-download]")) {
     link.addEventListener("click", (e) => {
       e.preventDefault();
-      report(link.dataset.trackLocation ?? null, "panel");
       if (!main) {
         location.href = `${pagePath("home")}#send`;
         return;

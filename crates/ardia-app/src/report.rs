@@ -7,10 +7,9 @@ use std::time::{Duration, Instant};
 use ardia_state::{Action, BrowserStore, NewTab, WindowId};
 use ardia_ui::report::identity::anonymous_identity;
 use ardia_ui::report::state::{
-    APP_INGEST_KEY, AttachmentKey, Created, FEEDBACK_URL, FailedStage, INGEST_KEY_HEADER,
-    RECORD_FAILED, RECORDING_SAVE_FAILED, RETRY_DELAYS_MS, Recorded, RecordingState, ReportCommand,
-    ReportView, Sent, SentReport, TraceState, UploadState, failure_class, failure_message,
-    issue_number_of, report_path, restart_reason, upload_urls_from,
+    AttachmentKey, Created, FailedStage, RECORD_FAILED, RECORDING_SAVE_FAILED, RETRY_DELAYS_MS,
+    Recorded, RecordingState, ReportCommand, ReportView, Sent, SentReport, TraceState, UploadState,
+    failure_class, failure_message, issue_number_of, report_path, restart_reason, upload_urls_from,
 };
 use ardia_ui::report::{
     PayloadContext, ReportFile, ReportKind, TRACE_MAX_SECONDS, build_payload, clamp_contact,
@@ -26,11 +25,12 @@ mod window;
 
 pub const ENDPOINT_ENV: &str = "ARDIA_FEEDBACK_URL";
 
-pub fn endpoint() -> String {
+pub fn endpoint() -> Option<String> {
     std::env::var(ENDPOINT_ENV)
         .ok()
         .filter(|u| !u.is_empty())
-        .unwrap_or_else(|| FEEDBACK_URL.to_owned())
+        .or_else(|| ardia_state::commands::PROBLEM_REPORT_ENDPOINT.map(str::to_owned))
+        .or_else(|| cfg!(test).then(|| "https://reports.example/api/feedback".to_owned()))
 }
 
 struct JsonReply {
@@ -145,14 +145,12 @@ impl Uploader<'_> {
             return finish(UploadState::Idle);
         }
         let mut retries = 0;
-        let key = (INGEST_KEY_HEADER, APP_INGEST_KEY.to_owned());
         let mut created = match resume {
             Some(created) => created,
             None => {
                 (self.on_state)(UploadState::Creating);
-                let (reply, attempts) = self.retrying(&mut retries, &|| {
-                    self.post(&self.endpoint, payload, std::slice::from_ref(&key))
-                });
+                let (reply, attempts) =
+                    self.retrying(&mut retries, &|| self.post(&self.endpoint, payload, &[]));
                 if (self.cancelled)() {
                     return finish(UploadState::Idle);
                 }
@@ -191,10 +189,7 @@ impl Uploader<'_> {
                 }
             }
         };
-        let auth = [
-            ("Authorization", format!("Bearer {}", created.token)),
-            key.clone(),
-        ];
+        let auth = [("Authorization", format!("Bearer {}", created.token))];
         let mut done: u64 = files
             .iter()
             .filter(|f| created.uploaded.contains(&f.name))
@@ -422,10 +417,7 @@ pub fn system_line() -> String {
     } else {
         "Intel"
     };
-    format!(
-        "Ardia {} · macOS · {arch}",
-        crate::cli::current_app_version()
-    )
+    format!("Gaz {} · macOS · {arch}", crate::cli::current_app_version())
 }
 
 impl ReportHub {
@@ -1203,6 +1195,9 @@ impl ReportHub {
             .name("ardia-report".into())
             .spawn(move || {
                 let _counting = carried.enter();
+                let Some(endpoint) = endpoint() else {
+                    return;
+                };
                 let is_cancelled = || cancelled.load(Ordering::Acquire);
                 let files = hub.files_of(&view);
                 let restart = restart_reason(&failed, &files);
@@ -1227,7 +1222,7 @@ impl ReportHub {
                 let payload = build_payload(&view.draft, &hub.context(&view, &id, files.clone()));
                 let uploader = Uploader {
                     transport: transport.as_ref(),
-                    endpoint: endpoint(),
+                    endpoint,
                     sleep: &|d| std::thread::sleep(d),
                     cancelled: &is_cancelled,
                     on_state: &|state| {
@@ -1458,12 +1453,7 @@ mod tests {
             calls[1].1,
             "http://stub/api/feedback/r1/files/recording.mp4"
         );
-        assert!(
-            calls[0]
-                .2
-                .iter()
-                .any(|(k, v)| k == INGEST_KEY_HEADER && v == APP_INGEST_KEY)
-        );
+        assert!(calls[0].2.iter().all(|(k, _)| k == "Content-Type"));
         assert!(
             calls[2]
                 .2

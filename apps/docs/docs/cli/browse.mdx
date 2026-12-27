@@ -9,7 +9,7 @@ order: 1
 ---
 # Pages: ardia browse
 
-`ardia browse` reads and acts on web pages in the Ardia you're running, with your logins, from background tabs of its own.
+`ardia browse` reads and acts on web pages in the Gaz you're running, with your logins, from background tabs of its own.
 
 ```bash
 ardia browse <command> [args] [options]
@@ -74,12 +74,12 @@ ardia browse tab list                    # your tabs too, with the ids `ardia wi
 ardia browse tab new --label docs https://example.com/docs
 ardia browse tab docs                    # switch the session to that tab (by label, t1, tab-… or target id)
 ardia browse tab active                  # work in the tab you're looking at
-ardia browse tab t2 --show               # also show that tab in Ardia's window
+ardia browse tab t2 --show               # also show that tab in Gaz's window
 ardia browse tab close                   # close a tab the session opened
 ardia browse window new https://example.com
 ```
 
-Switching changes which tab the session acts on, not what Ardia shows, unless you add `--show`. `t1`-style ids are the same in every session and never move to another tab.
+Switching changes which tab the session acts on, not what Gaz shows, unless you add `--show`. `t1`-style ids are the same in every session and never move to another tab.
 
 ## Refs and selectors
 
@@ -265,7 +265,7 @@ A URL without a scheme gets `https://` (`http://` for `localhost`).
 
 ### Downloads
 
-Download files in Ardia. The browser blocks `download` and `wait --download` because they would change the download folder for every profile.
+Download files in Gaz. The browser blocks `download` and `wait --download` because they would change the download folder for every profile.
 
 ## Wait for things
 
@@ -484,12 +484,12 @@ These work with every `ardia browse` command:
 | `--max-output <chars>`, `--full` | Change or remove the output cap (12,000 characters, 20,000 for `script`) |
 | `--no-auto-dialog` | Don't accept alert and leave-page dialogs |
 | `--idle-timeout <time>` | End an idle session after `10s`, `3m`, `1h` (default `1h`) |
-| `--data-dir <dir>` | Another Ardia data folder |
+| `--data-dir <dir>` | Another Gaz data folder |
 
 `--json` and output redirected to a file are never cut short. The full list is in the [reference](/cli/reference#ardia-browse).
 
 <Callout type="note">
-  Ardia blocks `set permission`, `clipboard read` and `clipboard write` because they require browser-wide access. Grant site permissions in Ardia when prompted. Use `clipboard copy` and `clipboard paste` for page actions.
+  Gaz blocks `set permission`, `clipboard read` and `clipboard write` because they require browser-wide access. Grant site permissions in Gaz when prompted. Use `clipboard copy` and `clipboard paste` for page actions.
 </Callout>
 
 ## Exit codes
@@ -498,7 +498,7 @@ These work with every `ardia browse` command:
 | --- | --- |
 | `0` | Done |
 | `1` | The command failed: a stale ref, a refused command, an action whose outcome is unknown |
-| `2` | Ardia can't be reached or closed the connection (control was turned off or Stop was pressed) |
+| `2` | Gaz can't be reached or closed the connection (control was turned off or Stop was pressed) |
 | `130` | Interrupted |
 
 An action that was interrupted is reported as unknown and never retried. Check the page before you run it again, especially a submit.

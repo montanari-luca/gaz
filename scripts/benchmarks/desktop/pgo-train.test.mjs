@@ -171,7 +171,7 @@ test("the profraw dir must be new or empty, so no stale or foreign profile is me
 test("an app is instrumented only when a framework carries __llvm_prf_cnts", (t) => {
   assert.equal(hasProfileCounters("  sectname __llvm_prf_cnts\n   segname __DATA\n"), true);
   assert.equal(hasProfileCounters("  sectname __llvm_prf_names\n  sectname __text\n"), false);
-  assert.match(appProblem("/Applications/Ardia.app"), /never a bundle in \/Applications/);
+  assert.match(appProblem("/Applications/Gaz.app"), /never a bundle in \/Applications/);
   const dir = scratch(t);
   assert.match(appProblem(join(dir, "Nope.app")), /not an app bundle/);
   write(join(dir, "Empty.app/Contents/Info.plist"), "<plist/>");
@@ -200,10 +200,10 @@ test("every training process gets an absolute LLVM_PROFILE_FILE with online merg
   assert.equal(profileEnv("/scratch/raw", "jetstream"), "LLVM_PROFILE_FILE=/scratch/raw/jetstream/default-%2m.profraw");
   assert.ok(TRAINING_ARGS.includes("--no-sandbox"));
   assert.ok(TRAINING_ARGS.some((a) => a.startsWith("--disable-features=") && a.includes("SpareRendererForSitePerProcess")));
-  const argv = speedometerArgv({ suite: "/s", out: "/raw/runs/speedometer", app: "/b/Ardia.app", rounds: 3, profrawDir: "/raw", port: 9481, pagePort: 9482, timeout: 45, drain: 120 });
+  const argv = speedometerArgv({ suite: "/s", out: "/raw/runs/speedometer", app: "/b/Gaz.app", rounds: 3, profrawDir: "/raw", port: 9481, pagePort: 9482, timeout: 45, drain: 120 });
   const pairsOf = (flag) => argv.flatMap((a, i) => (a === flag ? [argv[i + 1]] : []));
   assert.equal(argv[1], "run");
-  assert.deepEqual(pairsOf("--app"), [`${APP_NAME}=/b/Ardia.app`]);
+  assert.deepEqual(pairsOf("--app"), [`${APP_NAME}=/b/Gaz.app`]);
   assert.ok(APP_NAME.startsWith("ardia"));
   assert.deepEqual(pairsOf("--env"), [`${APP_NAME}=LLVM_PROFILE_FILE=/raw/speedometer/default-%2m.profraw`]);
   assert.deepEqual(pairsOf("--args"), TRAINING_ARGS.map((a) => `${APP_NAME}=${a}`));

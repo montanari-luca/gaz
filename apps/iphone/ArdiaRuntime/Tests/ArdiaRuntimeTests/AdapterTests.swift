@@ -557,9 +557,6 @@ struct AdapterTests {
     let media = try #require(keys[.mediaSkipSeconds])
     try client.settings.set(key: media, value: try #require(SettingsBridge.coreValue(.number(30), for: .mediaSkipSeconds)))
     #expect(SettingsBridge.appValue(client.settings.get(key: media), for: .mediaSkipSeconds) == .number(30))
-    let telemetry = try #require(keys[.telemetrySharing])
-    try client.settings.set(key: telemetry, value: try #require(SettingsBridge.coreValue(.bool(true), for: .telemetrySharing)))
-    #expect(SettingsBridge.appValue(client.settings.get(key: telemetry), for: .telemetrySharing) == .bool(true))
     let tint = try #require(keys[.barTint])
     #expect(SettingsBridge.unchosen(client.settings) == [.barTint])
     try client.settings.set(key: tint, value: .text("none"))
@@ -602,7 +599,7 @@ struct AdapterTests {
 
     let pairings = SyncPairingStore(directory: scratch.root.appending(path: "pairing"))
     #expect(try pairings.load() == nil)
-    let pairing = SyncPairing(deviceId: "dev-1", deviceName: "Phone", folderBookmark: Data([9]), folderName: "Ardia", folderIdentity: "abc")
+    let pairing = SyncPairing(deviceId: "dev-1", deviceName: "Phone", folderBookmark: Data([9]), folderName: "Gaz", folderIdentity: "abc")
     try pairings.save(pairing)
     #expect(try pairings.load() == pairing)
     pairings.remove()
@@ -908,7 +905,6 @@ struct AdapterRuleTests {
   func settingConversions() {
     #expect(SettingsBridge.coreValue(.number(12), for: .mediaSkipSeconds) == nil)
     #expect(SettingsBridge.coreValue(.number(.nan), for: .autoArchiveInterval) == nil)
-    #expect(SettingsBridge.appValue(.text("off"), for: .telemetrySharing) == .bool(false))
     #expect(SettingsBridge.hosts(SettingsBridge.hostsValue(["a.example", "b.example"])) == ["a.example", "b.example"])
     #expect(SettingsBridge.hosts(.text("not json")) == [])
   }

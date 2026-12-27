@@ -27,9 +27,9 @@ import { oklch } from "../../lib/oklch";
 
 const home = homeUrl(Astro.site);
 const url = new URL("press/", home).href;
-const title = "Press kit · Ardia";
+const title = "Press kit · Gaz";
 const description =
-  "Download the Ardia press kit with winter icons, logos, product screenshots, colors and descriptions.";
+  "Download the Gaz press kit with winter icons, logos, product screenshots, colors and descriptions.";
 const jsonLd = [
   { ...aboutArdiaPage({ home, url, title, description }), "@type": "AboutPage" },
   organizationJsonLd(home),
@@ -49,12 +49,12 @@ const sections = [
   ["rules", "Rules"],
 ];
 const rules = [
-  "Use the logos as they are. Don’t redraw the hills, recolor them, stretch, rotate, outline or add effects.",
-  "Leave at least the width of the sun around the mark.",
+  "Use the logos as they are. Don’t redraw the ribbons, recolor them, stretch, rotate, outline or add effects.",
+  "Leave at least a quarter of the logo’s width around it.",
   "Black on light backgrounds, white on dark ones and photos.",
-  "Write the name Ardia, with a capital A.",
+  "Write the name Gaz, with a capital G.",
   "Crop the screenshots as you like, but don’t edit what’s inside the window.",
-  "Ardia isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks, so don’t suggest otherwise.",
+  "Gaz isn’t affiliated with Google or The Browser Company. Arc, Dia and Chrome are their trademarks, so don’t suggest otherwise.",
 ];
 ---
 
@@ -62,7 +62,7 @@ const rules = [
   <Header home={`${base}/`} />
   <main id="main" class="press">
     <section class="intro">
-      <h1 class="poster">Ardia <br />press kit</h1>
+      <h1 class="poster">Gaz <br />press kit</h1>
       <p class="lede">
         Download the artwork, screenshots and product descriptions below. For interviews or other requests,
         say hi on <a class="link" href={DISCORD} rel="noopener" data-track="discord_clicked" data-track-location="press">Discord</a> or open an
@@ -85,7 +85,7 @@ const rules = [
     <section class="block page-grid" id="logo" aria-labelledby="logo-title">
       <header class="block-head">
         <h2 class="poster" id="logo-title">Logo</h2>
-        <p>The winter mark pairs a gold sun with two alpine ridges. Set Ardia in your own typeface beside the mark.</p>
+        <p>The logo is a knot of blue and orange ribbons. Set Gaz in your own typeface beside the mark.</p>
       </header>
       <div class="block-body">
         <ul class="logos">

@@ -91,10 +91,7 @@ impl Folder {
         let info = kind_of(&fd)?;
         if info.st_mode & libc::S_IFMT != libc::S_IFDIR || info.st_uid != unsafe { libc::geteuid() }
         {
-            return Err(Error::new(
-                ErrorKind::InvalidData,
-                "not a folder Ardia owns",
-            ));
+            return Err(Error::new(ErrorKind::InvalidData, "not a folder Gaz owns"));
         }
         Ok(Folder { fd })
     }

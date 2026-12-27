@@ -605,9 +605,7 @@ pub struct Listing {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TransportError {
-    #[error(
-        "The sync folder can’t be read. Check that it’s still there and that Ardia can open it."
-    )]
+    #[error("The sync folder can’t be read. Check that it’s still there and that Gaz can open it.")]
     Unreadable(String),
     #[error("This device’s data is gone from the sync folder")]
     ChainMissing,

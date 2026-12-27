@@ -112,7 +112,7 @@ const EXTERNAL_APP_SCHEMES: [&str; 8] = [
     "maps",
     "imessage",
 ];
-const INTERNAL_SCHEMES: [&str; 2] = ["ardia", "about"];
+const INTERNAL_SCHEMES: [&str; 3] = ["ardia", "gaz", "about"];
 
 #[must_use]
 pub fn is_control(c: char) -> bool {
@@ -331,9 +331,8 @@ fn internal_url(
         "about:blank".to_owned()
     } else if new_tab::is_new_tab_address(candidate) {
         new_tab::NEW_TAB_ADDRESS.to_owned()
-    } else if candidate
-        .get(..8)
-        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("ardia://"))
+    } else if scheme_and_rest(candidate)
+        .is_some_and(|(scheme, rest)| crate::url::is_app_scheme(&scheme) && rest.starts_with("//"))
     {
         crate::url::to_app_url(candidate)
     } else {

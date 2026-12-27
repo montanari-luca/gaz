@@ -2180,9 +2180,9 @@
       "android": "desktop-only:desktop-windowing-and-splits"
     },
     "reportProblem": {
-      "macos": "implemented",
-      "windows": "implemented",
-      "linux": "implemented",
+      "macos": "not-applicable:gaz-has-no-problem-report-server",
+      "windows": "not-applicable:gaz-has-no-problem-report-server",
+      "linux": "not-applicable:gaz-has-no-problem-report-server",
       "iphone": "tracked:#11987",
       "android": "tracked:#11987"
     },

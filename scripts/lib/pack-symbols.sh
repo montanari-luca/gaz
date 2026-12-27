@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: scripts/lib/pack-symbols.sh [--app] <Chromium Framework.framework | Ardia.app> <dSYM dir> <symbols archive> <uuids file>"
+usage="usage: scripts/lib/pack-symbols.sh [--app] <Chromium Framework.framework | Gaz.app> <dSYM dir> <symbols archive> <uuids file>"
 mode=framework
 if [ "${1:-}" = "--app" ]; then
   mode=app

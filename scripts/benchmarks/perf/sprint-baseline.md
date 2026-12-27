@@ -1,7 +1,7 @@
 # Speed sprint baseline: 0.2.27, per journey
 
 Lab numbers for the four journeys in [sprint.md](sprint.md), on the shipped 0.2.27 build
-(`dist/0.2.27/export/Ardia.app`, commit dfff107f, NATIVE_API 8), 2026-10-06, hidden instances, display awake
+(`dist/0.2.27/export/Gaz.app`, commit dfff107f, NATIVE_API 8), 2026-10-06, hidden instances, display awake
 (`caffeinate -d`), perflab lock held for every timing run (released between rounds).
 
 Cells are median, p75 (nearest rank), min–max, n. Phase rows are differences of samples taken in the same run.
@@ -186,7 +186,7 @@ All from the repo root. `$S` is the scratch dir; the 0.2.27 bench bundle is kept
 (built from the tree, NATIVE_API 8, same as 0.2.27).
 
 ```sh
-A=dist/0.2.27/export/Ardia.app
+A=dist/0.2.27/export/Gaz.app
 B=dist/0.2.27/bench/main.jsbundle
 # warm, one tab, plus the session and windows rows (J1, J2 new tab, J3)
 scripts/agent/locked perflab -- node apps/browser/scripts/perf/native-bench.mjs --app $A --bundle $B --out $S/native \
@@ -205,7 +205,7 @@ scripts/agent/locked perflab -- node apps/browser/scripts/perf/native-bench.mjs 
 ```sh
 # J2 and J4 from real key events, on a Release build of the tree (scripts/agent/build-app --as <you> --config Release);
 # first `--only prepare` (or any run) makes the signed copy, then --prepared reuses it
-scripts/agent/locked perflab --as <you> -- node apps/browser/scripts/perf/native-bench.mjs --app $S/prepared/Ardia.app --prepared \
+scripts/agent/locked perflab --as <you> -- node apps/browser/scripts/perf/native-bench.mjs --app $S/prepared/Gaz.app --prepared \
   --label rel --out $S/journeys --port 9684 --page-port 47881 --only newtabkey,navigate --runs 3 --journey-n 10
 ```
 

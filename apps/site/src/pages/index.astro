@@ -23,17 +23,17 @@ import { organizationJsonLd, softwareAppJsonLd } from "../data/jsonLd";
 
 const home = homeUrl(Astro.site);
 const description =
-  "Ardia is a free, open-source browser with a collapsible sidebar, split views and built-in ad blocking. Bring your tabs from Arc or start fresh.";
+  "Gaz is a free, open-source browser with a collapsible sidebar, split views and built-in ad blocking. Bring your tabs from Arc or start fresh.";
 const jsonLd = [
   softwareAppJsonLd(home, description),
   organizationJsonLd(home),
-  { "@context": "https://schema.org", "@type": "WebSite", name: "Ardia", url: home },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Gaz", url: home },
   faqJsonLd(),
 ];
 ---
 
 <Base
-  title={`Ardia · ${TAGLINE}`}
+  title={`Gaz · ${TAGLINE}`}
   description={description}
   jsonLd={jsonLd}
 >

@@ -160,7 +160,6 @@ pub(crate) struct Memos {
     pub(crate) extensions: ValueMemo<Option<Listed<crate::settings::subpages::ExtensionRow>>>,
     pub(crate) password_keepers: ValueMemo<Vec<String>>,
     pub(crate) hidden: ValueMemo<Listed<crate::settings::general_subpages::HiddenHost>>,
-    pub(crate) whats_sent: Memo<(), Listed<crate::settings::general_subpages::SentPiece>>,
     pub(crate) shortcut_map: Memo<
         (SameArc<Settings>, SameArc<Vec<ardia_state::ProfileId>>),
         ardia_state::shortcuts::ShortcutMap,

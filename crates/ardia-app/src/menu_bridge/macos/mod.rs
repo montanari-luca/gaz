@@ -157,7 +157,7 @@ pub fn menu_context(
     let current_profile = focused_window.map(|w| w.profile_id.clone());
     let in_private = focused_window.is_some_and(|w| w.kind == WindowKind::Incognito);
     MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Gaz".into(),
         profiles: ardia_ui::primitives::pop_up_menu::profile_menu_rows(state)
             .map(|row| ProfileEntry {
                 id: row.id.to_string(),
@@ -206,6 +206,11 @@ pub fn menu_context(
         bookmarks_hidden: !state.settings.show_bookmarks,
         show_onboarding: cfg!(debug_assertions),
         video_tour: ardia_state::commands::offers_video_tour(),
+        unavailable: if ardia_state::commands::offers_problem_reports() {
+            &[]
+        } else {
+            &["reportProblem"]
+        },
     }
 }
 

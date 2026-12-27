@@ -108,7 +108,7 @@ class ChatGPTLoopback private constructor(private val socket: ServerSocket, priv
         fun response(reply: LoopbackRequest.Reply, returnUrl: String): ByteArray {
             if (reply !is LoopbackRequest.Reply.Finish) return LoopbackRequest.response(reply)
             val headers = "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n"
-            val body = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Return to Ardia</title><body style=\"font:17px system-ui;margin:20vh 24px\"><h1>Return to Ardia</h1><p>You can close this tab.</p><p><a href=\"$returnUrl\">Back to Ardia</a></p>"
+            val body = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Return to Gaz</title><body style=\"font:17px system-ui;margin:20vh 24px\"><h1>Return to Gaz</h1><p>You can close this tab.</p><p><a href=\"$returnUrl\">Back to Gaz</a></p>"
             val size = body.toByteArray().size
             return "HTTP/1.1 302 Found\r\n${headers}Location: $returnUrl\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: $size\r\n\r\n$body".toByteArray()
         }

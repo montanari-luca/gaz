@@ -197,9 +197,9 @@ ZYPAK = {'type': 'git', 'url': 'https://github.com/refi64/zypak', 'tag': 'v2025.
 ZYPAK_PATCH = HERE / 'flathub/zypak-bus-wait.patch'
 FLATPAK_SUMMARY = 'Browse with tabs in a sidebar'
 FLATPAK_DESCRIPTION = (
-    "Ardia is a web browser with Dia's polish and Arc's sidebar, built on Chromium with Helium's privacy patches and uBlock "
+    "Gaz is a web browser with Dia's polish and Arc's sidebar, built on Chromium with Helium's privacy patches and uBlock "
     'Origin. It needs no account.',
-    'Tabs live in a sidebar with spaces, pinned tabs and folders. Split View puts pages side by side, Little Ardia opens '
+    'Tabs live in a sidebar with spaces, pinned tabs and folders. Split View puts pages side by side, Little Gaz opens '
     'links from other apps in a small window, and the command bar finds tabs, history and bookmarks.',
     'Import brings over bookmarks, history, passwords and open tabs from Chrome, Chromium, Brave, Edge, Vivaldi, Opera, '
     'Helium, Firefox, LibreWolf and Zen.',
@@ -278,10 +278,10 @@ def deb_version(version):
     return version.replace('-', '~')
 
 
-MAIN_DESKTOP_ENTRY = ('[Desktop Entry]\nType=Application\nName=Ardia\nExec=ardia %U\nIcon=ardia\nTerminal=false\n'
+MAIN_DESKTOP_ENTRY = ('[Desktop Entry]\nType=Application\nName=Gaz\nExec=ardia %U\nIcon=ardia\nTerminal=false\n'
                       'Categories=Network;WebBrowser;\nMimeType=text/html;application/pdf;x-scheme-handler/http;x-scheme-handler/https;\n'
                       'StartupWMClass=ardia\n')
-WINDOW_CLASSES = {'ardia-little': 'Little Ardia', 'ardia-settings': 'Ardia Settings', 'ardia-import': 'Ardia Import'}
+WINDOW_CLASSES = {'ardia-little': 'Little Gaz', 'ardia-settings': 'Gaz Settings', 'ardia-import': 'Gaz Import'}
 
 
 def window_desktop_entry(window_class, name):
@@ -391,7 +391,7 @@ License: GPL-3
 ''')
     changelog = f'''ardia ({deb_version(version)}) stable; urgency=medium
 
-  * Ardia {version}: {DEB_RELEASE_NOTES}#{version}
+  * Gaz {version}: {DEB_RELEASE_NOTES}#{version}
 
  -- {DEB_MAINTAINER}  {email.utils.format_datetime(date)}
 '''
@@ -514,7 +514,7 @@ def build_deb(root, destination, version, fast=False, cpu='x64'):
             'Section: web',
             'Priority: optional',
             'Homepage: https://ardia.dev',
-            'Description: The Ardia web browser',
+            'Description: The Gaz web browser',
             ' Dia\'s polish and Arc\'s sidebar on Chromium with Helium\'s patches.',
             '',
         ]))
@@ -577,10 +577,10 @@ def rpm_spec(version, sonames, tree, date, cpu='x64'):
 Name: ardia
 Version: {rpm_version(version)}
 Release: 1
-Summary: The Ardia web browser
+Summary: The Gaz web browser
 License: GPL-3.0-only
 URL: https://ardia.dev
-Vendor: Ardia
+Vendor: Gaz
 Packager: {DEB_MAINTAINER}
 BuildArch: {rpm_arch}
 AutoReqProv: yes
@@ -612,7 +612,7 @@ cp -a '{tree}/.' %{{buildroot}}/
 
 %changelog
 * {stamp} {DEB_MAINTAINER} - {rpm_version(version)}-1
-- Ardia {version}: {DEB_RELEASE_NOTES}#{version}
+- Gaz {version}: {DEB_RELEASE_NOTES}#{version}
 '''
 
 
@@ -785,9 +785,9 @@ def add_text(parent, tag, text=None, **attributes):
 def flatpak_metainfo(version, date, screenshots_ref=None, notes=RELEASE_NOTES):
     component = ElementTree.Element('component', {'type': 'desktop-application'})
     add_text(component, 'id', FLATPAK_ID)
-    add_text(component, 'name', 'Ardia')
+    add_text(component, 'name', 'Gaz')
     add_text(component, 'summary', FLATPAK_SUMMARY)
-    add_text(add_text(component, 'developer', id='dev.ardia'), 'name', 'Ardia')
+    add_text(add_text(component, 'developer', id='dev.ardia'), 'name', 'Gaz')
     add_text(component, 'metadata_license', 'CC0-1.0')
     add_text(component, 'project_license', 'GPL-3.0-only')
     description = add_text(component, 'description')

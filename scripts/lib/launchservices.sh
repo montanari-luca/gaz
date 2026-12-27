@@ -4,22 +4,22 @@ ardia_ls_usage() {
   cat <<'EOF'
 usage: scripts/lib/launchservices.sh forget [--strict] <app or dir>... | sweep [--dry-run] | reclaim
 
-Keeps scratch Ardia.app copies out of macOS LaunchServices, so an https link or OAuth callback opens the installed
-/Applications/Ardia.app instead of a test copy a script unpacked, signed, mounted or launched.
+Keeps scratch Gaz.app copies out of macOS LaunchServices, so an https link or OAuth callback opens the installed
+/Applications/Gaz.app instead of a test copy a script unpacked, signed, mounted or launched.
 
   forget [--strict] <path>...
                      unregister every .app at or under each path (never one in /Applications or ~/Applications)
                      and the helper apps inside it, then re-register the installed app; call it from a script's
                      EXIT trap before it deletes its scratch folder; a folder others use too (/, a home, /tmp,
                      ~/ardia-scratch) is refused; --strict exits non-zero if unregister or reclaim fails
-  sweep [--dry-run]  unregister every com.ardia.browser bundle LaunchServices knows under ~/ardia-scratch, /tmp,
+  sweep [--dry-run]  unregister every com.gaz.browser bundle LaunchServices knows under ~/ardia-scratch, /tmp,
                      /private/tmp, the per-user temp folders or a target/ folder, then re-register the installed app;
                      --dry-run only lists them
   reclaim            re-register the installed app when it exists
 
 Source it to call ardia_ls_forget, ardia_ls_sweep and ardia_ls_reclaim from a script. Without lsregister (not macOS)
 every command does nothing. Overrides: ARDIA_LSREGISTER (the lsregister tool), ARDIA_INSTALLED_APP (default
-/Applications/Ardia.app), ARDIA_LS_HOME (default $HOME, for ~/ardia-scratch and ~/Applications).
+/Applications/Gaz.app), ARDIA_LS_HOME (default $HOME, for ~/ardia-scratch and ~/Applications).
 EOF
 }
 
@@ -28,7 +28,7 @@ ardia_ls_tool() {
 }
 
 ardia_ls_installed() {
-  printf '%s\n' "${ARDIA_INSTALLED_APP:-/Applications/Ardia.app}"
+  printf '%s\n' "${ARDIA_INSTALLED_APP:-/Applications/Gaz.app}"
 }
 
 ardia_ls_real() {
@@ -156,7 +156,7 @@ ardia_ls_registered_ardia() {
     /^path:/ { path = $0; sub(/^path:[ \t]*/, "", path); sub(/ \(0x[0-9a-fA-F]+\)$/, "", path); next }
     /^identifier:/ {
       id = $0; sub(/^identifier:[ \t]*/, "", id); sub(/[ \t]+$/, "", id)
-      if (id == "com.ardia.browser" && path != "" && path !~ /\/Contents\//) print path
+      if (id == "com.gaz.browser" && path != "" && path !~ /\/Contents\//) print path
     }
   ' | sort -u
 }
@@ -189,7 +189,7 @@ ardia_ls_sweep() {
       status=1
     fi
   done < <(ardia_ls_registered_ardia)
-  [ "$found" -gt 0 ] || echo "no scratch com.ardia.browser bundles registered"
+  [ "$found" -gt 0 ] || echo "no scratch com.gaz.browser bundles registered"
   if [ -d "$(ardia_ls_installed)" ]; then
     if [ "$dry" = 1 ]; then
       printf '%-17s %s\n' would-register "$(ardia_ls_installed)"

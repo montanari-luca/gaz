@@ -96,7 +96,7 @@ impl HandoffBook {
         }
         if self.by_tab.len() >= MAX_PENDING {
             return Err(
-                "The person already has the most tabs Ardia hands over at once; wait for one to end.",
+                "The person already has the most tabs Gaz hands over at once; wait for one to end.",
             );
         }
         Ok(())

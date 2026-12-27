@@ -37,7 +37,7 @@ function check(t, { arch, feedUrl, env, before = true }) {
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const version = "0.2.52-nightly.1";
   const suffix = arch === "x86_64" ? "-x86_64" : "";
-  const contents = join(work, "dist", `${version}${suffix}`, "export/Ardia.app/Contents");
+  const contents = join(work, "dist", `${version}${suffix}`, "export/Gaz.app/Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>SUFeedURL</key><string>${feedUrl}</string></dict></plist>`);
   mkdirSync(join(work, "bin"));
@@ -57,8 +57,8 @@ test("feed.sh resolves the Intel app in dist/<version>-x86_64", onMac, (t) => {
   const version = `0.0.1-nightly.${process.pid}`;
   const intel = join(root, "dist", `${version}-x86_64`);
   t.after(() => rmSync(intel, { recursive: true, force: true }));
-  mkdirSync(join(intel, "export/Ardia.app/Contents"), { recursive: true });
-  writeFileSync(join(intel, "export/Ardia.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>SUFeedURL</key><string>https://ardia.dev/appcast-x86_64.xml</string></dict></plist>`);
+  mkdirSync(join(intel, "export/Gaz.app/Contents"), { recursive: true });
+  writeFileSync(join(intel, "export/Gaz.app/Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>SUFeedURL</key><string>https://ardia.dev/appcast-x86_64.xml</string></dict></plist>`);
   const bin = mkdtempSync(join(tmpdir(), "ac-feed-sh-bin-"));
   t.after(() => rmSync(bin, { recursive: true, force: true }));
   writeFileSync(join(bin, "curl"), curl);

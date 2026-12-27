@@ -144,7 +144,7 @@ fn start_prompt(
     };
     let started = start(prompt, Box::new(finish.clone()));
     if let Err(problem) = started {
-        log::warn!("[system] Ardia wasn't made the default browser: {problem}");
+        log::warn!("[system] Gaz wasn't made the default browser: {problem}");
         finish(false);
     }
 }

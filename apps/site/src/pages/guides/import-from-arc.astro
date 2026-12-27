@@ -11,7 +11,7 @@ import { aboutArdiaPage, breadcrumbs, faqPageJsonLd, howToJsonLd } from "../../d
 
 const home = homeUrl(Astro.site);
 const url = new URL("guides/import-from-arc/", home).href;
-const title = "How to import Arc spaces, pinned tabs, passwords and themes · Ardia";
+const title = "How to import Arc spaces, pinned tabs, passwords and themes · Gaz";
 const description =
   "Import Arc spaces on Mac, check the results and sync your tabs with your phone. Includes instructions for passwords, extensions and link routing.";
 
@@ -20,27 +20,27 @@ const arcExport = "https://resources.arc.net/hc/en-us/articles/25583851606039-Ho
 const steps = [
   {
     name: "Keep Arc installed until import finishes",
-    text: "Leave Arc in Applications and stay signed in. Ardia reads your spaces, tabs and settings from your Mac. While Arc still opens, save a backup too: in Arc, open Settings › Advanced › Export Data. It is a list of your links, so it can’t replace the import.",
+    text: "Leave Arc in Applications and stay signed in. Gaz reads your spaces, tabs and settings from your Mac. While Arc still opens, save a backup too: in Arc, open Settings › Advanced › Export Data. It is a list of your links, so it can’t replace the import.",
   },
   {
-    name: "Install and launch Ardia",
-    text: "Download the disk image from ardia.dev/downloads/ and drag Ardia into Applications, or run brew install ardia-browser/tap/ardia. Open Ardia.",
+    name: "Install and launch Gaz",
+    text: "Download the disk image from ardia.dev/downloads/ and drag Gaz into Applications, or run brew install ardia-browser/tap/ardia. Open Gaz.",
   },
   {
-    name: "Run Ardia › Import from Another Browser…",
-    text: "When Ardia first opens and asks which browser you’re coming from, choose Arc. You start with tabs and the address bar in the sidebar. If Ardia is already set up, open the importer from the menu bar and pick Arc. Then pick every space you want to migrate.",
+    name: "Run Gaz › Import from Another Browser…",
+    text: "When Gaz first opens and asks which browser you’re coming from, choose Arc. You start with tabs and the address bar in the sidebar. If Gaz is already set up, open the importer from the menu bar and pick Arc. Then pick every space you want to migrate.",
   },
   {
     name: "Approve macOS Keychain access once",
-    text: "If you want to import saved passwords and cookies, allow Ardia to read Arc’s Safe Storage key when macOS asks.",
+    text: "If you want to import saved passwords and cookies, allow Gaz to read Arc’s Safe Storage key when macOS asks.",
   },
   {
     name: "Review your spaces, themes, and extensions",
-    text: "Each selected Arc space becomes its own Ardia profile with its icon, color, and gradient theme. Compare your favorites, pinned tabs and a nested folder with Arc before you remove it. Use the checklist to reinstall extensions from the Chrome Web Store.",
+    text: "Each selected Arc space becomes its own Gaz profile with its icon, color, and gradient theme. Compare your favorites, pinned tabs and a nested folder with Arc before you remove it. Use the checklist to reinstall extensions from the Chrome Web Store.",
   },
   {
-    name: "Turn on encrypted Sync and set Ardia as default",
-    text: "Set Ardia as your default browser in Settings › General, and enable end-to-end encrypted Sync through iCloud Drive or any folder to sync across your Macs and iPhone/Android apps.",
+    name: "Turn on encrypted Sync and set Gaz as default",
+    text: "Set Gaz as your default browser in Settings › General, and enable end-to-end encrypted Sync through iCloud Drive or any folder to sync across your Macs and iPhone/Android apps.",
   },
 ];
 
@@ -50,7 +50,7 @@ const mapping = [
   { arc: "Nested pinned folders", ardia: "Nested pinned groups", note: "Full folder hierarchy comes over intact." },
   { arc: "Favorites", ardia: "Top sidebar tiles", note: "Pinned at the top of the sidebar for instant switching." },
   { arc: "Split views", ardia: "Multi-pane splits", note: "Pinned and open splits up to three panes." },
-  { arc: "Air Traffic Control", ardia: "Link routing rules", note: "Preserves Arc’s exact rule order into matching profiles or Little Ardia." },
+  { arc: "Air Traffic Control", ardia: "Link routing rules", note: "Preserves Arc’s exact rule order into matching profiles or Little Gaz." },
   { arc: "Passwords & cookies", ardia: "Chromium password store & active sessions", note: "Some sites may ask you to sign in again." },
   { arc: "Gradient themes", ardia: "Per-profile OKLab gradient themes with grain", note: "Also importable anytime via Settings › Profiles › Theme › Import from Arc…" },
   { arc: "Archived tabs", ardia: "Recently Cleaned", note: "Newest 100 archived tabs kept ready for a week." },
@@ -61,29 +61,29 @@ const faq = [
   {
     question: "Can I import my Arc data after December 22, 2026?",
     answer:
-      "Import before December 22, 2026 while Arc still opens and macOS can unlock your saved sessions cleanly. Once imported into Ardia, all of your data stays locally on your machine and in your own encrypted sync folder.",
+      "Import before December 22, 2026 while Arc still opens and macOS can unlock your saved sessions cleanly. Once imported into Gaz, all of your data stays locally on your machine and in your own encrypted sync folder.",
   },
   {
     question: "Does importing from Arc delete or modify my Arc profile?",
     answer:
-      "No. Ardia copies the items you select and leaves your Arc profile intact.",
+      "No. Gaz copies the items you select and leaves your Arc profile intact.",
   },
   {
-    question: "Can I make Ardia’s sidebar layout match Arc even more closely?",
+    question: "Can I make Gaz’s sidebar layout match Arc even more closely?",
     answer:
-      "Yes. Choose Arc when Ardia first opens. If Ardia is already set up, choose the sidebar in Settings › Tabs › Tab layout, then in Settings › Appearance › Address bar.",
+      "Yes. Choose Arc when Gaz first opens. If Gaz is already set up, choose the sidebar in Settings › Tabs › Tab layout, then in Settings › Appearance › Address bar.",
   },
   {
     question: "How do I bring my tabs and spaces to iPhone or Android?",
     answer:
-      "Turn on encrypted Sync in Ardia desktop and install Ardia on iPhone/iPad (TestFlight) or Android (signed APK) to keep your spaces and tabs synced privately without an Ardia account.",
+      "Turn on encrypted Sync in Gaz desktop and install Gaz on iPhone/iPad (TestFlight) or Android (signed APK) to keep your spaces and tabs synced privately without a Gaz account.",
   },
 ];
 
 const jsonLd = [
   aboutArdiaPage({ home, url, title, description }),
   howToJsonLd({
-    name: "How to import spaces, pinned tabs, passwords, and themes from Arc to Ardia",
+    name: "How to import spaces, pinned tabs, passwords, and themes from Arc to Gaz",
     description,
     url,
     steps,
@@ -98,14 +98,14 @@ const jsonLd = [
   <main id="main">
     <section class="guide-intro" aria-labelledby="guide-title">
       <div class="wrap">
-        <h1 class="poster" id="guide-title">Move from Arc to Ardia on Mac</h1>
+        <h1 class="poster" id="guide-title">Move from Arc to Gaz on Mac</h1>
         <p class="lede">
-          Start on the Mac where you use Arc. Ardia reads the local copy of your sidebar, so you can bring over your spaces without exporting them first.
+          Start on the Mac where you use Arc. Gaz reads the local copy of your sidebar, so you can bring over your spaces without exporting them first.
         </p>
         <div class="cta">
           <DownloadButton location="arc_guide" />
           <a class="link" href={pagePath("arc")}>Compare Arc alternatives →</a>
-          <a class="link" href={pagePath("vsDia")}>Ardia vs Dia →</a>
+          <a class="link" href={pagePath("vsDia")}>Gaz vs Dia →</a>
         </div>
       </div>
     </section>
@@ -136,7 +136,7 @@ const jsonLd = [
             <thead>
               <tr>
                 <th scope="col">In Arc</th>
-                <th scope="col" class="us">In Ardia</th>
+                <th scope="col" class="us">In Gaz</th>
                 <th scope="col">Details</th>
               </tr>
             </thead>
@@ -160,8 +160,8 @@ const jsonLd = [
       <div class="wrap">
         <h2 class="poster" id="sync-title">Sync with your phone</h2>
         <p class="note">
-          Once your Arc spaces are in Ardia, turn on end-to-end encrypted Sync through iCloud Drive or any chosen folder. Pair
-          with Ardia’s mobile companion apps to replace Arc Search with on-device Browse for Me and Talk to Me.
+          Once your Arc spaces are in Gaz, turn on end-to-end encrypted Sync through iCloud Drive or any chosen folder. Pair
+          with Gaz’s mobile companion apps to replace Arc Search with on-device Browse for Me and Talk to Me.
         </p>
         <div class="related-links">
           <a class="link" href={TESTFLIGHT} rel="noopener" data-track="testflight_clicked" data-track-location="arc_guide">iPhone &amp; iPad on TestFlight →</a>

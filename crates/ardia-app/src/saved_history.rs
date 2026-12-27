@@ -200,9 +200,7 @@ impl AppCoordinator {
             let loaded = match open {
                 Some(profile) => Ok(profile),
                 None if me.upgrade().is_none_or(|app| app.is_shutting_down()) => {
-                    log::info!(
-                        "Ardia is quitting: cleared closed tabs stay in an unopened profile"
-                    );
+                    log::info!("Gaz is quitting: cleared closed tabs stay in an unopened profile");
                     return;
                 }
                 None => engine.load_profile(&folder).await,

@@ -116,7 +116,7 @@ private struct AppearancePhonePreview: View {
       VStack(alignment: .leading, spacing: Spacing.small) {
         HStack(spacing: Spacing.tight) {
           Favicon(image: nil, pageURL: "https://ardia.dev", isPrivate: false, size: 20)
-          Text(verbatim: "Ardia")
+          Text(verbatim: "Gaz")
             .textRole(.label)
             .foregroundStyle(ink)
           Spacer()

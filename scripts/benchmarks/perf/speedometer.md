@@ -23,7 +23,7 @@ Harness: `scripts/benchmarks/desktop/speedometer.mjs` (`--help`). Issue: #8733.
 
 ```
 node scripts/benchmarks/desktop/speedometer.mjs run --suite <Speedometer checkout> --out <dir> --rounds 6 \
-  --app ardia=<Ardia.app> --app chrome="<Google Chrome.app>" --app helium=<Helium.app>
+  --app ardia=<Gaz.app> --app chrome="<Google Chrome.app>" --app helium=<Helium.app>
 node scripts/benchmarks/desktop/speedometer.mjs report --out <dir> --md <file>
 ```
 
@@ -99,7 +99,7 @@ against 119.8 ms. Its GPU process used 1.30 s of CPU per run against Helium's 1.
 
 ### What the owner's profile costs
 
-The real profile was an APFS clone of `~/Library/Application Support/com.ardia.browser` with `Chromium/Singleton*`,
+The real profile was an APFS clone of `~/Library/Application Support/com.gaz.browser` with `Chromium/Singleton*`,
 `ardia.lock` and the control socket removed (`--profile`). It restores 106 tabs across five profiles. Three extensions
 live in its Personal profile: iCloud Passwords (an 855 KB content script on `*://*/*` in every frame, with a
 `MutationObserver` on the whole document), ChatGPT and a YouTube Shorts blocker. Helium's profile holds only uBO.
@@ -413,10 +413,10 @@ scripts/build-gpui-macos.sh --release --out $PGO/apps/instrumented \
 node scripts/benchmarks/desktop/pgo-train.mjs fetch-llvm
 
 # 3. Train and merge (the instrumented build runs slower than a release one; summary.json records each run's length)
-node scripts/benchmarks/desktop/pgo-train.mjs run --dry-run --app $PGO/apps/instrumented/Ardia.app \
+node scripts/benchmarks/desktop/pgo-train.mjs run --dry-run --app $PGO/apps/instrumented/Gaz.app \
   --profraw-dir $PGO/raw-1 --out $PGO/ardia.profdata \
   --speedometer $PGO/suites/speedometer --jetstream $PGO/suites/jetstream --motionmark $PGO/suites/motionmark
-node scripts/benchmarks/desktop/pgo-train.mjs run --app $PGO/apps/instrumented/Ardia.app \
+node scripts/benchmarks/desktop/pgo-train.mjs run --app $PGO/apps/instrumented/Gaz.app \
   --profraw-dir $PGO/raw-1 --out $PGO/ardia.profdata \
   --speedometer $PGO/suites/speedometer --jetstream $PGO/suites/jetstream --motionmark $PGO/suites/motionmark
 
@@ -431,7 +431,7 @@ scripts/build-gpui-macos.sh --release --out $PGO/apps/optimized \
 
 # 5. Interleaved Speedometer 3.1: main's engine, the trained one, Chrome and Helium
 node scripts/benchmarks/desktop/speedometer.mjs run --suite $PGO/suites/speedometer --out $PGO/sp-1 --rounds 10 \
-  --app ardia-main=$PGO/apps/main/Ardia.app --app ardia-pgo=$PGO/apps/optimized/Ardia.app \
+  --app ardia-main=$PGO/apps/main/Gaz.app --app ardia-pgo=$PGO/apps/optimized/Gaz.app \
   --app chrome="<scratch copy of Google Chrome.app>" --app helium=<scratch copy of Helium.app>
 node scripts/benchmarks/desktop/speedometer.mjs report --out $PGO/sp-1 --md $PGO/sp-1.md
 ```

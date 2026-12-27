@@ -60,7 +60,7 @@ import kotlinx.coroutines.withContext
 internal object AppIconWords {
     const val title = "App Icon"
     const val failed = "Couldn’t Change the App Icon"
-    const val androidFooter = "The icon changes when you leave Ardia. If Ardia disappears from your home screen, add it again from the app list."
+    const val androidFooter = "The icon changes when you leave Gaz. If Gaz disappears from your home screen, add it again from the app list."
     const val paint = "Paint"
     const val minimal = "Minimal"
 }

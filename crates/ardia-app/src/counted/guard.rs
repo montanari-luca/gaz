@@ -221,8 +221,6 @@ const REVIEWED: &[(&str, &str)] = &[
         "per-event",
     ),
     ("tab_lifecycle.rs start_tab_lifecycle thread", "per-event"),
-    ("telemetry/mod.rs warm_off_main thread", "no-telemetry"),
-    ("telemetry/mod.rs warm_off_main thread", "no-telemetry"),
     ("text_services.rs install_commands executor", "per-event"),
     ("webkit/certs.rs save_transport thread", "no-telemetry"),
     ("webkit/content_rules/mac.rs load block", "no-telemetry"),
@@ -421,12 +419,6 @@ const REVIEWED_SAMPLES: &[(&str, &str)] = &[
     ("auto_clean_up.rs sweep current", "current-period"),
     ("gpu_access.rs watch_later current", "current-period"),
     ("live/mod.rs worker current", "current-period"),
-    (
-        "telemetry/macos.rs share_native_consent current",
-        "current-period",
-    ),
-    ("telemetry/mod.rs start current", "current-period"),
-    ("telemetry/mod.rs start current", "current-period"),
 ];
 
 const PIN_IGNORING: &[&str] = &["consent_now(", "consent_epoch(", "current_period("];

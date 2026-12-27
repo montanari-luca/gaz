@@ -15,16 +15,16 @@ struct LegacySyncPairingTests {
     scratch = try Scratch()
     sync = scratch.paths.sync
     picked = scratch.root.appending(path: "iCloud", directoryHint: .isDirectory)
-    try FileManager.default.createDirectory(at: picked.appending(path: "Ardia Sync", directoryHint: .isDirectory), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: picked.appending(path: "Gaz Sync", directoryHint: .isDirectory), withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: sync, withIntermediateDirectories: true)
   }
 
-  func expoMeta(enabled: Bool = true, subfolder: String? = "Ardia Sync", retiring: String? = nil, outOfSync: Bool = false) throws -> String {
+  func expoMeta(enabled: Bool = true, subfolder: String? = "Gaz Sync", retiring: String? = nil, outOfSync: Bool = false) throws -> String {
     let bookmark = try picked.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil).base64EncodedString()
     let subfolderField = subfolder.map { "\"subfolder\":\"\($0)\"," } ?? ""
     let retiringField = retiring.map { ",\"retiringDeviceId\":\"\($0)\"" } ?? ""
     return """
-      {"deviceId":"\(Self.deviceId)","deviceName":"Luke’s iPhone","folder":{"bookmark":"\(bookmark)",\(subfolderField)"name":"Ardia Sync"},\
+      {"deviceId":"\(Self.deviceId)","deviceName":"Luke’s iPhone","folder":{"bookmark":"\(bookmark)",\(subfolderField)"name":"Gaz Sync"},\
       "enabled":\(enabled),"setupAt":786543210.123,"lastSyncedAt":786549999.5,"selectedProfileId":"p1","outOfSync":\(outOfSync),\
       "visitsSyncedThrough":786540000,"chainSeen":true,"loginsAwaitFolderRead":false\(retiringField)}
       """
@@ -55,10 +55,10 @@ struct LegacySyncPairingTests {
     #expect(pairing.deviceId == Self.deviceId)
     #expect(pairing.deviceName == "Luke’s iPhone")
     #expect(pairing.chainSeen)
-    #expect(pairing.folderSubfolder == "Ardia Sync")
-    #expect(pairing.folderName == "Ardia Sync")
+    #expect(pairing.folderSubfolder == "Gaz Sync")
+    #expect(pairing.folderName == "Gaz Sync")
     #expect(pairing.ghosts == [Self.retiringId])
-    #expect(pairing.folderIdentity == LegacySyncPairing.expoIdentity(scope: picked, subfolder: "Ardia Sync"))
+    #expect(pairing.folderIdentity == LegacySyncPairing.expoIdentity(scope: picked, subfolder: "Gaz Sync"))
     #expect(pairing.folderIdentity.hasSuffix("/Ardia%20Sync/"))
     #expect(try SyncPairingStore(directory: sync).load() == pairing)
     #expect(try migrate { _ throws(KeychainProblem) in Data(count: 32) } == .nothing)
@@ -158,7 +158,7 @@ struct LegacySyncPairingTests {
   func oldPairingLoads() throws {
     defer { scratch.remove() }
     let json = """
-      {"version":1,"deviceId":"\(Self.deviceId)","deviceName":"iPhone","folderBookmark":"AAAA","folderName":"Ardia Sync",\
+      {"version":1,"deviceId":"\(Self.deviceId)","deviceName":"iPhone","folderBookmark":"AAAA","folderName":"Gaz Sync",\
       "folderIdentity":"abc","chainSeen":false,"ghosts":[]}
       """
     try Data(json.utf8).write(to: sync.appending(path: "pairing.json"))
@@ -197,7 +197,7 @@ struct LegacySyncPairingTests {
     }
     #expect(asked.isEmpty)
     #expect(stopped.deviceId == Self.retiringId)
-    #expect(stopped.folderSubfolder == "Ardia Sync")
+    #expect(stopped.folderSubfolder == "Gaz Sync")
     #expect(SyncStopping.load(directory: sync)?.pending == stopped)
     #expect(try SyncPairingStore(directory: sync).load() == nil)
     #expect(try migrate { _ throws(KeychainProblem) in Data(count: 32) } == .nothing)

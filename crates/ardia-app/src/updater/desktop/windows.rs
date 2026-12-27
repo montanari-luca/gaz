@@ -78,7 +78,7 @@ pub(crate) fn held_for_quit(
     match held {
         Ok(held) => {
             log::info!(
-                "[updater] build {} is verified and held; it installs once Ardia has quit",
+                "[updater] build {} is verified and held; it installs once Gaz has quit",
                 held.ready().offer.build
             );
             let kept = attached_coordinator().upgrade().is_some_and(|coordinator| {
@@ -151,9 +151,10 @@ impl DesktopUpdateDriver for WindowsDriver {
     }
 
     fn info_string(key: &str, peek: bool) -> Option<String> {
-        let refused_override = Updater::feed_override()
-            .is_some_and(|feed| !ardia_update_core::is_valid_windows_published_under(&feed));
-        if refused_override || data_dir().is_none() {
+        let served = Updater::feed_override().map_or(crate::updater::channel::OWN_FEED, |feed| {
+            ardia_update_core::is_valid_windows_published_under(&feed)
+        });
+        if !served || data_dir().is_none() {
             return None;
         }
         let current = if peek { peek_install() } else { install() };
@@ -195,7 +196,7 @@ impl DesktopUpdateDriver for WindowsDriver {
             updates::blocked_notice(code)
         } else if let Some(build) = failed {
             log::info!(
-                "[updater] the update to build {build} chosen when Ardia last quit didn't happen"
+                "[updater] the update to build {build} chosen when Gaz last quit didn't happen"
             );
             updates::install_failure_notice()
         } else {

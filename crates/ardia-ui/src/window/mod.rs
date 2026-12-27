@@ -303,7 +303,7 @@ mod tests {
         WindowSpec {
             bounds: Bounds::default(),
             class,
-            title: "Ardia",
+            title: "Gaz",
             lights: point(px(18.), px(23.)),
             min: size(px(500.), px(400.)),
             background: false,
@@ -358,7 +358,7 @@ mod tests {
         assert_eq!(
             little_ardia_kind_on(Linux, false, true),
             Floating,
-            "an extension or page popup opened from Little Ardia on X11 is a dialog of the window in front, so it never opens behind Little Ardia"
+            "an extension or page popup opened from Little Gaz on X11 is a dialog of the window in front, so it never opens behind Little Gaz"
         );
         assert_eq!(little_ardia_kind_on(Linux, true, false), Floating);
         assert_eq!(little_ardia_kind_on(Linux, true, true), Floating);
@@ -387,7 +387,7 @@ mod tests {
         for class in WindowClass::ALL {
             let app_id = window_options(spec(class)).app_id;
             assert_eq!(app_id, Some(class.app_id()), "{class:?}");
-            assert_ne!(app_id.as_deref(), Some("dev.ardia.browser"), "{class:?}");
+            assert_ne!(app_id.as_deref(), Some("dev.gaz.browser"), "{class:?}");
         }
     }
 
@@ -446,7 +446,7 @@ mod tests {
         let little = browser
             .host
             .open_window(ardia_state::windows::WindowKind::LittleArdia, None)
-            .expect("a Little Ardia window");
+            .expect("a Little Gaz window");
         let shared: std::sync::Arc<dyn crate::UiHost> = browser.host;
         let little = cx
             .update(|cx| {
@@ -459,11 +459,11 @@ mod tests {
                     cx,
                 )
             })
-            .expect("Little Ardia opens");
+            .expect("Little Gaz opens");
         let mut visual = gpui::VisualTestContext::from_window(little, cx);
         assert!(
             !visual.window_deep_color(),
-            "a Little Ardia window stays eight-bit"
+            "a Little Gaz window stays eight-bit"
         );
         let settings = cx
             .update(|cx| crate::open_settings_window(shared, cx))

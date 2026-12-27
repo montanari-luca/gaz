@@ -26,9 +26,6 @@ use crate::wire::{
 };
 use added::{Added, Timer, TimerHook};
 
-pub const LOGS_URL: &str = "https://ardia.dev/otel/v1/logs";
-pub const INGEST_KEY_HEADER: &str = "X-Ardia-Key";
-pub const APP_INGEST_KEY: &str = "ak_app_41b5d0762fd8ade6949ac2ac";
 pub const MAX_BODY_BYTES: usize = 500_000;
 pub const QUEUE_DOC: &str = "telemetry-queue.json";
 pub const QUEUE_VERSION: u64 = 1;
@@ -50,13 +47,6 @@ pub use crate::local::COUNT_EVENTS;
 
 pub trait Poster: Send + Sync {
     fn post(&self, url: &str, headers: &[(&str, &str)], body: &[u8]) -> u16;
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PostKind {
-    Events,
-    Logs,
-    Daily,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -135,24 +125,14 @@ pub struct Config {
 pub struct SendRule {
     pub url: String,
     pub events: bool,
-    pub daily: bool,
 }
 
 impl SendRule {
-    pub fn new(info: &AppInfo, url_override: Option<&str>) -> SendRule {
-        let url_override = url_override.filter(|url| !url.is_empty());
-        let shipped = !info.dev && !info.isolated;
+    pub fn new(test_url: Option<&str>) -> SendRule {
+        let url = test_url.unwrap_or_default().to_owned();
         SendRule {
-            url: url_override.unwrap_or(LOGS_URL).to_owned(),
-            events: url_override.is_some() || shipped,
-            daily: url_override.is_some() || shipped,
-        }
-    }
-
-    pub fn allows(&self, kind: PostKind) -> bool {
-        match kind {
-            PostKind::Daily => self.daily,
-            PostKind::Events | PostKind::Logs => self.events,
+            events: !url.is_empty(),
+            url,
         }
     }
 }
@@ -299,7 +279,7 @@ pub fn start(config: Config) -> (Arc<Client>, ClientSession) {
 fn build(config: Config) -> (Arc<Client>, Receiver<Msg>) {
     let (tx, rx) = mpsc::sync_channel(CHANNEL_CAPACITY);
     let saved = Saved::read(&config.data_dir);
-    let send = SendRule::new(&config.info, config.url.as_deref());
+    let send = SendRule::new(config.url.as_deref());
     let client = Arc::new(Client {
         dir: config.data_dir.clone(),
         info: RwLock::new(config.info),
@@ -357,7 +337,6 @@ pub(crate) fn stopped_ones_ended() -> bool {
 struct Job {
     generation: u64,
     epoch: String,
-    kind: PostKind,
     body: String,
 }
 
@@ -384,7 +363,7 @@ fn dispatch(client: &Client, job: &Job) -> u16 {
     if !consent::still_valid(Consent::from_epoch(&job.epoch).as_ref()) {
         return SKIPPED_POST;
     }
-    client.post_in(job.kind, job.body.as_bytes(), &job.epoch)
+    client.post_in(job.body.as_bytes(), &job.epoch)
 }
 
 struct EndedWatch {
@@ -680,22 +659,19 @@ impl Client {
         self.session_start.lock().clone()
     }
 
-    pub fn post(&self, kind: PostKind, body: &[u8]) -> u16 {
-        self.post_in(kind, body, &consent::consent_epoch())
+    pub fn post(&self, body: &[u8]) -> u16 {
+        self.post_in(body, &consent::consent_epoch())
     }
 
-    fn post_in(&self, kind: PostKind, body: &[u8], epoch: &str) -> u16 {
-        let Some(poster) = self.poster.as_ref().filter(|_| self.send.allows(kind)) else {
+    fn post_in(&self, body: &[u8], epoch: &str) -> u16 {
+        let Some(poster) = self.poster.as_ref().filter(|_| self.send.events) else {
             self.dry_runs.fetch_add(1, Ordering::Relaxed);
             return 200;
         };
         self.requests.fetch_add(1, Ordering::Relaxed);
         let status = poster.post(
             &self.send.url,
-            &[
-                ("Content-Type", "application/json"),
-                (INGEST_KEY_HEADER, APP_INGEST_KEY),
-            ],
+            &[("Content-Type", "application/json")],
             body,
         );
         self.note_post(epoch, body.len() as u64, !(200..300).contains(&status));
@@ -1697,15 +1673,9 @@ impl Worker {
                 continue;
             }
             drain.batch = ids;
-            let kind = if drain.lane == Lane::Events {
-                PostKind::Events
-            } else {
-                PostKind::Logs
-            };
             let job = Job {
                 generation: drain.generation,
                 epoch: self.queue_epoch.clone().unwrap_or_default(),
-                kind,
                 body,
             };
             if self.jobs.send(job).is_err() {

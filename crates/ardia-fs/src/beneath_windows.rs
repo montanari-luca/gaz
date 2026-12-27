@@ -1251,7 +1251,7 @@ mod tests {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
-        let name: Vec<u16> = "Ardia test provider"
+        let name: Vec<u16> = "Gaz test provider"
             .encode_utf16()
             .chain(std::iter::once(0))
             .collect();

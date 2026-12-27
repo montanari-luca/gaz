@@ -46,7 +46,7 @@ class NetworkSecurityConfigTest {
         val domains = services.children("domain")
         for (domain in domains) assertEquals(domain.textContent, "true", domain.getAttribute("includeSubdomains"))
         assertEquals(
-            listOf("ardia.dev", "chatgpt.com", "github.com", "googleapis.com", "openai.com", "release-assets.githubusercontent.com"),
+            listOf("chatgpt.com", "github.com", "googleapis.com", "openai.com", "release-assets.githubusercontent.com"),
             domains.map { it.textContent.trim() }.sorted(),
         )
     }
@@ -55,7 +55,6 @@ class NetworkSecurityConfigTest {
     fun everyServiceAddressInTheClientsIsCovered() {
         val shared = "../../../packages/phone/android/src/main/java/com/ardia"
         val clients = listOf(
-            "src/main/kotlin/com/ardia/android/telemetry/TelemetryFields.kt",
             "src/main/kotlin/com/ardia/android/update/ReleaseCheck.kt",
             "src/main/kotlin/com/ardia/android/chatgpt/ChatGPTAccount.kt",
             "$shared/chatgpt/ChatGPTAuth.kt",

@@ -41,7 +41,7 @@ pub(crate) struct PlatformRefreshTokenStore;
 
 pub(super) fn service_for_directory(directory: &Path) -> String {
     let hash = Sha256::digest(directory.as_os_str().as_encoded_bytes());
-    format!("Ardia Sync Google Drive {hash:x}")
+    format!("Gaz Sync Google Drive {hash:x}")
 }
 
 pub(crate) struct Credentials {
@@ -300,7 +300,7 @@ impl Grant {
             &self.account,
             self.refresh.as_bytes(),
         ) {
-            return Err("Ardia couldn’t save Google Drive access in Keychain.".into());
+            return Err("Gaz couldn’t save Google Drive access in Keychain.".into());
         }
         *state = State {
             token: Some(self.token),
@@ -455,7 +455,7 @@ fn receive(
         }
         if let Some(result) = callback(&mut stream, port, state) {
             let message = if result.is_ok() {
-                "Return to Ardia to finish Google Drive setup."
+                "Return to Gaz to finish Google Drive setup."
             } else {
                 "Google Drive sign-in was cancelled."
             };
@@ -671,7 +671,7 @@ pub(super) mod tests {
         let directory = tempfile::tempdir().unwrap();
         let store = Arc::new(MemoryRefreshTokenStore::default());
         let service = service_for_directory(directory.path());
-        assert!(service.starts_with("Ardia Sync Google Drive "));
+        assert!(service.starts_with("Gaz Sync Google Drive "));
         let session = Credentials::with_store(directory.path(), "acct-1", store.clone());
 
         store.set_fail_save(true);

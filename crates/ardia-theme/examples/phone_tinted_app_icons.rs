@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ardia_theme::ProfileColor;
-use ardia_theme::winter_icon::WinterIconPalette;
+use ardia_theme::winter_icon::{LOGO_PNG, LOGO_SHARE, WinterIconPalette};
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::codecs::webp::WebPEncoder;
 use image::{ColorType, DynamicImage, ImageEncoder, RgbaImage, imageops};
@@ -10,11 +10,8 @@ use image::{ColorType, DynamicImage, ImageEncoder, RgbaImage, imageops};
 const IOS_SIDE: u32 = 1024;
 const PICTURE_SIDE: u32 = 240;
 const ADAPTIVE_SIDE: u32 = 432;
-const ADAPTIVE_MARK_SIDE: u32 = 260;
-const IPHONE_CATALOGS: [&str; 2] = [
-    "apps/phone/ios/App/Assets.xcassets",
-    "apps/iphone/App/Assets.xcassets",
-];
+const ADAPTIVE_LOGO_SHARE: f32 = 0.52;
+const IPHONE_CATALOG: &str = "apps/iphone/App/Assets.xcassets";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -30,6 +27,48 @@ fn rasterize(svg: &str, side: u32) -> RgbaImage {
         &mut pixmap.as_mut(),
     );
     RgbaImage::from_raw(side, side, pixmap.take_demultiplied()).expect("rgba pixels")
+}
+
+fn premultiplied_logo() -> RgbaImage {
+    let mut logo = image::load_from_memory(LOGO_PNG)
+        .expect("the logo decodes")
+        .to_rgba8();
+    for pixel in logo.pixels_mut() {
+        let alpha = u32::from(pixel[3]);
+        for channel in &mut pixel.0[..3] {
+            *channel = ((u32::from(*channel) * alpha + 127) / 255) as u8;
+        }
+    }
+    logo
+}
+
+fn draw_logo(image: &mut RgbaImage, share: f32) {
+    let side = (image.width() as f32 * share).round() as u32;
+    let inset = (image.width() - side) / 2;
+    let logo = imageops::resize(
+        &premultiplied_logo(),
+        side,
+        side,
+        imageops::FilterType::Lanczos3,
+    );
+    for (x, y, over) in logo.enumerate_pixels() {
+        let alpha = u32::from(over[3]);
+        if alpha == 0 {
+            continue;
+        }
+        let under = image.get_pixel_mut(x + inset, y + inset);
+        let solid = under[3] == 255;
+        for (below, above) in under.0[..3].iter_mut().zip(&over.0[..3]) {
+            let above = u32::from(*above);
+            *below = if solid {
+                (u32::from(*below) * (255 - alpha) + 127) / 255 + above
+            } else {
+                (above * 255 + alpha / 2) / alpha
+            }
+            .min(255) as u8;
+        }
+        under[3] = under[3].max(over[3]);
+    }
 }
 
 fn write_png(path: &Path, image: &RgbaImage, opaque: bool) {
@@ -96,7 +135,8 @@ fn write_choice(root: &Path, color: ProfileColor, dark: bool) {
     let resource = id.replace('-', "_");
     let palette = WinterIconPalette::from_theme(color.spec().swatch, dark);
 
-    let square = rasterize(&palette.render_full_bleed_svg(IOS_SIDE), IOS_SIDE);
+    let mut square = rasterize(&palette.render_full_bleed_svg(IOS_SIDE), IOS_SIDE);
+    draw_logo(&mut square, LOGO_SHARE);
     assert_opaque(&square, &id);
     let picture = imageops::resize(
         &square,
@@ -105,38 +145,31 @@ fn write_choice(root: &Path, color: ProfileColor, dark: bool) {
         imageops::FilterType::Lanczos3,
     );
 
-    for catalog in IPHONE_CATALOGS {
-        let catalog = root.join(catalog);
-        write_png(
-            &catalog.join(format!("AppIcon-{id}.appiconset/icon.png")),
-            &square,
-            true,
-        );
-        write_text(
-            &catalog.join(format!("AppIcon-{id}.appiconset/Contents.json")),
-            r#"{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}"#,
-        );
-        let preview = format!("AppIconPreview-{id}");
-        write_png(
-            &catalog.join(format!("{preview}.imageset/{preview}.png")),
-            &picture,
-            true,
-        );
-        write_text(
-            &catalog.join(format!("{preview}.imageset/Contents.json")),
-            &format!(
-                r#"{{"images":[{{"filename":"{preview}.png","idiom":"universal"}}],"info":{{"author":"xcode","version":1}}}}"#
-            ),
-        );
-    }
+    let catalog = root.join(IPHONE_CATALOG);
     write_png(
-        &root.join(format!("apps/phone/assets/appIcons/{id}.png")),
+        &catalog.join(format!("AppIcon-{id}.appiconset/icon.png")),
+        &square,
+        true,
+    );
+    write_text(
+        &catalog.join(format!("AppIcon-{id}.appiconset/Contents.json")),
+        r#"{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}"#,
+    );
+    let preview = format!("AppIconPreview-{id}");
+    write_png(
+        &catalog.join(format!("{preview}.imageset/{preview}.png")),
         &picture,
         true,
     );
+    write_text(
+        &catalog.join(format!("{preview}.imageset/Contents.json")),
+        &format!(
+            r#"{{"images":[{{"filename":"{preview}.png","idiom":"universal"}}],"info":{{"author":"xcode","version":1}}}}"#
+        ),
+    );
 
     let launcher = root.join("packages/phone/android/res-launcher");
-    let plate = rasterize(&palette.render_plate_svg(ADAPTIVE_SIDE), ADAPTIVE_SIDE);
+    let plate = rasterize(&palette.render_full_bleed_svg(ADAPTIVE_SIDE), ADAPTIVE_SIDE);
     assert_opaque(&plate, &id);
     write_webp(
         &launcher.join(format!(
@@ -144,13 +177,8 @@ fn write_choice(root: &Path, color: ProfileColor, dark: bool) {
         )),
         &plate,
     );
-    let marks = rasterize(
-        &palette.render_marks_svg(ADAPTIVE_MARK_SIDE),
-        ADAPTIVE_MARK_SIDE,
-    );
     let mut foreground = RgbaImage::new(ADAPTIVE_SIDE, ADAPTIVE_SIDE);
-    let inset = i64::from((ADAPTIVE_SIDE - ADAPTIVE_MARK_SIDE) / 2);
-    imageops::overlay(&mut foreground, &marks, inset, inset);
+    draw_logo(&mut foreground, ADAPTIVE_LOGO_SHARE);
     write_webp(
         &launcher.join(format!(
             "drawable-xxxhdpi/ic_launcher_{resource}_foreground.webp"

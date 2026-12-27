@@ -619,7 +619,7 @@ mod tests {
             1_795_000_000_000,
         );
         let default = state.profile_order[0].clone();
-        let folder = "/Users/me/Library/Application Support/com.ardia.browser/Chromium/Default";
+        let folder = "/Users/me/Library/Application Support/com.gaz.browser/Chromium/Default";
         let event = ServiceEvent {
             topic: "history.changed".into(),
             profile: Some(folder.into()),

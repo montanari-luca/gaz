@@ -82,17 +82,6 @@ const PROMPT_EVENTS: &[&str] = &[
     "confirmCloseWithDownloads",
 ];
 
-static REJECTION_COUNTER: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
-static UNSUPPORTED_OP_COUNTER: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
-
-pub fn count_rejected_host_input_with(counter: fn()) {
-    let _ = REJECTION_COUNTER.set(counter);
-}
-
-pub fn count_unsupported_ops_with(counter: fn()) {
-    let _ = UNSUPPORTED_OP_COUNTER.set(counter);
-}
-
 fn length_within(text: *const c_char, limit: usize) -> Option<usize> {
     let bytes = text.cast::<u8>();
     (0..=limit).find(|&at| unsafe { *bytes.add(at) } == 0)
@@ -1063,17 +1052,11 @@ impl DesktopShared {
 
     fn reject(&self, why: &str) {
         self.rejected.fetch_add(1, Ordering::Relaxed);
-        if let Some(counter) = REJECTION_COUNTER.get() {
-            counter();
-        }
         log::debug!("dropped a message from the desktop host: {why}");
     }
 
     pub(super) fn note_unsupported_op(&self) {
         self.unsupported_ops.fetch_add(1, Ordering::Relaxed);
-        if let Some(counter) = UNSUPPORTED_OP_COUNTER.get() {
-            counter();
-        }
     }
 
     fn deliver(&self, topic: &str, payload: HostPayload<'_>) {
@@ -2771,7 +2754,7 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
             0,
             Box::new(move |result| {
                 if let Err(error) = result {
-                    log::warn!("desktop host app.quit failed, so Ardia stays open: {error}");
+                    log::warn!("desktop host app.quit failed, so Gaz stays open: {error}");
                     bus.publish(EngineEvent::QuitCancelled);
                 }
             }),
@@ -4428,7 +4411,7 @@ mod tests {
                 },
                 ExtensionWindowRequest::Unresolvable {
                     request: "u2".into(),
-                    error: "that window state isn't one Ardia knows".into(),
+                    error: "that window state isn't one Gaz knows".into(),
                 },
                 ExtensionWindowRequest::Unresolvable {
                     request: "r1".into(),

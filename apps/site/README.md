@@ -126,6 +126,7 @@ Run `node scripts/build-fonts.mjs` when new copy needs additional Latin characte
 
 ## Analytics
 
-Register events in [SITE_EVENTS](src/data/telemetry.ts) and send them with `data-track` or `capture()`.
-Replays mask inputs and elements marked `.ac-private` or `data-private`. Local telemetry is off by default.
-To test it, set `localStorage.setItem("ac:telemetry", "dev")` and reload. Remove the key afterward and reload.
+The site has none, and nothing on it may count visits, clicks or errors. The `data-track` attributes in the markup are
+left over from upstream and stay to keep merges small. Styles read `data-track-channel`, and the dev server's download
+blocker reads `data-track`; nothing sends them anywhere.
+[telemetry.ts](src/data/telemetry.ts) isn't loaded by any page. The upstream dashboard and stats scripts import its names.

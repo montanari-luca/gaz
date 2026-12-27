@@ -67,7 +67,7 @@ class ExpoSyncMigrationTest {
         enabled: Boolean = true,
         id: String? = deviceId,
         retiring: String? = null,
-        folder: ExpoSyncFolder? = ExpoSyncFolder.Tree(tree, "Ardia Sync", "Documents"),
+        folder: ExpoSyncFolder? = ExpoSyncFolder.Tree(tree, "Gaz Sync", "Documents"),
         outOfSync: Boolean = false,
     ) = ExpoSyncMeta(
         deviceId = id,
@@ -99,8 +99,8 @@ class ExpoSyncMigrationTest {
         assertEquals(deviceId, pairing.deviceId)
         assertEquals("Pixel 9", pairing.deviceName)
         assertEquals(tree, pairing.treeUri)
-        assertEquals("Ardia Sync", pairing.subfolder)
-        assertEquals("[\"$tree\",\"Ardia Sync\"]", pairing.folderIdentity)
+        assertEquals("Gaz Sync", pairing.subfolder)
+        assertEquals("[\"$tree\",\"Gaz Sync\"]", pairing.folderIdentity)
         assertTrue(pairing.chainSeen)
         assertEquals(listOf(oldId), pairing.ghosts)
         assertEquals(pairing, records.pairing)
@@ -256,7 +256,7 @@ class ExpoSyncMigrationTest {
 
     @Test
     fun theGuardRecordsAMigrationWhoseLastStepWasInterrupted() {
-        val pairing = SyncPairing(deviceId, "Pixel 9", tree, "Ardia Sync", "Ardia Sync", "x")
+        val pairing = SyncPairing(deviceId, "Pixel 9", tree, "Gaz Sync", "Gaz Sync", "x")
         assertEquals(ExpoSyncMigration.CONFLICT_PROBLEM, migration.guard(pairing, legacy()))
         assertTrue(ExpoSyncMigration.Marker(ExpoSyncMigration.Phase.ADOPTING, legacy().fingerprint, deviceId).save(File(native, ExpoSyncMigration.MARKER_FILE)))
         assertNull(migration.guard(pairing, legacy()))
@@ -330,8 +330,8 @@ class ExpoSyncMigrationTest {
 
     @Test
     fun choosingTheSameFolderAgainKeepsTheExpoIdentity() {
-        val pairing = SyncPairing(deviceId, "Pixel 9", tree, "Ardia Sync", "Ardia Sync", ExpoSyncMigration.expoTreeIdentity(tree, "Ardia Sync"))
-        val same = pairing.at(SyncLocation.Folder(SyncFolderPlace(tree, "Ardia Sync", "Ardia Sync")))
+        val pairing = SyncPairing(deviceId, "Pixel 9", tree, "Gaz Sync", "Gaz Sync", ExpoSyncMigration.expoTreeIdentity(tree, "Gaz Sync"))
+        val same = pairing.at(SyncLocation.Folder(SyncFolderPlace(tree, "Gaz Sync", "Gaz Sync")))
         assertEquals(pairing.folderIdentity, same.folderIdentity)
         val moved = pairing.at(SyncLocation.Folder(SyncFolderPlace("$tree%2Fother", null, "other")))
         assertEquals(SyncPairing.identity("$tree%2Fother", null), moved.folderIdentity)

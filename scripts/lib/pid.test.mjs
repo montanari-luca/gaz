@@ -360,7 +360,7 @@ test("inside a macOS sandbox that forbids signals, a live process outside it sti
 
 test("Mac scripts find the app's topmost process, not a child that forked without exec", { skip: process.platform === "win32" && "needs fork" }, (t) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "app-pid-")));
-  const [app, started] = [join(dir, "Ardia.app"), join(dir, "started")];
+  const [app, started] = [join(dir, "Gaz.app"), join(dir, "started")];
   const executable = join(app, "Contents/MacOS/Ardia");
   const pids = () => (readFileSync(started, "utf8").match(/\d+/g) ?? []).map(Number);
   t.after(() => {

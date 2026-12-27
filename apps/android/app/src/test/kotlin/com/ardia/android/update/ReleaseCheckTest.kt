@@ -99,7 +99,7 @@ class ReleaseCheckTest {
             { put("published_at", JSONObject.NULL) },
             { put("tag_name", "android-v1.0.4") },
             { put("assets", JSONArray()) },
-            { put("assets", "Ardia-1.0.3.apk") },
+            { put("assets", "Gaz-1.0.3.apk") },
         )
         for ((index, change) in refused.withIndex()) assertNull("case $index", ReleaseCheck.publishedRelease(release("1.0.3", change), version))
         for (url in listOf("http://github.com/ardia-browser/ardia/releases/download/android-v1.0.3/Ardia-1.0.3.apk", "https://evil.example/ardia-browser/ardia/releases/download/android-v1.0.3/Ardia-1.0.3.apk", "https://objects.githubusercontent.com/Ardia-1.0.3.apk")) {
@@ -120,7 +120,7 @@ class ReleaseCheckTest {
     fun onlyThisReposExactApkDownloadOpensAndTheSharedInstallerAgrees() {
         val good = apkUrl("1.0.3-nightly.2")
         assertEquals("1.0.3-nightly.2", ReleaseCheck.releaseOfDownloadUrl(good)?.text)
-        assertEquals("Ardia-1.0.3-nightly.2.apk", AppUpdateHandoff.releaseApkName(good))
+        assertEquals("Gaz-1.0.3-nightly.2.apk", AppUpdateHandoff.releaseApkName(good))
         val refused = listOf(
             "https://github.com/ardia-browser/ardia/releases/download/android-v1.0.3/Ardia-1.0.4.apk",
             "${apkUrl("1.0.3")}?x=1",
@@ -145,8 +145,8 @@ class ReleaseCheckTest {
         val request = ReleaseCheck.updateDownloadRequest(offerOf("1.0.4"))
         assertEquals(apkUrl("1.0.4"), request?.url)
         assertEquals("${apkUrl("1.0.4")}.sha256", request?.checksumUrl)
-        assertEquals("Ardia-1.0.4.apk", request?.fileName)
-        assertEquals("Ardia 1.0.4", request?.title)
+        assertEquals("Gaz-1.0.4.apk", request?.fileName)
+        assertEquals("Gaz 1.0.4", request?.title)
         assertNull(ReleaseCheck.updateDownloadRequest(null))
         assertNull(ReleaseCheck.updateDownloadRequest(offerOf("1.0.4").copy(version = "1.0.5")))
         assertNull(ReleaseCheck.updateDownloadRequest(offerOf("1.0.4").copy(checksumUrl = "https://example.com/x.sha256")))
@@ -161,10 +161,10 @@ class ReleaseCheckTest {
     @Test
     fun theChecksumFileIsReadOnlyInSha256sumFormForThisApk() {
         val version = v("1.0.4")
-        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha  Ardia-1.0.4.apk\n", version))
-        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha *Ardia-1.0.4.apk", version))
-        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha  Ardia-1.0.4.apk\r\n", version))
-        for (text in listOf("$sha  Ardia-1.0.5.apk\n", "${sha.uppercase()}  Ardia-1.0.4.apk\n", "${sha.drop(1)}  Ardia-1.0.4.apk\n", "$sha  Ardia-1.0.4.apk\n$sha  Ardia-1.0.4.apk\n", "${sha}Ardia-1.0.4.apk", "$sha  ../Ardia-1.0.4.apk", "", "<html>Not Found</html>", "$sha  Ardia-1.0.4.apk\n".repeat(20))) {
+        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha  Gaz-1.0.4.apk\n", version))
+        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha *Gaz-1.0.4.apk", version))
+        assertEquals(sha, ReleaseCheck.parseReleaseChecksum("$sha  Gaz-1.0.4.apk\r\n", version))
+        for (text in listOf("$sha  Gaz-1.0.5.apk\n", "${sha.uppercase()}  Gaz-1.0.4.apk\n", "${sha.drop(1)}  Gaz-1.0.4.apk\n", "$sha  Gaz-1.0.4.apk\n$sha  Gaz-1.0.4.apk\n", "${sha}Gaz-1.0.4.apk", "$sha  ../Ardia-1.0.4.apk", "", "<html>Not Found</html>", "$sha  Gaz-1.0.4.apk\n".repeat(20))) {
             assertNull(text, ReleaseCheck.parseReleaseChecksum(text, version))
         }
     }
@@ -172,7 +172,7 @@ class ReleaseCheckTest {
     @Test
     fun theChecksumFileDecidesAndGitHubsDigestMustAgree() {
         val version = v("1.0.4")
-        val file = ChecksumAnswer.Text("$sha  Ardia-1.0.4.apk\n")
+        val file = ChecksumAnswer.Text("$sha  Gaz-1.0.4.apk\n")
         val other = "0".repeat(64)
         assertEquals(ChecksumVerdict.Verified(sha), ReleaseCheck.checksumVerdict(file, version, null))
         assertEquals(ChecksumVerdict.Verified(sha), ReleaseCheck.checksumVerdict(file, version, sha))
@@ -302,17 +302,17 @@ class ReleaseCheckTest {
         fun row(status: UpdateStatus, handoff: UpdateHandoff?) = ReleaseCheck.updateRow(status, if (status == UpdateStatus.Idle || status == UpdateStatus.Checking) null else offer, handoff).let { Triple(it.title, it.actionLabel, it.action) }
         assertEquals(Triple("Check for updates", null, UpdateRowAction.Check), row(UpdateStatus.Idle, null))
         assertEquals(Triple("Checking for updates…", null, UpdateRowAction.None), row(UpdateStatus.Checking, null))
-        assertEquals(Triple("Ardia is up to date", "Check", UpdateRowAction.Check), row(UpdateStatus.Current, UpdateHandoff.Ready))
+        assertEquals(Triple("Gaz is up to date", "Check", UpdateRowAction.Check), row(UpdateStatus.Current, UpdateHandoff.Ready))
         assertEquals("Couldn’t check for updates", ReleaseCheck.updateRow(UpdateStatus.Failed, null, null).title)
         assertEquals(UpdateRowAction.Check, ReleaseCheck.updateRow(UpdateStatus.Incomplete, null, null).action)
-        assertEquals(Triple("Ardia 1.0.4 is available", "Download", UpdateRowAction.Download), row(UpdateStatus.Available, null))
-        assertEquals(Triple("Ardia 1.0.4 is available", "Download", UpdateRowAction.Download), row(UpdateStatus.Failed, null))
-        assertEquals(Triple("Downloading Ardia 1.0.4…", null, UpdateRowAction.None), row(UpdateStatus.Available, UpdateHandoff.Downloading))
+        assertEquals(Triple("Gaz 1.0.4 is available", "Download", UpdateRowAction.Download), row(UpdateStatus.Available, null))
+        assertEquals(Triple("Gaz 1.0.4 is available", "Download", UpdateRowAction.Download), row(UpdateStatus.Failed, null))
+        assertEquals(Triple("Downloading Gaz 1.0.4…", null, UpdateRowAction.None), row(UpdateStatus.Available, UpdateHandoff.Downloading))
         assertEquals("42%", ReleaseCheck.updateRow(UpdateStatus.Available, offer, UpdateHandoff.Downloading, 0.426).detail)
-        assertEquals(Triple("Checking Ardia 1.0.4…", null, UpdateRowAction.None), row(UpdateStatus.Available, UpdateHandoff.Verifying))
-        assertEquals(Triple("Ardia 1.0.4 is ready to install", "Install", UpdateRowAction.Install), row(UpdateStatus.Available, UpdateHandoff.Ready))
+        assertEquals(Triple("Checking Gaz 1.0.4…", null, UpdateRowAction.None), row(UpdateStatus.Available, UpdateHandoff.Verifying))
+        assertEquals(Triple("Gaz 1.0.4 is ready to install", "Install", UpdateRowAction.Install), row(UpdateStatus.Available, UpdateHandoff.Ready))
         assertEquals("Confirm in Android’s installer.", ReleaseCheck.updateRow(UpdateStatus.Available, offer, UpdateHandoff.Installing).detail)
-        assertEquals(Triple("Allow Ardia to install apps", "Open settings", UpdateRowAction.Permission), row(UpdateStatus.Available, UpdateHandoff.NeedsPermission))
+        assertEquals(Triple("Allow Gaz to install apps", "Open settings", UpdateRowAction.Permission), row(UpdateStatus.Available, UpdateHandoff.NeedsPermission))
         assertEquals(Triple("The download didn’t finish", "Try again", UpdateRowAction.Download), row(UpdateStatus.Available, UpdateHandoff.Failed))
         assertEquals(Triple("The download didn’t match the release", "Try again", UpdateRowAction.Download), row(UpdateStatus.Available, UpdateHandoff.Refused))
         assertEquals(Triple("Couldn’t check the download", "Try again", UpdateRowAction.Install), row(UpdateStatus.Available, UpdateHandoff.Unchecked))

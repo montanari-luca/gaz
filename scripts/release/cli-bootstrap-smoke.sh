@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: scripts/release/cli-bootstrap-smoke.sh <Ardia.app> <version> <fixtures dir> [<earlier Ardia.app>]
-Launches hidden instances of <Ardia.app> on scratch data folders with scratch bin folders, fetching official plugins
+usage="usage: scripts/release/cli-bootstrap-smoke.sh <Gaz.app> <version> <fixtures dir> [<earlier Gaz.app>]
+Launches hidden instances of <Gaz.app> on scratch data folders with scratch bin folders, fetching official plugins
 from <fixtures dir> (official-plugins.py fixtures: the pinned, SHA-256 checked release assets) instead of GitHub. A
 fresh profile downloads nothing and gets no ardia until it installs Command Line. A profile whose plugins.json holds the
 approval the Install sheet records for the pinned copy (its plugin.json under the official-<sha256> identity) fetches
@@ -11,7 +11,7 @@ ardia tabs answers; the linked ardia is the pinned version, run as published (ad
 same profile with a changed asset, or with none (offline), gets no ardia and no downloaded copy. A copy no signed pin
 names gets no ardia even with active pointing at it and plugins.json approving it. Command Line coverage
 can't be skipped: no fixture fails. Given an earlier release that bundles Command Line (0.2.47), a profile where it
-installed and linked its own ardia moves to the pinned version on <Ardia.app> the way that pair is expected to:
+installed and linked its own ardia moves to the pinned version on <Gaz.app> the way that pair is expected to:
 CLI_UPGRADE_EXPECT=auto or prompt, or the built-in answer for a known pair (0.4.0 to 0.6.0: auto); an unknown pair with
 no answer fails. auto: it switches with no click and plugins.json records the new approval, the old one as previous and
 the update note. prompt: the pinned copy is fetched and verified but waits for Update…, with plugins.json untouched,

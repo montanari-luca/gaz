@@ -38,12 +38,12 @@ scratch HOME and XDG folders so no launcher can open the real profile; the debug
 on macOS and Windows, whose engines open it only for a scratch test instance, and --remote-debugging-port on Linux;
 on Windows that also means a test build, so pass a copy made with New-GpuiTestCopy from scripts/windows/gpui-layout.ps1,
 which carries Ardia.test-build, or the DevTools checks can't reach it), runs the checks, quits it, waits for its
-whole process family to exit and removes the scratch folder. macOS takes an exported or copied Ardia.app outside
+whole process family to exit and removes the scratch folder. macOS takes an exported or copied Gaz.app outside
 /Applications, never the installed one. Attach mode checks an instance a smoke test already launched, adding no
 launch.
 
 Options:
-  --app PATH             the packaged app: an Ardia.app outside /Applications, a Windows folder holding Ardia.exe
+  --app PATH             the packaged app: a Gaz.app outside /Applications, a Windows folder holding Ardia.exe
                          (or the exe), or a Linux package root or runtime directory (or its launcher)
   --platform P           macos, windows or linux (default: this machine's)
   --out DIR              where the report and screenshots go
@@ -215,8 +215,13 @@ export function windowsFolder(app) {
   return /\.exe$/i.test(app) ? dirname(app) : app;
 }
 
-export function updatesExpectation({ platform, app, expect = "auto", exists = existsSync }) {
+const UPDATE_CHANNELS = new URL("../crates/ardia-app/src/updater/channel.rs", import.meta.url);
+
+export const ownFeed = () => /\bOWN_FEED: bool = true;/.test(readFileSync(UPDATE_CHANNELS, "utf8"));
+
+export function updatesExpectation({ platform, app, expect = "auto", exists = existsSync, feed = ownFeed() }) {
   if (expect !== "auto") return { expect, why: `--expect-updates ${expect}` };
+  if (!feed) return { expect: "off", why: "Gaz has no update feed of its own (OWN_FEED in updater/channel.rs)" };
   if (platform === "macos") return { expect: "configured", why: "an exported macOS app carries SUFeedURL, SUPublicEDKey and Sparkle" };
   if (platform === "linux") return { expect: "configured", why: "Linux packages ship a signed update feed and ardia-update" };
   const folder = windowsFolder(app);

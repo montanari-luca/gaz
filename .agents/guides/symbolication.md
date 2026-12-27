@@ -182,9 +182,9 @@ classes implement with byte-identical code, and there the Objective-C name wins.
 `match`); upload it to that version's release as `Ardia-<version>-symbol-map.tsv.gz` and the job picks it up:
 
 ```sh
-node scripts/symbols/name-stripped-build.mjs --target <shipped Ardia.app>/Contents/MacOS/Ardia \
-  --sibling <nearby Ardia.xcarchive>/Products/Applications/Ardia.app/Contents/MacOS/Ardia \
-  --dsym <nearby Ardia.xcarchive>/dSYMs/Ardia.app.dSYM/Contents/Resources/DWARF/Ardia \
+node scripts/symbols/name-stripped-build.mjs --target <shipped Gaz.app>/Contents/MacOS/Ardia \
+  --sibling <nearby Ardia.xcarchive>/Products/Applications/Gaz.app/Contents/MacOS/Ardia \
+  --dsym <nearby Ardia.xcarchive>/dSYMs/Gaz.app.dSYM/Contents/Resources/DWARF/Ardia \
   --out Ardia-<version>-symbol-map.tsv.gz
 gh release upload v<version> -R ardia-browser/ardia Ardia-<version>-symbol-map.tsv.gz
 ```

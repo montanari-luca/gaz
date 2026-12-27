@@ -309,7 +309,7 @@ struct RetryClearsUpTests {
     }
   }
 
-  @Test("A tab that Ardia restored with its earlier pages stays after a download")
+  @Test("A tab that Gaz restored with its earlier pages stays after a download")
   func restoredTabStays() async throws {
     let scratch = try Scratch()
     defer { scratch.remove() }

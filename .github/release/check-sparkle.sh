@@ -14,7 +14,7 @@ swiftc -O "$root/.claude/skills/release/scripts/ed25519.swift" -o "$work/ed25519
 enclosure="$(python3 -I "$root/.claude/skills/release/scripts/appcast.py" enclosure "$feed" "$version")" \
   || { echo "::error::$feed has no single item for $version"; exit 1; }
 read -r signature length <<<"$enclosure"
-key="$(plutil -extract SUPublicEDKey raw "$dist/export/Ardia.app/Contents/Info.plist")"
+key="$(plutil -extract SUPublicEDKey raw "$dist/export/Gaz.app/Contents/Info.plist")"
 [ "$length" = "$(stat -f %z "$zip")" ] || { echo "::error::the appcast's length for $(basename "$zip") is $length, the file is $(stat -f %z "$zip")"; exit 1; }
 "$work/ed25519" verify "$zip" "$signature" "$key" \
   || { echo "::error::$(basename "$zip")'s EdDSA signature doesn't verify with the app's SUPublicEDKey: SPARKLE_ED_PRIVATE_KEY is the wrong key"; exit 1; }

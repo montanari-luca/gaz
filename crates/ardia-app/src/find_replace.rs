@@ -16,7 +16,7 @@ use crate::page_world::{PageWorld, evaluate_in_world};
 pub const REPLACE_DEADLINE: Duration = Duration::from_millis(4000);
 
 const REMEMBER_DEADLINE: Duration = Duration::from_millis(250);
-const WORLD: &str = "Ardia Find";
+const WORLD: &str = "Gaz Find";
 const PAGE: &str = include_str!("find_replace/page.js");
 
 enum FindWork {

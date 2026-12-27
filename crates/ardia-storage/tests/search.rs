@@ -12,7 +12,7 @@ fn prefix_queries_rank_by_frecency() {
     for _ in 0..20 {
         visits.push(Visit {
             url: "https://github.com/ardia",
-            title: "Ardia on GitHub",
+            title: "Gaz on GitHub",
             at_ms: NOW - 40 * DAY,
         });
     }

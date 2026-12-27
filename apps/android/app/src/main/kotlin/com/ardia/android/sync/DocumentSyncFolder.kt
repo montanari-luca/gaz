@@ -414,7 +414,7 @@ class DocumentSyncFolder(
     private class TooLarge : IOException("that file is larger than sync reads")
     private class NotDownloaded : IOException("that file isn't on this phone yet")
     private class Refused : IOException("that path can't be changed")
-    private class AccessLost(cause: Throwable) : IOException("Ardia can't open the sync folder any more", cause)
+    private class AccessLost(cause: Throwable) : IOException("Gaz can't open the sync folder any more", cause)
 
     companion object {
         const val DEFAULT_TIMEOUT_MS = 20_000L
@@ -425,7 +425,7 @@ class DocumentSyncFolder(
         private const val MOST_ENTRIES = 20_000
         private const val ROOT_KEY = "\u0000root"
         private val PROOF_WAITS_MS = listOf(100L, 250L, 500L, 1_000L, 2_000L)
-        val folderNames = listOf("Ardia Sync", "Netnyahoo Sync")
+        val folderNames = listOf("Gaz Sync", "Ardia Sync", "Netnyahoo Sync")
         private const val TAG_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
 
         private val PROJECTION = arrayOf(

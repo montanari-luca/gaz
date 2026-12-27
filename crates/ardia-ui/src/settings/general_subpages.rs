@@ -3,15 +3,13 @@ use crate::scale::px;
 use crate::settings::data::grouped_thousands;
 use crate::settings::subpages::{row, tagged};
 use gpui::{
-    AnyElement, Context, Entity, Hsla, IntoElement, ParentElement, SharedString, Styled, Window,
-    div, linear_color_stop, linear_gradient, prelude::*,
+    AnyElement, Context, Entity, IntoElement, ParentElement, SharedString, Styled, Window, div,
+    prelude::*,
 };
 use serde_json::Value;
 
 use crate::msg::Msg;
-use crate::primitives::controls::{
-    ButtonKind, Checkbox, IconButton, PushButton, Toggle, text_field,
-};
+use crate::primitives::controls::{Checkbox, IconButton, PushButton, Toggle, text_field};
 use crate::primitives::icons::Icon;
 use crate::primitives::list::group;
 use crate::primitives::text_editing::Substitutions;
@@ -19,14 +17,11 @@ use crate::primitives::text_input::{
     InputEvent, TextInput, multiline_text_field, text_field_style,
 };
 use crate::primitives::tokens::space;
-use crate::primitives::virtual_list::{VirtualItem, virtual_list};
 use crate::settings::SettingsWindowView;
 use crate::settings::data::{self, SettingsCall, SettingsQuery};
-use crate::settings::memo::{
-    DESCRIBED_ROW_ESTIMATE, Listed, ROW_ESTIMATE, group_piece, grouped_list, wrapped,
-};
+use crate::settings::memo::{DESCRIBED_ROW_ESTIMATE, Listed, grouped_list};
 use crate::settings::panes;
-use crate::settings::subpages::{COMMAND, Sheet, TitleLine, header};
+use crate::settings::subpages::{COMMAND, TitleLine, header};
 use crate::site::model::{
     BlockerList, ContentBlockerCommand, ContentBlockerView, HiddenElement, hidden_element_title,
     parse_hiding_filter,
@@ -34,8 +29,6 @@ use crate::site::model::{
 use ardia_state::ProfileId;
 
 pub const OPEN_FILTER_LISTS: &str = "settings:sub:open:filterLists";
-pub const OPEN_CRASH_DETAILS: &str = "settings:sub:open:crashDetails";
-pub const AVATAR_SIZE: f32 = 28.0;
 pub const LIST_ADDRESS_LIMIT: usize = 2048;
 
 pub const CATEGORIES: [(&str, &str, Option<&str>); 6] = [
@@ -225,7 +218,7 @@ pub fn version_note(blocker: &ContentBlockerView) -> String {
         String::new()
     } else {
         format!(
-            "Blocking by uBlock Origin {}, included with Ardia. Its lists update on their own.",
+            "Blocking by uBlock Origin {}, included with Gaz. Its lists update on their own.",
             blocker.version
         )
     }
@@ -728,7 +721,7 @@ fn hidden_elements_section(view: &SettingsWindowView) -> Vec<AnyElement> {
 pub const MY_FILTERS_NOTE: &str = "Your own rules, in uBlock Origin format: example.com##.banner hides an element and ||ads.example^ blocks a server. Lines starting with ! are notes. Elements you hide are saved here too.";
 pub const MY_FILTERS_SAVED: &str = "Saved. Pages use them from their next load.";
 pub const MY_FILTERS_UNREAD: &str =
-    "Ardia couldn't read your filters, so they can't be changed right now. Revert tries again.";
+    "Gaz couldn't read your filters, so they can't be changed right now. Revert tries again.";
 pub const MY_FILTERS_CHANGED: &str = "Your filters changed since they were loaded, maybe from Hide Element. Revert loads them again; then make your change.";
 pub const MY_FILTERS_LOADING: &str = "Loading your filters…";
 pub const MY_FILTERS_HEIGHT: f32 = 180.;
@@ -1065,283 +1058,6 @@ fn run_hidden(
     true
 }
 
-fn hex_color(hex: &str) -> Option<Hsla> {
-    let value = u32::from_str_radix(hex.trim_start_matches('#'), 16).ok()?;
-    Some(gpui::rgb(value).into())
-}
-
-pub const ARC_REACH: f32 = 0.75;
-
-pub fn arc_base_stops(angle: f32) -> (f32, f32) {
-    let r = angle.to_radians();
-    let half = (r.sin().abs() + r.cos().abs()) / 2.0;
-    let length = std::f32::consts::FRAC_1_SQRT_2;
-    let start = (half - length) / (2.0 * half);
-    let end = (half + length * (2.0 * ARC_REACH - 1.0)) / (2.0 * half);
-    (start, end)
-}
-
-pub fn anonymous_avatar(install_id: &str, size: f32) -> AnyElement {
-    let identity = crate::report::identity::anonymous_identity(install_id);
-    let colors: Vec<Hsla> = identity
-        .colors
-        .iter()
-        .filter_map(|c| hex_color(c))
-        .collect();
-    let (Some(first), Some(second), Some(third)) = (colors.first(), colors.get(1), colors.get(2))
-    else {
-        return div().size(px(size)).into_any_element();
-    };
-    let angle = identity.angle as f32;
-    let (start, end) = arc_base_stops(angle);
-    let overlay = linear_gradient(
-        angle + 45.0,
-        linear_color_stop(third.opacity(0.0), 0.0),
-        linear_color_stop(*third, 1.0),
-    );
-    div()
-        .flex_none()
-        .size(px(size))
-        .rounded_full()
-        .bg(linear_gradient(
-            angle,
-            linear_color_stop(*first, start),
-            linear_color_stop(*second, end),
-        ))
-        .child(div().size_full().rounded_full().bg(overlay))
-        .into_any_element()
-}
-
-pub fn crash_details_page(view: &SettingsWindowView) -> AnyElement {
-    let p = view.look.p;
-    let saved_value = view.host.settings_value(&SettingsQuery::SavedInstallId);
-    let watch = saved_value.as_ref().and_then(data::watch_status);
-    let saved = saved_value
-        .and_then(|v| {
-            v.get("installId")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .filter(|id| !id.is_empty());
-    let identity = match &saved {
-        None => row("identity", &p)
-            .title_line(data::NO_ID)
-            .description(data::NO_ID_DETAIL)
-            .into_any_element(),
-        Some(id) => {
-            let name = crate::report::identity::anonymous_identity(id).name;
-            row("identity", &p)
-                .icon(anonymous_avatar(id, AVATAR_SIZE))
-                .title_line(data::appear_as(&name))
-                .description(data::id_detail(id))
-                .child(tagged(
-                    "identity-reset".into(),
-                    button(
-                        view,
-                        "identity-reset".into(),
-                        data::RESET_ID,
-                        sub("crash:resetSheet"),
-                    ),
-                ))
-                .into_any_element()
-        }
-    };
-    let mut out: Vec<AnyElement> = vec![
-        div()
-            .child(header(
-                &p,
-                "Your anonymous ID",
-                Some(SharedString::new_static(data::DAILY_COUNT_SHORT)),
-                None,
-            ))
-            .into_any_element(),
-        group(
-            &p,
-            watch
-                .map(|watch| {
-                    row("watch", &p)
-                        .title_line(data::WATCH_ROW_TITLE)
-                        .description(data::watch_row_detail(
-                            &watch,
-                            &data::watch_long_date(watch.until),
-                        ))
-                        .child(tagged(
-                            "watch-stop".into(),
-                            button(
-                                view,
-                                "watch-stop".into(),
-                                data::WATCH_STOP,
-                                sub("crash:stopWatch"),
-                            ),
-                        ))
-                        .into_any_element()
-                })
-                .into_iter()
-                .chain([identity]),
-        )
-        .into_any_element(),
-        header(
-            &p,
-            data::KEPT_ON_THIS_MAC,
-            Some(SharedString::new_static(data::LOCAL_SUMMARY)),
-            None,
-        ),
-        group(
-            &p,
-            [row("view-data", &p)
-                .title_line(data::VIEW_DATA)
-                .description(
-                    view.sub
-                        .data_status
-                        .clone()
-                        .unwrap_or_else(|| data::VIEW_DATA_DETAIL.to_owned()),
-                )
-                .child(tagged(
-                    "view-data".into(),
-                    button(
-                        view,
-                        "view-data-button".into(),
-                        data::VIEW_DATA,
-                        sub("crash:viewData"),
-                    )
-                    .disabled(view.sub.data_busy),
-                ))
-                .into_any_element()],
-        )
-        .into_any_element(),
-        header(
-            &p,
-            "What's Sent",
-            Some(SharedString::from(data::whats_sent_intro())),
-            None,
-        ),
-    ];
-    let sent = view.sub.memo.whats_sent.get((), |_| whats_sent_pieces());
-    out.push(
-        virtual_list("settings:whatsSent", &view.scroll)
-            .notify_owner()
-            .items_with(sent.revision, sent.items.len(), |ix| sent.items[ix].clone())
-            .render(|ix, _| match sent.rows[ix] {
-                SentPiece::Title(title) => wrapped(
-                    div().mt(px(space::XL)).child(
-                        TextRole::SupportingEmphasis
-                            .apply(div())
-                            .mb(px(space::S))
-                            .px(px(space::XXS))
-                            .text_color(p.text_secondary)
-                            .child(title),
-                    ),
-                ),
-                SentPiece::Item {
-                    title,
-                    index,
-                    text,
-                    first,
-                    last,
-                } => group_piece(
-                    &p,
-                    first,
-                    last,
-                    row(format!("sent:{title}:{index}"), &p)
-                        .title_element(
-                            TextRole::Supporting
-                                .apply(div())
-                                .child(SharedString::new_static(text.as_str())),
-                        )
-                        .into_any_element(),
-                ),
-            }),
-    );
-    out.push(
-        TextRole::Caption
-            .apply(div())
-            .mt(px(space::XL))
-            .text_color(p.text_tertiary)
-            .child(data::SHARING_FOOTNOTE)
-            .into_any_element(),
-    );
-    div().children(out).into_any_element()
-}
-
-#[derive(Clone, Copy)]
-pub(crate) enum SentPiece {
-    Title(&'static str),
-    Item {
-        title: &'static str,
-        index: usize,
-        text: &'static String,
-        first: bool,
-        last: bool,
-    },
-}
-
-const SENT_TITLE_ESTIMATE: f32 = 35.0;
-
-fn whats_sent_pieces() -> Listed<SentPiece> {
-    let mut rows = Vec::new();
-    let mut items = Vec::new();
-    for (title, texts) in data::whats_sent_groups() {
-        rows.push(SentPiece::Title(title));
-        items.push(VirtualItem::header(
-            format!("sent-title:{title}"),
-            SENT_TITLE_ESTIMATE,
-        ));
-        for (index, text) in texts.iter().enumerate() {
-            rows.push(SentPiece::Item {
-                title,
-                index,
-                text,
-                first: index == 0,
-                last: index + 1 == texts.len(),
-            });
-            items.push(VirtualItem::new(
-                format!("sent:{title}:{index}"),
-                ROW_ESTIMATE,
-            ));
-        }
-    }
-    Listed {
-        rows,
-        items,
-        revision: crate::primitives::virtual_list::next_revision(),
-    }
-}
-
-pub fn reset_sheet(view: &SettingsWindowView, done: Option<String>) -> AnyElement {
-    use crate::primitives::sheets::{Dialog, dialog_actions, dialog_title};
-    use crate::primitives::tokens::SheetSize;
-    let p = view.look.p;
-    let subtitle = match &done {
-        Some(name) => data::reset_done(name),
-        None => data::RESET_BODY.to_owned(),
-    };
-    let buttons = match done {
-        Some(_) => vec![
-            button(view, "reset-done".into(), "Done", sub("sheetClose"))
-                .kind(ButtonKind::Primary)
-                .into_any_element(),
-        ],
-        None => vec![
-            button(view, "reset-cancel".into(), "Cancel", sub("sheetClose")).into_any_element(),
-            tagged(
-                "reset-confirm".into(),
-                button(view, "reset-confirm".into(), "Reset", sub("crash:reset"))
-                    .kind(ButtonKind::Destructive),
-            ),
-        ],
-    };
-    Dialog::sheet("reset-id-sheet", SheetSize::S, &p)
-        .on_dismiss(view.emit.dismiss(sub("sheetClose")))
-        .child(dialog_title(
-            data::RESET_TITLE,
-            Some(SharedString::from(subtitle)),
-            None,
-            &p,
-        ))
-        .child(dialog_actions(None, None, buttons, &p))
-        .into_any_element()
-}
-
 pub fn prepare_list_input(
     view: &mut SettingsWindowView,
     window: &mut Window,
@@ -1404,7 +1120,7 @@ pub fn run(
                 cx,
                 crate::host::Confirmation {
                     title: "Turn Off Ad Blocker?".to_owned(),
-                    message: "Ardia's Ad Blocker hides ads so pages load faster and feel cleaner."
+                    message: "Gaz's Ad Blocker hides ads so pages load faster and feel cleaner."
                         .to_owned(),
                     confirm: "Turn Off".to_owned(),
                     destructive: false,
@@ -1506,49 +1222,6 @@ pub fn run(
                 }
             }
         }
-        "crash:resetSheet" => {
-            view.sub.open_editor(Sheet::ResetId { done: None });
-        }
-        "crash:reset" => {
-            let editor = view.sub.renew_editor();
-            let reply = view.host.settings_call(SettingsCall::ResetAnonymousId);
-            cx.spawn(async move |this, cx| {
-                let id = reply.await.ok().and_then(Result::ok).and_then(|v| {
-                    v.get("installId")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                });
-                let _ = this.update(cx, |view, cx| {
-                    if let Some(id) = id {
-                        let name = crate::report::identity::anonymous_identity(&id).name;
-                        view.sub.finish_reset(editor, name);
-                    }
-                    cx.notify();
-                });
-            })
-            .detach();
-        }
-        "crash:stopWatch" => {
-            drop(view.host.settings_call(SettingsCall::StopWatch));
-        }
-        "crash:viewData" => {
-            view.sub.data_busy = true;
-            let reply = view.host.settings_call(SettingsCall::ViewMyData);
-            cx.spawn(async move |this, cx| {
-                let result = reply.await.ok().and_then(Result::ok);
-                let _ = this.update(cx, |view, cx| {
-                    view.sub.data_busy = false;
-                    view.sub.data_status = Some(match result {
-                        Some(reply) => data::exported_lines(
-                            reply.get("lines").and_then(Value::as_u64).unwrap_or(0),
-                        ),
-                        None => data::EXPORT_FAILED.to_owned(),
-                    });
-                    cx.notify();
-                });
-            })
-            .detach();
-        }
         _ => return false,
     }
     let _ = window;
@@ -1608,16 +1281,6 @@ mod tests {
                 ContentBlockerCommand::SetEnabled(false),
             ]
         );
-    }
-
-    #[test]
-    fn avatar_base_stops_follow_the_arc_layer() {
-        let (start, end) = arc_base_stops(135.0);
-        assert!(start.abs() < 1e-4);
-        assert!((end - 0.75).abs() < 1e-4);
-        let (start, end) = arc_base_stops(90.0);
-        assert!((start - (0.5 - std::f32::consts::FRAC_1_SQRT_2) / 1.0).abs() < 1e-4);
-        assert!(end > 0.5);
     }
 
     #[test]

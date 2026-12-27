@@ -91,7 +91,7 @@ pub fn tab_freezing_from(value: Option<&str>) -> bool {
 impl LaunchOptions {
     pub fn new(user_data_dir: impl Into<PathBuf>) -> Self {
         Self {
-            program: "Ardia".into(),
+            program: "Gaz".into(),
             user_data_dir: user_data_dir.into(),
             scratch_data_dir: false,
             background: false,
@@ -952,7 +952,7 @@ mod tests {
     #[test]
     fn an_installed_launch_drops_forwarded_keychain_and_debugging_switches() {
         let mut options =
-            LaunchOptions::new("/Users/x/Library/Application Support/com.ardia.browser/Chromium");
+            LaunchOptions::new("/Users/x/Library/Application Support/com.gaz.browser/Chromium");
         options.mock_keychain = false;
         options.extra_switches = strings(&[
             "--use-mock-keychain",
@@ -986,7 +986,7 @@ mod tests {
             "-psn_0_1",
         ]);
         let args = options.to_args();
-        assert_eq!(args[0], "Ardia");
+        assert_eq!(args[0], "Gaz");
         assert!(args.contains(&"--user-data-dir=/tmp/scratch/Chromium".to_string()));
         assert!(args.contains(&"--use-mock-keychain".to_string()));
         assert!(args.contains(&"--mute-audio".to_string()));

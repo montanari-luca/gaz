@@ -186,7 +186,7 @@ fn a_build_ardia_never_pinned_never_restores_control() {
     let receipts = crate::plugins::v3::official::receipts_path(&machine.bench.data);
     machine.quit();
     std::fs::remove_file(receipts).unwrap();
-    assert_not_restored(&mut machine, "the copy has no receipt from Ardia");
+    assert_not_restored(&mut machine, "the copy has no receipt from Gaz");
 }
 
 fn switch_remote_debugging_on(machine: &Machine) {
@@ -301,7 +301,7 @@ fn a_person_turning_it_on_while_the_engine_answers_keeps_it_on() {
 fn quitting_while_the_engine_answers_restores_control_at_the_next_launch() {
     let mut machine = off_by_a_failed_launch("quitting while the engine answers");
     machine.change_while_the_engine_answers(|machine| machine.run().app.hold_for_quit());
-    machine.trace("the engine answered while Ardia was quitting");
+    machine.trace("the engine answered while Gaz was quitting");
     machine.quit();
     machine.launch();
     machine.assert_on("launched after quitting during the wait");

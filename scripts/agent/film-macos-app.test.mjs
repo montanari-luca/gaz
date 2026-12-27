@@ -101,17 +101,17 @@ cat "$ARDIA_ENGINE_CACHE/downloaded" > "${dir}/bundled"
 env | grep -vE "ENGINE_(TABLE|CACHE)|ARDIACORE_FRAMEWORK" | grep -E 'RUSTFLAGS|CARGO_(PROFILE|INCREMENTAL|TARGET_DIR)|^ARDIA' | sort > "${dir}/env" || true
 [ ! -e "${dir}/broken" ]
 while [ "$1" != --out ]; do shift; done
-rm -rf "$2/Ardia.app"
-mkdir -p "$2/Ardia.app/Contents/MacOS"
-cat source > "$2/Ardia.app/Contents/MacOS/ardia"
-chmod +x "$2/Ardia.app/Contents/MacOS/ardia"
-ln -s MacOS "$2/Ardia.app/Contents/Current"
+rm -rf "$2/Gaz.app"
+mkdir -p "$2/Gaz.app/Contents/MacOS"
+cat source > "$2/Gaz.app/Contents/MacOS/ardia"
+chmod +x "$2/Gaz.app/Contents/MacOS/ardia"
+ln -s MacOS "$2/Gaz.app/Contents/Current"
 for part in Resources/ContentRules/rulesets.json Resources/HSTS/hosts.bin Resources/Extensions/ublock/manifest.json Frameworks/libardia_translate.dylib Frameworks/libardia_popovers.dylib; do
-  mkdir -p "$2/Ardia.app/Contents/$(dirname "$part")"
-  [ "$part" = "$(cat "${dir}/fails" 2>/dev/null)" ] || echo part > "$2/Ardia.app/Contents/$part"
+  mkdir -p "$2/Gaz.app/Contents/$(dirname "$part")"
+  [ "$part" = "$(cat "${dir}/fails" 2>/dev/null)" ] || echo part > "$2/Gaz.app/Contents/$part"
 done
 if [ -e "${dir}/read" ]; then mkdir -p "$CARGO_TARGET_DIR/debug"; echo "$CARGO_TARGET_DIR/debug/ardia: $(cat "${dir}/read")" > "$CARGO_TARGET_DIR/debug/ardia.d"; fi
-echo "==> ready: $2/Ardia.app"
+echo "==> ready: $2/Gaz.app"
 `;
   writeFileSync(join(repo, "scripts/build-gpui-macos.sh"), builder, { mode: 0o755 });
   writeFileSync(join(repo, "steady"), "steady");
@@ -147,7 +147,7 @@ echo "==> ready: $2/Ardia.app"
   const built = () => (existsSync(join(dir, "builds")) ? readFileSync(join(dir, "builds"), "utf8").trim().split("\n") : []);
   const out = join(dir, "out");
   const before = (options) => run(["before", "--before", base, "--out", out], options);
-  const app = () => readFileSync(join(out, "Ardia.app/Contents/MacOS/ardia"), "utf8");
+  const app = () => readFileSync(join(out, "Gaz.app/Contents/MacOS/ardia"), "utf8");
   return { dir, repo, git, base, head, run, before, built, out, app, name: nameOf(base, file) };
 }
 
@@ -168,10 +168,10 @@ test("a miss builds the base commit once, and a later run unpacks the same app w
   rmSync(films.out, { recursive: true });
   const hit = films.before({ runner: "second" });
   assert.equal(hit.status, 0, hit.stderr);
-  assert.match(hit.stdout, /before: reused .*Ardia\.app/);
+  assert.match(hit.stdout, /before: reused .*Gaz\.app/);
   assert.equal(films.app(), "base");
-  assert.ok(statSync(join(films.out, "Ardia.app/Contents/MacOS/ardia")).mode & 0o100, "the app can still start");
-  assert.equal(readlinkSync(join(films.out, "Ardia.app/Contents/Current")), "MacOS", "the framework's links survive");
+  assert.ok(statSync(join(films.out, "Gaz.app/Contents/MacOS/ardia")).mode & 0o100, "the app can still start");
+  assert.equal(readlinkSync(join(films.out, "Gaz.app/Contents/Current")), "MacOS", "the framework's links survive");
   assert.equal(films.built().length, 1);
   assert.equal(existsSync(join(films.dir, "second/film-macos-app")), false, "a reused app isn't kept again");
 });
@@ -454,7 +454,7 @@ test("an app is packed with zstd where there is one, and a machine that can't re
   writeFileSync(join(zstd, "zstd"), `#!/bin/sh\ncase " $* " in *" -d "*) exec tail -c +5 ;; esac\nprintf '\\050\\265\\057\\375'\nexec cat\n`, { mode: 0o755 });
   const [without, having] = [{ PATH: bare }, { PATH: `${zstd}:${bare}` }];
   const file = (env) => answer("print(json.dumps(film.APP.file))", { env });
-  assert.deepEqual([file(without), file(having)], ["Ardia.app.tar", "Ardia.app.tar.zst"]);
+  assert.deepEqual([file(without), file(having)], ["Gaz.app.tar", "Gaz.app.tar.zst"]);
   const films = lab(t);
   const before = (runner, env) => {
     const ran = films.before({ runner, env });

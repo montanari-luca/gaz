@@ -10,9 +10,7 @@ use ardia_ui::{HostCommand, PageCommand, UiHost};
 
 use super::CommandTarget;
 use crate::coordinator::{AppCoordinator, ShellEffect};
-use crate::menu_bridge::{
-    CommandOutcome, IDC_CARET_BROWSING_TOGGLE, IDC_TASK_MANAGER, REPORT_PROBLEM_URL,
-};
+use crate::menu_bridge::{CommandOutcome, IDC_CARET_BROWSING_TOGGLE, IDC_TASK_MANAGER};
 use crate::webkit::page_file::InspectorPanel;
 
 impl AppCoordinator {
@@ -322,13 +320,7 @@ impl AppCoordinator {
                 ran
             }
             Command::ReleaseNotes => self.open_release_notes(window),
-            Command::ReportProblem => {
-                if window.is_some() && crate::report::hub().is_some() {
-                    return self.for_ui(window, command, arg);
-                }
-                self.open_in_tab(REPORT_PROBLEM_URL)?;
-                ran
-            }
+            Command::ReportProblem => self.for_ui(window, command, arg),
             other => self.fallback_command(other, command, arg, window),
         }
     }

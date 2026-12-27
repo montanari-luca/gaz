@@ -131,7 +131,7 @@ static void RemoveSharedFile(NSString *path) {
 
 static NSString *StageSharedImage(NSData *image) {
   if (!image.length || image.length > kLargestSharedImage) return nil;
-  NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"Ardia Share Staging %d", getpid()]];
+  NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"Gaz Share Staging %d", getpid()]];
   if (mkdir(dir.fileSystemRepresentation, 0700) != 0 && errno != EEXIST) return nil;
   struct stat info;
   if (lstat(dir.fileSystemRepresentation, &info) != 0 || !S_ISDIR(info.st_mode) || info.st_uid != getuid() || (info.st_mode & 077))
@@ -715,7 +715,7 @@ void SetAppDelegateAskingHost(id app, SEL cmd, id delegate) {
   const bool asks = AsksHostBeforeTerminating(delegate);
   reinterpret_cast<void (*)(id, SEL, id)>(gSetAppDelegate)(app, cmd, delegate);
   if (gAskHostBeforeTerminating && !asks)
-    NSLog(@"[ardia-engine] the new app delegate couldn't be made to ask Ardia before a system quit");
+    NSLog(@"[ardia-engine] the new app delegate couldn't be made to ask Gaz before a system quit");
 }
 
 IMP gTerminate = nullptr;
@@ -1327,7 +1327,7 @@ void StyleBrowserWindow(NSWindow *window) {
   if (!NSEqualRects(window.frame, frame)) [window setFrame:frame display:NO];
   window.titlebarAppearsTransparent = YES;
   window.titleVisibility = NSWindowTitleHidden;
-  window.title = @"Ardia";
+  window.title = @"Gaz";
   window.contentMinSize = NSMakeSize(500, 460);
   window.releasedWhenClosed = NO;
   window.restorable = NO;

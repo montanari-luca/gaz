@@ -33,7 +33,7 @@ fn build_history(n: usize) -> History {
         let title = if i % 5 == 0 {
             format!("Rust Serde Guide Page {i}")
         } else if i % 13 == 0 {
-            format!("Ardia Browser Docs Entry {i}")
+            format!("Gaz Browser Docs Entry {i}")
         } else {
             format!("Article Alpha Beta Gamma {i}")
         };

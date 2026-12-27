@@ -317,12 +317,6 @@ fn settings_search_case(cx: &mut TestAppContext, query: &str) -> Duration {
     frame_cost(cx, window)
 }
 
-fn whats_sent_case(cx: &mut TestAppContext) -> Duration {
-    let (_, handle) = settings(cx);
-    send(cx, handle, "settings:sub:open:crashDetails");
-    frame_cost(cx, handle.into())
-}
-
 #[gpui::test]
 #[ignore = "@mantrakp04 until 2027-02-28: opt-in list timing measurement, cargo test --release -p ardia-ui -- --ignored, #4901"]
 fn list_perf_history(cx: &mut TestAppContext) {
@@ -384,8 +378,6 @@ fn list_perf_settings(cx: &mut TestAppContext) {
     report("general-pane", 0, cost);
     let cost = settings_search_case(cx, "a");
     report("settings-search:a", 158, cost);
-    let cost = whats_sent_case(cx);
-    report("whats-sent", 239, cost);
 }
 
 fn omnibox_browser(cx: &mut TestAppContext, n: usize, bookmarks: usize) -> Browser {

@@ -20,7 +20,7 @@ struct PageRequestTintTests {
     try expectNoTint(in: alert)
   }
 
-  @Test("The Space's colour stays off Ardia's own alerts and confirmation dialogs", arguments: [true, false])
+  @Test("The Space's colour stays off Gaz's own alerts and confirmation dialogs", arguments: [true, false])
   func leavesTheTintOutOfOwnDialogs(sheet: Bool) async throws {
     let alert = try await question(over: Color.white.asks { view in
       if sheet {

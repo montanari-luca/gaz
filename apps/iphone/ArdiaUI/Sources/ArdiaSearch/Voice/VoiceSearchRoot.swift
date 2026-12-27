@@ -55,7 +55,7 @@ public struct VoiceSearchRoot: View {
     case .denied:
       VStack(spacing: Spacing.small) {
         Text("Speech and Mic permissions required.").textRole(.heading)
-        Text("Allow Microphone and Speech Recognition for Ardia in Settings to search with your voice.")
+        Text("Allow Microphone and Speech Recognition for Gaz in Settings to search with your voice.")
           .textRole(.body)
           .foregroundStyle(.white.opacity(0.8))
       }

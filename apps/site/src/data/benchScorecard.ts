@@ -82,13 +82,13 @@ function lanesOf(row: Row, roster: string[]): Lane[] {
 function stampOf(outcome: Outcome, winner: string): string {
   if (outcome === "tie") return "Dead heat";
   if (outcome === "loss") return `${winner} wins this one`;
-  return "Ardia";
+  return "Gaz";
 }
 
 function outdatedNote(rows: Row[]): string | null {
   const version = rows.find((row) => row.outdatedSince)?.outdatedSince;
   if (!version) return null;
-  return `Measured with Ardia ${version}. From 0.2.53 on, every tab of a site has its own process again, so Ardia needs more memory and CPU with many tabs of one site. New numbers will follow.`;
+  return `Measured with Gaz ${version}. From 0.2.53 on, every tab of a site has its own process again, so Gaz needs more memory and CPU with many tabs of one site. New numbers will follow.`;
 }
 
 function cardOf(group: Bench["groups"][number], roster: string[]): Card {
@@ -112,7 +112,7 @@ function cardOf(group: Bench["groups"][number], roster: string[]): Card {
         const ardia = row.bars.find((b) => b.isArdia)!;
         const best = row.bars.find((b) => b.name === c.winner)!;
         const verb = c.outcome === "tie" ? "ties" : "takes";
-        return [`${c.winner} ${verb} ${c.label.toLowerCase()}: ${valueText(best)} to Ardia’s ${valueText(ardia)}.`];
+        return [`${c.winner} ${verb} ${c.label.toLowerCase()}: ${valueText(best)} to Gaz’s ${valueText(ardia)}.`];
       })
     : [];
   return {
@@ -121,7 +121,7 @@ function cardOf(group: Bench["groups"][number], roster: string[]): Card {
     wide,
     solo: false,
     outcome,
-    stamp: wide ? `Ardia ${won} of ${cases.length}` : stampOf(cases[0].outcome, cases[0].winner),
+    stamp: wide ? `Gaz ${won} of ${cases.length}` : stampOf(cases[0].outcome, cases[0].winner),
     context: wide ? cases[headIndex].label : null,
     verdict: verdictOf(head),
     cases,

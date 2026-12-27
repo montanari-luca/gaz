@@ -53,7 +53,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> i32 {
     match launch(config) {
         Ok(code) => code,
         Err(problem) => {
-            log::error!("Ardia couldn't start: {problem:#}");
+            log::error!("Gaz couldn't start: {problem:#}");
             1
         }
     }
@@ -438,6 +438,7 @@ pub fn hosted_coordinator(
             delays_new_tab_pages: true,
             reads_config_at_launch: true,
             force_release_notes: config.overrides.force_release_notes,
+            after_update: crate::menu_bridge::AFTER_UPDATE,
             safe_mode: config.startup.safe_mode,
             relaunch_flags: crate::relaunch::RelaunchFlags::from_launch(config),
             link_rules_wait: crate::automation_rules::LINK_RULES_WAIT,
@@ -455,11 +456,6 @@ pub fn hosted_coordinator(
         let config = config.clone();
         Box::new(move || {
             let store = coordinator.store().clone();
-            crate::telemetry::start(
-                &config.data_dir,
-                config.scratch,
-                owner_writes.has_saved_session,
-            );
             let kept: Vec<Box<dyn std::any::Any>> = vec![
                 Box::new(crate::telemetry::watch_store(&store)),
                 Box::new(crate::telemetry_snapshot::start(&store, &config.data_dir)),
@@ -505,11 +501,6 @@ fn run_standalone(
     }
     crate::telemetry_events::mark_engine_started();
     let (store, onboarding, owner_writes) = open_store(&config)?;
-    crate::telemetry::start(
-        &config.data_dir,
-        config.scratch,
-        owner_writes.has_saved_session,
-    );
     let _usage = crate::telemetry::watch_store(&store);
     let _snapshot = crate::telemetry_snapshot::start(&store, &config.data_dir);
     note_session_counts(&store);
@@ -528,6 +519,7 @@ fn run_standalone(
             delays_new_tab_pages: true,
             reads_config_at_launch: true,
             force_release_notes: config.overrides.force_release_notes,
+            after_update: crate::menu_bridge::AFTER_UPDATE,
             safe_mode: config.startup.safe_mode,
             relaunch_flags: crate::relaunch::RelaunchFlags::from_launch(&config),
             link_rules_wait: crate::automation_rules::LINK_RULES_WAIT,

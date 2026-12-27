@@ -65,7 +65,6 @@ const EXPECTED_SCENARIOS = [
   "sidebar-peek-corners",
   "sidebar-peek-corners-classic",
   "sidebar-outer-edge",
-  "ntp-whats-sent",
   "settings-updates",
   "settings-general",
   "settings-profile-theme",
@@ -166,18 +165,6 @@ test("bundleShortVersion reads the version a filmed app reports", () => {
   assert.equal(bundleShortVersion("<dict></dict>"), null);
 });
 
-test("only ntp-whats-sent seeds an undecided sharing choice so the New Tab ask shows", () => {
-  for (const name of EXPECTED_SCENARIOS) {
-    const telemetry = SCENARIOS[name].seed?.telemetry;
-    if (name === "ntp-whats-sent") {
-      assert.deepEqual(telemetry, { sharing: false, installId: null });
-      assert.equal(SCENARIOS[name].seed.releaseNotesSeen, true);
-    } else {
-      assert.equal(telemetry, undefined, name);
-    }
-  }
-});
-
 function makeShortFixtureHome() {
   const base = existsSync("/tmp") ? "/tmp" : tmpdir();
   return realpathSync(mkdtempSync(join(base, "ffh-")));
@@ -193,7 +180,7 @@ function runCliProc(args, env = {}) {
 function makeFakeLsRegister(dir) {
   const log = join(dir, "lsregister.log");
   const tool = join(dir, "lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Gaz.app");
   mkdirSync(join(installed, "Contents"), { recursive: true });
   writeFileSync(log, "");
   writeFileSync(
@@ -253,7 +240,7 @@ test("--list and --list --json expose the declarative scenario catalog at 60fps,
 test("settings-page films the page named by --page, from another page and down by --scroll", () => {
   const fixtureHome = makeShortFixtureHome();
   try {
-    const sides = ["--before", "/tmp/before/Ardia.app", "--after", "/tmp/after/Ardia.app", "--out", "/tmp/out.mp4", "--dry-run", "--json"];
+    const sides = ["--before", "/tmp/before/Gaz.app", "--after", "/tmp/after/Gaz.app", "--out", "/tmp/out.mp4", "--dry-run", "--json"];
     const film = (...args) => runCliProc(["--scenario", ...args, ...sides], { HOME: fixtureHome });
     const planned = (...args) => {
       const result = film("settings-page", ...args);
@@ -299,9 +286,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "nonexistent-flow",
         "--before",
-        "/tmp/before/Ardia.app",
+        "/tmp/before/Gaz.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Gaz.app",
         "--out",
         "/tmp/out.mp4",
         "--dry-run",
@@ -318,9 +305,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
           "--scenario",
           protoName,
           "--before",
-          "/tmp/before/Ardia.app",
+          "/tmp/before/Gaz.app",
           "--after",
-          "/tmp/after/Ardia.app",
+          "/tmp/after/Gaz.app",
           "--out",
           "/tmp/out.mp4",
           "--dry-run",
@@ -340,9 +327,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/before/Ardia.app",
+        "/tmp/before/Gaz.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Gaz.app",
         "--out",
         "/tmp/out.mp4",
         "--mode",
@@ -359,9 +346,9 @@ test("--help exits 0 and invalid CLI arguments, unknown scenarios, and prototype
         "--scenario",
         "omnibox",
         "--before",
-        "/Applications/Ardia.app",
+        "/Applications/Gaz.app",
         "--after",
-        "/tmp/after/Ardia.app",
+        "/tmp/after/Gaz.app",
         "--out",
         "/tmp/out.mp4",
         "--dry-run",
@@ -383,9 +370,9 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
         "--scenario",
         "update-button",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Gaz.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Gaz.app",
         "--out",
         "/tmp/proof/update-button.mp4",
         "--mode",
@@ -443,9 +430,9 @@ test("--dry-run --json resolves hidden launch env, ffmpeg side-by-side filter gr
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Gaz.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Gaz.app",
         "--out",
         "/tmp/proof/omnibox.mp4",
         "--dry-run",
@@ -475,9 +462,9 @@ test("long HOME exceeding the 82-byte socket-path boundary is rejected with a cl
         "--scenario",
         "omnibox",
         "--before",
-        "/tmp/builds/before/Ardia.app",
+        "/tmp/builds/before/Gaz.app",
         "--after",
-        "/tmp/builds/after/Ardia.app",
+        "/tmp/builds/after/Gaz.app",
         "--out",
         "/tmp/proof/omnibox.mp4",
         "--dry-run",
@@ -499,8 +486,8 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
   writeFileSync(join(scratchBase, "keep.txt"), "do-not-delete");
   writeFileSync(join(scratchBase, "existing-dir/nested.txt"), "still-here");
   const outMp4 = join(scratchBase, "split-proof.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -530,7 +517,7 @@ test("executePlan drives split-view end-to-end, omits deleted scratch paths from
     const result = await executePlan(plan, {
       now: () => (tick += 50),
       waitMs: async () => {},
-      prepareAppCopy: (_sourceApp, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_sourceApp, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ appCopy, env }) => {
         launched.push({ appCopy, env });
         writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
@@ -636,8 +623,8 @@ test("existing --scratch-root is never deleted when execution fails before or af
   const scratchBase = join(fixtureHome, "sc");
   mkdirSync(scratchBase, { recursive: true });
   writeFileSync(join(scratchBase, "precious.txt"), "keep-me");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
 
   try {
     const options = parseArgs([
@@ -697,8 +684,8 @@ test("output paths and keyframe paths inside the run scratch directory are rejec
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-out-")));
   const scratchBase = join(fixtureHome, "sc");
   mkdirSync(scratchBase, { recursive: true });
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
 
   try {
     const insidePlanned = parseArgs([
@@ -816,8 +803,8 @@ async function checkSidebarComparison(pattern) {
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-sync-")));
   const scratchBase = join(fixtureHome, "sc");
   const outMp4 = join(work, "out/sidebar-sync.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -862,7 +849,7 @@ async function checkSidebarComparison(pattern) {
       waitMs: async (ms) => {
         clockMs += ms;
       },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ env }) => {
         assert.equal(checks, 1);
         sideIndex += 1;
@@ -964,8 +951,8 @@ test("page overlay keyframes follow both recordings' actions despite unequal RPC
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Gaz.app")),
+      "--after", createFakeApp(join(home, "after/Gaz.app")),
       "--out", join(home, "overlays.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -975,7 +962,7 @@ test("page overlay keyframes follow both recordings' actions despite unequal RPC
     const result = await executePlan(plan, {
       now: () => clock,
       waitMs: async (ms) => { clock += ms; },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ env }) => {
         latency += 50;
         writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
@@ -1063,8 +1050,8 @@ test("page-loading opens the slow page it serves for each side and closes it aft
   try {
     const options = parseArgs([
       "--scenario", "page-loading",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Gaz.app")),
+      "--after", createFakeApp(join(home, "after/Gaz.app")),
       "--out", join(home, "loading.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1082,7 +1069,7 @@ test("page-loading opens the slow page it serves for each side and closes it aft
         const url = `http://127.0.0.1:${4000 + started.length}/`;
         return { url, close: () => { open -= 1; } };
       },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ env }) => {
         writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
         writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
@@ -1116,8 +1103,8 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
   const fixtureHome = makeShortFixtureHome();
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-lsfail-")));
   const scratchBase = join(fixtureHome, "sc");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
   const ls = makeFakeLsRegister(work);
   const retainedDirs = [];
 
@@ -1141,7 +1128,7 @@ test("executePlan surfaces LaunchServices cleanup failures, retains bundles for 
       return {
         now: () => (tick += 50),
         waitMs: async () => {},
-        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
         launchApp: async ({ env }) => {
           writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
           mkdirSync(env.ARDIA_FRAME_TAP, { recursive: true });
@@ -1247,8 +1234,8 @@ test("executePlan still forgets LaunchServices and deletes scratch run subdir wh
   const fixtureHome = makeShortFixtureHome();
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-fail-")));
   const scratchBase = join(fixtureHome, "sc");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -1278,7 +1265,7 @@ test("executePlan still forgets LaunchServices and deletes scratch run subdir wh
         executePlan(plan, {
           now: () => (tick += 50),
           waitMs: async () => {},
-          prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+          prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
           launchApp: async ({ env }) => {
             launchCount += 1;
             writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
@@ -1337,8 +1324,8 @@ test("executePlan supports --mode both by running dark and light passes, concate
   const work = realpathSync(mkdtempSync(join(tmpdir(), "ff-both-")));
   const scratchBase = join(fixtureHome, "sc");
   const outMp4 = join(work, "out/sidebar-both.mp4");
-  const beforeSrc = createFakeApp(join(work, "src/before/Ardia.app"));
-  const afterSrc = createFakeApp(join(work, "src/after/Ardia.app"));
+  const beforeSrc = createFakeApp(join(work, "src/before/Gaz.app"));
+  const afterSrc = createFakeApp(join(work, "src/after/Gaz.app"));
   const ls = makeFakeLsRegister(work);
 
   try {
@@ -1367,7 +1354,7 @@ test("executePlan supports --mode both by running dark and light passes, concate
       prefersReducedMotion: () => true,
       checkFrameProbe: assert.fail,
       assertMotionCoverage: assert.fail,
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ env }) => {
         const seeded = JSON.parse(readFileSync(join(env.ARDIA_DATA_DIR, "session.json"), "utf8"));
         seededAppearances.push(seeded.settings.appearance);
@@ -1444,8 +1431,8 @@ test("a keyframe timed past the last written frame of a static ending is taken f
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Gaz.app")),
+      "--after", createFakeApp(join(home, "after/Gaz.app")),
       "--out", join(home, "static.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1456,7 +1443,7 @@ test("a keyframe timed past the last written frame of a static ending is taken f
     const result = await executePlan(plan, {
       now: () => clock,
       waitMs: async (ms) => { clock += ms; },
-      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+      prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
       launchApp: async ({ env }) => {
         writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
         writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
@@ -1495,8 +1482,8 @@ test("executePlan fails loudly when ffmpeg writes no keyframe instead of reporti
   try {
     const options = parseArgs([
       "--scenario", "page-overlays",
-      "--before", createFakeApp(join(home, "before/Ardia.app")),
-      "--after", createFakeApp(join(home, "after/Ardia.app")),
+      "--before", createFakeApp(join(home, "before/Gaz.app")),
+      "--after", createFakeApp(join(home, "after/Gaz.app")),
       "--out", join(home, "lost.mp4"),
       "--scratch-root", join(home, "sc"),
     ]);
@@ -1506,7 +1493,7 @@ test("executePlan fails loudly when ffmpeg writes no keyframe instead of reporti
       executePlan(plan, {
         now: () => clock,
         waitMs: async (ms) => { clock += ms; },
-        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Ardia.app")),
+        prepareAppCopy: (_src, copyDir) => createFakeApp(join(copyDir, "Gaz.app")),
         launchApp: async ({ env }) => {
           writeFileSync(join(env.ARDIA_DATA_DIR, "ArdiaControl.sock"), "mock");
           writeFileSync(join(env.ARDIA_FRAME_TAP, "window-0-0.mp4"), "mock");
@@ -1542,7 +1529,7 @@ test("--before main reuses the prebuilt main.app only when its stamped SHA match
   const sha = "a".repeat(40);
   try {
     const warmApp = createFakeApp(join(home, "warm/main.app"));
-    const after = createFakeApp(join(home, "after/Ardia.app"));
+    const after = createFakeApp(join(home, "after/Gaz.app"));
     process.env.ARDIA_WARM_MAIN_APP = warmApp;
     const args = (base) => ["--scenario", "sidebar", "--before", "main", "--base", base, "--after", after, "--out", join(home, "o.mp4")];
 

@@ -391,11 +391,7 @@ impl ConfigTheme {
         if changed {
             log::info!(
                 "[config] theme {} applied",
-                if key.is_empty() {
-                    "(Ardia's own)"
-                } else {
-                    &key
-                }
+                if key.is_empty() { "(Gaz's own)" } else { &key }
             );
             ardia_telemetry::counts::count("config_theme_applies");
             (self.on_change)();

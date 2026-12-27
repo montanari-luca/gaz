@@ -45,7 +45,7 @@ pub(crate) fn patch_root(root: &Path, socket: &Path) -> Result<()> {
             .with_context(|| format!("{}'s folder doesn't exist", root.display()))?;
         if !parent.starts_with(&session) {
             bail!(
-                "{} must be inside {}, the socket's private folder, or Ardia refuses the patches staged there",
+                "{} must be inside {}, the socket's private folder, or Gaz refuses the patches staged there",
                 root.display(),
                 session.display()
             );
@@ -61,7 +61,7 @@ pub(crate) fn patch_root(root: &Path, socket: &Path) -> Result<()> {
     private_dir(root)?;
     if !root.canonicalize()?.starts_with(&session) {
         bail!(
-            "{} must be inside {}, the socket's private folder, or Ardia refuses the patches staged there",
+            "{} must be inside {}, the socket's private folder, or Gaz refuses the patches staged there",
             root.display(),
             session.display()
         );

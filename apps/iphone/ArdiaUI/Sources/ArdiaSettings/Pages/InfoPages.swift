@@ -13,17 +13,17 @@ struct DefaultBrowserPage: View {
     ScrollView {
       VStack(spacing: Spacing.large) {
         VStack(spacing: Spacing.tight) {
-          Text(isDefault ? String(localized: "Ardia Is Your Default Browser") : String(localized: "Make Ardia Your Default Browser"))
+          Text(isDefault ? String(localized: "Gaz Is Your Default Browser") : String(localized: "Make Gaz Your Default Browser"))
             .textRole(.heading)
             .multilineTextAlignment(.center)
-          Text(isDefault ? String(localized: "Links from other apps open in Ardia.") : String(localized: "Links from other apps will open in Ardia."))
+          Text(isDefault ? String(localized: "Links from other apps open in Gaz.") : String(localized: "Links from other apps will open in Gaz."))
             .textRole(.tiny)
             .foregroundStyle(SemanticColor.supporting.scheme.style)
             .multilineTextAlignment(.center)
         }
         if !isDefault {
           VStack(alignment: .leading, spacing: 0) {
-            TileLabel(title: String(localized: "1. Open Ardia in Settings"), systemImage: "gearshape.fill", tint: SettingsTint.neutral)
+            TileLabel(title: String(localized: "1. Open Gaz in Settings"), systemImage: "gearshape.fill", tint: SettingsTint.neutral)
               .padding(.horizontal, Spacing.page)
               .padding(.vertical, Spacing.small)
             Divider().padding(.leading, inset)
@@ -31,14 +31,14 @@ struct DefaultBrowserPage: View {
               .padding(.horizontal, Spacing.page)
               .padding(.vertical, Spacing.small)
             Divider().padding(.leading, inset)
-            TileLabel(title: String(localized: "3. Select Ardia"), systemImage: SettingsPage.appIcon.tile.systemImage, tint: SettingsTint.indigo, appIcon: services.appIcon)
+            TileLabel(title: String(localized: "3. Select Gaz"), systemImage: SettingsPage.appIcon.tile.systemImage, tint: SettingsTint.indigo, appIcon: services.appIcon)
               .padding(.horizontal, Spacing.page)
               .padding(.vertical, Spacing.small)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .background(SemanticColor.panel.color, in: .rect(cornerRadius: Radius.card, style: .continuous))
           Button { actions.run(.openDefaultBrowserSettings) } label: {
-            Text("Open Ardia in Settings").lineLimit(nil).multilineTextAlignment(.center)
+            Text("Open Gaz in Settings").lineLimit(nil).multilineTextAlignment(.center)
           }
           .buttonStyle(.ardia(.primary, fullWidth: true))
         }
@@ -94,7 +94,7 @@ struct AboutPage: View {
       Section {
         VStack(spacing: Spacing.tight) {
           AppIconImage(icon: services.appIcon, side: 72).shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-          Text("Ardia").textRole(.heading)
+          Text("Gaz").textRole(.heading)
           Text(services.appVersion).textRole(.tiny).foregroundStyle(SemanticColor.supporting.scheme.style).textSelection(.enabled)
         }
         .frame(maxWidth: .infinity)
@@ -150,35 +150,6 @@ struct LicensesPage: View {
       }
     }
     .settingsChrome(SettingsPage.licenses.title)
-  }
-}
-
-struct WhatsSentPage: View {
-  let syncs: Bool
-
-  var body: some View {
-    Form {
-      Section(String(localized: "With Everything")) {
-        Text("A random ID from this iPhone, plus the app and iOS versions.")
-          .textRole(.tiny)
-      }
-      Section(String(localized: "Usage")) {
-        Text(syncs ? String(localized: "Daily counts of tabs you open, search, archive, pin to your Mac or send to another device.") : String(localized: "Daily counts of tabs you open, search or archive."))
-          .textRole(.tiny)
-        Text("Which settings you change, without their values.")
-          .textRole(.tiny)
-      }
-      Section {
-        Text("Crashes, without page addresses or titles.")
-          .textRole(.tiny)
-      } header: {
-        Text("Problems")
-      } footer: {
-        Text("Data goes only to ardia.dev with a random ID. Turning off sharing deletes unsent data. This setting doesn’t sync.")
-          .textRole(.tiny)
-      }
-    }
-    .settingsChrome(SettingsPage.whatsSent.title)
   }
 }
 #endif

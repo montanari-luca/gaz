@@ -213,7 +213,7 @@
     background: var(--demo-backdrop);
   }
 
-  & .poster:not(.hero *, .band-line) {
+  & .poster:not(.hero *) {
     font-weight: 650;
     letter-spacing: -0.024em;
     line-height: 1.06;

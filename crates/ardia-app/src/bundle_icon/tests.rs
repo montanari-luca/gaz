@@ -24,7 +24,7 @@ fn steps_and_states_match_the_old_writer() {
 #[test]
 fn the_engines_alert_helpers_are_found_and_keep_their_own_records() {
     let dir = tempfile::tempdir().unwrap();
-    let app = dir.path().join("Ardia.app");
+    let app = dir.path().join("Gaz.app");
     let helpers = app.join(ENGINE_HELPERS);
     for name in [
         "Chromium Helper.app",
@@ -636,7 +636,7 @@ fn a_refused_registration_is_tried_again_on_the_next_sync() {
 #[test]
 fn registration_only_follows_the_bundle_it_was_made_for() {
     let dir = tempfile::tempdir().unwrap();
-    let app = dir.path().join("Ardia.app");
+    let app = dir.path().join("Gaz.app");
     std::fs::create_dir(&app).unwrap();
     let identity = bundle_identity(&app);
     assert!(identity.is_some());
@@ -1086,7 +1086,7 @@ fn picks_follow_the_icon_they_were_made_over() {
         Some(UNREADABLE_ICON.into())
     );
     assert_ne!(
-        pick_key(Path::new("/Applications/Ardia.app")),
+        pick_key(Path::new("/Applications/Gaz.app")),
         pick_key(Path::new("/Applications/Ardia copy.app"))
     );
 }

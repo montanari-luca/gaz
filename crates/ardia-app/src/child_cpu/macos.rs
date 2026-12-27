@@ -430,7 +430,7 @@ mod tests {
         assert!(process_tree_footprint_bytes().is_some_and(|bytes| bytes > 0));
     }
 
-    const PAGE: &str = "Ardia Helper --type=renderer";
+    const PAGE: &str = "Gaz Helper --type=renderer";
 
     #[test]
     fn an_unreadable_command_line_is_asked_again_and_the_asking_ends() {

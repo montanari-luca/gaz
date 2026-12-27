@@ -96,12 +96,12 @@ process.send("ready");
 `;
 
 function fakeApp(dir, version) {
-  const contents = join(dir, "Ardia.app", "Contents");
+  const contents = join(dir, "Gaz.app", "Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>ArdiaMacApp</key><string>gpui</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
-  return join(dir, "Ardia.app");
+  return join(dir, "Gaz.app");
 }
 
 function executable(file, text) {

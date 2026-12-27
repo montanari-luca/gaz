@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const USAGE = `usage: node scripts/release/quick-profiles.mjs <candidate Ardia.app> <0.2.52 Ardia.app> [--rounds N]
+const USAGE = `usage: node scripts/release/quick-profiles.mjs <candidate Gaz.app> <0.2.52 Gaz.app> [--rounds N]
 
 Checks by hand, before a stable release, that opening and closing new profiles quickly never leaves pages blank (#13090).
 

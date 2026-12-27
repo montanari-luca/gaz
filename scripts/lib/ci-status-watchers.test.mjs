@@ -67,7 +67,7 @@ test("it picks this folder's ci-status watcher and readers and nothing else", ()
     `/usr/bin/python3 ${folder}/not-ci-status --serve`,
     `/usr/bin/python3 /home/me/ardia/scripts/agent/ci-status --serve`,
     `${watcher} # looked up by an agent`,
-    "/Applications/Ardia.app/Contents/MacOS/Ardia",
+    "/Applications/Gaz.app/Contents/MacOS/Ardia",
   ]) assert.deepEqual(picked([row(10, args)]), [], args);
   assert.deepEqual(picked([row(10, watcher)], ["10 Tue Dec 22 23:12:04 2026"]), [], "it ran before the folder was made");
   assert.deepEqual(picked([row(10, watcher)], ["10 Mon Dec 21 08:00:00 2026"]), [10], "an older process had the same number");

@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 const SYSTEM_LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 
 export const lsregisterTool = () => process.env.ARDIA_LSREGISTER || SYSTEM_LSREGISTER;
-export const installedApp = () => process.env.ARDIA_INSTALLED_APP || "/Applications/Ardia.app";
+export const installedApp = () => process.env.ARDIA_INSTALLED_APP || "/Applications/Gaz.app";
 
 const realOrResolved = (path) => {
   try {

@@ -314,10 +314,7 @@ fn a_batch_has_the_old_shape_and_headers() {
         .cloned()
         .expect("batch");
     assert_eq!(url, "http://127.0.0.1:9/otel/v1/logs");
-    assert!(headers.contains(&(
-        "X-Ardia-Key".into(),
-        "ak_app_41b5d0762fd8ade6949ac2ac".into()
-    )));
+    assert!(!headers.iter().any(|(name, _)| name == "X-Ardia-Key"));
     assert!(headers.contains(&("Content-Type".into(), "application/json".into())));
     let parsed: Value = serde_json::from_str(&body).expect("json");
     let resource: Vec<&str> = parsed["resourceLogs"][0]["resource"]["attributes"]
@@ -563,66 +560,16 @@ fn perf_summaries_ride_perf_journeys_with_buckets_only() {
 }
 
 #[test]
-fn the_daily_ping_has_no_install_id_and_goes_once_a_day() {
-    let _serial = SERIAL.lock();
-    let dir = tempfile::tempdir().expect("dir");
-    sharing_doc(dir.path(), false);
-    let poster = Capture::new(200);
-    start(dir.path(), poster.clone());
-    let client = ardia_telemetry::client().expect("client");
-    let now = 1_795_512_295_184;
-    use ardia_telemetry::daily::{DailyResult, send_daily_ping};
+fn nothing_is_posted_without_a_test_address() {
     assert_eq!(
-        send_daily_ping(&client, true, Some("stable"), now),
-        DailyResult::Sent
+        SendRule::new(None),
+        SendRule {
+            url: String::new(),
+            events: false
+        }
     );
-    assert_eq!(
-        send_daily_ping(&client, true, Some("stable"), now + 1000),
-        DailyResult::Already
-    );
-    let events = poster.events();
-    let (_, ping) = events
-        .iter()
-        .find(|(n, _)| n == "daily_active")
-        .expect("ping");
-    assert_eq!(ping["distinct_id"], ping["uuid"]);
-    assert_ne!(ping["distinct_id"], "11111111-2222-4333-8444-555555555555");
-    assert_eq!(ping["$lib"], "ardia-daily");
-    assert_eq!(ping["channel"], "stable");
-    assert_eq!(ping["first"], false);
-    assert!(!ping.contains_key("$session_id"));
-    stop();
-}
-
-#[test]
-fn shipped_builds_post_to_ardia_dev_and_dev_builds_only_dry_run() {
-    let shipped = SendRule::new(
-        &AppInfo {
-            dev: false,
-            isolated: false,
-            ..AppInfo::default()
-        },
-        None,
-    );
-    assert_eq!(shipped.url, "https://ardia.dev/otel/v1/logs");
-    assert!(shipped.events && shipped.daily);
-    let scratch = SendRule::new(
-        &AppInfo {
-            dev: false,
-            isolated: true,
-            ..AppInfo::default()
-        },
-        None,
-    );
-    assert!(!scratch.events && !scratch.daily);
-    let dev = SendRule::new(
-        &AppInfo {
-            dev: true,
-            ..AppInfo::default()
-        },
-        None,
-    );
-    assert!(!dev.events);
+    assert_eq!(SendRule::new(Some("")), SendRule::new(None));
+    assert!(SendRule::new(Some("http://127.0.0.1:9/otel/v1/logs")).events);
 }
 
 static PERIODS_SEEN: Mutex<Vec<bool>> = Mutex::new(Vec::new());

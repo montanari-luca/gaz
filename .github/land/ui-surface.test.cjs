@@ -26,7 +26,7 @@ test("isDesktopUiSurfaceFile matches non-test desktop UI and theme Rust files on
     "crates/ardia-theme/src/command_bar_theme_tests.rs",
     "crates/ardia-ui/src/i18n/mod.rs",
     "crates/ardia-ui/src/i18n/zh_hans.json",
-    "crates/ardia-ui/src/settings/whats_sent.json",
+    "crates/ardia-ui/src/settings/keyword_phrases.json",
     "crates/ardia-state/src/tabs.rs",
     "apps/site/src/components/Hero.astro",
     null,

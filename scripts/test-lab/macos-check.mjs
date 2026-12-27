@@ -10,9 +10,9 @@ import { CONTROL_PROTOCOL, SMOKE_PAGE, SMOKE_TITLE, SOCKET_NAME, seedSession, ta
 import { waitForStart } from "../lib/control-start.mjs";
 import { testCopyArgs } from "../lib/launchEnv.mjs";
 
-const USAGE = `usage: node scripts/test-lab/macos-check.mjs --app Ardia.app --data DIR --out DIR [--arch arm64|x86_64] [--expected-version V] [--timeout-seconds N]
+const USAGE = `usage: node scripts/test-lab/macos-check.mjs --app Gaz.app --data DIR --out DIR [--arch arm64|x86_64] [--expected-version V] [--timeout-seconds N]
 
-Launches a GPUI Ardia.app as a hidden instance (open -g -n, ARDIA_BACKGROUND=1, ARDIA_TEST_INPUT=1, a scratch
+Launches a GPUI Gaz.app as a hidden instance (open -g -n, ARDIA_BACKGROUND=1, ARDIA_TEST_INPUT=1, a scratch
 ARDIA_DATA_DIR) under the requested architecture (x86_64 runs under Rosetta 2) and checks over its control socket:
 hello, status (a started window), new_tab + list_tabs on a loopback page, a native injected click reaching the page,
 the process running as the requested architecture, Ardia never becoming the frontmost app, and a clean quit.

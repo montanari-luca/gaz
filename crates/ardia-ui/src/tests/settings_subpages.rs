@@ -940,51 +940,6 @@ fn text_typed_while_an_address_saves_stays_and_updates_the_same_address(cx: &mut
 }
 
 #[gpui::test]
-fn a_late_id_reset_never_opens_or_replaces_a_sheet(cx: &mut TestAppContext) {
-    let sheet = |cx: &mut TestAppContext, handle: WindowHandle<SettingsWindowView>| {
-        handle.read_view(cx, |view, _| view.sub.sheet.clone())
-    };
-    let name = |id: &str| crate::report::identity::anonymous_identity(id).name;
-    for reopened in [false, true] {
-        let (host, handle) = settings(cx);
-        host.set_settings_value(SettingsQuery::SavedInstallId, json!({"installId": "abc"}));
-        send(
-            cx,
-            handle,
-            crate::settings::general_subpages::OPEN_CRASH_DETAILS,
-        );
-        click(cx, handle.into(), "identity-reset");
-        host.hold_settings();
-        click(cx, handle.into(), "reset-confirm");
-        send(cx, handle, "settings:sub:sheetClose");
-        if reopened {
-            click(cx, handle.into(), "identity-reset");
-        }
-        let before = sheet(cx, handle);
-        assert_eq!(before, reopened.then_some(Sheet::ResetId { done: None }));
-        host.answer_held_settings(0, Ok(json!({"installId": "late"})));
-        cx.run_until_parked();
-        assert_eq!(sheet(cx, handle), before);
-    }
-
-    let (host, handle) = settings(cx);
-    send(
-        cx,
-        handle,
-        crate::settings::general_subpages::OPEN_CRASH_DETAILS,
-    );
-    send(cx, handle, "settings:sub:crash:resetSheet");
-    host.hold_settings();
-    send(cx, handle, "settings:sub:crash:reset");
-    send(cx, handle, "settings:sub:crash:reset");
-    host.answer_held_settings(1, Ok(json!({"installId": "second"})));
-    host.answer_held_settings(0, Ok(json!({"installId": "first"})));
-    cx.run_until_parked();
-    let done = Some(name("second"));
-    assert_eq!(sheet(cx, handle), Some(Sheet::ResetId { done }));
-}
-
-#[gpui::test]
 fn a_late_answer_never_touches_another_address_editor(cx: &mut TestAppContext) {
     for navigates_away in [false, true] {
         for answer in [Ok(json!({"id": "a1"})), Err("late".to_owned())] {
@@ -1321,7 +1276,7 @@ fn export_bookmarks_reports_where_it_saved(cx: &mut TestAppContext) {
     let (host, handle) = settings(cx);
     host.reply_to_settings(
         "ExportBookmarks",
-        json!({"path": "/Users/me/Documents/Ardia Bookmarks.html"}),
+        json!({"path": "/Users/me/Documents/Gaz Bookmarks.html"}),
     );
     click(cx, handle.into(), "settings-pane:Profiles");
     assert!(shown(cx, handle.into(), "button:profiles.exportBookmarks"));
@@ -1329,7 +1284,7 @@ fn export_bookmarks_reports_where_it_saved(cx: &mut TestAppContext) {
     let status = handle.read_view(cx, |view, _| view.sub.bookmarks_status.clone());
     assert_eq!(
         status.as_deref(),
-        Some("Saved “Ardia Bookmarks.html” to “Documents”.")
+        Some("Saved “Gaz Bookmarks.html” to “Documents”.")
     );
 }
 
@@ -1569,60 +1524,6 @@ fn general_content_blocking_updates_when_initial_blocker_load_answers(cx: &mut T
             id: "easylist".into(),
             enabled: true,
         })
-    );
-}
-
-#[gpui::test]
-fn crash_details_show_the_identity_and_reset_it(cx: &mut TestAppContext) {
-    let (host, handle) = settings(cx);
-    host.set_settings_value(
-        SettingsQuery::SavedInstallId,
-        json!({"installId": "abc-123"}),
-    );
-    host.reply_to_settings("ResetAnonymousId", json!({"installId": "fresh-id"}));
-    send(
-        cx,
-        handle,
-        crate::settings::general_subpages::OPEN_CRASH_DETAILS,
-    );
-    assert_eq!(detail(cx, handle), Some(Detail::CrashDetails));
-    click(cx, handle.into(), "identity-reset");
-    click(cx, handle.into(), "reset-confirm");
-    let sheet = handle.read_view(cx, |view, _| view.sub.sheet.clone());
-    let name = crate::report::identity::anonymous_identity("fresh-id").name;
-    assert_eq!(sheet, Some(Sheet::ResetId { done: Some(name) }));
-    assert!(
-        host.settings_calls()
-            .contains(&SettingsCall::ResetAnonymousId)
-    );
-}
-
-#[gpui::test]
-fn crash_details_show_a_running_watch_and_stop_it(cx: &mut TestAppContext) {
-    let (host, handle) = settings(cx);
-    host.set_settings_value(
-        SettingsQuery::SavedInstallId,
-        json!({"installId": "abc-123", "watch": {"report": "FB-9", "until": 1_800_000_000_000_i64, "turnedSharingOn": true}}),
-    );
-    send(
-        cx,
-        handle,
-        crate::settings::general_subpages::OPEN_CRASH_DETAILS,
-    );
-    assert!(shown(cx, handle.into(), "watch-stop"));
-    click(cx, handle.into(), "watch-stop");
-    assert!(host.settings_calls().contains(&SettingsCall::StopWatch));
-    let status = crate::settings::data::watch_status(
-        &json!({"watch": {"report": "FB-9", "until": 0, "turnedSharingOn": false}}),
-    )
-    .expect("watch");
-    assert_eq!(
-        crate::settings::data::watch_row_detail(&status, "May 1 at 9:00\u{202f}AM"),
-        "Following FB-9 until May 1 at 9:00\u{202f}AM."
-    );
-    assert!(
-        crate::settings::data::watch_status(&json!({"installId": "abc-123", "watch": null}))
-            .is_none()
     );
 }
 

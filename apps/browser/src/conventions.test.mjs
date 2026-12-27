@@ -1629,7 +1629,6 @@ if (ARGS.includes("--expired")) {
       "filtering/CoreBlockingStore.kt",
       "reading/ReadingChoices.kt",
       "sync/PendingSends.kt",
-      "telemetry/TelemetryStore.kt",
       "ui/PageMenuActions.kt",
       "ui/StartCustomization.kt",
       "update/AppUpdates.kt",

@@ -191,7 +191,7 @@ any other read in those files still counts:
 | `ARDIA_CORE_DUMPS` | `full` | Linux only: page, GPU and helper processes keep their memory in the system's core dumps ([linux-port.md](../../scripts/linux/linux-port.md#telemetry), Core dumps) |
 | `ARDIA_TRACE` | `pip,visibility,…` | Trace logging per area |
 | `ARDIA_TEST` | `keychain=file,reauth=granted,…` | All test fakes and fixtures |
-| `ARDIA_FEEDBACK_URL` | URL | Where Report a Problem sends (`https://ardia.dev/api/feedback` otherwise); the `ardia` CLI reads the same variable (`spec/feedback.md`) |
+| `ARDIA_FEEDBACK_URL` | URL | Where Report a Problem sends (nowhere otherwise: Gaz hides the command until `PROBLEM_REPORT_ENDPOINT` is set); the `ardia` CLI reads the same variable (`spec/feedback.md`) |
 
 - `ARDIA_TEST` and `ARDIA_TRACE` work only in a test instance (not signed for distribution, a scratch data dir, the
   mock keychain); a release build ignores them and logs that once. CDP, argv and extra switches reach Chrome only with

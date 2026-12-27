@@ -171,7 +171,7 @@ public final class LivePageMenuSource: PageMenuSource {
         if sent {
           model.toasts.show(Toast(key: "sent", title: String(localized: "Sent"), systemImage: "paperplane", outcome: .success))
         } else {
-          model.toasts.show(Toast(key: "send-failed", title: "Ardia couldn’t send this page.", tone: .warning, outcome: .error))
+          model.toasts.show(Toast(key: "send-failed", title: "Gaz couldn’t send this page.", tone: .warning, outcome: .error))
         }
       }
     case .setBlockers(let on):

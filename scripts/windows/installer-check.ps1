@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{47A92F18-32B0-4548-A1EF-72C217FE1836}_is1"
 $folder = Join-Path $env:LOCALAPPDATA "Programs\Ardia"
-$shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Ardia.lnk"
+$shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Gaz.lnk"
 $appUserModelId = $GpuiLayout.AppUserModelId
 $progIds = "ArdiaHTM", "ArdiaPDF"
 $client = "HKCU:\Software\Clients\StartMenuInternet\Ardia"
@@ -206,7 +206,7 @@ try {
   if ($layoutProblems.Count) { throw "the GPUI install in $folder is wrong: $($layoutProblems -join '; ')" }
   if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "no Start Menu shortcut at $shortcut" }
   $installed = Get-ItemProperty -LiteralPath $entry
-  if ($installed.DisplayName -ne "Ardia") { throw "the uninstall entry is named '$($installed.DisplayName)'" }
+  if ($installed.DisplayName -ne "Gaz") { throw "the uninstall entry is named '$($installed.DisplayName)'" }
   $displayIcon = ($installed.DisplayIcon -split ",")[0].Trim('"')
   if (-not $displayIcon -or -not (Test-Path -LiteralPath $displayIcon -PathType Leaf)) { throw "the uninstall entry's icon '$($installed.DisplayIcon)' is not a file" }
   $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -229,11 +229,11 @@ try {
     $command = Default-Value "$class\shell\open\command"
     if ($command -ne $expectedDoc) { throw "$progId's open command is '$command', not '$expectedDoc'" }
     if ((Default-Value "$class\DefaultIcon") -ne "$exe,0") { throw "$progId's icon is '$(Default-Value "$class\DefaultIcon")'" }
-    if ((Get-ItemProperty -LiteralPath "$class\Application").ApplicationName -ne "Ardia") { throw "$progId's application name is not Ardia" }
+    if ((Get-ItemProperty -LiteralPath "$class\Application").ApplicationName -ne "Gaz") { throw "$progId's application name is not Gaz" }
   }
   if ((Get-ItemProperty -LiteralPath $registered).Ardia -ne $capabilities) { throw "RegisteredApplications\Ardia is '$((Get-ItemProperty -LiteralPath $registered).Ardia)', not $capabilities" }
   $caps = Get-ItemProperty -LiteralPath "HKCU:\$capabilities"
-  if ($caps.ApplicationName -ne "Ardia" -or $caps.ApplicationIcon -ne "$exe,0") { throw "the Capabilities name or icon is wrong" }
+  if ($caps.ApplicationName -ne "Gaz" -or $caps.ApplicationIcon -ne "$exe,0") { throw "the Capabilities name or icon is wrong" }
   foreach ($scheme in "http", "https") {
     $handler = (Get-ItemProperty -LiteralPath "HKCU:\$capabilities\URLAssociations").$scheme
     if ($handler -ne "ArdiaHTM") { throw "URLAssociations\$scheme is '$handler', not ArdiaHTM" }

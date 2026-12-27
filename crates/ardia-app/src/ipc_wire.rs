@@ -178,7 +178,7 @@ fn answer_parsed(
     let Some(coordinator) = coordinator.upgrade() else {
         return reply(
             id,
-            Err(ControlError::new("failed", "Ardia is shutting down.")),
+            Err(ControlError::new("failed", "Gaz is shutting down.")),
         );
     };
     let _span = ardia_profile::span(ardia_profile::Span::ControlRequest);
@@ -339,10 +339,7 @@ fn answer_parsed(
                 }
             }
             Err(RecvTimeoutError::Disconnected) => {
-                break Err(ControlError::new(
-                    "failed",
-                    "Ardia stopped before answering.",
-                ));
+                break Err(ControlError::new("failed", "Gaz stopped before answering."));
             }
         }
     };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commandIsBinary, ownedCandidate, parsePort, parseProcessLine, pidList, session } from "./instance.mjs";
 
-const bin = "/tmp/Ardia.app/Contents/MacOS/Ardia";
+const bin = "/tmp/Gaz.app/Contents/MacOS/Ardia";
 const cmd = (map) => (pid) => map[pid];
 
 test("a port is an integer from 1 to 65535", () => {
@@ -19,7 +19,7 @@ test("a command belongs to the binary only when it starts with that binary's who
   assert.ok(commandIsBinary(bin, bin));
   assert.ok(commandIsBinary(`${bin} --flag`, bin));
   assert.ok(!commandIsBinary(`${bin}2`, bin));
-  assert.ok(!commandIsBinary(`/tmp/Ardia.app/Contents/Frameworks/Ardia Helper.app/Contents/MacOS/Ardia Helper`, bin));
+  assert.ok(!commandIsBinary(`/tmp/Gaz.app/Contents/Frameworks/Ardia Helper.app/Contents/MacOS/Ardia Helper`, bin));
 });
 
 test("a ps line splits into its start time and command", () => {

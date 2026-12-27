@@ -39,7 +39,7 @@ impl PatchMessage {
 
 pub(crate) fn parse_line(line: &str) -> Result<AppMessage, String> {
     serde_json::from_str(line.trim())
-        .map_err(|error| format!("unreadable message from Ardia: {error}"))
+        .map_err(|error| format!("unreadable message from Gaz: {error}"))
 }
 
 #[cfg(test)]

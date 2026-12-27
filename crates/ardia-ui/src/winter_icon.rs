@@ -1,16 +1,15 @@
 use std::sync::{Arc, OnceLock};
 
 use ardia_theme::RgbaColor;
-use ardia_theme::winter_icon::{WinterIconPalette, WinterIconThemeKey, WinterMarkLayer};
+use ardia_theme::winter_icon::{LOGO_PNG, LOGO_SHARE, WinterIconPalette, WinterIconThemeKey};
 use gpui::{Image, ImageFormat};
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{ColorType, ImageEncoder, RgbaImage};
 use parking_lot::Mutex;
 
-const MAX_SVG_CACHE: usize = 32;
-const MAX_MARK_CACHE: usize = 48;
+const MAX_TILE_CACHE: usize = 32;
 const MAX_PNG_CACHE: usize = 32;
-const IN_APP_SVG_SIZE: u32 = 256;
+const IN_APP_TILE_SIZE: u32 = 256;
 
 struct RingCache<K, V> {
     cap: usize,
@@ -53,28 +52,20 @@ impl<K: Eq, V: Clone> RingCache<K, V> {
 }
 
 pub fn trim_caches(aggressive: bool) -> usize {
-    let (svg_keep, mark_keep, png_keep) = if aggressive {
-        (4, 8, 4)
+    let (tile_keep, png_keep) = if aggressive {
+        (4, 4)
     } else {
-        (MAX_SVG_CACHE / 2, MAX_MARK_CACHE / 2, MAX_PNG_CACHE / 2)
+        (MAX_TILE_CACHE / 2, MAX_PNG_CACHE / 2)
     };
-    svg_cache().lock().trim_to(svg_keep)
-        + mark_cache().lock().trim_to(mark_keep)
-        + png_cache().lock().trim_to(png_keep)
+    tile_cache().lock().trim_to(tile_keep) + png_cache().lock().trim_to(png_keep)
 }
 
-type SvgCache = Mutex<RingCache<WinterIconThemeKey, Arc<Image>>>;
-type MarkCache = Mutex<RingCache<(WinterIconThemeKey, WinterMarkLayer), Arc<Image>>>;
+type TileCache = Mutex<RingCache<WinterIconThemeKey, Arc<Image>>>;
 type PngCache = Mutex<RingCache<(WinterIconThemeKey, u32), Arc<Vec<u8>>>>;
 
-fn svg_cache() -> &'static SvgCache {
-    static CACHE: OnceLock<SvgCache> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(RingCache::new(MAX_SVG_CACHE)))
-}
-
-fn mark_cache() -> &'static MarkCache {
-    static CACHE: OnceLock<MarkCache> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(RingCache::new(MAX_MARK_CACHE)))
+fn tile_cache() -> &'static TileCache {
+    static CACHE: OnceLock<TileCache> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(RingCache::new(MAX_TILE_CACHE)))
 }
 
 fn png_cache() -> &'static PngCache {
@@ -82,28 +73,72 @@ fn png_cache() -> &'static PngCache {
     CACHE.get_or_init(|| Mutex::new(RingCache::new(MAX_PNG_CACHE)))
 }
 
-pub fn themed_app_icon_svg(accent: RgbaColor, dark: bool) -> Arc<Image> {
+pub fn themed_app_icon(accent: RgbaColor, dark: bool) -> Arc<Image> {
     let key = WinterIconThemeKey::from_rgba(accent, dark);
-    if let Some(cached) = svg_cache().lock().get(&key) {
+    if let Some(cached) = tile_cache().lock().get(&key) {
         return cached;
     }
-    let svg =
-        WinterIconPalette::from_theme(key.accent(), key.dark).render_svg_with_size(IN_APP_SVG_SIZE);
-    let image = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
-    svg_cache().lock().insert(key, Arc::clone(&image));
+    let bytes = rasterize_themed_tile_rgba(key.accent(), key.dark, IN_APP_TILE_SIZE)
+        .and_then(|tile| encode_png(&tile))
+        .unwrap_or_else(|| LOGO_PNG.to_vec());
+    let image = Arc::new(Image::from_bytes(ImageFormat::Png, bytes));
+    tile_cache().lock().insert(key, Arc::clone(&image));
     image
 }
 
-pub fn themed_mark_layer_svg(accent: RgbaColor, dark: bool, layer: WinterMarkLayer) -> Arc<Image> {
-    let key = (WinterIconThemeKey::from_rgba(accent, dark), layer);
-    if let Some(cached) = mark_cache().lock().get(&key) {
-        return cached;
+fn encode_png(image: &RgbaImage) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    PngEncoder::new_with_quality(&mut out, CompressionType::Fast, FilterType::Adaptive)
+        .write_image(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            ColorType::Rgba8.into(),
+        )
+        .ok()?;
+    Some(out)
+}
+
+fn premultiplied_logo() -> Option<&'static RgbaImage> {
+    static LOGO: OnceLock<Option<RgbaImage>> = OnceLock::new();
+    LOGO.get_or_init(|| {
+        let mut logo = image::load_from_memory_with_format(LOGO_PNG, image::ImageFormat::Png)
+            .ok()?
+            .to_rgba8();
+        for pixel in logo.pixels_mut() {
+            let alpha = u32::from(pixel[3]);
+            for channel in &mut pixel.0[..3] {
+                *channel = ((u32::from(*channel) * alpha + 127) / 255) as u8;
+            }
+        }
+        Some(logo)
+    })
+    .as_ref()
+}
+
+fn draw_logo(tile: &mut RgbaImage) -> Option<()> {
+    let size = tile.width();
+    let side = ((size as f32 * LOGO_SHARE).round() as u32).clamp(1, size);
+    let logo = image::imageops::resize(
+        premultiplied_logo()?,
+        side,
+        side,
+        image::imageops::FilterType::Lanczos3,
+    );
+    let inset = (size - side) / 2;
+    for (x, y, over) in logo.enumerate_pixels() {
+        let alpha = u32::from(over[3]);
+        if alpha == 0 {
+            continue;
+        }
+        let under = tile.get_pixel_mut(x + inset, y + inset);
+        for (below, above) in under.0[..3].iter_mut().zip(&over.0[..3]) {
+            let kept = (u32::from(*below) * (255 - alpha) + 127) / 255;
+            *below = (kept + u32::from(*above)).min(255) as u8;
+        }
+        under[3] = under[3].max(over[3]);
     }
-    let svg =
-        WinterIconPalette::from_theme(key.0.accent(), key.0.dark).render_mark_layer_svg(layer);
-    let image = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
-    mark_cache().lock().insert(key, Arc::clone(&image));
-    image
+    Some(())
 }
 
 pub fn rasterize_svg_rgba(svg: &str, size: u32) -> Option<RgbaImage> {
@@ -127,7 +162,9 @@ pub fn rasterize_svg_rgba(svg: &str, size: u32) -> Option<RgbaImage> {
 
 pub fn rasterize_themed_tile_rgba(accent: RgbaColor, dark: bool, size: u32) -> Option<RgbaImage> {
     let svg = WinterIconPalette::from_theme(accent, dark).render_svg();
-    rasterize_svg_rgba(&svg, size)
+    let mut tile = rasterize_svg_rgba(&svg, size)?;
+    draw_logo(&mut tile)?;
+    Some(tile)
 }
 
 fn box_blur_horizontal(src: &[f32], dst: &mut [f32], side: usize, radius: usize) {
@@ -254,10 +291,7 @@ pub fn rasterize_themed_mac_icon_png(accent: RgbaColor, dark: bool, size: u32) -
     let face_side = ((f64::from(size) * 412.0 / 512.0).round() as u32).clamp(1, size);
     let face = rasterize_themed_tile_rgba(key.0.accent(), key.0.dark, face_side)?;
     let composed = composite_mac_icon(&face, size);
-    let mut out = Vec::new();
-    PngEncoder::new_with_quality(&mut out, CompressionType::Fast, FilterType::Adaptive)
-        .write_image(composed.as_raw(), size, size, ColorType::Rgba8.into())
-        .ok()?;
+    let out = encode_png(&composed)?;
     png_cache().lock().insert(key, Arc::new(out.clone()));
     Some(out)
 }
@@ -284,7 +318,7 @@ mod tests {
     }
 
     #[test]
-    fn resvg_renders_optical_glass_svg_with_transparent_corners_and_rich_tones() {
+    fn a_themed_tile_has_transparent_corners_and_the_logo_in_its_own_colours() {
         let tile = rasterize_themed_tile_rgba(ProfileColor::Green.spec().swatch, false, 128)
             .expect("tile renders");
         assert_eq!((tile.width(), tile.height()), (128, 128));
@@ -294,12 +328,16 @@ mod tests {
         assert_eq!(tile.get_pixel(127, 127)[3], 0);
         assert!(tile.get_pixel(64, 64)[3] > 240);
 
-        let top_plate = tile.get_pixel(24, 24).0;
-        let front_body = tile.get_pixel(92, 92).0;
-        let sun_center = tile.get_pixel(64, 31).0;
-        assert_ne!(top_plate, front_body);
-        assert_ne!(sun_center, top_plate);
-        assert!(sun_center[0] > sun_center[2]);
+        let blue = tile
+            .pixels()
+            .filter(|pixel| pixel[2] > 150 && pixel[0] < 90)
+            .count();
+        let orange = tile
+            .pixels()
+            .filter(|pixel| pixel[0] > 200 && pixel[2] < 110)
+            .count();
+        assert!(blue > 1_000, "{blue} blue pixels");
+        assert!(orange > 300, "{orange} orange pixels");
     }
 
     #[test]
@@ -338,25 +376,5 @@ mod tests {
             dark_plate < light_plate - 60.0,
             "dark plate {dark_plate} should be much darker than light plate {light_plate}"
         );
-    }
-
-    #[test]
-    fn mark_layer_svgs_rasterize_cleanly_with_resvg_filters() {
-        let palette = WinterIconPalette::from_theme(ProfileColor::Blue.spec().swatch, false);
-        for layer in [
-            WinterMarkLayer::Sun,
-            WinterMarkLayer::Back,
-            WinterMarkLayer::Front,
-        ] {
-            let svg = palette.render_mark_layer_svg(layer);
-            let rendered = rasterize_svg_rgba(&svg, 128).expect("layer renders");
-            let opaque = rendered.pixels().filter(|pixel| pixel[3] > 200).count();
-            let soft = rendered
-                .pixels()
-                .filter(|pixel| (4..120).contains(&pixel[3]))
-                .count();
-            assert!(opaque > 500, "{layer:?} has visible glass body");
-            assert!(soft > 50, "{layer:?} renders soft filtered drop shadow");
-        }
     }
 }

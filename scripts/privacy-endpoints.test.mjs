@@ -204,7 +204,7 @@ test("the scan reads hosts the way URL does, brackets, encodings and native quot
     ['"https://intranet/x"', "intranet"],
   ];
   for (const [text, host] of cases) assert.deepEqual(hostsInText(text, false), [host], text);
-  assert.deepEqual(hostsInText('@"tracker.vendor.network" @"api.service.co.uk" @"Ardia.app" @"com.google.chrome.dev"', true), ["tracker.vendor.network", "api.service.co.uk"]);
+  assert.deepEqual(hostsInText('@"tracker.vendor.network" @"api.service.co.uk" @"Gaz.app" @"com.google.chrome.dev"', true), ["tracker.vendor.network", "api.service.co.uk"]);
   assert.deepEqual(hostsInText("`https://www.${input}.com` https://*.example.com https://127.0.0.1:8080/", false), []);
 });
 

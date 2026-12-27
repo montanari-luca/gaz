@@ -9,7 +9,6 @@ pub const EXTENSIONS_ROW: &str = "profiles.extensions";
 pub const ADDRESS_BAR_ACTION_ROW: &str = "appearance.addressBarAction";
 pub const UPDATES_ROW: &str = "general.autoUpdate";
 pub const VERSION_ROW: &str = "general.version";
-pub const WHATS_SENT_ROW: &str = "general.crashDetails";
 pub const CONTENT_BLOCKING_ROW: &str = "general.blockAds";
 pub const ENGINE_MODE_ROW: &str = "general.engineMode";
 pub const BUNDLED_CONTENT_BLOCKER_ID: &str = "blockjmkbacgjkknlgpkjjiijinjdanf";
@@ -73,13 +72,6 @@ impl SettingsDestination {
     pub fn updates() -> Self {
         SettingsDestination {
             reveal: Some(UPDATES_ROW),
-            ..Self::pane(Pane::General)
-        }
-    }
-
-    pub fn whats_sent() -> Self {
-        SettingsDestination {
-            reveal: Some(WHATS_SENT_ROW),
             ..Self::pane(Pane::General)
         }
     }
@@ -230,12 +222,8 @@ impl SettingsDestination {
                 ..Self::profiles_with(profile)
             },
             "filterlists" => Self::filter_lists(),
-            "crashdetails" => SettingsDestination {
-                detail: Some(Detail::CrashDetails),
-                ..Self::pane(Pane::General)
-            },
             "privacy" => SettingsDestination {
-                reveal: Some("general.shareDiagnostics"),
+                reveal: Some("general.secureDns"),
                 ..Self::pane(Pane::General)
             },
             "engines" => SettingsDestination {
@@ -311,7 +299,6 @@ impl SettingsDestination {
             (_, Some(EXTENSIONS_ROW)) => "settings_opens_to_extensions",
             (_, Some(ADDRESS_BAR_ACTION_ROW)) => "settings_opens_to_address_bar_action",
             (_, Some(UPDATES_ROW)) => "settings_opens_to_updates",
-            (_, Some(WHATS_SENT_ROW)) => "settings_opens_to_whats_sent",
             (_, Some(CONTENT_BLOCKING_ROW)) => "settings_opens_to_content_blocking",
             (_, Some(ENGINE_MODE_ROW)) => "settings_opens_to_engine_mode",
             (None, _) if self.profile.is_some() => "settings_opens_to_profile",
@@ -432,7 +419,6 @@ mod tests {
         let revealing = [
             SettingsDestination::address_bar_action(),
             SettingsDestination::updates(),
-            SettingsDestination::whats_sent(),
             SettingsDestination::content_blocking(),
             SettingsDestination::engine_mode(),
             SettingsDestination::extensions(profile.clone()),
@@ -471,7 +457,6 @@ mod tests {
                 SettingsDestination::plugin("p").count_name(),
                 SettingsDestination::address_bar_action().count_name(),
                 SettingsDestination::updates().count_name(),
-                SettingsDestination::whats_sent().count_name(),
                 SettingsDestination::content_blocking().count_name(),
                 SettingsDestination::engine_mode().count_name(),
             ])

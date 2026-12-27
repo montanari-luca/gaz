@@ -843,8 +843,8 @@ mod tests {
         );
         assert_eq!(tab.label(), "github.com");
         assert_eq!(tab.display_title(), "github.com/ardia");
-        tab.title = "Ardia\non GitHub".into();
-        assert_eq!(tab.display_title(), "Ardia on GitHub");
+        tab.title = "Gaz\non GitHub".into();
+        assert_eq!(tab.display_title(), "Gaz on GitHub");
         tab.custom_title = Some("Code".into());
         assert_eq!(tab.label(), "Code");
         let blank = Tab::new(
@@ -873,7 +873,7 @@ mod tests {
             "ardia://settings/tabs",
             0,
         );
-        assert_eq!(app.label(), "ardia://settings");
+        assert_eq!(app.label(), "gaz://settings");
         assert_eq!(single_line("  a \r\n\r\n b  "), "a b");
         assert_eq!(single_line("plain  text"), "plain  text");
     }

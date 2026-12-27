@@ -536,7 +536,7 @@ new MutationObserver(resume).observe(document.body, { attributeFilter: ["data-re
                 .count()
         });
         run.check(
-            "a helper ends with Ardia in the middle of a list and leaves no list behind",
+            "a helper ends with Gaz in the middle of a list and leaves no list behind",
             ended.is_ok_and(|ended| ended) && left == 0,
         );
     }
@@ -734,7 +734,7 @@ new MutationObserver(resume).observe(document.body, { attributeFilter: ["data-re
                 true,
                 "#framedknown",
                 [Some(true), None, None],
-                "on a blocked site a press in a frame starts a video Ardia knew before it moved there",
+                "on a blocked site a press in a frame starts a video Gaz knew before it moved there",
             ),
             (
                 true,
@@ -2280,7 +2280,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
         page::stop(tab);
         let ended = wait(5, || settled_on(&start));
         run.check(
-            "a tab stopped before WebKit asked tells Ardia it is idle on the page still there",
+            "a tab stopped before WebKit asked tells Gaz it is idle on the page still there",
             ready
                 && ended
                 && wait(5, || {
@@ -2354,7 +2354,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
         );
         forget_request();
         run.check(
-            "a Stop after WebKit asked, before the start reaches Ardia, ends the load",
+            "a Stop after WebKit asked, before the start reaches Gaz, ends the load",
             ended_in_time,
         );
     }
@@ -2454,7 +2454,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
             alpha
         });
         run.check(
-            "a Peek's page shows before its first paint, over Ardia's backdrop color",
+            "a Peek's page shows before its first paint, over Gaz's backdrop color",
             opened && alpha == Some(1.0) && backdrop_is(&tab, light, None),
         );
         let window = host_in_window(&tab);
@@ -2563,7 +2563,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
             .map(|action| unsafe {
                 let web = &*view.0.cast::<AnyObject>();
                 let item: Retained<AnyObject> = msg_send![class!(NSMenuItem), new];
-                let _: () = msg_send![&*item, setTitle: &*NSString::from_str("Ardia's title")];
+                let _: () = msg_send![&*item, setTitle: &*NSString::from_str("Gaz's title")];
                 let _: () = msg_send![&*item, setAction: action];
                 let enabled: bool = msg_send![web, validateUserInterfaceItem: &*item];
                 let title: Retained<NSString> = msg_send![&*item, title];
@@ -2585,7 +2585,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
         });
         let both =
             |enabled: bool, titles: [&str; 2]| titles.map(|title| (enabled, title.to_owned()));
-        let kept = ["Ardia's title"; 2];
+        let kept = ["Gaz's title"; 2];
         let unbuilt = !spelling_panel_built();
         let outside = text_panel_items(&tab) == both(false, kept);
         let _ = evaluated_on(
@@ -2861,7 +2861,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
             as_unstarted,
         );
         run.check(
-            "a Stop after a restored tab's site was asked, before its start reaches Ardia, ends the load",
+            "a Stop after a restored tab's site was asked, before its start reaches Gaz, ends the load",
             kept_and_ended,
         );
 
@@ -4091,7 +4091,7 @@ document.dispatchEvent(new MouseEvent("click", {{ bubbles: true, cancelable: tru
             .then(|| main.lock().ok().and_then(|a| a.clone()).flatten())
             .flatten();
         run.check(
-            "a command for a frame Ardia let go of never runs in the main frame",
+            "a command for a frame Gaz let go of never runs in the main frame",
             lost_answer == Some(None) && main_answer == Some(Value::String("undefined".into())),
         );
 

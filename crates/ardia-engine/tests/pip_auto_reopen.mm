@@ -170,7 +170,7 @@ static void ClosedWhileAwayStaysClosedUntilBack(NSString *kind) {
   Expect(Kept() && [ACPiPSource existingForTab:tab].heldUntilBack, what);
 
   UserIn(YES, other, YES);
-  snprintf(what, sizeof what, "%s: a click in another Ardia window, with the Meet window in view, tells Chrome nothing", k);
+  snprintf(what, sizeof what, "%s: a click in another Gaz window, with the Meet window in view, tells Chrome nothing", k);
   Expect(TakeCalls().count == 0, what);
 
   UserIn(NO, nil, NO);
@@ -243,20 +243,20 @@ static void PressingTheDocumentPipNeverClosesIt() {
 
   UserIn(YES, pip, YES);
   Expect(TakeCalls().count == 0,
-         "a press on the document PiP that activates Ardia (its leave call button) neither closes the PiP nor shows the tab");
-  Expect(!ardia_pip_user_in_another_app(), "other tabs (WebKit's) still count the person as in Ardia while they use the PiP");
+         "a press on the document PiP that activates Gaz (its leave call button) neither closes the PiP nor shows the tab");
+  Expect(!ardia_pip_user_in_another_app(), "other tabs (WebKit's) still count the person as in Gaz while they use the PiP");
 
   UserIn(NO, nil, NO);
-  Expect(TakeCalls().count == 0, "the click lands in the PiP and Ardia going back behind tells Chrome nothing new");
+  Expect(TakeCalls().count == 0, "the click lands in the PiP and Gaz going back behind tells Chrome nothing new");
 
   UserIn(YES, pip, YES);
   ardia_pip::NoteHostShown(tab, NO);
   TakeCalls();
   ardia_pip::NoteHostShown(tab, YES);
   Expect([TakeCalls() isEqual:@[ @"shown", @"exit" ]],
-         "Ardia switching to the Meet tab while the PiP holds the key still shows it to Chrome and closes the PiP");
+         "Gaz switching to the Meet tab while the PiP holds the key still shows it to Chrome and closes the PiP");
   ardia_pip::NoteHostShown(tab, NO);
-  Expect([TakeCalls() isEqual:@[ @"hidden" ]], "Ardia switching away from it while the PiP holds the key still reaches Chrome");
+  Expect([TakeCalls() isEqual:@[ @"hidden" ]], "Gaz switching away from it while the PiP holds the key still reaches Chrome");
   ardia_pip::TabChangedPictureInPicture(tab, @{@"active" : @NO, @"kind" : @"document", @"closedBy" : @"app"});
   ardia_pip::TabChangedPictureInPicture(tab, @{@"active" : @YES, @"kind" : @"document"});
   UserIn(NO, nil, NO);
@@ -288,7 +288,7 @@ static void FocusPassingThroughNoKeyWindowNeverClosesThePip() {
   gPressedWindow = pip;
   gMeetWindowUncovered = YES;
   Focus(YES, nil, NSApplicationDidBecomeActiveNotification, nil);
-  Expect(TakeCalls().count == 0, "a click into the PiP from another app: Ardia active with no key window yet tells Chrome nothing");
+  Expect(TakeCalls().count == 0, "a click into the PiP from another app: Gaz active with no key window yet tells Chrome nothing");
   Focus(YES, meet, NSWindowDidBecomeKeyNotification, meet);
   Expect(TakeCalls().count == 0, "AppKit giving the last browser window the key while the press is down tells Chrome nothing");
   Focus(YES, nil, NSWindowDidResignKeyNotification, meet);
@@ -302,7 +302,7 @@ static void FocusPassingThroughNoKeyWindowNeverClosesThePip() {
   Focus(YES, nil, NSApplicationDidBecomeActiveNotification, nil);
   Focus(YES, nil, NSWindowDidResignKeyNotification, meet);
   Focus(YES, pip, NSWindowDidBecomeKeyNotification, pip);
-  Expect(TakeCalls().count == 0, "the page's own focus request activating Ardia through no key window never closes the PiP");
+  Expect(TakeCalls().count == 0, "the page's own focus request activating Gaz through no key window never closes the PiP");
   UserIn(NO, nil, NO);
   TakeCalls();
 
@@ -335,7 +335,7 @@ static void MinimizingTheLastWindowWithNoPipStillHidesTheTab() {
   gMeetWindowUncovered = NO;
   [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidMiniaturizeNotification object:meet];
   Expect([TakeCalls() isEqual:@[ @"hidden" ]],
-         "minimizing it while Ardia stays active with no key window and no PiP hides the tab, so automatic PiP opens");
+         "minimizing it while Gaz stays active with no key window and no PiP hides the tab, so automatic PiP opens");
 
   UserIn(YES, meet, YES);
   TakeCalls();

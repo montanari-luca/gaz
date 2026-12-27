@@ -82,10 +82,10 @@ source_archive="$out/ArdiaCore-$short$suffix-source.tar.xz"
 symbols_archive="$out/$(engine_symbols_name "$tag" "$cpu")"
 uuids_file="$out/$(engine_uuids_name "$tag" "$cpu")"
 work="$out/pack"
-mkdir -p "$work/Ardia.app/Contents/Frameworks"
+mkdir -p "$work/Gaz.app/Contents/Frameworks"
 echo "==> Copy the engine"
 copy=(bash -c 'cp -cR "$1" "$2" && mkdir -p "$4" && find "$3" -maxdepth 1 -name "*.dSYM" -exec cp -cR {} "$4/" ";"' copy
-  "$framework" "$work/Ardia.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")
+  "$framework" "$work/Gaz.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")
 case "$framework" in
   "$chromium_src/"*) "$root/scripts/agent/locked" chromium --wait 500 -- "${copy[@]}" ;;
   *) "${copy[@]}" ;;
@@ -101,12 +101,12 @@ trap cleanup_source EXIT
 perl -e 'setpgrp(0, 0); exec @ARGV' -- "$root/scripts/engine-source.sh" "$tag" "$source_archive" >/dev/null &
 source_pid=$!
 echo "==> Symbols"
-"$root/scripts/lib/pack-symbols.sh" "$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"
+"$root/scripts/lib/pack-symbols.sh" "$work/Gaz.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"
 echo "==> Strip"
-"$root/packages/ardiacore/scripts/strip-engine.sh" "$work/Ardia.app" "$out/symbols"
+"$root/packages/ardiacore/scripts/strip-engine.sh" "$work/Gaz.app" "$out/symbols"
 echo "==> Pack"
-tar --no-mac-metadata -cf - -C "$work/Ardia.app/Contents/Frameworks" "Chromium Framework.framework" | xz -T0 "-$xz_level" >"$archive"
-packed="$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework"
+tar --no-mac-metadata -cf - -C "$work/Gaz.app/Contents/Frameworks" "Chromium Framework.framework" | xz -T0 "-$xz_level" >"$archive"
+packed="$work/Gaz.app/Contents/Frameworks/Chromium Framework.framework"
 sha="$(shasum -a 256 "$archive" | awk '{ print $1 }')"
 echo "$sha  $(basename "$archive")" >"$archive.sha256"
 echo "==> Source"

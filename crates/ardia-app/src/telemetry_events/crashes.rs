@@ -64,7 +64,9 @@ fn own_database() -> Option<PathBuf> {
 }
 
 pub fn note_this_run(data_dir: &Path) {
-    if let Some(started) = super::process_start_ms() {
+    if ardia_telemetry::client().is_some()
+        && let Some(started) = super::process_start_ms()
+    {
         let ran = native_crash::Ran {
             version: Some(crate::cli::current_app_version()),
             build: crate::updater::running_build(),

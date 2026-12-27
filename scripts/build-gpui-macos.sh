@@ -6,7 +6,7 @@ usage() {
 Usage: scripts/build-gpui-macos.sh [options]
 
 Builds the GPUI Ardia (crates/ardia-app) and packages it as a macOS app:
-  <out>/Ardia.app/Contents/{MacOS/ardia,
+  <out>/Gaz.app/Contents/{MacOS/ardia,
                             Frameworks/Chromium Framework.framework,
                             Resources/{AppIcon.icns, Ardia.sdef, Extensions/ublock,
                                        Extensions/ublock-lite-settings, ContentRules, HSTS},
@@ -39,9 +39,9 @@ Options:
                        check (a dev-dylib build loads its own library). Release builds keep deduplication;
                        never with --release
   --brand <dev|release>
-                       dev (the default) names the app "Ardia Dev" and gives it the old app's
+                       dev (the default) names the app "Gaz Dev" and gives it the old app's
                        Debug icon (crates/ardia-app/resources/AppIcon-Dev.icon), so a local
-                       build never looks like the Ardia people install; release keeps "Ardia"
+                       build never looks like the Gaz people install; release keeps "Gaz"
                        and AppIcon.icon (scripts/release/gpui-archive.sh passes it). Either icon
                        is compiled with actool into Assets.car, so it follows the Default, Dark,
                        Clear and Tinted icon styles
@@ -62,7 +62,7 @@ Options:
                        same. Release CI restores the seed Linux CI makes (.github/actions/ubo-seed)
   --test-build         Build with the test-build feature, so a scratch copy honours test answers
                        such as ARDIA_TEST_REFUSAL_ANSWER; never for a copy anyone installs
-  --out <dir>          Put Ardia.app in <dir> (default: target/gpui-app)
+  --out <dir>          Put Gaz.app in <dir> (default: target/gpui-app)
   --framework <path>   Chromium Framework.framework to bundle (default: $ARDIACORE_FRAMEWORK,
                        then the published prebuilt engine for this tree's engine key)
   --strict-engine      Fail when the prebuilt engine for the engine key can't be fetched instead of
@@ -128,7 +128,7 @@ is left, or when the engine it was told to use (--engine-commit, or a downloaded
 has another one.
 
 Run it hidden, without taking focus:
-  open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=/tmp/ardia-scratch <out>/Ardia.app
+  open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=/tmp/ardia-scratch <out>/Gaz.app
 EOF
 }
 
@@ -307,7 +307,7 @@ binary="$profile_dir/$profile/ardia"
 out="${out:-$repo/target/gpui-app}"
 [[ "$out" == /* ]] || out="$PWD/$out"
 out="${out%/}"
-app="$out/Ardia.app"
+app="$out/Gaz.app"
 staging_root=""
 framework_name="Chromium Framework.framework"
 engine_cpu="$(mac_engine_cpu "${arch:-arm64}")"
@@ -801,7 +801,7 @@ if [[ $dry -eq 1 ]]; then
 else
   staging_root="$(mktemp -d "$out/.ardia-app-partial.XXXXXX")"
 fi
-staging="$staging_root/Ardia.app"
+staging="$staging_root/Gaz.app"
 contents="$staging/Contents"
 run mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources"
 if [[ -z "$cargo_pid" ]]; then
@@ -894,12 +894,12 @@ compile_styled_icon() {
 }
 if [[ "$brand" == dev ]]; then
   styled_icon=AppIcon-Dev
-  run plutil -replace CFBundleName -string "Ardia Dev" "$contents/Info.plist"
-  run plutil -replace CFBundleDisplayName -string "Ardia Dev" "$contents/Info.plist"
-  app_name="Ardia Dev"
+  run plutil -replace CFBundleName -string "Gaz Dev" "$contents/Info.plist"
+  run plutil -replace CFBundleDisplayName -string "Gaz Dev" "$contents/Info.plist"
+  app_name="Gaz Dev"
 else
   styled_icon=AppIcon
-  app_name=Ardia
+  app_name=Gaz
 fi
 run cp "$crate/resources/Ardia.sdef" "$contents/Resources/Ardia.sdef"
 if [[ $dry -eq 0 ]]; then

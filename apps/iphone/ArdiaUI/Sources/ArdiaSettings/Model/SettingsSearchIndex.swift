@@ -13,7 +13,6 @@ public struct SettingsSearchIndex: SettingsSearching {
       SettingsRootRow(page: .airTraffic, keywords: "links rules spaces incognito"),
       SettingsRootRow(page: .notifications, keywords: "alerts " + notifications),
       SettingsRootRow(page: .clearData, keywords: "privacy delete history cookies cache archived tabs time range"),
-      SettingsRootRow(page: .whatsSent, keywords: "privacy telemetry anonymous usage stats analytics crashes"),
       SettingsRootRow(page: .about, keywords: "version build release notes source code"),
       SettingsRootRow(page: .licenses),
       SettingsRootRow(page: .theme, keywords: "edit colors brightness direction intensity pass-through blur noise texture effects"),

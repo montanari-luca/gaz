@@ -14,8 +14,8 @@ class AppUpdateHandoffTest {
 
     @Test
     fun takesOnlyThisRepositorysReleaseApk() {
-        assertEquals("Ardia-1.0.2.apk", AppUpdateHandoff.releaseApkName("$base/android-v1.0.2/Ardia-1.0.2.apk"))
-        assertEquals("Ardia-1.0.3-nightly.2.apk", AppUpdateHandoff.releaseApkName("$base/android-v1.0.3-nightly.2/Ardia-1.0.3-nightly.2.apk"))
+        assertEquals("Gaz-1.0.2.apk", AppUpdateHandoff.releaseApkName("$base/android-v1.0.2/Ardia-1.0.2.apk"))
+        assertEquals("Gaz-1.0.3-nightly.2.apk", AppUpdateHandoff.releaseApkName("$base/android-v1.0.3-nightly.2/Ardia-1.0.3-nightly.2.apk"))
         listOf(
             "$base/android-v1.0.2/Ardia-1.0.3.apk",
             "$base/android-v1.0.02/Ardia-1.0.02.apk",
@@ -40,7 +40,7 @@ class AppUpdateHandoffTest {
     fun keepsOnlyACopyWhoseSha256MatchesTheRelease() {
         val directory = Files.createTempDirectory("updates").toFile()
         val apk = ByteArray(300_000) { (it * 31).toByte() }
-        val copy = directory.resolve("Ardia-1.0.2.apk")
+        val copy = directory.resolve("Gaz-1.0.2.apk")
         assertEquals("verified", AppUpdateHandoff.verifiedCopy(ByteArrayInputStream(apk), copy, sha256(apk)))
         assertTrue(copy.readBytes().contentEquals(apk))
         val tampered = apk.copyOf().also { it[1234] = (it[1234] + 1).toByte() }
@@ -65,7 +65,7 @@ class AppUpdateHandoffTest {
                 return count
             }
         }
-        assertEquals("copy_failed", AppUpdateHandoff.verifiedCopy(breaking, directory.resolve("Ardia-1.0.2.apk"), sha256(apk)))
+        assertEquals("copy_failed", AppUpdateHandoff.verifiedCopy(breaking, directory.resolve("Gaz-1.0.2.apk"), sha256(apk)))
         assertEquals(emptyList<String>(), directory.list()!!.toList())
         directory.deleteRecursively()
     }

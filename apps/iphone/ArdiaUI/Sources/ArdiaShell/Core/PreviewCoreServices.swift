@@ -21,7 +21,7 @@ public nonisolated final class PreviewCoreServices: CoreServices {
   public static func demo() -> PreviewCoreServices {
     PreviewCoreServices(
       tabs: [
-        CoreTab(id: "demo-1", url: "https://ardia.dev/", title: "Ardia", isPrivate: false, lastActiveMs: 1),
+        CoreTab(id: "demo-1", url: "https://ardia.dev/", title: "Gaz", isPrivate: false, lastActiveMs: 1),
         CoreTab(id: "demo-2", url: "https://developer.apple.com/", title: "Apple Developer", isPrivate: false, lastActiveMs: 2),
       ],
       selectedId: nil

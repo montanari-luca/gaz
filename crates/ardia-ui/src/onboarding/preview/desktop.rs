@@ -110,21 +110,21 @@ impl Frame {
     fn caption(self) -> &'static str {
         if self.dock_caption {
             return if self.choices.dock {
-                "Ardia stays in the Dock after you quit."
+                "Gaz stays in the Dock after you quit."
             } else {
-                "Ardia appears in the Dock only while it’s running."
+                "Gaz appears in the Dock only while it’s running."
             };
         }
         match self.action {
             Action::Start => match self.choices.links {
-                Destination::Ardia => "Links from other apps open in Ardia.",
-                Destination::Trial => "Links open in Ardia during your seven-day trial.",
+                Destination::Ardia => "Links from other apps open in Gaz.",
+                Destination::Trial => "Links open in Gaz during your seven-day trial.",
                 Destination::Current => "Links from other apps open in your current browser.",
             },
-            Action::Launch => "Ardia opens from the Dock.",
+            Action::Launch => "Gaz opens from the Dock.",
             Action::Login if self.signing_in => "Signing in…",
-            Action::Login if self.choices.login => "Ardia opens automatically when you sign in.",
-            Action::Login => "When you sign in, Ardia stays closed.",
+            Action::Login if self.choices.login => "Gaz opens automatically when you sign in.",
+            Action::Login => "When you sign in, Gaz stays closed.",
         }
     }
 }
@@ -574,7 +574,7 @@ impl OnboardingWindowView {
                         .rounded(px(radius::card()))
                         .when(self.demo_interactive(frame), |el| {
                             self.demo_button(
-                                el.a11y_button("Preview opening Ardia from the Dock"),
+                                el.a11y_button("Preview opening Gaz from the Dock"),
                                 Action::Launch,
                                 radius::card(),
                                 window,

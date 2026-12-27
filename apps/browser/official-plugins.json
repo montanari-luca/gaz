@@ -5,7 +5,7 @@
       "manifest": 3,
       "name": "cli",
       "title": "Command Line",
-      "blurb": "Drive Ardia from your terminal or an agent.",
+      "blurb": "Drive Gaz from your terminal or an agent. Made by Ardia, and reports usage to Ardia unless DO_NOT_TRACK=1 is set.",
       "icon": "terminal.fill",
       "version": "0.11.0",
       "release": "https://github.com/ardia-browser/plugins/releases/download/cli-v0.11.0",
@@ -39,7 +39,6 @@
           "sha256": "3a055ca1bcb70a1a7972e1d5d96e7a68b8209fb1a4ceef51d8fb7aef0286d3cf"
         }
       },
-      "preselected": true,
       "legacyInstall": {
         "program": "ardia",
         "root": "Library/Application Support/Ardia/CLI",

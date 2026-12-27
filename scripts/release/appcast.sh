@@ -88,7 +88,7 @@ key = plistlib.load(open(sys.argv[1], "rb")).get("SUPublicEDKey", "")
 if len(base64.b64decode(key, validate=True)) != 32:
     sys.exit(1)
 print(key)
-' "$dist/export/Ardia.app/Contents/Info.plist" 2>/dev/null
+' "$dist/export/Gaz.app/Contents/Info.plist" 2>/dev/null
 }
 
 new_build() {
@@ -98,7 +98,7 @@ build = plistlib.load(open(sys.argv[1], "rb")).get("CFBundleVersion", "")
 if not build.isdigit():
     sys.exit(1)
 print(build)
-' "$dist/export/Ardia.app/Contents/Info.plist" 2>/dev/null
+' "$dist/export/Gaz.app/Contents/Info.plist" 2>/dev/null
 }
 
 verifier() {
@@ -109,7 +109,7 @@ verifier() {
   fi
 }
 
-release_build="$(new_build)" || die "the exported app ($dist/export/Ardia.app) has no numeric CFBundleVersion"
+release_build="$(new_build)" || die "the exported app ($dist/export/Gaz.app) has no numeric CFBundleVersion"
 fresh_updates
 problem=""
 wanted=0
@@ -228,7 +228,7 @@ print("gpui" if info.get("ArdiaMacApp") == "gpui" else "react-native")
 skip_other_app() {
   local new_kind index kind kept=() kept_zips=()
   [ "${APPCAST_CROSS_APP_DELTAS:-build}" = skip ] || return 0
-  new_kind="$(python3 -I -c 'import plistlib, sys; print("gpui" if plistlib.load(open(sys.argv[1], "rb")).get("ArdiaMacApp") == "gpui" else "react-native")' "$dist/export/Ardia.app/Contents/Info.plist")"
+  new_kind="$(python3 -I -c 'import plistlib, sys; print("gpui" if plistlib.load(open(sys.argv[1], "rb")).get("ArdiaMacApp") == "gpui" else "react-native")' "$dist/export/Gaz.app/Contents/Info.plist")"
   for index in "${!bases[@]}"; do
     if kind="$(app_kind_of_zip "$updates/${base_zips[$index]}")" && [ "$kind" != "$new_kind" ]; then
       echo "    no delta: build ${bases[$index]} is the $kind app and this release the $new_kind app (APPCAST_CROSS_APP_DELTAS=skip)"
@@ -268,8 +268,8 @@ prebuild_deltas() {
   ardia_ls_forget "$trees"
   rm -rf "$trees"
   mkdir -p "$trees"
-  if [ -d "$dist/export/Ardia.app" ] && [ -f "$dist/export/Ardia.app/Contents/Info.plist" ]; then
-    new_app="$dist/export/Ardia.app"
+  if [ -d "$dist/export/Gaz.app" ] && [ -f "$dist/export/Gaz.app/Contents/Info.plist" ]; then
+    new_app="$dist/export/Gaz.app"
   else
     mkdir -p "$trees/new"
     ditto -x -k "$zip" "$trees/new" || die "couldn't unpack $zip_name to build deltas from it"
@@ -339,7 +339,7 @@ check_deltas() {
     name="${url##*/}"
     file="$updates/$name"
     [ "$url" = "$download_prefix$name" ] || { problem="the delta from build $from points at $url, not at v$version's release"; return 1; }
-    [ "$name" = "Ardia$new_build-$from.delta" ] || { problem="the delta from build $from is named $name, not Ardia$new_build-$from.delta"; return 1; }
+    [ "$name" = "Gaz$new_build-$from.delta" ] || { problem="the delta from build $from is named $name, not Gaz$new_build-$from.delta"; return 1; }
     [ -f "$file" ] || { problem="the appcast lists $name, but generate_appcast didn't write it"; return 1; }
     is_signature "$signature" || { problem="$name has no well-formed sparkle:edSignature"; return 1; }
     [[ "$length" =~ ^[0-9]+$ ]] && [ "$length" = "$(size_of "$file")" ] || { problem="the appcast's length for $name is $length, the file is $(size_of "$file")"; return 1; }

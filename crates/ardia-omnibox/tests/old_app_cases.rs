@@ -404,6 +404,13 @@ fn the_omnibox_answers_the_old_apps_cases_the_same_way() {
         .flat_map(|(test, cases)| cases.iter().map(move |case| (test, case)))
     {
         let mut want = clean(want.clone());
+        if matches!(
+            function.as_str(),
+            "urlForDisplay" | "displayUrl" | "breadcrumb"
+        ) {
+            want = serde_json::from_str(&want.to_string().replace("\"ardia://", "\"gaz://"))
+                .expect("a case");
+        }
         if let Some(result) = want
             .as_object_mut()
             .filter(|_| function == "buildSuggestions")

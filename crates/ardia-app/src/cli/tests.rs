@@ -222,7 +222,7 @@ fn a_release_bundle_with_a_scratch_data_dir_never_keeps_auto_accept_switches() {
             .any(|a| a.contains("fake-ui") || a.contains("auto-accept")),
         "a signed release run on a scratch folder isn't a test build: {args:?}"
     );
-    let test_build = test_hooks_allowed_for(true, false, Some("com.ardia.browser.test"));
+    let test_build = test_hooks_allowed_for(true, false, Some("com.gaz.browser.test"));
     let args = visible.launch_options_with(false, test_build).to_args();
     assert!(args.contains(&"--use-fake-ui-for-media-stream".to_owned()));
 }
@@ -257,13 +257,10 @@ fn urls_switches_and_launch_services_noise_are_sorted() {
             PathBuf::from("/Users/x/Library/Application Support/Ardia GPUI")
         );
     }
+    assert_eq!(mac_data_folder(Some("com.gaz.browser")), "com.gaz.browser");
     assert_eq!(
-        mac_data_folder(Some("com.ardia.browser")),
-        "com.ardia.browser"
-    );
-    assert_eq!(
-        mac_data_folder(Some("com.ardia.browser.carryover")),
-        "com.ardia.browser.carryover"
+        mac_data_folder(Some("com.gaz.browser.carryover")),
+        "com.gaz.browser.carryover"
     );
     assert_eq!(mac_data_folder(Some(DEV_BUNDLE_ID)), DEV_DATA_FOLDER);
     assert_eq!(mac_data_folder(None), DEV_DATA_FOLDER);
@@ -419,7 +416,7 @@ fn the_version_is_the_release_stamp_or_the_crate_version() {
         panic!("--version ran the app");
     };
     assert_eq!(code, 0);
-    assert_eq!(message, format!("Ardia {expected}"));
+    assert_eq!(message, format!("Gaz {expected}"));
 }
 
 #[test]
@@ -440,7 +437,7 @@ fn test_hooks_never_reach_an_installed_release_copy() {
     assert!(test_hooks_allowed_for(
         true,
         false,
-        Some("com.ardia.browser.handoffrace")
+        Some("com.gaz.browser.handoffrace")
     ));
     assert!(
         test_hooks_allowed_for(true, false, None),
@@ -451,15 +448,15 @@ fn test_hooks_never_reach_an_installed_release_copy() {
 #[test]
 fn a_case_alias_or_link_of_the_installed_folder_is_the_installed_folder() {
     let home = tempfile::tempdir().unwrap();
-    let installed = home.path().join("com.ardia.browser");
+    let installed = home.path().join("com.gaz.browser");
     std::fs::create_dir_all(&installed).unwrap();
     assert!(same_folder(
         &installed,
-        &home.path().join("com.ardia.browser/.")
+        &home.path().join("com.gaz.browser/.")
     ));
     if OsKind::current().is_mac() {
         assert!(
-            same_folder(&installed, &home.path().join("COM.Ardia.Browser")),
+            same_folder(&installed, &home.path().join("COM.Gaz.Browser")),
             "a case-only alias on macOS"
         );
         assert!(
@@ -564,7 +561,7 @@ fn dev_build_gate_catches_debug_and_release_mode_dev_bundles() {
     assert!(is_dev_build_for(
         false,
         true,
-        Some("com.ardia.browser.dev"),
+        Some("com.gaz.browser.dev"),
         Some("0.2.50")
     ));
     assert!(is_dev_build_for(false, true, None, Some("0.2.50")));

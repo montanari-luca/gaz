@@ -300,7 +300,7 @@ fn default_preflight(platform: Platform, library: &EngineLibrary) -> Result<(), 
     if platform == Platform::Mac && library.set_event_sink().is_some() {
         Ok(())
     } else {
-        Err("it doesn't export the Ardia engine ABI".into())
+        Err("it doesn't export the Gaz engine ABI".into())
     }
 }
 
@@ -350,7 +350,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn mac_bundle_only_trusts_its_own_frameworks() {
-        let mut bundle = env("/Applications/Ardia.app/Contents/MacOS/Ardia");
+        let mut bundle = env("/Applications/Gaz.app/Contents/MacOS/Ardia");
         bundle.override_path = Some(PathBuf::from("/tmp/evil.framework"));
         let found = candidates(Platform::Mac, &bundle);
         assert_eq!(found.len(), 1);
@@ -358,7 +358,7 @@ mod tests {
         assert_eq!(
             found[0].path,
             PathBuf::from(
-                "/Applications/Ardia.app/Contents/MacOS/../Frameworks/Chromium Framework.framework/Chromium Framework"
+                "/Applications/Gaz.app/Contents/MacOS/../Frameworks/Chromium Framework.framework/Chromium Framework"
             )
         );
         bundle.trust_override_in_bundle = true;
@@ -415,13 +415,13 @@ mod tests {
     #[test]
     fn app_bundle_detection_needs_the_full_layout() {
         assert!(runs_from_app_bundle(Path::new(
-            "/Applications/Ardia.app/Contents/MacOS/Ardia"
+            "/Applications/Gaz.app/Contents/MacOS/Ardia"
         )));
         assert!(runs_from_app_bundle(Path::new(
             "/x/Ardia Nightly.APP/Contents/MacOS/Ardia"
         )));
         assert!(!runs_from_app_bundle(Path::new("/x/Contents/MacOS/Ardia")));
-        assert!(!runs_from_app_bundle(Path::new("/x/Ardia.app/MacOS/Ardia")));
+        assert!(!runs_from_app_bundle(Path::new("/x/Gaz.app/MacOS/Ardia")));
         assert!(!runs_from_app_bundle(Path::new("ardia")));
     }
 

@@ -25,7 +25,7 @@
       if !snapshot.isSyncEnabled {
         MacTabsEmptyView(
           title: "Sync With Your Computer",
-          message: "See the tabs you have open in Ardia on your computer.",
+          message: "See the tabs you have open in Gaz on your computer.",
           symbol: "laptopcomputer.and.iphone",
           size: size
         )
@@ -33,7 +33,7 @@
       } else if snapshot.macTabs.allSatisfy(\.tabs.isEmpty) {
         MacTabsEmptyView(
           title: "No Tabs Open on Your Mac",
-          message: "Tabs you open in Ardia on your Mac show up here.",
+          message: "Tabs you open in Gaz on your Mac show up here.",
           symbol: "laptopcomputer",
           size: size
         )

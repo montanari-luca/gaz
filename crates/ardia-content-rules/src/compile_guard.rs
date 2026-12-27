@@ -7,7 +7,7 @@ use crate::turns::replace_file;
 
 pub const MARKER_FILE: &str = "compiling.json";
 pub const MOST_UNFINISHED_ATTEMPTS: u32 = 2;
-pub const GAVE_UP: &str = "WebKit content rules stopped compiling after the last attempts quit Ardia. Turn off some filter lists to try again.";
+pub const GAVE_UP: &str = "WebKit content rules stopped compiling after the last attempts quit Gaz. Turn off some filter lists to try again.";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompileMarker {

@@ -18,7 +18,7 @@ pub(crate) fn try_until_settled(
         }
     });
     if !timed {
-        log::warn!("[watch] the {what} doesn't start until Ardia starts again");
+        log::warn!("[watch] the {what} doesn't start until Gaz starts again");
     }
     timed
 }

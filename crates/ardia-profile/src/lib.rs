@@ -126,10 +126,6 @@ pub(crate) fn wake_reporter() {
     let _ = report_wake().0.try_send(());
 }
 
-pub fn notify_consent_change() {
-    wake_reporter();
-}
-
 pub fn start(mode: Mode, data_dir: Option<&Path>) -> bool {
     if !ENABLED {
         return false;

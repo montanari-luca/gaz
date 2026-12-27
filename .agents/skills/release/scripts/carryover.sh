@@ -17,7 +17,7 @@ case "${3:-}" in
 esac
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib/harness.sh"
-if [ "$gpui_update" = 1 ]; then test_id="com.ardia.browser.gpuiupdatecarryover"; elif [ "$gpui" = 1 ]; then test_id="com.ardia.browser.gpuicarryover"; elif [ "$back" = 1 ]; then test_id="com.ardia.browser.rollback"; else test_id="com.ardia.browser.carryover"; fi
+if [ "$gpui_update" = 1 ]; then test_id="com.gaz.browser.gpuiupdatecarryover"; elif [ "$gpui" = 1 ]; then test_id="com.gaz.browser.gpuicarryover"; elif [ "$back" = 1 ]; then test_id="com.gaz.browser.rollback"; else test_id="com.gaz.browser.carryover"; fi
 made="$(mktemp -d "${TMPDIR:-/tmp}/ac-carryover.XXXXXX")" || exit 1
 work="$(cd "${made:?}" && pwd -P)" || exit 1
 server=""
@@ -41,8 +41,8 @@ copy() {
   /usr/libexec/PlistBuddy -c "Add :SUAutomaticallyUpdate bool false" "$2/Contents/Info.plist"
   codesign --force --deep --sign - "$2" 2>/dev/null
 }
-copy "$old" "$work/old/Ardia.app"
-copy "$new" "$work/new/Ardia.app"
+copy "$old" "$work/old/Gaz.app"
+copy "$new" "$work/new/Gaz.app"
 swiftc -O "$here/quit.swift" -o "$work/quit" 2>/dev/null
 mkdir -p "$work/home" "$work/pages"
 for page in page1 page2 page3 work; do
@@ -52,7 +52,7 @@ cp -R "$harness_root/packages/ardiacore/tests/fixtures/ext" "$work/extension"
 serve_dir "$work/pages"
 origin="http://127.0.0.1:$served_port"
 export CARRYOVER_QUIT="$work/quit"
-carryover() { timeout 480 node "$here/carryover.mjs" "$1" "$work/$2/Ardia.app" "$work/home" "$(free_port)" "$origin" "${@:3}"; }
+carryover() { timeout 480 node "$here/carryover.mjs" "$1" "$work/$2/Gaz.app" "$work/home" "$(free_port)" "$origin" "${@:3}"; }
 
 crash_reports() {
   local reports
@@ -63,7 +63,7 @@ crash_reports() {
 if [ "$gpui_update" = 1 ]; then
   touch "$work/start"
   status=0
-  gpui_step() { timeout 330 node "$here/gpui-update-carryover.mjs" "$1" "$work/$2/Ardia.app" "$work/home" "$(free_port)" "$origin" "$3" "$4"; }
+  gpui_step() { timeout 330 node "$here/gpui-update-carryover.mjs" "$1" "$work/$2/Gaz.app" "$work/home" "$(free_port)" "$origin" "$3" "$4"; }
   gpui_step create old - "$work/created.json" || status=1
   if [ -f "$work/created.json" ]; then
     gpui_step read new "$work/created.json" "$work/used.json" || status=1
@@ -104,7 +104,7 @@ status=0
 carryover create old "$work/extension" "$work/created.json"
 state "the previous build"
 if [ "$gpui" = 1 ]; then
-  timeout 330 node "$here/gpui-carryover.mjs" "$work/new/Ardia.app" "$work/home" "$(free_port)" "$origin" "$work/created.json" "$work/read.json" "$work/used.json" || status=1
+  timeout 330 node "$here/gpui-carryover.mjs" "$work/new/Gaz.app" "$work/home" "$(free_port)" "$origin" "$work/created.json" "$work/read.json" "$work/used.json" || status=1
   [ -f "$work/used.json" ] || cp "$work/created.json" "$work/used.json"
 else
   carryover read new "$work/created.json" "$work/read.json" > "$work/read.log" || { grep -v '^PASS' "$work/read.log"; status=1; }

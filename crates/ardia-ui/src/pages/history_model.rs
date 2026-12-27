@@ -704,7 +704,7 @@ mod tests {
             "Tuesday, November 24, 2026"
         );
         assert_eq!(host_label("https://www.example.com/a"), "example.com");
-        assert_eq!(host_label("ardia://settings/tabs"), "ardia://settings");
+        assert_eq!(host_label("ardia://settings/tabs"), "gaz://settings");
         assert_eq!(host_label("mailto:x"), "mailto:x");
     }
 

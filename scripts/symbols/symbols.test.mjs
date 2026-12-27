@@ -334,12 +334,12 @@ test("a function the linker folded with identical ones says so instead of passin
 });
 
 test("a cached match map gives way to a dSYM a release publishes later, and stays when that download fails", { skip: !haveXz && "needs tar and xz" }, async () => {
-  const dwarf = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+  const dwarf = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
   const release = join(scratch, "later-release");
-  mkdirSync(join(release, "Ardia.app.dSYM/Contents/Resources/DWARF"), { recursive: true });
+  mkdirSync(join(release, "Gaz.app.dSYM/Contents/Resources/DWARF"), { recursive: true });
   writeFileSync(join(release, dwarf), appBinary());
   const archive = join(scratch, "Ardia-0.2.49-symbols.tar.xz");
-  assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Ardia.app.dSYM"]).status, 0);
+  assert.equal(spawnSync("tar", ["-cJf", archive, "-C", release, "Gaz.app.dSYM"]).status, 0);
   const releases = [
     { tag_name: "v0.2.50", assets: [{ name: "Ardia-0.2.50-uuids.txt" }, { name: "Ardia-0.2.50-symbols.tar.xz" }] },
     { tag_name: "v0.2.49", assets: [{ name: "Ardia-0.2.49-uuids.txt" }, { name: "Ardia-0.2.49-symbols.tar.xz" }] },

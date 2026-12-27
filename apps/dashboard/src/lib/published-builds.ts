@@ -1,6 +1,6 @@
 const RELEASE = /^\d+\.\d+\.\d+(-nightly\.\d+)?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const APP_BINARY = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP_BINARY = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
 
 export type BuildFile = { version: string; tag: string; name: string };
 

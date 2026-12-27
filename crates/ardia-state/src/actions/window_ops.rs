@@ -5,9 +5,8 @@ fn webui_key(doc: &str) -> Option<String> {
         doc.as_bytes().first(),
         Some(b'a' | b'A' | b'c' | b'C' | b'v' | b'V')
     )
-    .then(|| crate::omnibox::url::app_url_origin(doc))
+    .then(|| crate::omnibox::url::app_url_key(doc))
     .flatten()
-    .map(|_| crate::omnibox::url::url_for_display(doc))
 }
 
 fn direct_history_match<'a>(
@@ -1352,16 +1351,14 @@ impl Tx<'_> {
     pub(super) fn promote_little(&mut self, window: &WindowId) -> Result<(), ActionError> {
         let w = self.require_window(window)?;
         if w.kind != WindowKind::LittleArdia {
-            return Err(ActionError::Invalid(
-                "only Little Ardia windows open in Ardia",
-            ));
+            return Err(ActionError::Invalid("only Little Gaz windows open in Gaz"));
         }
         let tab = w
             .active_tab()
             .filter(|t| w.tab_ids.contains(t))
             .or_else(|| w.tab_ids.first())
             .cloned()
-            .ok_or(ActionError::Invalid("Little Ardia has no page"))?;
+            .ok_or(ActionError::Invalid("Little Gaz has no page"))?;
         let profile = self.s.tabs.get(&tab).map(|t| t.profile_id.clone());
         let target = match self.s.main_window_for(profile.as_ref()).cloned() {
             Some(target) => target,

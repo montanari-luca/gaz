@@ -2,12 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>ACFeedbackEmail</key>
-	<string></string>
-	<key>ACFeedbackURL</key>
-	<string>https://github.com/ardia-browser/ardia/issues/new?body=%s</string>
-	<key>ACReleaseNotesURL</key>
-	<string>https://ardia.dev/release-notes</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>af</string>
@@ -67,15 +61,11 @@
 		<string>zh_TW</string>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Ardia shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
+	<string>Gaz shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
-	<key>SUFeedURL</key>
-	<string>https://ardia.dev/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>gi1pBCemmSVpHM36dT5BJPPTcKC98QwS19mztCTyd4s=</string>
 	<key>SUScheduledCheckInterval</key>
 	<integer>28800</integer>
 </dict>

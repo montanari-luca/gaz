@@ -19,7 +19,7 @@ if not re.fullmatch(VERSION_PATTERN, version):
 
 MAX_BYTES = 4 << 30
 ARCHIVE = "Ardia.xcarchive"
-APP = f"{ARCHIVE}/Products/Applications/Ardia.app"
+APP = f"{ARCHIVE}/Products/Applications/Gaz.app"
 TOP_FILES = {"provenance.txt"}
 ARCHIVE_DIRS = {ARCHIVE, f"{ARCHIVE}/Products", f"{ARCHIVE}/Products/Applications", f"{ARCHIVE}/dSYMs"}
 
@@ -166,8 +166,8 @@ with open(os.path.join(real_dest, APP, "Contents/Info.plist"), "rb") as handle:
         info = plistlib.load(handle)
     except Exception:
         fail("the app's Info.plist isn't a property list")
-expected = {"CFBundleIdentifier": "com.ardia.browser", "CFBundleExecutable": "Ardia", "CFBundleShortVersionString": version}
+expected = {"CFBundleIdentifier": "com.gaz.browser", "CFBundleExecutable": "Ardia", "CFBundleShortVersionString": version}
 for key, value in expected.items():
     if info.get(key) != value:
         fail(f"the app's {key} isn't {value}")
-print(f"unpacked {len(members)} members into {dest}: Ardia.app {version} (com.ardia.browser)")
+print(f"unpacked {len(members)} members into {dest}: Gaz.app {version} (com.gaz.browser)")

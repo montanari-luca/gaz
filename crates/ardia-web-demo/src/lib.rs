@@ -68,7 +68,7 @@ pub fn start() {
             },
             cx,
         )
-        .expect("open the Ardia demo");
+        .expect("open the Gaz demo");
         window.update(cx, |_, window, _| {
             window.on_next_frame(|_, _| ready());
         }).expect("schedule the first frame");

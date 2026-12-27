@@ -50,10 +50,10 @@ test("the login is tried before a new tab hides its page, where no click could r
 
 test("both scripts refuse an app that isn't signed ad hoc before they start it", { skip: process.platform !== "darwin" && "needs a Mac" }, () => {
   const dir = testFolder("saved-login-");
-  const app = join(dir, "Ardia.app");
+  const app = join(dir, "Gaz.app");
   mkdirSync(join(app, "Contents"), { recursive: true });
-  writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser.unsigned</string></dict></plist>`);
-  mkdirSync(join(dir, "home/Library/Application Support/com.ardia.browser.unsigned"), { recursive: true });
+  writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser.unsigned</string></dict></plist>`);
+  mkdirSync(join(dir, "home/Library/Application Support/com.gaz.browser.unsigned"), { recursive: true });
   writeFileSync(join(dir, "created.json"), JSON.stringify({ read: {} }));
   const files = [join(dir, "created.json"), join(dir, "out.json")];
   for (const args of [

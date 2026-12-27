@@ -52,7 +52,7 @@ starts. Its recordings are downloaded and stitched, and the result is the same a
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "target/film-android"
 PACKAGE = "com.shivamhwp.ardiarust"
-LAUNCHER = f"{PACKAGE}/com.ardia.browser.android.MainActivity"
+LAUNCHER = f"{PACKAGE}/com.gaz.browser.android.MainActivity"
 RUNNER = f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"
 PREPARE = "com.ardia.android.film.PrepareApp"
 PREPARE_SOURCE = pathlib.Path(__file__).resolve().parent / "film-android-prepare.kt"

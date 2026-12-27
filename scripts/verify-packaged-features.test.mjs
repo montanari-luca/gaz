@@ -67,6 +67,7 @@ import {
   parsePidLines,
   psFamily,
   stopFamily,
+  ownFeed,
   updatesExpectation,
   windowsPipes,
   wrongPlatformCopy,
@@ -92,7 +93,7 @@ const NOT_CONFIGURED = { ...SET_UP, buildConfigured: false, buildNotSetUp: NOT_S
 const UBO_TARGET = { type: "background_page", url: `chrome-extension://${UBO_ID}/background.html` };
 
 test("parseArgs reads the launch and attach forms and refuses what can't run", () => {
-  const launched = parseArgs(["--app", "/tmp/Ardia.app", "--platform", "macos", "--out", "/tmp/out"]);
+  const launched = parseArgs(["--app", "/tmp/Gaz.app", "--platform", "macos", "--out", "/tmp/out"]);
   assert.equal(launched.platform, "macos");
   assert.equal(launched.expectUpdates, "auto");
   assert.equal(launched.timeoutSeconds, 90);
@@ -145,13 +146,17 @@ test("Settings copy naming the Mac fails on Windows and Linux but not on macOS",
 });
 
 test("updates are expected where the build ships update config", () => {
-  assert.equal(updatesExpectation({ platform: "macos" }).expect, "configured");
-  assert.equal(updatesExpectation({ platform: "linux" }).expect, "configured");
-  const installed = updatesExpectation({ platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Ardia", exists: (path) => path.endsWith("unins000.exe") });
+  for (const platform of ["macos", "linux", "windows"]) {
+    assert.equal(updatesExpectation({ platform, feed: false }).expect, "off");
+  }
+  assert.equal(ownFeed(), false, "Gaz has no update feed yet");
+  assert.equal(updatesExpectation({ feed: true, platform: "macos" }).expect, "configured");
+  assert.equal(updatesExpectation({ feed: true, platform: "linux" }).expect, "configured");
+  const installed = updatesExpectation({ feed: true, platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Ardia", exists: (path) => path.endsWith("unins000.exe") });
   assert.equal(installed.expect, "configured");
-  const fromExe = updatesExpectation({ platform: "windows", app: "C:/Ardia/Ardia.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Ardia/unins000.exe" });
+  const fromExe = updatesExpectation({ feed: true, platform: "windows", app: "C:/Ardia/Ardia.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Ardia/unins000.exe" });
   assert.equal(fromExe.expect, "configured");
-  const portable = updatesExpectation({ platform: "windows", app: "C:/temp/ArdiaGPUI", exists: () => false });
+  const portable = updatesExpectation({ feed: true, platform: "windows", app: "C:/temp/ArdiaGPUI", exists: () => false });
   assert.equal(portable.expect, "off");
   assert.equal(updatesExpectation({ platform: "windows", expect: "configured" }).expect, "configured");
 });
@@ -347,7 +352,7 @@ test("launcherOf finds the packaged launcher on each platform", () => {
   assert.equal(launcherOf("/opt/ardia", "linux", exists, isFile).replace(/\\/g, "/"), "/opt/ardia/bin/ardia");
   assert.equal(launcherOf("/squash", "linux", exists, isFile).replace(/\\/g, "/"), "/squash/AppRun");
   assert.equal(launcherOf("C:/Ardia", "windows", exists, isFile).replace(/\\/g, "/"), "C:/Ardia/Ardia.exe");
-  assert.equal(launcherOf("/Applications/Ardia.app", "macos", exists, isFile), "/Applications/Ardia.app");
+  assert.equal(launcherOf("/Applications/Gaz.app", "macos", exists, isFile), "/Applications/Gaz.app");
   assert.equal(launcherOf("/usr/bin/ardia", "linux", () => true, () => true), "/usr/bin/ardia");
   assert.throws(() => launcherOf("/nowhere", "linux", exists, isFile), /has none of bin\/ardia/);
 });
@@ -428,8 +433,8 @@ test("the Windows process query takes the folder from its environment and never 
 
 test("the macOS process scan finds a child by its run marker even when its arguments don't name the folder", () => {
   const listing = [
-    "  10 /tmp/Ardia.app/Contents/MacOS/Ardia ARDIA_DATA_DIR=/scratch/d ARDIA_FEATURES_RUN_ID=run-1",
-    "  11 /tmp/Ardia.app/Contents/Frameworks/Helper --type=gpu-process ARDIA_FEATURES_RUN_ID=run-1",
+    "  10 /tmp/Gaz.app/Contents/MacOS/Ardia ARDIA_DATA_DIR=/scratch/d ARDIA_FEATURES_RUN_ID=run-1",
+    "  11 /tmp/Gaz.app/Contents/Frameworks/Helper --type=gpu-process ARDIA_FEATURES_RUN_ID=run-1",
     "  12 /usr/bin/other ARDIA_FEATURES_RUN_ID=run-2",
     `  ${process.pid} node verify /scratch/d`,
   ].join("\n");
@@ -691,7 +696,7 @@ test("runFeatureChecks writes a report from features.status and extensions.list"
 
     mkdirSync(join(out, "installed"), { recursive: true });
     writeFileSync(join(out, "installed", "unins000.exe"), "");
-    const installed = await runFeatureChecks({ control, cdpPort: 1, platform: "windows", out, app: join(out, "installed"), only: ["updates.configured"], timeoutSeconds: 1 });
+    const installed = await runFeatureChecks({ control, cdpPort: 1, platform: "windows", out, app: join(out, "installed"), expectUpdates: "configured", only: ["updates.configured"], timeoutSeconds: 1 });
     assert.equal(installed.results[0].status, "FAIL", "an installed copy without update config fails");
     assert.match(installed.results[0].detail, /Updates aren't set up for this build/);
   } finally {
@@ -1334,7 +1339,7 @@ test("seedControlApproval writes a private approvals file the app accepts", () =
 });
 
 test("--check-client is refused unless attached on macOS", () => {
-  assert.throws(() => parseArgs(["--out", "/tmp/o", "--app", "/x/Ardia.app", "--platform", "macos", "--check-client"]), /--check-client needs/);
+  assert.throws(() => parseArgs(["--out", "/tmp/o", "--app", "/x/Gaz.app", "--platform", "macos", "--check-client"]), /--check-client needs/);
   assert.throws(() => parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "linux", "--check-client"]), /--check-client needs/);
   assert.equal(parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "macos", "--check-client"]).checkClient, true);
   assert.throws(() => parseArgs(["--out", "/tmp/o", "--attach-socket", "/tmp/s", "--cdp-port", "9222", "--platform", "macos", "--approve-self"]), /unknown argument --approve-self/);

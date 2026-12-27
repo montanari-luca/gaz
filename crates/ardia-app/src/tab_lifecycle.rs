@@ -3516,7 +3516,7 @@ pub(crate) mod tests {
         assert_eq!(
             world.sleep_from_menu(&[playing]),
             ["“Radio” stayed awake"],
-            "Ardia's own DevTools sessions aren't Developer Tools"
+            "Gaz's own DevTools sessions aren't Developer Tools"
         );
         world.engine.show_devtools(inspected).unwrap();
         world.pump();

@@ -10,6 +10,27 @@
         "now": null,
         "pullRequest": 13739,
         "ownerSaid": "2026-12-22 16:55 IST, cap thread"
+      },
+      {
+        "os": "mac",
+        "key": "⌥⇧⌘I",
+        "was": "reportProblem",
+        "now": null,
+        "ownerSaid": "2026-12-27 19:48 CET, the owner of Gaz in chat"
+      },
+      {
+        "os": "windows",
+        "key": "Ctrl+Alt+Shift+I",
+        "was": "reportProblem",
+        "now": null,
+        "ownerSaid": "2026-12-27 19:48 CET, the owner of Gaz in chat"
+      },
+      {
+        "os": "linux",
+        "key": "Ctrl+Alt+Shift+I",
+        "was": "reportProblem",
+        "now": null,
+        "ownerSaid": "2026-12-27 19:48 CET, the owner of Gaz in chat"
       }
     ],
     "textFieldsFirst": [

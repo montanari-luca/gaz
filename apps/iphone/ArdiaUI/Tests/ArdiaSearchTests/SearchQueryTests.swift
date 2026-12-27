@@ -408,7 +408,7 @@ struct SearchQueryTests {
     let idle = OmniboxIdle(recentSearches: (1...8).map { "search \($0)" })
     let query = makeQuery(
       omnibox: FakeOmnibox(idle: idle),
-      context: SearchContext(currentPage: .init(url: "https://ardia.dev/", title: "Ardia", tabID: "t1"))
+      context: SearchContext(currentPage: .init(url: "https://ardia.dev/", title: "Gaz", tabID: "t1"))
     )
     await query.start()
     #expect(query.rows.count == 6)

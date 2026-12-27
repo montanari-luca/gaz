@@ -72,7 +72,7 @@ pub mod intro {
     pub const TAGLINE_RISE: f32 = 6.0;
     pub const EXIT_SCALE_RISE: f32 = 0.08;
     pub const EXIT_HOLD: f32 = 0.6;
-    pub const WORDMARK: &str = "Ardia";
+    pub const WORDMARK: &str = "Gaz";
     pub const TAGLINE: &str = "Your new home on the internet";
     pub const LETTER: f32 = 0.52;
     pub const TAGLINE_IN: f32 = 0.6;
@@ -757,12 +757,6 @@ impl OnboardingWindowView {
                 preset: Some(self.flow.source.unwrap_or(Source::Dia).key().to_owned()),
             }
         } else {
-            let extras = self.host.ntp_extras();
-            let choice = extras.telemetry;
-            if !extras.existing_user && !choice.decided && !choice.ask_done && !choice.sharing {
-                self.host
-                    .set_sharing(true, ardia_telemetry::SharingSource::Onboarding, None);
-            }
             OnboardingRecord {
                 completed: true,
                 mode: self.flow.mode,
@@ -926,7 +920,7 @@ impl OnboardingWindowView {
         if !wants_default {
             Vec::new()
         } else if set_default {
-            vec!["Ardia is your default browser".to_owned()]
+            vec!["Gaz is your default browser".to_owned()]
         } else {
             vec!["A week as your default browser".to_owned()]
         }

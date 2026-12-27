@@ -232,7 +232,7 @@ export function EmptyState(props: { onOpen: () => void }) {
           Open PDF…
         </div>
       </div>
-      <div class="text-xs text-muted pt-1">PDF links you open in Ardia show up here too.</div>
+      <div class="text-xs text-muted pt-1">PDF links you open in Gaz show up here too.</div>
     </div>
   );
 }

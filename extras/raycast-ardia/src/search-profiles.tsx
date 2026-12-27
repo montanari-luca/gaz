@@ -10,8 +10,8 @@ export default function Command() {
       {error ? (
         <List.EmptyView
           icon={Icon.Warning}
-          title="Couldn't read Ardia's profiles"
-          description="Is Ardia running, and may Raycast control it (System Settings › Privacy & Security › Automation)?"
+          title="Couldn't read Gaz's profiles"
+          description="Is Gaz running, and may Raycast control it (System Settings › Privacy & Security › Automation)?"
         />
       ) : (
         <List.EmptyView icon={Icon.PersonCircle} title="No profiles" />

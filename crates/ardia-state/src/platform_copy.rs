@@ -62,7 +62,7 @@ pub const fn app_icon_places(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => "Shown in the Dock and the app switcher.",
         Platform::Windows | Platform::Linux => {
-            "Shown on Ardia's windows, in the taskbar and the app switcher."
+            "Shown on Gaz's windows, in the taskbar and the app switcher."
         }
     }
 }
@@ -76,9 +76,7 @@ pub const fn auto_update_title(platform: Platform) -> &'static str {
 
 pub const fn auto_update_explains(platform: Platform) -> &'static str {
     match platform {
-        Platform::Linux => {
-            "Downloads updates in the background where Ardia can install them itself."
-        }
+        Platform::Linux => "Downloads updates in the background where Gaz can install them itself.",
         Platform::Mac | Platform::Windows => "Installs updates on the next restart.",
     }
 }
@@ -125,13 +123,13 @@ pub const fn open_at_login_approval(platform: Platform) -> &'static str {
 pub const fn import_part_not_answered(platform: Platform, key: bool) -> &'static str {
     match (platform, key) {
         (Platform::Mac, _) => {
-            "{name} hasn't answered yet. Ardia is still waiting for: {part}. macOS may be asking for permission to read {name}'s data. If no answer comes, Ardia goes on without it."
+            "{name} hasn't answered yet. Gaz is still waiting for: {part}. macOS may be asking for permission to read {name}'s data. If no answer comes, Gaz goes on without it."
         }
         (Platform::Linux, true) => {
-            "{name} hasn't answered yet. Ardia is still waiting for: {part}. Your keyring may be asking you to unlock it. If no answer comes, Ardia goes on without it."
+            "{name} hasn't answered yet. Gaz is still waiting for: {part}. Your keyring may be asking you to unlock it. If no answer comes, Gaz goes on without it."
         }
         (Platform::Windows | Platform::Linux, _) => {
-            "{name} hasn't answered yet. Ardia is still waiting for: {part}. Its data may be on a slow or disconnected drive. If no answer comes, Ardia goes on without it."
+            "{name} hasn't answered yet. Gaz is still waiting for: {part}. Its data may be on a slow or disconnected drive. If no answer comes, Gaz goes on without it."
         }
     }
 }
@@ -185,14 +183,6 @@ pub const fn os_name(platform: Platform) -> &'static str {
     }
 }
 
-pub const fn kept_on_this_computer(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Mac => "Kept on this Mac",
-        Platform::Windows => "Kept on this PC",
-        Platform::Linux => "Kept on this computer",
-    }
-}
-
 pub const fn synced_folder_examples(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => "like one in iCloud Drive or Dropbox",
@@ -210,17 +200,17 @@ pub fn choose_sync_folder_detail(platform: Platform) -> String {
 pub const fn sync_qr_note(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => {
-            "Click Show Code. On your iPhone, open Ardia, tap Sync With Computer, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
+            "Click Show Code. On your iPhone, open Gaz, tap Sync With Computer, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
         }
         Platform::Windows | Platform::Linux => {
-            "Click Show Code. On your phone, open Ardia and scan the code. For another computer, enter the 24 words there instead."
+            "Click Show Code. On your phone, open Gaz and scan the code. For another computer, enter the 24 words there instead."
         }
     }
 }
 
 pub fn sync_connect_subtitle(platform: Platform) -> String {
     format!(
-        "On your other {}, open Ardia › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+        "On your other {}, open Gaz › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
         computer(platform)
     )
 }
@@ -279,59 +269,7 @@ pub const fn recovery_kit_moving_text(platform: Platform) -> &'static str {
             "Scan this code with your iPhone’s camera to copy the words, then paste them on the new Mac with Universal Clipboard."
         }
         Platform::Windows | Platform::Linux => {
-            "Scan this code with your phone’s camera to copy the words, then paste them into Ardia on the new computer."
-        }
-    }
-}
-
-pub const fn daily_count_short(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Mac => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version and macOS version and no persistent ID."
-        }
-        Platform::Windows => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Windows, and no OS version or persistent ID."
-        }
-        Platform::Linux => {
-            "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Linux, and no OS version or persistent ID."
-        }
-    }
-}
-
-pub const fn sharing_footnote(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Mac => {
-            "Sent to ardia.dev with a random ID made on this Mac, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync."
-        }
-        Platform::Windows => {
-            "Sent to ardia.dev with a random ID made on this PC, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync."
-        }
-        Platform::Linux => {
-            "Sent to ardia.dev with a random ID made on this computer, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync."
-        }
-    }
-}
-
-pub const fn view_data_detail(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Mac => "Saves the local copy to your Downloads folder and shows it in Finder.",
-        Platform::Windows => {
-            "Saves the local copy to your Downloads folder and shows it in File Explorer."
-        }
-        Platform::Linux => "Saves the local copy to your Downloads folder and shows it in Files.",
-    }
-}
-
-pub const fn reset_body(platform: Platform) -> &'static str {
-    match platform {
-        Platform::Mac => {
-            "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this Mac is deleted."
-        }
-        Platform::Windows => {
-            "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this PC is deleted."
-        }
-        Platform::Linux => {
-            "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this computer is deleted."
+            "Scan this code with your phone’s camera to copy the words, then paste them into Gaz on the new computer."
         }
     }
 }
@@ -345,10 +283,10 @@ pub const fn password_manager_apps_note(platform: Platform, in_applications: boo
             "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their desktop apps."
         }
         Platform::Mac if in_applications => {
-            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Ardia once: in the 1Password app, open Settings › Browser › Add Browser and choose Ardia."
+            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Gaz once: in the 1Password app, open Settings › Browser › Add Browser and choose Gaz."
         }
         Platform::Mac => {
-            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Ardia to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it."
+            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Gaz to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it."
         }
     }
 }
@@ -378,13 +316,13 @@ pub const fn passwords_locked_detail(platform: Platform) -> &'static str {
 pub const fn password_app_pairing_steps(platform: Platform, in_applications: bool) -> &'static str {
     match platform {
         Platform::Linux => {
-            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. On Linux, 1Password trusts a browser once its name, ardia, is in /etc/1password/custom_allowed_browsers. Copy the command, run it in a terminal, then quit and reopen 1Password."
+            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. On Linux, 1Password trusts a browser once its name, ardia, is in /etc/1password/custom_allowed_browsers. Copy the command, run it in a terminal, then quit and reopen 1Password."
         }
         Platform::Mac | Platform::Windows if in_applications => {
-            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Ardia."
+            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Gaz."
         }
         Platform::Mac | Platform::Windows => {
-            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. Move Ardia to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Ardia."
+            "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. Move Gaz to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Gaz."
         }
     }
 }
@@ -473,11 +411,6 @@ pub const OS_NAME: &str = os_name(PLATFORM);
 pub const RECOVERY_KIT_INTRO: &str = recovery_kit_intro(PLATFORM);
 pub const RECOVERY_KIT_MOVING_TITLE: &str = recovery_kit_moving_title(PLATFORM);
 pub const RECOVERY_KIT_MOVING_TEXT: &str = recovery_kit_moving_text(PLATFORM);
-pub const KEPT_ON_THIS_COMPUTER: &str = kept_on_this_computer(PLATFORM);
-pub const DAILY_COUNT_SHORT: &str = daily_count_short(PLATFORM);
-pub const SHARING_FOOTNOTE: &str = sharing_footnote(PLATFORM);
-pub const VIEW_DATA_DETAIL: &str = view_data_detail(PLATFORM);
-pub const RESET_BODY: &str = reset_body(PLATFORM);
 pub const PASSWORDS_DETAIL: &str = passwords_detail(PLATFORM);
 pub const PASSWORDS_LOCKED_DETAIL: &str = passwords_locked_detail(PLATFORM);
 pub const CAPTURE_BLOCK_HINT: &str = capture_block_hint(PLATFORM);
@@ -512,7 +445,7 @@ mod tests {
     fn windows_and_linux_copy_never_names_mac_only_things() {
         for platform in OTHERS {
             let (unlock_lead, unlock_detail) =
-                import_unlock_copy(platform, "Ardia", "Chrome Safe Storage", "Chrome", true);
+                import_unlock_copy(platform, "Gaz", "Chrome Safe Storage", "Chrome", true);
             for text in [
                 computer(platform),
                 computer_title(platform),
@@ -530,7 +463,6 @@ mod tests {
                 found_on_this_computer(platform),
                 open_at_login_approval(platform),
                 os_name(platform),
-                kept_on_this_computer(platform),
                 synced_folder_examples(platform),
                 sync_qr_note(platform),
                 &choose_sync_folder_detail(platform),
@@ -540,10 +472,6 @@ mod tests {
                 recovery_kit_intro(platform),
                 recovery_kit_moving_title(platform),
                 recovery_kit_moving_text(platform),
-                daily_count_short(platform),
-                sharing_footnote(platform),
-                view_data_detail(platform),
-                reset_body(platform),
                 password_manager_apps_note(platform, true),
                 password_manager_apps_note(platform, false),
                 passwords_detail(platform),
@@ -595,7 +523,6 @@ mod tests {
         assert_eq!(computer(Platform::Mac), "Mac");
         assert_eq!(secret_store(Platform::Mac), "your Keychain");
         assert_eq!(file_manager(Platform::Mac), "Finder");
-        assert_eq!(kept_on_this_computer(Platform::Mac), "Kept on this Mac");
         assert!(synced_folder_examples(Platform::Mac).contains("iCloud Drive"));
     }
 
@@ -606,8 +533,8 @@ mod tests {
                 Platform::Mac,
                 [
                     "Pick any folder that syncs across your devices, like one in iCloud Drive or Dropbox.",
-                    "Click Show Code. On your iPhone, open Ardia, tap Sync With Computer, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard.",
-                    "On your other Mac, open Ardia › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+                    "Click Show Code. On your iPhone, open Gaz, tap Sync With Computer, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard.",
+                    "On your other Mac, open Gaz › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
                     "Syncing will stop on this device. To sync with your other devices again, you’ll need one that is still syncing, or the recovery phrase from your Recovery Kit. You can also set up sync from scratch in an empty folder. Everything on this Mac stays as it is.",
                     "Would you also like to permanently delete your synced data from the sync folder? This will stop syncing on all your other devices too. To sync again, you’ll need to set up each device from scratch. Your data on each Mac stays.",
                 ],
@@ -616,8 +543,8 @@ mod tests {
                 Platform::Windows,
                 [
                     "Pick any folder that syncs across your devices, like OneDrive, Dropbox, Google Drive, or Syncthing.",
-                    "Click Show Code. On your phone, open Ardia and scan the code. For another computer, enter the 24 words there instead.",
-                    "On your other PC, open Ardia › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+                    "Click Show Code. On your phone, open Gaz and scan the code. For another computer, enter the 24 words there instead.",
+                    "On your other PC, open Gaz › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
                     "Syncing will stop on this device. To sync with your other devices again, you’ll need one that is still syncing, or the recovery phrase from your Recovery Kit. You can also set up sync from scratch in an empty folder. Everything on this PC stays as it is.",
                     "Would you also like to permanently delete your synced data from the sync folder? This will stop syncing on all your other devices too. To sync again, you’ll need to set up each device from scratch. Your data on each PC stays.",
                 ],
@@ -626,8 +553,8 @@ mod tests {
                 Platform::Linux,
                 [
                     "Pick any folder that syncs across your devices, like OneDrive, Dropbox, Google Drive, or Syncthing.",
-                    "Click Show Code. On your phone, open Ardia and scan the code. For another computer, enter the 24 words there instead.",
-                    "On your other computer, open Ardia › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+                    "Click Show Code. On your phone, open Gaz and scan the code. For another computer, enter the 24 words there instead.",
+                    "On your other computer, open Gaz › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
                     "Syncing will stop on this device. To sync with your other devices again, you’ll need one that is still syncing, or the recovery phrase from your Recovery Kit. You can also set up sync from scratch in an empty folder. Everything on this computer stays as it is.",
                     "Would you also like to permanently delete your synced data from the sync folder? This will stop syncing on all your other devices too. To sync again, you’ll need to set up each device from scratch. Your data on each computer stays.",
                 ],
@@ -686,54 +613,11 @@ mod tests {
                 (
                     "If you don’t have access to the computer on which you first turned on sync, you can still get your synced data on another computer:",
                     "Moving to a new computer?",
-                    "Scan this code with your phone’s camera to copy the words, then paste them into Ardia on the new computer.",
+                    "Scan this code with your phone’s camera to copy the words, then paste them into Gaz on the new computer.",
                 ),
                 "{platform:?}"
             );
         }
-    }
-
-    #[test]
-    fn settings_data_copy_reads_exactly_as_written_on_each_platform() {
-        let copy = |platform| {
-            [
-                kept_on_this_computer(platform),
-                daily_count_short(platform),
-                sharing_footnote(platform),
-                view_data_detail(platform),
-                reset_body(platform),
-            ]
-        };
-        assert_eq!(
-            copy(Platform::Mac),
-            [
-                "Kept on this Mac",
-                "Either way, Ardia sends one anonymous “opened today” count a day, with its version and macOS version and no persistent ID.",
-                "Sent to ardia.dev with a random ID made on this Mac, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync.",
-                "Saves the local copy to your Downloads folder and shows it in Finder.",
-                "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this Mac is deleted.",
-            ]
-        );
-        assert_eq!(
-            copy(Platform::Windows),
-            [
-                "Kept on this PC",
-                "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Windows, and no OS version or persistent ID.",
-                "Sent to ardia.dev with a random ID made on this PC, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync.",
-                "Saves the local copy to your Downloads folder and shows it in File Explorer.",
-                "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this PC is deleted.",
-            ]
-        );
-        assert_eq!(
-            copy(Platform::Linux),
-            [
-                "Kept on this computer",
-                "Either way, Ardia sends one anonymous “opened today” count a day, with its version, that it runs on Linux, and no OS version or persistent ID.",
-                "Sent to ardia.dev with a random ID made on this computer, and kept on our own servers. No third parties. Turning this off stops it at once and deletes anything waiting to be sent. This setting doesn't sync.",
-                "Saves the local copy to your Downloads folder and shows it in Files.",
-                "Ardia makes a new random ID. Anything sent from now on can't be tied to what was sent before, and the copy kept on this computer is deleted.",
-            ]
-        );
     }
 
     #[test]
@@ -751,8 +635,8 @@ mod tests {
             [
                 "Saved on this Mac, separately for each profile, and encrypted with a key in your Keychain.",
                 "Unlock with Touch ID or your login password to see them.",
-                "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Ardia once: in the 1Password app, open Settings › Browser › Add Browser and choose Ardia.",
-                "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Ardia to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it.",
+                "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Gaz once: in the 1Password app, open Settings › Browser › Add Browser and choose Gaz.",
+                "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Gaz to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it.",
             ]
         );
         let windows_apps = "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their desktop apps.";
@@ -779,9 +663,9 @@ mod tests {
 
     #[test]
     fn password_app_pairing_steps_read_exactly_as_written_on_each_platform() {
-        let in_applications = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Ardia.";
-        let elsewhere = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. Move Ardia to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Ardia.";
-        let linux = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. On Linux, 1Password trusts a browser once its name, ardia, is in /etc/1password/custom_allowed_browsers. Copy the command, run it in a terminal, then quit and reopen 1Password.";
+        let in_applications = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Gaz.";
+        let elsewhere = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. Move Gaz to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Gaz.";
+        let linux = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Gaz, the extension locks itself on its own timer. On Linux, 1Password trusts a browser once its name, ardia, is in /etc/1password/custom_allowed_browsers. Copy the command, run it in a terminal, then quit and reopen 1Password.";
         for (platform, written) in [
             (Platform::Mac, [in_applications, elsewhere]),
             (Platform::Windows, [in_applications, elsewhere]),
@@ -881,9 +765,9 @@ mod tests {
 
     #[test]
     fn a_quiet_import_reads_exactly_as_written_on_each_platform() {
-        let mac = "{name} hasn't answered yet. Ardia is still waiting for: {part}. macOS may be asking for permission to read {name}'s data. If no answer comes, Ardia goes on without it.";
-        let drive = "{name} hasn't answered yet. Ardia is still waiting for: {part}. Its data may be on a slow or disconnected drive. If no answer comes, Ardia goes on without it.";
-        let keyring = "{name} hasn't answered yet. Ardia is still waiting for: {part}. Your keyring may be asking you to unlock it. If no answer comes, Ardia goes on without it.";
+        let mac = "{name} hasn't answered yet. Gaz is still waiting for: {part}. macOS may be asking for permission to read {name}'s data. If no answer comes, Gaz goes on without it.";
+        let drive = "{name} hasn't answered yet. Gaz is still waiting for: {part}. Its data may be on a slow or disconnected drive. If no answer comes, Gaz goes on without it.";
+        let keyring = "{name} hasn't answered yet. Gaz is still waiting for: {part}. Your keyring may be asking you to unlock it. If no answer comes, Gaz goes on without it.";
         for (platform, written) in [
             (Platform::Mac, [mac, mac]),
             (Platform::Windows, [drive, drive]),
@@ -899,21 +783,21 @@ mod tests {
 
     #[test]
     fn unlocking_an_import_reads_exactly_as_written_on_each_platform() {
-        let mac_detail = "macOS may ask whether Ardia can use “Chrome Safe Storage” from your keychain: it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Click Allow. Your data stays on this Mac.";
+        let mac_detail = "macOS may ask whether Gaz can use “Chrome Safe Storage” from your keychain: it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Click Allow. Your data stays on this Mac.";
         let windows = (
-            "Some data is encrypted. Windows opens it for your user account, so Ardia brings it in securely without asking for a password.",
-            "Ardia reads the key Chrome keeps in its Local State, sealed to your Windows account: it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Your data stays on this PC.",
+            "Some data is encrypted. Windows opens it for your user account, so Gaz brings it in securely without asking for a password.",
+            "Gaz reads the key Chrome keeps in its Local State, sealed to your Windows account: it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Your data stays on this PC.",
         );
         let linux = (
-            "Some data is encrypted, so your keyring may ask you to unlock it to bring the data securely into Ardia.",
-            "Ardia reads Chrome's Safe Storage key from your keyring (GNOME Keyring, KWallet or another Secret Service): it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Your data stays on this computer.",
+            "Some data is encrypted, so your keyring may ask you to unlock it to bring the data securely into Gaz.",
+            "Gaz reads Chrome's Safe Storage key from your keyring (GNOME Keyring, KWallet or another Secret Service): it's the key Chrome encrypts passwords, cookies, cards and open tabs with. Your data stays on this computer.",
         );
         for (platform, many, (lead, detail)) in [
             (
                 Platform::Mac,
                 false,
                 (
-                    "Some data is encrypted, so macOS will ask for your computer password to bring it securely into Ardia.",
+                    "Some data is encrypted, so macOS will ask for your computer password to bring it securely into Gaz.",
                     mac_detail,
                 ),
             ),
@@ -931,7 +815,7 @@ mod tests {
             (Platform::Linux, true, linux),
         ] {
             assert_eq!(
-                import_unlock_copy(platform, "Ardia", "Chrome Safe Storage", "Chrome", many),
+                import_unlock_copy(platform, "Gaz", "Chrome Safe Storage", "Chrome", many),
                 (lead.to_owned(), detail.to_owned()),
                 "{platform:?} {many}"
             );
@@ -942,11 +826,6 @@ mod tests {
     fn the_current_platform_picks_its_own_settings_copy() {
         let platform = Platform::current();
         for (current, expected) in [
-            (KEPT_ON_THIS_COMPUTER, kept_on_this_computer(platform)),
-            (DAILY_COUNT_SHORT, daily_count_short(platform)),
-            (SHARING_FOOTNOTE, sharing_footnote(platform)),
-            (VIEW_DATA_DETAIL, view_data_detail(platform)),
-            (RESET_BODY, reset_body(platform)),
             (PASSWORDS_DETAIL, passwords_detail(platform)),
             (PASSWORDS_LOCKED_DETAIL, passwords_locked_detail(platform)),
             (CAPTURE_BLOCK_HINT, capture_block_hint(platform)),
@@ -958,8 +837,8 @@ mod tests {
         }
         for many in [true, false] {
             assert_eq!(
-                current_import_unlock_copy("Ardia", "Chrome Safe Storage", "Chrome", many),
-                import_unlock_copy(platform, "Ardia", "Chrome Safe Storage", "Chrome", many)
+                current_import_unlock_copy("Gaz", "Chrome Safe Storage", "Chrome", many),
+                import_unlock_copy(platform, "Gaz", "Chrome Safe Storage", "Chrome", many)
             );
         }
         for in_applications in [true, false] {

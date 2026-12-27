@@ -46,7 +46,7 @@ struct SyncPage: View {
         } header: {
           Text("Passwords Are Still on This iPhone")
         } footer: {
-          Text("Ardia couldn’t remove your Mac’s passwords from this iPhone. Try again.")
+          Text("Gaz couldn’t remove your Mac’s passwords from this iPhone. Try again.")
             .textRole(.tiny)
         }
       }
@@ -56,7 +56,7 @@ struct SyncPage: View {
         Section {
           SettingsActionRow(title: String(localized: "Choose Folder…"), systemImage: "folder.fill") { actions.run(.chooseFolder) }
         } footer: {
-          Text("Choose the Ardia Sync folder again.")
+          Text("Choose the Gaz Sync folder again.")
             .textRole(.tiny)
         }
       case .phrase:
@@ -132,7 +132,7 @@ struct SyncPage: View {
       .onSubmit(saveName)
       Button { actions.run(.chooseFolder) } label: {
         LabeledContent {
-          Text(sync.folderName ?? String(localized: "Ardia Sync"))
+          Text(sync.folderName ?? String(localized: "Gaz Sync"))
             .foregroundStyle(SemanticColor.supporting.scheme.style)
         } label: {
           TileLabel(title: String(localized: "Folder"), systemImage: "folder.fill", tint: SettingsTint.blue)
@@ -223,7 +223,7 @@ struct SyncConnectPage: View {
             }
           }
         }
-        SetupStep(number: 2, title: String(localized: "Choose the Ardia Sync Folder"), detail: progress.folderProblem ?? String(localized: "Choose the folder your computer syncs to, for example in iCloud Drive."), progress: progress.phraseAdded ? .current : .upcoming) {
+        SetupStep(number: 2, title: String(localized: "Choose the Gaz Sync Folder"), detail: progress.folderProblem ?? String(localized: "Choose the folder your computer syncs to, for example in iCloud Drive."), progress: progress.phraseAdded ? .current : .upcoming) {
           if progress.phraseAdded {
             Button { actions.run(.chooseFolder) } label: {
               Text(progress.isConnecting ? String(localized: "Connecting…") : String(localized: "Choose Folder…"))
@@ -343,7 +343,7 @@ struct ScannerCover: View {
           Spacer()
           FinderCorners().frame(width: 250, height: 250)
           if state == .rejected {
-            Text("Not an Ardia sync code.")
+            Text("Not a Gaz sync code.")
               .textRole(.supporting)
               .fontWeight(.medium)
               .foregroundStyle(SemanticPalette.onAccent.style)
@@ -363,7 +363,7 @@ struct ScannerCover: View {
         }
         .padding(.vertical, Spacing.large)
       case .denied:
-        message(String(localized: "Allow Camera Access"), detail: String(localized: "Ardia needs the camera to scan the code on your computer."), systemImage: "gearshape", action: String(localized: "Open Settings")) {
+        message(String(localized: "Allow Camera Access"), detail: String(localized: "Gaz needs the camera to scan the code on your computer."), systemImage: "gearshape", action: String(localized: "Open Settings")) {
           if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }
       case .unavailable:

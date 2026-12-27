@@ -183,7 +183,7 @@ function place({ left, covered, closed, size: [width, height], story }: Told): P
     const [wide] = sizeOf("real");
     return {
       note: "real", at: [left + (room - wide) / 2, height * 0.66], tilt: -4,
-      act: { label: "Get Ardia", run: () => location.assign(`${base}/downloads/`) },
+      act: { label: "Get Gaz", run: () => location.assign(`${base}/downloads/`) },
     };
   }
 

@@ -25,7 +25,6 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   case passwords
   case about
   case licenses
-  case whatsSent
   case notifications
   case airTraffic
 
@@ -53,7 +52,6 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     "passwords": .passwords,
     "about": .about,
     "licenses": .licenses,
-    "whatsSent": .whatsSent,
     "notifications": .notifications,
     "airTraffic": .airTraffic,
   ]
@@ -76,7 +74,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   var parents: [SettingsPage] {
     switch self {
     case .defaultBrowser, .notifications, .airTraffic, .about: [.general]
-    case .filterLists, .trustedSites, .clearData, .whatsSent: [.privacy]
+    case .filterLists, .trustedSites, .clearData: [.privacy]
     case .myFilters, .filterList: [.privacy, .filterLists]
     case .licenses: [.general, .about]
     case .appIcon, .theme: [.appearance]
@@ -111,9 +109,8 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .syncWords: String(localized: "Recovery Phrase")
     case .defaultBrowser: String(localized: "Default Browser")
     case .passwords: String(localized: "Passwords")
-    case .about: String(localized: "About Ardia")
+    case .about: String(localized: "About Gaz")
     case .licenses: String(localized: "Open Source Licenses")
-    case .whatsSent: String(localized: "What’s Sent")
     case .notifications: String(localized: "Notifications")
     case .airTraffic: String(localized: "Air Traffic Control")
     }
@@ -135,7 +132,6 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .defaultBrowser: ("safari.fill", "blue")
     case .notifications: ("bell.fill", "red")
     case .clearData: ("trash.fill", "red")
-    case .whatsSent: ("hand.raised.fill", "blue")
     case .about: ("info.circle.fill", "neutral")
     case .licenses: ("doc.text.fill", "neutral")
     case .theme: ("paintpalette.fill", "indigo")

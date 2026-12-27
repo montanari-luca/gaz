@@ -16,8 +16,6 @@ struct AppIconImage: View {
         image
           .resizable()
           .scaledToFill()
-      } else {
-        DrawnAppIcon()
       }
     }
     .frame(width: side, height: side)

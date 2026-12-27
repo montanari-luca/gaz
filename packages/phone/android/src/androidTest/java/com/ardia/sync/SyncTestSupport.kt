@@ -18,7 +18,7 @@ val testAssets: AssetManager get() = InstrumentationRegistry.getInstrumentation(
 
 class Sandbox {
     val root = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "ardia-sync-${UUID.randomUUID()}")
-    val folder = File(root, "Ardia Sync")
+    val folder = File(root, "Gaz Sync")
     val state = File(root, "State")
     val keys = File(root, "Keys")
 

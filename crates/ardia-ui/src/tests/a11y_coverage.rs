@@ -61,7 +61,6 @@ enum Scene {
     SelectedPill,
     Frozen,
     LoadingPill,
-    TelemetryAsk,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -157,7 +156,7 @@ const OLD: &[Old] = &[
         "{`${CHECK_IN_COPY.title} ${CHECK_IN_COPY.action}`}",
         S::NtpExtras,
         Role::Button,
-        Exactly("How are you liking Ardia? Leave us feedback"),
+        Exactly("How are you liking Gaz? Leave us feedback"),
     ),
     old(
         "ntp/Personalize.tsx",
@@ -175,10 +174,10 @@ const OLD: &[Old] = &[
     ),
     old(
         "ntp/Postcard.tsx",
-        "\"What's new in Ardia\"",
+        "\"What's new in Gaz\"",
         S::NtpExtras,
         Role::Button,
-        Exactly("What's new in Ardia"),
+        Exactly("What's new in Gaz"),
     ),
     old(
         "ntp/Postcard.tsx",
@@ -273,10 +272,10 @@ const OLD: &[Old] = &[
     ),
     old(
         "settings/panes/Advanced.tsx",
-        "\"Let programs control Ardia\"",
+        "\"Let programs control Gaz\"",
         S::Advanced,
         Role::Switch,
-        Exactly("Let programs control Ardia"),
+        Exactly("Let programs control Gaz"),
     ),
     old(
         "settings/panes/Appearance.tsx",
@@ -326,13 +325,6 @@ const OLD: &[Old] = &[
         S::Profiles,
         Role::Button,
         Exactly("Default profile"),
-    ),
-    old(
-        "settings/panes/ShareDiagnostics.tsx",
-        "{SHARING_COPY.toggle}",
-        S::General,
-        Role::Switch,
-        Exactly(crate::settings::data::SHARING_TOGGLE),
     ),
     old(
         "settings/panes/SiteSettings.tsx",
@@ -591,7 +583,7 @@ const OLD: &[Old] = &[
         "{controlLineText(line)}",
         S::ControlPill,
         Role::Alert,
-        Exactly("A program is controlling Ardia"),
+        Exactly("A program is controlling Gaz"),
     ),
     old(
         "window/NewTabNotice.tsx",
@@ -626,7 +618,7 @@ const OLD: &[Old] = &[
         "{WORDMARK}",
         S::OnboardingIntro,
         Role::Group,
-        Exactly("Ardia"),
+        Exactly("Gaz"),
     ),
     old(
         "onboarding/OptionCard.tsx",
@@ -759,7 +751,7 @@ const OLD: &[Old] = &[
         "{`Open ${APP} at login`}",
         S::GeneralFull,
         Role::Switch,
-        Exactly("Open Ardia at login"),
+        Exactly("Open Gaz at login"),
     ),
     old(
         "settings/panes/LinkRoutingSection.tsx",
@@ -848,8 +840,6 @@ const OLD: &[Old] = &[
 ];
 
 const EXTRA: &[(Scene, Role, &str)] = &[
-    (S::TelemetryAsk, Role::Link, "What's Sent"),
-    (S::TelemetryAsk, Role::Button, "Dismiss"),
     (S::Appearance, Role::Switch, "Adaptive Dark Mode"),
     (
         S::SiteControls,
@@ -924,7 +914,6 @@ fn render(scene: Scene, cx: &mut TestAppContext) -> Vec<Node> {
         S::SelectedPill => browser::selected_pill(cx),
         S::Frozen => browser::frozen_page(cx),
         S::LoadingPill => browser::loading_pill(cx),
-        S::TelemetryAsk => browser::telemetry_ask(cx),
     }
 }
 
@@ -1041,5 +1030,4 @@ scene_tests! {
     old_labels_on_the_selected_row_pill => S::SelectedPill,
     old_labels_on_a_frozen_page => S::Frozen,
     old_labels_on_the_loading_pill => S::LoadingPill,
-    new_labels_on_the_telemetry_ask => S::TelemetryAsk,
 }

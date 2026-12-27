@@ -98,7 +98,7 @@ const downloads = pagePath("downloads");
       root.toggleAttribute("data-nightly", preview);
       main.href = optionalNightly || build.href;
       const action = downloading ? "Downloading" : "Download";
-      const label = build.arch ? action + " Ardia for " + target : "Choose a Mac download";
+      const label = build.arch ? action + " Gaz for " + target : "Choose a Mac download";
       main.setAttribute("aria-label", label);
       main.setAttribute("aria-busy", String(downloading));
       if (build.arch) main.dataset.track = "download_clicked";

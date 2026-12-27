@@ -35,7 +35,6 @@ const PLATFORMS = Object.freeze({
 });
 const platformOf = (name) => PLATFORMS[name] ?? PLATFORMS.darwin;
 const DECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 });
-const UNDECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null });
 
 const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i, /^\/(opt|usr)\/(lib|share)?\/?ardia/i, /\\appdata\\local\\programs\\ardia(\\|$)/i];
 
@@ -82,7 +81,6 @@ const scrollTabList = (label) => [
   { type: "rpc", method: "input", params: { actions: [listStep("ended", 0)] }, label: `${label}-lift` },
 ];
 
-const whatsSentAt = filmPlatform() === "win32" ? { x: 260, y: 730 } : { x: 279, y: 723 };
 const inSettings = (actions) => ({ window: "settings", actions });
 const lastRowAt = { x: 100, y: 133 };
 const lastRowCloseAt = { x: 168, y: 133 };
@@ -420,32 +418,6 @@ export const SCENARIOS = Object.freeze({
       { label: "dwell-over", atSec: 1.9 },
       { label: "returned", atSec: 4.2 },
       { label: "entered-page", atSec: 4.75 },
-    ],
-  },
-  "ntp-whats-sent": {
-    name: "ntp-whats-sent",
-    description: "Click What's Sent in the New Tab sharing ask and watch Settings open to the What's sent row",
-    route: "ardia://newtab",
-    fps: DEFAULT_FPS,
-    window: "settings",
-    seed: {
-      sidebarOpen: true,
-      settings: { tabLayout: "sidebar" },
-      telemetry: UNDECIDED_TELEMETRY,
-      releaseNotesSeen: true,
-      env: {},
-    },
-    actions: [
-      { type: "wait", ms: 1500, label: "settle-new-tab" },
-      { type: "rpc", method: "input", params: { actions: [{ type: "move", ...whatsSentAt }, { type: "down", ...whatsSentAt }] }, label: "press-whats-sent" },
-      { type: "wait", ms: 90, label: "hold-whats-sent" },
-      { type: "rpc", method: "input", params: { actions: [{ type: "up", ...whatsSentAt }] }, label: "release-whats-sent" },
-      { type: "wait", ms: 4000, label: "settle-settings" },
-    ],
-    keyframes: [
-      { label: "opened", atSec: 1.6 },
-      { label: "lit", atSec: 2.1 },
-      { label: "settled", atSec: 4.0 },
     ],
   },
   "settings-updates": {
@@ -1775,7 +1747,7 @@ function buildSidePlan({ runScratch, mode, sideKey, sourceApp, scenario, home })
   const dataDir = checkDataDir(join(runScratch, `${modeTag}-${sideTag}`), home);
   const frameTapDir = join(dataDir, "tap");
   const appCopyDir = join(dataDir, "app");
-  const appCopy = join(appCopyDir, "Ardia.app");
+  const appCopy = join(appCopyDir, "Gaz.app");
   const logPath = join(dataDir, "app.log");
   const env = buildLaunchEnv({ dataDir, frameTapDir, extraEnv: scenario.seed?.env ?? {} });
   const openArgs = buildOpenArgs({ appCopy, env, logPath });

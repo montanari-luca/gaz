@@ -132,7 +132,7 @@ struct ShellStateTests {
   }
 
   @Test func `launch options parse only known values`() {
-    let options = LaunchOptions(arguments: ["Ardia", "-ArdiaDemo", "YES", "-ArdiaToast", "copied", "-ArdiaSurface", "deck", "-ArdiaOpenSheet", "history", "-ArdiaColorScheme", "dark", "-Flag"])
+    let options = LaunchOptions(arguments: ["Gaz", "-ArdiaDemo", "YES", "-ArdiaToast", "copied", "-ArdiaSurface", "deck", "-ArdiaOpenSheet", "history", "-ArdiaColorScheme", "dark", "-Flag"])
     #expect(options.demo)
     #expect(options.toast == "copied")
     #expect(options.surface == .deck)

@@ -400,7 +400,7 @@ pub fn openable_url(value: &str) -> Result<String, String> {
         return Err("A URL longer than 8192 characters.".into());
     }
     let Some(url) = ardia_state::omnibox::url::fixup_url(value) else {
-        return Err(format!("{} isn't a URL Ardia opens.", shown_value(value)));
+        return Err(format!("{} isn't a URL Gaz opens.", shown_value(value)));
     };
     if url == "about:blank" || internal_page(&url) {
         return Ok(url);
@@ -412,7 +412,7 @@ pub fn openable_url(value: &str) -> Result<String, String> {
         Some(parts) if parts.scheme == "http" || parts.scheme == "https" => Ok(url),
         Some(parts) if parts.scheme == "file" && parts.authority => Ok(url),
         _ => Err(format!(
-            "{}: the ardia command opens http, https and file URLs, about:blank and ardia://history, bookmarks, downloads, plugin pages and newtab.",
+            "{}: the ardia command opens http, https and file URLs, about:blank and gaz://history, bookmarks, downloads, plugin pages and newtab.",
             shown_value(value)
         )),
     }
@@ -474,7 +474,7 @@ fn check(kind: Kind, value: &Value, index: usize) -> Checked {
             _ => Checked::Bad(format!("one of neutral, none, {}", TINTS.join(", "))),
         },
         Kind::Icon => icon_value(value).map_or_else(
-            || bad("an emoji from Ardia's picker, symbol:<SF Symbol name>, \"none\", or null to reset"),
+            || bad("an emoji from Gaz's picker, symbol:<SF Symbol name>, \"none\", or null to reset"),
             Checked::Good,
         ),
         Kind::Urls => {

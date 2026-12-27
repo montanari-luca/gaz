@@ -1238,7 +1238,7 @@ function runnerPicker(t) {
   copyFileSync(join(here, "..", "lib", "current-copy.sh"), join(checkout, "scripts", "lib", "current-copy.sh"));
   const files = {
     "lab/ios.sh": "xcodebuild test -scheme Ardia\n",
-    "lab/app.sh": "ls target/Ardia.app/Contents\n",
+    "lab/app.sh": "ls target/Gaz.app/Contents\n",
     "lab/probe.sh": "sw_vers -productVersion\n",
     "lab/outer.sh": ". ./probe.sh\nbash lab/outer.sh\n",
     "lab/disk.sh": "curl -fsSLO https://example.invalid/Ardia-1.dmg\n",
@@ -1306,7 +1306,7 @@ test("--ci without --runner keeps a Mac for commands that need one and names the
     [/names macos/i, "cargo", "test", "-p", "ardia-app", "--lib", "child_cpu::macos"],
     [/names metal/, "cargo", "test", "-p", "gpui", "metal"],
     [/names open/, "bash", "-c", "open -g -n x"],
-    [/names \.app/, "ls", "target/Ardia.app"],
+    [/names \.app/, "ls", "target/Gaz.app"],
     [/builds the app bundle/, "scripts/gpui-checks.sh", "--crates", "ardia-ui", "bundle"],
     [/builds the app bundle/, "scripts/gpui-checks.sh", "--crates", "ardia-ui"],
     [/lab\/ios\.sh uses xcodebuild/, "bash", "lab/ios.sh"],

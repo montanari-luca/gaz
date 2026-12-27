@@ -655,7 +655,7 @@ private fun DownloadList(browser: Browser, confirmDeleteAll: Boolean, onConfirme
                     trailingContent = {
                         FilledTonalButton(onClick = {
                             if (record.sourceUrl.isEmpty()) {
-                                browser.notice("Ardia can’t retry this one. Download it again from its page.")
+                                browser.notice("Gaz can’t retry this one. Download it again from its page.")
                             } else {
                                 browser.retryDownload(record)
                             }

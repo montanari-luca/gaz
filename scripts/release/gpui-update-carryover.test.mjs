@@ -69,10 +69,10 @@ test("carryover.sh --gpui-update runs create on the previous build, read on the 
 function stubbedCarryover(fail = "") {
   const dir = testFolder("gpui-update-wiring-");
   const app = (name, version) => {
-    const contents = join(dir, name, "Ardia.app", "Contents");
+    const contents = join(dir, name, "Gaz.app", "Contents");
     mkdirSync(contents, { recursive: true });
-    writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleShortVersionString</key><string>${version}</string><key>ArdiaMacApp</key><string>gpui</string><key>SUFeedURL</key><string>https://ardia.dev/appcast.xml</string><key>SUEnableAutomaticChecks</key><true/><key>SUAutomaticallyUpdate</key><true/></dict></plist>`);
-    return join(dir, name, "Ardia.app");
+    writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser</string><key>CFBundleShortVersionString</key><string>${version}</string><key>ArdiaMacApp</key><string>gpui</string><key>SUFeedURL</key><string>https://ardia.dev/appcast.xml</string><key>SUEnableAutomaticChecks</key><true/><key>SUAutomaticallyUpdate</key><true/></dict></plist>`);
+    return join(dir, name, "Gaz.app");
   };
   const log = join(dir, "calls.log");
   mkdirSync(join(dir, "bin"));

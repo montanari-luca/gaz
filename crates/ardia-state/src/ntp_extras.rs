@@ -22,14 +22,8 @@ pub const TELEMETRY_VERSION: u64 = 2;
 pub const TRIAL_FIELD: &str = "defaultBrowserTrialStartedAt";
 pub const CHECK_IN_DONE_FIELD: &str = "defaultBrowserCheckInDoneAt";
 
-pub const CHECK_IN_TITLE: &str = "How are you liking Ardia?";
+pub const CHECK_IN_TITLE: &str = "How are you liking Gaz?";
 pub const CHECK_IN_ACTION: &str = "Leave us feedback";
-pub const ASK_TITLE: &str = "Help fix Ardia?";
-pub const ASK_BODY: &str =
-    "Share anonymous crash reports and usage stats. No sites, searches or typing. Ever.";
-pub const ASK_SHARE: &str = "Share";
-pub const ASK_NOT_NOW: &str = "Not now";
-pub const WHATS_SENT: &str = "What's Sent";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReleaseNoteItem {
@@ -51,7 +45,7 @@ const fn item(title: &'static str, body: &'static str) -> ReleaseNoteItem {
 
 pub const RELEASE_NOTES: &[ReleaseNotes] = &[ReleaseNotes {
     version: "1.0",
-    title: "Hello, Ardia",
+    title: "Hello, Gaz",
     summary: "The first release: a calm, fast browser that keeps your tabs, your pages and your focus in one place.",
     items: &[
         item(
@@ -393,12 +387,6 @@ pub fn sharing_patch(
     patch
 }
 
-pub fn ask_dismissed_patch(now: Millis) -> Fields {
-    let mut patch = Fields::new();
-    patch.insert("askDoneAt".into(), json!(now));
-    patch
-}
-
 pub fn apply_telemetry_patch(dir: &DataDir, patch: Fields) -> bool {
     let mut doc = load_telemetry_doc(dir);
     doc.shift_remove("version");
@@ -454,43 +442,15 @@ impl Default for NtpExtras {
 pub enum NtpExtrasChange {
     CheckInFeedback,
     CheckInDismissed,
-    TelemetryShare,
-    TelemetryNotNow,
-    TelemetryAskDismissed,
     ReleaseNotesRetired,
 }
 
 impl NtpExtras {
-    pub fn telemetry_ask_due(&self, incognito: bool, onboarding: bool) -> bool {
-        !self.telemetry.decided
-            && !self.telemetry.ask_done
-            && self.existing_user
-            && !incognito
-            && !onboarding
-            && !self.check_in
-            && self.release_notes.is_none()
-    }
-
     pub fn apply(&mut self, change: NtpExtrasChange) {
         match change {
             NtpExtrasChange::CheckInFeedback | NtpExtrasChange::CheckInDismissed => {
                 self.check_in = false
             }
-            NtpExtrasChange::TelemetryShare => {
-                self.telemetry = TelemetryChoice {
-                    sharing: true,
-                    decided: true,
-                    ask_done: true,
-                }
-            }
-            NtpExtrasChange::TelemetryNotNow => {
-                self.telemetry = TelemetryChoice {
-                    sharing: false,
-                    decided: true,
-                    ask_done: true,
-                }
-            }
-            NtpExtrasChange::TelemetryAskDismissed => self.telemetry.ask_done = true,
             NtpExtrasChange::ReleaseNotesRetired => self.release_notes = None,
         }
     }
@@ -538,7 +498,8 @@ pub fn ntp_extras_with_release_notes(
 ) -> NtpExtras {
     let check_in = load_check_in(dir);
     NtpExtras {
-        check_in: check_in_due(check_in.trial_started, check_in.done, now),
+        check_in: crate::commands::offers_problem_reports()
+            && check_in_due(check_in.trial_started, check_in.done, now),
         telemetry: load_telemetry(dir),
         existing_user: check_in.onboarding_completed,
         release_notes: release_notes
@@ -568,25 +529,10 @@ pub fn inspect_ntp_extras(
     }
 }
 
-pub fn persist_change(
-    dir: &DataDir,
-    change: NtpExtrasChange,
-    now: Millis,
-    app_version: &str,
-    install_id: impl FnOnce() -> String,
-) {
+pub fn persist_change(dir: &DataDir, change: NtpExtrasChange, now: Millis) {
     match change {
         NtpExtrasChange::CheckInFeedback | NtpExtrasChange::CheckInDismissed => {
             record_check_in_done(dir, now);
-        }
-        NtpExtrasChange::TelemetryShare => {
-            set_sharing(dir, true, now, app_version, install_id);
-        }
-        NtpExtrasChange::TelemetryNotNow => {
-            set_sharing(dir, false, now, app_version, install_id);
-        }
-        NtpExtrasChange::TelemetryAskDismissed => {
-            apply_telemetry_patch(dir, ask_dismissed_patch(now));
         }
         NtpExtrasChange::ReleaseNotesRetired => {
             let _io = RELEASE_NOTES_IO.lock();
@@ -641,23 +587,6 @@ mod tests {
     }
 
     #[test]
-    fn the_ask_shows_only_for_undecided_existing_users_with_nothing_else_on_the_page() {
-        let mut extras = NtpExtras {
-            check_in: false,
-            telemetry: TelemetryChoice::default(),
-            existing_user: true,
-            release_notes: None,
-        };
-        assert!(extras.telemetry_ask_due(false, false));
-        assert!(!extras.telemetry_ask_due(true, false));
-        extras.check_in = true;
-        assert!(!extras.telemetry_ask_due(false, false));
-        extras.check_in = false;
-        extras.apply(NtpExtrasChange::TelemetryAskDismissed);
-        assert!(!extras.telemetry_ask_due(false, false));
-    }
-
-    #[test]
     fn sharing_and_dismissals_persist_like_the_old_documents() {
         let (root, dir) = temp();
         std::fs::write(
@@ -683,13 +612,7 @@ mod tests {
         assert_eq!(load_check_in(&dir).done, Some(70));
         let tracked = track_release_notes(None, "1.0", true, 5).doc;
         assert!(save_release_notes(&dir, &tracked));
-        persist_change(
-            &dir,
-            NtpExtrasChange::ReleaseNotesRetired,
-            6,
-            "1.0",
-            String::new,
-        );
+        persist_change(&dir, NtpExtrasChange::ReleaseNotesRetired, 6);
         assert_eq!(load_release_notes(&dir).and_then(|d| d.pending), None);
         let _ = std::fs::remove_dir_all(root);
     }
@@ -868,13 +791,7 @@ mod tests {
             std::thread::scope(|scope| {
                 scope.spawn(|| {
                     start.wait();
-                    persist_change(
-                        &dir,
-                        NtpExtrasChange::ReleaseNotesRetired,
-                        0,
-                        "1.0.0",
-                        String::new,
-                    );
+                    persist_change(&dir, NtpExtrasChange::ReleaseNotesRetired, 0);
                 });
                 start.wait();
                 assert!(save_release_notes(&dir, &launched));

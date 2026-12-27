@@ -31,10 +31,10 @@ int main() {
     using ardia_links::OpenedInBackground;
     bool right = Expect(OpenedInBackground(Link(nil, false), false), true, "a link another app opens in the background");
     right &= Expect(OpenedInBackground(Link(one, false), true), false, "a clicked link");
-    right &= Expect(OpenedInBackground(Link(one, false), false), false, "a clicked link that arrives before Ardia is in front");
-    right &= Expect(OpenedInBackground(Link(yes, false), false), false, "an opened file that arrives before Ardia is in front");
-    right &= Expect(OpenedInBackground(Link(nil, false), true), false, "a link while Ardia is in front");
-    right &= Expect(OpenedInBackground(Link(nil, true), false), false, "a script that waits for Ardia");
+    right &= Expect(OpenedInBackground(Link(one, false), false), false, "a clicked link that arrives before Gaz is in front");
+    right &= Expect(OpenedInBackground(Link(yes, false), false), false, "an opened file that arrives before Gaz is in front");
+    right &= Expect(OpenedInBackground(Link(nil, false), true), false, "a link while Gaz is in front");
+    right &= Expect(OpenedInBackground(Link(nil, true), false), false, "a script that waits for Gaz");
     return right ? 0 : 1;
   }
 }

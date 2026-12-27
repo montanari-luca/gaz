@@ -82,9 +82,6 @@ pub enum Sheet {
         id: Option<String>,
         error: Option<String>,
     },
-    ResetId {
-        done: Option<String>,
-    },
     ExtensionInstall {
         name: String,
         icon: Option<String>,
@@ -136,8 +133,6 @@ pub struct SubState {
     pub filters_busy: bool,
     pub filters_conflict: bool,
     pub filters_note: Option<(String, bool)>,
-    pub data_status: Option<String>,
-    pub data_busy: bool,
     pub blocker_asked: std::cell::Cell<bool>,
     pub hidden_profile: Option<ProfileId>,
     pub site_problem: Option<(String, String)>,
@@ -166,12 +161,6 @@ impl SubState {
     pub(crate) fn renew_editor(&mut self) -> u64 {
         self.editor += 1;
         self.editor
-    }
-
-    pub(crate) fn finish_reset(&mut self, editor: u64, name: String) {
-        if self.editor == editor && matches!(self.sheet, Some(Sheet::ResetId { .. })) {
-            self.sheet = Some(Sheet::ResetId { done: Some(name) });
-        }
     }
 
     pub fn set_style(
@@ -252,9 +241,6 @@ pub fn prepare_detail(
         view.host
             .content_blocker_command(crate::site::model::ContentBlockerCommand::Refresh);
     }
-    if detail == Some(&Detail::CrashDetails) {
-        view.sub.data_status = None;
-    }
 }
 
 pub(crate) fn drop_search(
@@ -288,7 +274,6 @@ pub fn blocks(view: &SettingsWindowView) -> Option<Vec<Block>> {
             ));
         }
         Detail::FilterLists => crate::settings::general_subpages::filter_lists_page(view),
-        Detail::CrashDetails => crate::settings::general_subpages::crash_details_page(view),
         Detail::Plugin(name) => crate::settings::extras::plugin_page(view, &name),
         detail => profile_detail(view, detail)?,
     };
@@ -309,7 +294,7 @@ fn profile_detail(view: &SettingsWindowView, detail: Detail) -> Option<AnyElemen
         Detail::SiteSearch => site_search_page(view),
         Detail::OtherEngines => other_engines_page(view),
         Detail::Extension(id) => extension_page(view, &profile, &id),
-        Detail::Preferences(_) | Detail::FilterLists | Detail::CrashDetails | Detail::Plugin(_) => {
+        Detail::Preferences(_) | Detail::FilterLists | Detail::Plugin(_) => {
             return None;
         }
     })
@@ -3051,8 +3036,8 @@ fn next_site_sheet() -> u64 {
     SITE_SHEETS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
-pub const GRANT_FAILED: &str = "Ardia couldn't give the extension access to that site.";
-pub const REVOKE_FAILED: &str = "Ardia couldn't take that site away from the extension.";
+pub const GRANT_FAILED: &str = "Gaz couldn't give the extension access to that site.";
+pub const REVOKE_FAILED: &str = "Gaz couldn't take that site away from the extension.";
 
 pub fn site_change_reason(problem: &str, fallback: &str) -> String {
     let trimmed = problem.trim();
@@ -3411,7 +3396,6 @@ pub fn sheet(view: &SettingsWindowView, cx: &gpui::App) -> Option<AnyElement> {
     };
     let cancel = button(view, "sub-sheet-cancel", "Cancel", sub("sheetClose")).into_any_element();
     let element = match sheet {
-        Sheet::ResetId { done } => crate::settings::general_subpages::reset_sheet(view, done),
         Sheet::ExtensionInstall { .. } => return None,
         Sheet::AddSite {
             name,

@@ -182,7 +182,7 @@ node ardia-byte-ledger-proof/verify-byte-ledger.mjs scripts/benchmarks/desktop/b
 
 The previous stable release is the control and the new release candidate is the candidate. The gate passes when every
 row is the same or better. Only stable releases are gated, and only against stable: a nightly is never a control, so
-the control stays `dist/<previous stable>/export/Ardia.app` however many nightlies shipped in between.
+the control stays `dist/<previous stable>/export/Gaz.app` however many nightlies shipped in between.
 
 The GPUI app's stable gate is one command, `scripts/benchmarks/desktop/stable-gate.sh <candidate .app, .dmg or .zip>`
 (`--help` lists its options and exit codes; `.claude/skills/release/SKILL.md` › 4b). Under one perflab lock it
@@ -194,7 +194,7 @@ own bench bundle (step 2, `--control-bundle`); a GPUI control takes none. The st
 era's `gate.sh` ran the same gate; it, `smoke.sh` and `ratchet.mjs` now live on `release/legacy-desktop`, and steps 2,
 3 and the template cache still describe what native-bench does under `stable-gate.sh`.
 
-1. **Build the candidate with `scripts/release.sh <v> --rc`.** That gives you `dist/<v>-rc/export/Ardia.app`.
+1. **Build the candidate with `scripts/release.sh <v> --rc`.** That gives you `dist/<v>-rc/export/Gaz.app`.
    A local Release build is a different app: it's unstripped (about 18 MB against 8.9 MB) and has no secure
    timestamp or notarization ticket, so its launch numbers don't stand for what ships.
 2. **Give each app a bench bundle that matches its `NATIVE_API_VERSION`.** native-bench swaps its own bundle
@@ -310,7 +310,7 @@ era's `gate.sh` ran the same gate; it, `smoke.sh` and `ratchet.mjs` now live on 
 
 ```sh
 scripts/release.sh 0.2.52 --rc
-scripts/benchmarks/desktop/stable-gate.sh dist/0.2.52-rc/export/Ardia.app --out <your scratch dir>/sg   # exit: the verdict, or the step that failed
+scripts/benchmarks/desktop/stable-gate.sh dist/0.2.52-rc/export/Gaz.app --out <your scratch dir>/sg   # exit: the verdict, or the step that failed
 ```
 
 On `release/legacy-desktop`, `gate.sh --help` lists what it runs: `smoke.sh`, `ratchet.mjs run --own` and `native-bench --only prepare` side by
@@ -338,7 +338,7 @@ renders, store updates and timers on the candidate's own bundle, as counts that 
 ratchet failed or a gate row needs explaining, alternating the apps one run at a time:
 
 ```sh
-for i in 1 2 3; do for app in $PREV:dist/$PREV/export/Ardia.app rc:dist/$V-rc/export/Ardia.app; do
+for i in 1 2 3; do for app in $PREV:dist/$PREV/export/Gaz.app rc:dist/$V-rc/export/Gaz.app; do
   node apps/browser/scripts/perf/js-bench.mjs run --app ${app#*:} --bundle ${app#*:}/Contents/Resources/main.jsbundle \
     --label ${app%%:*} --runs 1 --append 1 --out $OUT/js
 done; done
@@ -374,7 +374,7 @@ Every nightly is timed against the previous published nightly before it publishe
 
 ```sh
 .claude/skills/release/scripts/nightly-gate.sh <version> <dry-run id>          # from the release Mac: CI's candidate
-scripts/benchmarks/desktop/quick-gate.sh <Ardia.app|.dmg|.zip> [--previous <v>]  # on the bench Mac itself
+scripts/benchmarks/desktop/quick-gate.sh <Gaz.app|.dmg|.zip> [--previous <v>]  # on the bench Mac itself
 ```
 
 `quick-gate.sh` downloads the previous nightly's DMG (`--previous` names one; `--control` takes any app instead),
@@ -425,7 +425,7 @@ raised only by hand, with the reason in the commit. Nothing runs in CI, so the c
 ```sh
 node apps/browser/scripts/perf/ratchet.mjs run            # about 2 minutes: bundle the tree; the journeys, the one-tab launch and the Node counts side by side; check
 node apps/browser/scripts/perf/ratchet.mjs run --instr    # the same, plus the instruction counter
-node apps/browser/scripts/perf/ratchet.mjs run --own --app dist/<v>-rc/export/Ardia.app   # a release candidate's own bundle
+node apps/browser/scripts/perf/ratchet.mjs run --own --app dist/<v>-rc/export/Gaz.app   # a release candidate's own bundle
 node apps/browser/scripts/perf/ratchet.mjs check <report.json>          # a js-bench report you already have (several runs: the median run)
 node apps/browser/scripts/perf/ratchet.mjs check <reports> --retry <retry report>   # a run's verdict again, its retry merged per scenario as run does
 node apps/browser/scripts/perf/ratchet.mjs lower <report.json>          # lock in the counts a change cut; prints the diff (takes --retry too)
@@ -561,7 +561,7 @@ again shows up here at once: `switchTabs.subNotified` grows by the row count per
 
 ### In the release gate
 
-On `release/legacy-desktop`, for a React Native release: `ratchet.mjs run --own --app dist/<v>-rc/export/Ardia.app`
+On `release/legacy-desktop`, for a React Native release: `ratchet.mjs run --own --app dist/<v>-rc/export/Gaz.app`
 must print `ratchet: ok` before publishing (the GPUI app runs no JavaScript, so `main` has no ratchet step). Counts need no perflab lock (they aren't timings), but run it on a Mac that isn't busy with someone's timing
 run. After a release that cut counts, `ratchet.mjs lower` and commit.
 

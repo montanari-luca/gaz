@@ -7,7 +7,7 @@ export type Reading = { browser: Browser; name: string; value: number; ratio: nu
 export type Part = { id: "memory" | "cpu" | "screen" | "power"; readings: Record<Browser, Reading>; holds: boolean };
 
 export const browsers: { id: Browser; name: string }[] = [
-  { id: "ardia", name: "Ardia" },
+  { id: "ardia", name: "Gaz" },
   { id: "helium", name: "Helium" },
   { id: "dia", name: "Dia" },
 ];

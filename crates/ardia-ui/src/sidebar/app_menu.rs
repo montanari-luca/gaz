@@ -72,11 +72,15 @@ pub fn app_menu(state: &BrowserState, window: &BrowserWindow) -> Vec<MenuEntry> 
             "help",
             "Help",
             None,
-            vec![
-                item(state, Command::KeyboardShortcuts, "keyboard"),
-                item(state, Command::ReleaseNotes, "sparkles"),
-                item(state, Command::ReportProblem, "exclamationmark.triangle"),
-            ],
+            [
+                (Command::KeyboardShortcuts, "keyboard"),
+                (Command::ReleaseNotes, "sparkles"),
+                (Command::ReportProblem, "exclamationmark.triangle"),
+            ]
+            .into_iter()
+            .filter(|(command, _)| command.refusal().is_none())
+            .map(|(command, symbol)| item(state, command, symbol))
+            .collect(),
         )
         .symbol("questionmark.circle"),
         MenuEntry::Separator,

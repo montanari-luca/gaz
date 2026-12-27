@@ -123,24 +123,6 @@ pub(super) fn ntp_with(cx: &mut TestAppContext, extras: NtpExtras) -> Browser {
     browser
 }
 
-pub fn telemetry_ask(cx: &mut TestAppContext) -> Vec<Node> {
-    let _clock = SteppedClock::start();
-    let browser = ntp_with(
-        cx,
-        NtpExtras {
-            check_in: false,
-            telemetry: TelemetryChoice {
-                sharing: false,
-                decided: false,
-                ask_done: false,
-            },
-            existing_user: true,
-            release_notes: None,
-        },
-    );
-    tree(cx, browser.handle.into())
-}
-
 pub fn release_notes_open(cx: &mut TestAppContext) -> Vec<Node> {
     let _clock = SteppedClock::start();
     let browser = ntp_with(
@@ -156,12 +138,7 @@ pub fn release_notes_open(cx: &mut TestAppContext) -> Vec<Node> {
             release_notes: RELEASE_NOTES.first(),
         },
     );
-    press(
-        cx,
-        browser.handle.into(),
-        Role::Button,
-        "What's new in Ardia",
-    );
+    press(cx, browser.handle.into(), Role::Button, "What's new in Gaz");
     frames(&browser, cx, 800);
     tree(cx, browser.handle.into())
 }

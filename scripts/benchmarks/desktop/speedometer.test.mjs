@@ -101,7 +101,7 @@ test("a lived-in profile template is cloned only once it holds no live browser's
     assert.throws(() => profileTemplate("ardia-real", join(root, "missing")), /isn't a folder/);
     assert.throws(() => profileTemplate("ardia-real", template, { tabs: 200 }), /can't be combined with --seed-tabs/);
     assert.throws(() => profileTemplate("ardia-real", template, { env: ["ARDIA_DATA_DIR=/x"] }), /can't be combined with --env/);
-    const live = join(root, "Library/Application Support/com.ardia.browser");
+    const live = join(root, "Library/Application Support/com.gaz.browser");
     mkdirSync(live, { recursive: true });
     assert.throws(() => profileTemplate("ardia-real", live), /live profile location/);
     const target = join(root, "runs/00-ardia-real/home/data");

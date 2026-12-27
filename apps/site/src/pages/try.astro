@@ -10,9 +10,9 @@ import { aboutArdiaPage, breadcrumbs } from "../data/jsonLd";
 
 const home = homeUrl(Astro.site);
 const url = new URL("try/", home).href;
-const title = "Try Ardia · Interactive browser demo";
+const title = "Try Gaz · Interactive browser demo";
 const description =
-  "Try Ardia in your browser. Switch tabs, explore profiles and open the command bar without installing anything.";
+  "Try Gaz in your browser. Switch tabs, explore profiles and open the command bar without installing anything.";
 const jsonLd = [aboutArdiaPage({ home, url, title, description }), breadcrumbs(home, ["Demo", url])];
 ---
 
@@ -21,7 +21,7 @@ const jsonLd = [aboutArdiaPage({ home, url, title, description }), breadcrumbs(h
   <main id="main">
     <section class="guide-intro" aria-labelledby="try-title">
       <div class="wrap">
-        <h1 class="poster" id="try-title">Try Ardia here.</h1>
+        <h1 class="poster" id="try-title">Try Gaz here.</h1>
         <p class="lede">
           Select a tab in the sidebar, open two pages in Split View or move your tabs to the top. The demo runs right in this page.
         </p>
@@ -44,13 +44,13 @@ const jsonLd = [aboutArdiaPage({ home, url, title, description }), breadcrumbs(h
           <div>
             <h3>Use your extensions</h3>
             <p>
-              Ardia runs on Chromium. Install extensions from the Chrome Web Store. uBlock Origin comes built in.
+              Gaz runs on Chromium. Install extensions from the Chrome Web Store. uBlock Origin comes built in.
             </p>
           </div>
           <div>
             <h3>Compare performance</h3>
             <p>
-              We measured startup time, memory, CPU and power use on the same Mac with Ardia, Dia and Helium. <a class="link" href={`${base}/benchmarks/`}
+              We measured startup time, memory, CPU and power use on the same Mac with Gaz, Dia and Helium. <a class="link" href={`${base}/benchmarks/`}
                 >See the benchmarks</a
               >.
             </p>

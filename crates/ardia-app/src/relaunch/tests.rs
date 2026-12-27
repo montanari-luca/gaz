@@ -32,13 +32,13 @@ pub(crate) fn launch(args: &[&str], env: &[(&str, &str)]) -> LaunchConfig {
     }
 }
 
-const EXECUTABLE: &str = "/Applications/Ardia.app/Contents/MacOS/Ardia";
+const EXECUTABLE: &str = "/Applications/Gaz.app/Contents/MacOS/Ardia";
 
 #[test]
 fn the_bundle_is_the_nearest_app_folder() {
     assert_eq!(
         bundle_of(Path::new(EXECUTABLE)),
-        Some(PathBuf::from("/Applications/Ardia.app"))
+        Some(PathBuf::from("/Applications/Gaz.app"))
     );
     assert_eq!(bundle_of(Path::new("/tmp/target/debug/ardia")), None);
 }
@@ -109,7 +109,7 @@ fn an_installed_launch_relaunches_the_installed_profile_by_name() {
         target(&[], &[]).open_args(),
         argv(&[
             "-n",
-            "/Applications/Ardia.app",
+            "/Applications/Gaz.app",
             "--args",
             "--data-dir",
             &installed(),
@@ -137,7 +137,7 @@ fn an_installed_data_dir_named_on_the_command_line_beats_an_inherited_environmen
         open,
         argv(&[
             "-n",
-            "/Applications/Ardia.app",
+            "/Applications/Gaz.app",
             "--args",
             "--data-dir",
             &installed(),
@@ -158,7 +158,7 @@ fn a_relative_data_dir_relaunches_where_it_pointed_at_launch() {
             "-n",
             "--env",
             &format!("ARDIA_DATA_DIR={shown}"),
-            "/Applications/Ardia.app",
+            "/Applications/Gaz.app",
             "--args",
             "--data-dir",
             &shown,
@@ -178,7 +178,7 @@ fn a_relaunch_of_the_installed_profile_comes_up_in_front() {
         chosen.open_args(),
         argv(&[
             "-n",
-            "/Applications/Ardia.app",
+            "/Applications/Gaz.app",
             "--args",
             "--data-dir",
             &installed(),
@@ -197,7 +197,7 @@ fn a_data_dir_and_background_from_the_command_line_survive_the_relaunch() {
             "ARDIA_BACKGROUND=1",
             "--env",
             "ARDIA_DATA_DIR=/Users/me/scratch",
-            "/Applications/Ardia.app",
+            "/Applications/Gaz.app",
             "--args",
             "--data-dir",
             "/Users/me/scratch",
@@ -244,7 +244,7 @@ fn the_waiter_never_hands_on_this_process_data_dir_or_background() {
 #[test]
 fn the_waiter_runs_open_on_the_target() {
     let (lifeline, _keep) = std::io::pipe().expect("pipe");
-    let open = argv(&["-n", "/Applications/Ardia.app"]);
+    let open = argv(&["-n", "/Applications/Gaz.app"]);
     let command = waiter(lifeline, OPEN, &open);
     assert_eq!(command.get_program(), "/bin/sh");
     let args: Vec<String> = command
@@ -259,7 +259,7 @@ fn the_waiter_runs_open_on_the_target() {
             "ardia-relaunch",
             OPEN,
             "-n",
-            "/Applications/Ardia.app"
+            "/Applications/Gaz.app"
         ])
     );
 }

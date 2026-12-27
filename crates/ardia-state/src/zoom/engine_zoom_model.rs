@@ -72,7 +72,7 @@ impl World {
 
     fn adopt(&mut self, adopted: Option<f64>) {
         if let Some(zoom) = adopted {
-            assert!(in_range(zoom), "Ardia only adopts a zoom inside its range");
+            assert!(in_range(zoom), "Gaz only adopts a zoom inside its range");
             self.wanted = zoom;
             self.unsent = None;
         }
@@ -128,12 +128,12 @@ impl World {
                 self.blind = false;
                 assert!(
                     same(self.applied, self.engine),
-                    "a resync refreshes Ardia's record of the engine zoom"
+                    "a resync refreshes Gaz's record of the engine zoom"
                 );
                 if let Some(zoom) = self.unsent {
                     assert!(
                         same(self.wanted, zoom),
-                        "a resync never drops a zoom Ardia has not sent yet"
+                        "a resync never drops a zoom Gaz has not sent yet"
                     );
                 }
                 if self.queued == 0 && in_range(self.engine) && self.unsent.is_none() {
@@ -144,7 +144,7 @@ impl World {
                 }
             }
         }
-        assert!(in_range(self.wanted), "Ardia's zoom stays inside its range");
+        assert!(in_range(self.wanted), "Gaz's zoom stays inside its range");
     }
 
     pub(crate) fn check_settles(mut self) {
@@ -167,11 +167,11 @@ impl World {
         assert_eq!(self.queued, 0, "settling drains every report");
         assert!(
             same(self.engine, self.wanted),
-            "the engine settles on Ardia's zoom"
+            "the engine settles on Gaz's zoom"
         );
         assert!(
             same(self.applied, self.engine),
-            "Ardia's record matches the engine"
+            "Gaz's record matches the engine"
         );
         assert!(sends <= pending + 1, "settling never ping-pongs the page");
     }

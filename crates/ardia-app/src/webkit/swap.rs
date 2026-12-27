@@ -539,7 +539,7 @@ mod tests {
         assert!(app.state_tab(old_page).is_none());
         assert!(
             !crate::test_fixtures::link_brings_ardia_forward(&app, &engine, old_page),
-            "an Ardia page being replaced must not bring Ardia forward"
+            "a Gaz page being replaced must not bring Gaz forward"
         );
         app.drop_swap(&tab, None);
     }

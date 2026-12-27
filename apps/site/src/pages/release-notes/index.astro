@@ -48,10 +48,10 @@ const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Ardia release notes",
+    name: "Gaz release notes",
     url: page,
-    isPartOf: { "@type": "WebSite", name: "Ardia", url: home },
-    about: { "@type": "SoftwareApplication", name: "Ardia", applicationCategory: "BrowserApplication", operatingSystem: "macOS" },
+    isPartOf: { "@type": "WebSite", name: "Gaz", url: home },
+    about: { "@type": "SoftwareApplication", name: "Gaz", applicationCategory: "BrowserApplication", operatingSystem: "macOS" },
     dateModified: isoDate(releases[0]!.date),
     mainEntity: {
       "@type": "ItemList",
@@ -61,7 +61,7 @@ const jsonLd = [
         "@type": "ListItem",
         position: i + 1,
         url: new URL(releasePath(r.version), home).href,
-        name: `Ardia ${r.version}: ${r.headline}`,
+        name: `Gaz ${r.version}: ${r.headline}`,
       })),
     },
   },
@@ -70,8 +70,8 @@ const jsonLd = [
 ---
 
 <Base
-  title="Ardia release notes · every update, newest first"
-  description={`Read about new features, fixes and performance changes in Ardia for desktop, iPhone and Android, from version 0.1.0 through ${latest.version}.`}
+  title="Gaz release notes · every update, newest first"
+  description={`Read about new features, fixes and performance changes in Gaz for desktop, iPhone and Android, from version 0.1.0 through ${latest.version}.`}
   jsonLd={jsonLd}
 >
   <Header home={`${base}/`} current="notes" />
@@ -92,7 +92,7 @@ const jsonLd = [
     </script>
     <section class="changelog" aria-labelledby="notes-title">
       <header class="top">
-        <h1 class="poster" id="notes-title"><span class="visually-hidden">Ardia release notes: </span>What’s new</h1>
+        <h1 class="poster" id="notes-title"><span class="visually-hidden">Gaz release notes: </span>What’s new</h1>
         <SegmentedControl class="platforms" data-platform-switch name="platform" legend="Choose a platform" value="desktop" options={platforms} />
       </header>
 
@@ -144,8 +144,8 @@ const jsonLd = [
     </section>
 
     <section class="end" aria-labelledby="end-title">
-      <h2 class="poster" id="end-title">Ardia from day one.</h2>
-      <a href={`${base}/downloads/`} class="btn not-phone build-btn">Download Ardia</a>
+      <h2 class="poster" id="end-title">Gaz from day one.</h2>
+      <a href={`${base}/downloads/`} class="btn not-phone build-btn">Download Gaz</a>
       <SendToMac location="release_notes" main />
     </section>
   </main>
@@ -255,13 +255,11 @@ const jsonLd = [
 </style>
 
 <script>
-  import { capture } from "../../scripts/telemetry";
   import { KEYS, write } from "../../scripts/storage";
 
   const root = document.documentElement;
   const platforms = [...document.querySelectorAll<HTMLInputElement>("[data-platform-switch] input")];
   const nightlies = document.querySelector<HTMLInputElement>("[data-nightly-switch]");
-  const latest = document.querySelector<HTMLElement>('[data-platform="desktop"] .entry')?.id ?? null;
 
   const targetId = () => {
     try {
@@ -270,7 +268,6 @@ const jsonLd = [
       return "";
     }
   };
-  const viewed = (trigger: "load" | "hashchange") => capture("release_notes_viewed", { version: targetId() || null, latest, trigger });
   const showPlatform = (platform: string) => {
     root.dataset.notesPlatform = platform;
     for (const input of platforms) input.checked = input.value === platform;
@@ -296,7 +293,6 @@ const jsonLd = [
   showPlatform(root.dataset.notesPlatform ?? "desktop");
   showNightlies(root.dataset.notesView === "all");
   reveal();
-  viewed("load");
 
   for (const input of platforms)
     input.addEventListener("change", () => {
@@ -307,8 +303,5 @@ const jsonLd = [
     showNightlies(nightlies.checked);
     write(KEYS.releaseNotesView, nightlies.checked ? "all" : "stable");
   });
-  addEventListener("hashchange", () => {
-    reveal();
-    viewed("hashchange");
-  });
+  addEventListener("hashchange", reveal);
 </script>

@@ -177,7 +177,6 @@ unsafe extern "C" {
     pub fn ardia_bridge_free(text: *mut c_char);
     pub fn ardia_bridge_install_background_guard() -> Status;
     pub fn ardia_bridge_background_guard_installed() -> bool;
-    pub fn ardia_bridge_set_consent_epoch(epoch: *const c_char);
     pub fn ardia_bridge_window_levels(
         window: *mut c_void,
         asked: *mut i64,

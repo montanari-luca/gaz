@@ -69,7 +69,7 @@ macro_rules! sites {
 }
 
 sites! {
-    ARDIA: ("Ardia – Room to browse", "https://ardia.dev/", "ardia"),
+    ARDIA: ("Gaz – Room to browse", "https://ardia.dev/", "ardia"),
     X: ("NASA (@NASA) / X", "https://x.com/NASA", "x"),
     YOUTUBE: ("Blender Studio – YouTube", "https://www.youtube.com/@BlenderStudio/videos", "youtube"),
     INSTAGRAM: ("NASA (@nasa) • Instagram", "https://www.instagram.com/nasa/", "instagram"),

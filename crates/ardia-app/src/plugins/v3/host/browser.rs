@@ -423,9 +423,9 @@ fn looks_like_local_path(input: &str) -> bool {
 }
 
 fn is_app_page(url: &str) -> bool {
-    url.split_once(':').is_some_and(|(scheme, _)| {
-        scheme.eq_ignore_ascii_case(ardia_state::omnibox::url::APP_SCHEME)
-    }) && !ardia_state::tabs::is_new_tab_address(url)
+    url.split_once(':')
+        .is_some_and(|(scheme, _)| ardia_state::omnibox::url::is_app_scheme(scheme))
+        && !ardia_state::tabs::is_new_tab_address(url)
 }
 
 pub fn plugin_openable_url(url: &str) -> Result<String, String> {
@@ -488,7 +488,7 @@ pub fn plugin_browser_url(url: &str) -> Result<String, String> {
         if matches!(
             lower.as_str(),
             "http" | "https" | "about" | "file" | "chrome" | "chrome-extension" | "devtools"
-        ) || lower == ardia_state::omnibox::url::APP_SCHEME
+        ) || ardia_state::omnibox::url::is_app_scheme(&lower)
         {
             return Ok(format!("{lower}:{rest}"));
         }
@@ -878,7 +878,7 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
     let methods_ctx = Arc::clone(ctx);
     let windows_ctx = Arc::clone(ctx);
     HostModule::new(BROWSER)
-        .doc("Browser windows and Ardia's full control catalog for tabs, groups, splits, Spaces, bookmarks, history and settings.")
+        .doc("Browser windows and Gaz's full control catalog for tabs, groups, splits, Spaces, bookmarks, history and settings.")
         .async_fn(
             "call",
             Signature::new()

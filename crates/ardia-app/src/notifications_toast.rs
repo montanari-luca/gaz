@@ -147,12 +147,12 @@ fn save_shortcut(path: &Path, executable: &Path, app_id: &str) -> windows::core:
 }
 
 fn ensure_shortcut(folder: &Path, executable: &Path) -> windows::core::Result<()> {
-    let primary = folder.join("Ardia.lnk");
+    let primary = folder.join("Gaz.lnk");
     let path = if primary.exists() {
         if shortcut_identity(&primary).is_ok_and(|id| id == APP_ID) {
             return Ok(());
         }
-        folder.join("Ardia Notifications.lnk")
+        folder.join("Gaz Notifications.lnk")
     } else {
         primary
     };
@@ -165,7 +165,7 @@ fn ensure_shortcut(folder: &Path, executable: &Path) -> windows::core::Result<()
 fn notifier() -> anyhow::Result<ToastNotifier> {
     let key = windows_registry::CURRENT_USER
         .create(format!(r"Software\Classes\AppUserModelId\{APP_ID}"))?;
-    key.set_string("DisplayName", "Ardia")?;
+    key.set_string("DisplayName", "Gaz")?;
     key.set_string("CustomActivator", format!("{{{ACTIVATOR:?}}}"))?;
     ensure_shortcut(&programs_folder()?, &std::env::current_exe()?)?;
     Ok(ToastNotificationManager::CreateToastNotifierWithId(
@@ -979,14 +979,14 @@ mod tests {
         let _apartment = WinRtApartment::enter().unwrap();
         let folder = tempfile::tempdir().unwrap();
         let exe = std::env::current_exe().unwrap();
-        let primary = folder.path().join("Ardia.lnk");
+        let primary = folder.path().join("Gaz.lnk");
         save_shortcut(&primary, &exe, "Ardia.Other").unwrap();
         ensure_shortcut(folder.path(), &exe).unwrap();
         assert_eq!(
             shortcut_identity(&primary).unwrap().to_string(),
             "Ardia.Other"
         );
-        let fallback = folder.path().join("Ardia Notifications.lnk");
+        let fallback = folder.path().join("Gaz Notifications.lnk");
         assert_eq!(shortcut_identity(&fallback).unwrap().to_string(), APP_ID);
         std::fs::remove_file(&primary).unwrap();
         ensure_shortcut(folder.path(), &exe).unwrap();

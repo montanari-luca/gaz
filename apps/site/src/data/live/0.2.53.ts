@@ -137,8 +137,8 @@ export const stable0253: Scene[] = [
     before: "Kept the old one",
     after: "Fills the new one",
     props: [
-      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "old-station-9", mark: "no" }] },
-      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "new-harbor-27", mark: "yes" }] },
+      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Gaz fills", detail: "old-station-9", mark: "no" }] },
+      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Gaz fills", detail: "new-harbor-27", mark: "yes" }] },
     ],
   },
   {

@@ -73,6 +73,7 @@ pub struct CoordinatorConfig {
     pub reads_config_at_launch: bool,
     pub dev_build: bool,
     pub force_release_notes: bool,
+    pub after_update: AfterUpdate,
     pub release_notes_launch: Option<ardia_state::ntp_extras::InspectedReleaseNotes>,
     pub release_notes_page: Option<String>,
     pub app_version: Option<String>,
@@ -80,6 +81,13 @@ pub struct CoordinatorConfig {
     pub relaunch_flags: crate::relaunch::RelaunchFlags,
     pub link_rules_wait: std::time::Duration,
     pub launch_window: Option<crate::launch_open::LaunchWindow>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AfterUpdate {
+    #[default]
+    OpenReleaseNotes,
+    StayQuiet,
 }
 
 impl Default for CoordinatorConfig {
@@ -99,6 +107,7 @@ impl Default for CoordinatorConfig {
             reads_config_at_launch: false,
             dev_build: crate::cli::is_dev_build(),
             force_release_notes: false,
+            after_update: AfterUpdate::default(),
             release_notes_launch: None,
             release_notes_page: None,
             app_version: None,

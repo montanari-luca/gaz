@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, bail};
-use ardia_state::ntp_extras::{NtpExtras, RELEASE_NOTES, TelemetryChoice};
+use ardia_state::ntp_extras::{NtpExtras, RELEASE_NOTES};
 use ardia_state::windows::WindowKind;
 use ardia_ui::msg::{FindMsg, MenuTarget, Msg};
 use ardia_ui::onboarding::{Step, flow::Source};
@@ -31,7 +31,6 @@ enum Preview {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum NtpCard {
-    Ask,
     CheckIn,
     Postcard,
     Personalize,
@@ -40,7 +39,6 @@ enum NtpCard {
 impl NtpCard {
     fn from_key(key: &str) -> Option<Self> {
         match key {
-            "ask" => Some(NtpCard::Ask),
             "check-in" => Some(NtpCard::CheckIn),
             "postcard" => Some(NtpCard::Postcard),
             "personalize" => Some(NtpCard::Personalize),
@@ -54,14 +52,6 @@ impl NtpCard {
             ..NtpExtras::default()
         };
         match self {
-            NtpCard::Ask => NtpExtras {
-                telemetry: TelemetryChoice {
-                    sharing: false,
-                    decided: false,
-                    ask_done: false,
-                },
-                ..shown
-            },
             NtpCard::CheckIn => NtpExtras {
                 check_in: true,
                 ..shown
@@ -118,13 +108,13 @@ fn preview(args: &[String]) -> Result<Preview> {
         [name] if name == "history" => return Ok(Preview::History),
         [name] if name == "find" => return Ok(Preview::Find),
         [name] if name == "settings" => return Ok(Preview::Settings),
-        [name] if name == "ntp" => return Ok(Preview::NewTab(NtpCard::Ask)),
+        [name] if name == "ntp" => return Ok(Preview::NewTab(NtpCard::CheckIn)),
         [name, card] if name == "ntp" => {
             return NtpCard::from_key(card)
                 .map(Preview::NewTab)
                 .with_context(|| {
                     format!(
-                        "unknown New Tab card {card}, expected ask, check-in, postcard or personalize"
+                        "unknown New Tab card {card}, expected check-in, postcard or personalize"
                     )
                 });
         }
@@ -328,7 +318,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
             host.dispatch(ardia_state::Action::SetFind {
                 tab,
                 find: ardia_state::tabs::FindState {
-                    query: "Ardia".into(),
+                    query: "Gaz".into(),
                     count: Some(5),
                     active: 2,
                     ..Default::default()
@@ -342,7 +332,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
                     "https://developer.apple.com/design/resources/",
                 ),
                 ("Figma Community", "https://www.figma.com/community"),
-                ("Ardia release notes", "https://ardia.dev/releases"),
+                ("Gaz release notes", "https://ardia.dev/releases"),
                 ("Rust documentation", "https://doc.rust-lang.org/"),
             ] {
                 host.dispatch(ardia_state::Action::RecordVisit {
@@ -377,7 +367,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
             let mut view = ReportView {
                 window: Some(window_id.clone()),
                 page_address: Some("https://ardia.dev/".into()),
-                system_line: "Ardia · macOS · Apple Silicon".into(),
+                system_line: "Gaz · macOS · Apple Silicon".into(),
                 local_events: Some(24),
                 can_record: true,
                 draft: ReportDraft {
@@ -436,7 +426,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
                     .context("design bookmark")?;
             }
             for (title, url) in [
-                ("Ardia", "https://ardia.dev/"),
+                ("Gaz", "https://ardia.dev/"),
                 ("GitHub", "https://github.com/"),
                 ("MDN Web Docs", "https://developer.mozilla.org/"),
                 ("Rust", "https://www.rust-lang.org/"),
@@ -671,12 +661,7 @@ mod tests {
             Ok(Preview::NewTab(card)) => card.extras(),
             other => panic!("expected a New Tab preview, got {other:?}"),
         };
-        let ask = shown(&["ntp"]);
-        assert!(
-            ask.telemetry_ask_due(false, false),
-            "ntp shows the telemetry ask"
-        );
-        assert_eq!(shown(&["ntp", "ask"]), ask);
+        assert!(shown(&["ntp"]).check_in);
         assert!(shown(&["ntp", "check-in"]).check_in);
         assert!(shown(&["ntp", "postcard"]).release_notes.is_some());
         let personalize = shown(&["ntp", "personalize"]);

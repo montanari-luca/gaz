@@ -28,7 +28,7 @@
             .shadow(color: .black.opacity(onBackdrop ? 0.12 : 0.08), radius: 6, y: 3)
           Spacer(minLength: 0)
           if size != .small {
-            Text("Ardia")
+            Text("Gaz")
               .textRole(.supporting).fontDesign(.rounded).bold()
               .foregroundStyle(ink)
               .widgetAccentable()

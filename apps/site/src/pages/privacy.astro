@@ -5,33 +5,33 @@ import { pagePath } from "../data/site";
 ---
 
 <Legal
-  title="Privacy Policy · Ardia"
+  title="Privacy Policy · Gaz"
   heading="Your stuff stays yours."
-  description="What Ardia and ardia.dev collect, what they don't, and what you can do about it."
+  description="Gaz has no telemetry. What stays on your device, and which outside services Gaz still talks to."
   updated={LEGAL.privacyUpdated}
-  lede="Ardia has no accounts and no ads. Here’s what we collect, what stays on your device, and what goes to third parties."
+  lede="Gaz has no accounts, no ads and no telemetry. Here’s what stays on your device, and what goes to other companies."
 >
   <h2>The short version</h2>
   <ul>
     <li>Your browsing (history, tabs, passwords, bookmarks, cookies) lives on your computer and your phone. We never receive it.</li>
-    <li>On desktop, crash reports and usage stats are <strong>on by default after first setup</strong>. You can turn them off in Settings › General.</li>
-    <li>The app sends one anonymous “opened today” count a day, and checks for updates.</li>
+    <li>Gaz has <strong>no telemetry</strong>. It sends no usage stats, no crash reports and no ID.</li>
+    <li>Gaz still makes some requests of its own, such as search suggestions and security data from Google. The main ones are listed below.</li>
     <li>The phone apps' AI runs on the phone unless you connect your own ChatGPT plan. Then what you ask goes from your phone straight to OpenAI, never to us.</li>
-    <li>This website counts its visitors on our own servers. No ad networks, no data brokers.</li>
+    <li>This website has no analytics.</li>
     <li>We never sell, rent or trade personal information.</li>
   </ul>
 
   <h2>Who we are</h2>
   <p>
-    Ardia is a free, open-source web browser and ardia.dev is its website, both run by {LEGAL.operator} (“we”, “us”). This
-    policy covers the Ardia app and ardia.dev (together, the “Services”). Questions go to <strong>{LEGAL.contact}</strong>.
+    Gaz is a free, open-source web browser and ardia.dev is its website, both run by {LEGAL.operator} (“we”, “us”). This
+    policy covers the Gaz app and ardia.dev (together, the “Services”). Questions go to <strong>{LEGAL.contact}</strong>.
   </p>
 
-  <h2>The Ardia app</h2>
+  <h2>The Gaz app</h2>
   <h3>What stays on your computer</h3>
   <p>
     Everything you do in the browser: the sites you visit, your history, tabs, bookmarks, saved passwords, addresses, cards,
-    cookies, downloads and settings. We don't operate any server that receives it, and there's no Ardia account to tie it to.
+    cookies, downloads and settings. We don't operate any server that receives it, and there's no Gaz account to tie it to.
   </p>
   <h3>Sync</h3>
   <p>
@@ -39,31 +39,30 @@ import { pagePath } from "../data/site";
     own cloud drive. We never receive it and couldn't read it if we did. The storage provider you pick handles it under its
     own privacy policy.
   </p>
-  <h3>Crash reports and usage stats (optional)</h3>
+  <h3>No telemetry</h3>
   <p>
-    New desktop installations turn sharing on when you finish setup unless you already made a choice. Running setup again leaves that choice alone. When sharing is on, Ardia sends us crash and error reports, rough counts
-    of which features get used, and how fast things are, tagged with a random ID created on your Mac. It never sends the
-    sites you visit, anything you type or search, or what's in your tabs. Settings › General › Crash reports › Details lists
-    every item. Turn it off any time and sending stops at once.
+    Gaz doesn't count how you use it, report its crashes to us or give your copy an ID. There's no setting for this, because
+    there's nothing to turn off.
   </p>
-  <h3>The daily count and updates</h3>
+  <h3>Updates</h3>
   <p>
-    Whatever you choose above, Ardia sends one anonymous “opened today” count a day with its version, update channel, your
-    macOS version and chip, and whether it's this copy's first day, week or month, and checks ardia.dev for updates. While
-    update checks are on, each launch also reads one small file from ardia.dev, the same for everyone, so we can turn off a
-    speed-up that misbehaves. These have no lasting ID and nothing about you. We use them to know roughly how many
-    people use Ardia and which versions are still out there.
+    Gaz doesn't check for updates yet, so nothing tells us which version you have.
+  </p>
+  <h3>The Command Line plugin</h3>
+  <p>
+    The optional <code>ardia</code> command is a separate program with usage reporting of its own. Set <code>DO_NOT_TRACK=1</code> in
+    your shell to keep it off. If you run <code>ardia feedback</code>, what you write goes to ardia.dev and may be posted as a
+    public GitHub issue.
   </p>
 
-  <h3>Ardia for iPhone and Android</h3>
+  <h3>Gaz for iPhone and Android</h3>
   <p>
     The phone apps keep your tabs, history and settings on your phone. The iPhone app joins sync the way a Mac does: locked
-    with your key, in the storage you pick; the Android app doesn't sync yet. They send us nothing unless you turn on “Share anonymous usage stats” in Settings, and then
-    only counts and timings, never the sites you visit, what you type or what you search. Voice Search uses your phone's own
-    speech recognition: Apple's on iPhone, which may send what you say to Apple, and Android's, which stays on the phone where
-    it can and otherwise may send what you say to Google. If you get the iPhone app through TestFlight, Apple collects crash
-    reports and the feedback you choose to send, under its own policy, and shares them with us. The Android app is a signed
-    APK from our GitHub releases, so no app store sees it.
+    with your key, in the storage you pick; the Android app doesn't sync yet. They have no telemetry either. Voice Search
+    uses your phone's own speech recognition: Apple's on iPhone, which may send what you say to Apple, and Android's, which
+    stays on the phone where it can and otherwise may send what you say to Google. If you get the iPhone app through
+    TestFlight, Apple collects crash reports and the feedback you choose to send, under its own policy, and shares them with
+    us. The Android app is a signed APK from our GitHub releases, so no app store sees it.
   </p>
 
   <h3>AI on your phone</h3>
@@ -87,20 +86,23 @@ import { pagePath } from "../data/site";
   <p>
     Nothing goes to OpenAI until you connect ChatGPT. Your searches, the pages and the answers never pass through our
     servers, and we never see them. OpenAI handles them under its <a class="link" href="https://openai.com/policies/privacy-policy/">privacy policy</a>.
-    Apple Intelligence and Gemini Nano run on the phone. Ardia reaches Gemini Nano through Google's ML Kit, which reports anonymous API usage to
+    Apple Intelligence and Gemini Nano run on the phone. Gaz reaches Gemini Nano through Google's ML Kit, which reports anonymous API usage to
     Google.
   </p>
-  <p>Ardia on your computer has no AI built in. AI there comes only as a plugin, off until you turn it on.</p>
+  <p>Gaz on your computer has no AI built in. AI there comes only as a plugin, off until you turn it on.</p>
 
   <h2>The website</h2>
   <p>
-    ardia.dev measures its own traffic on our own servers: pages viewed, buttons clicked, the kind of device and browser, the
-    page that sent you, and recordings of some visits to see where the site confuses people. Anything typed into the page is
-    hidden from those recordings, and they're deleted after 30 days. We work out your rough country from your IP address
-    and don't keep the address. A random ID in your browser's storage lets us count return visits; clear your site data
-    to reset it.
+    ardia.dev has no analytics. It doesn't count your visits or clicks, record your screen or give your browser an ID. Like
+    any website, its server sees your IP address and browser type when it sends you a page.
   </p>
-  <p>We don't use advertising cookies, and no ad network or social media tracker runs on the site.</p>
+  <p>
+    If you choose to show nightly release notes, your browser remembers that choice for this site.
+  </p>
+  <p>
+    The demo on the home page shows real websites. Once it starts, it loads pages from Wikipedia, Google Maps and vite.dev, and
+    it loads others, such as YouTube, when you open their tabs. Those sites see your visit as they would in any browser.
+  </p>
 
   <h2>Other people's services</h2>
   <p>
@@ -110,47 +112,43 @@ import { pagePath } from "../data/site";
   <ul>
     <li><strong>Websites you visit</strong> see what any website sees when you visit it.</li>
     <li><strong>Your search engine</strong> gets your searches, and what you type into the address bar if search suggestions are on.</li>
+    <li><strong>Google</strong> gets requests for security data, such as revoked certificates, and on Linux for the module that plays protected video. If a page won't load, Gaz may ask a Google address whether your network needs you to sign in.</li>
+    <li><strong>The Chrome Web Store</strong> gets requests to install and update your extensions.</li>
     <li><strong>DuckDuckGo</strong> gets what you search with Browse for Me on your phone.</li>
     <li><strong>OpenAI</strong> gets your Browse for Me searches and the text of the pages they read, and on Android the pages you summarize, only after you connect your ChatGPT plan.</li>
     <li><strong>Extensions</strong> you install are made by others and can see whatever you allow them to.</li>
     <li><strong>Plugins</strong> arrive off and ask first: each one's consent sheet lists what it may do and the websites it may reach. Installing an official plugin downloads it from GitHub.</li>
     <li><strong>Content blocking lists</strong> are updated from the people who publish them.</li>
-    <li><strong>GitHub, Discord and the Chrome Web Store</strong>, if you follow a link to them, collect data under their own terms.</li>
+    <li><strong>GitHub and Discord</strong>, if you follow a link to them, collect data under their own terms.</li>
   </ul>
 
   <h2>How we use what we get</h2>
   <p>
-    To fix crashes and bugs, make Ardia faster, decide what to build next, ship updates, keep the Services secure and
-    answer you when you write to us. We don’t use it for ads, profiling or resale.
+    We only get what you send us, such as an email, and the requests above that reach ardia.dev. We use them to answer you
+    and keep the Services secure. We don't use them for ads, profiling or resale.
   </p>
 
   <h2>Who we share it with</h2>
   <p>
-    We keep this data on servers we run ourselves and don't hand it to third parties, except where the law makes us (a valid
-    court order, for example), to protect the safety or rights of people or the project, or to a successor if the project
-    changes hands, who'd be bound by this policy. Because what we hold is anonymous, there's usually nothing that points to
-    you.
+    We don't hand it to third parties, except where the law makes us (a valid court order, for example), to protect the
+    safety or rights of people or the project, or to a successor if the project changes hands, who'd be bound by this policy.
   </p>
 
   <h2>How long we keep it</h2>
   <p>
-    Website recordings: 30 days. Error logs: about 90 days. Anonymous usage and speed stats: as long as they're useful for
-    spotting trends. Emails you send us: as long as we need them to help you.
+    Emails you send us: as long as we need them to help you.
   </p>
 
   <h2>Your choices and rights</h2>
   <ul>
-    <li>Turn crash reports and usage stats off in Settings › General.</li>
-    <li>Turn off update checks in Settings › General › Updates.</li>
     <li>Disconnect ChatGPT on your phone in Settings › Experimental › Browse for Me.</li>
-    <li>Clear this site's data in your browser to drop its visitor ID.</li>
-    <li>Delete everything Ardia stored on your Mac by deleting the app and its data.</li>
+    <li>Delete everything Gaz stored on your Mac by deleting the app and its data.</li>
   </ul>
   <p>
     Depending on where you live (for example the EU, UK or California), you may have the right to see, correct, delete or
-    move personal data about you, or object to how it's used. Write to {LEGAL.contact}. Since we deliberately don't collect
-    names, emails or accounts, we may be unable to match anonymous data to you, and we'll tell you if that's the case. You
-    may also complain to your local data protection authority.
+    move personal data about you, or object to how it's used. Write to {LEGAL.contact}. Gaz has no
+    accounts, so we may have nothing that we can match to you, and we'll tell you if that's the case. You may also complain
+    to your local data protection authority.
   </p>
 
   <h2>Security</h2>

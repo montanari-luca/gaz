@@ -6,8 +6,6 @@ pub use context::runtime::counted;
 #[path = "counted.rs"]
 mod counted_shared;
 pub mod counts;
-pub mod crash;
-pub mod daily;
 pub mod engine_process;
 pub mod gate;
 pub mod ids;
@@ -32,7 +30,7 @@ use serde_json::{Map, Value, json};
 
 pub use client::deferred::DeferredCapture;
 pub use client::{
-    AskPlacement, CaptureOptions, Client, ClientSession, Config, PostKind, Poster, PreviousSession,
+    AskPlacement, CaptureOptions, Client, ClientSession, Config, Poster, PreviousSession,
     SharingSource, client,
 };
 pub use consent::{
@@ -43,7 +41,6 @@ pub use perf::Histogram;
 
 pub const HOUR: Duration = Duration::from_secs(60 * 60);
 pub const JOURNEY_TICK: Duration = Duration::from_secs(1);
-pub const TEST_ENDPOINT_ENV: &str = "ARDIA_TEST_TELEMETRY_ENDPOINT";
 
 pub const LOCAL_STORE_EVENT: &str = "telemetry_local_store";
 

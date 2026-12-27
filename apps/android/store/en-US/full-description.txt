@@ -1,4 +1,4 @@
-Ardia is a native web browser for Android, built with Jetpack Compose and Rust. If you use Ardia on a Mac, it is also that Mac's browser in your pocket, with the same Spaces, pinned sites, and open tabs. It works great on its own too, with no account and nothing to sign in to.
+Gaz is a native web browser for Android, built with Jetpack Compose and Rust. If you use Gaz on a Mac, it is also that Mac's browser in your pocket, with the same Spaces, pinned sites, and open tabs. It works great on its own too, with no account and nothing to sign in to.
 
 YOUR TABS AS A DECK
 Swipe up from the bottom bar and every open tab shows as a live card. Swipe a card away to close it, or search across every tab in your deck. Inactive tabs archive automatically on the schedule you choose, so your deck stays calm and nothing is lost.
@@ -7,7 +7,7 @@ NO ADS, NO TRACKERS, NO COOKIE BANNERS
 Built-in content blocking strips ads, trackers, and cookie banners out of the box, with 10+ filter lists and per-site exceptions.
 
 FROM YOUR MAC
-Pair with Ardia on your Mac by scanning a code or entering your recovery phrase. Your Mac's open tabs, pinned sites, and Spaces appear right on your phone, and you can send tabs both ways. Sync is end-to-end encrypted through a folder or Google Drive account you choose.
+Pair with Gaz on your Mac by scanning a code or entering your recovery phrase. Your Mac's open tabs, pinned sites, and Spaces appear right on your phone, and you can send tabs both ways. Sync is end-to-end encrypted through a folder or Google Drive account you choose.
 
 YOUR COLORS, YOUR BROWSER
 Pick Glass, Classic, or Material 3, choose a preset or mix your own theme, and tune Glass Clarity to match your taste.
@@ -20,6 +20,6 @@ ALSO
 - Optional on-device Pinch to Summarize, Browse for Me, and Talk to Me
 
 PRIVACY
-Your tabs, history, and settings stay on your phone. Usage stats are off unless you opt in, and only ever collect anonymous counts and timings — never URLs, page titles, or searches. Ardia has no server of its own that your browsing passes through.
+Your tabs, history, and settings stay on your phone. Gaz collects no usage stats or crash reports. Gaz has no server of its own that your browsing passes through.
 
-Ardia is free and open source: github.com/ardia-browser/ardia
+Gaz is free and open source: github.com/ardia-browser/ardia

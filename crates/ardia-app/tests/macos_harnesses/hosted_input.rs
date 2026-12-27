@@ -1451,7 +1451,7 @@ mod macos {
         ensure(visibility == 1, "the title is hidden")?;
         let title: *mut AnyObject = unsafe { msg_send![&*host, title] };
         ensure(
-            text_of(title) == "Ardia",
+            text_of(title) == "Gaz",
             format!("the window is titled {:?}", text_of(title)),
         )?;
         let minimum: Extent = unsafe { msg_send![&*host, contentMinSize] };

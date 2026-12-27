@@ -106,8 +106,8 @@ fn port(value: &str) -> Option<u16> {
     value.trim().parse::<u16>().ok().filter(|port| *port > 0)
 }
 
-pub const DEV_BUNDLE_ID: &str = "dev.ardia.browser";
-pub const RELEASE_BUNDLE_ID: &str = "com.ardia.browser";
+pub const DEV_BUNDLE_ID: &str = "dev.gaz.browser";
+pub const RELEASE_BUNDLE_ID: &str = "com.gaz.browser";
 
 pub fn test_hooks_allowed_for(scratch: bool, debug: bool, bundle_id: Option<&str>) -> bool {
     scratch && (debug || bundle_id != Some(RELEASE_BUNDLE_ID))
@@ -193,7 +193,7 @@ fn named_engine_dir(switch: &str) -> Option<PathBuf> {
 }
 
 pub const PIPE_REFUSAL: &str = "\
-Ardia opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
+Gaz opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
 Playwright's chromium.launch() and Puppeteer's pipe mode would wait forever here.
 Give the launch a scratch folder of its own:
   chromium.launch({ executablePath, env: { ...process.env, ARDIA_DATA_DIR: \"<scratch folder>\" } })
@@ -264,7 +264,7 @@ pub fn parse(
         match name.as_str() {
             "--" => engine_only = true,
             "-h" | "--help" => return exit(0, USAGE),
-            "--version" => return exit(0, format!("Ardia {}", current_app_version())),
+            "--version" => return exit(0, format!("Gaz {}", current_app_version())),
             "--data-dir" => match value("a folder") {
                 Ok(dir) => data_dir = Some(PathBuf::from(dir)),
                 Err(outcome) => return outcome,

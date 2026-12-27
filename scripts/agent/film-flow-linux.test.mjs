@@ -93,7 +93,7 @@ test("each OS takes its own kind of build, and never an installed one", (t) => {
   const { root } = extractedPackage(t);
   assert.ok(checkAppPath(root, { platform: "linux" }));
   assert.ok(checkAppPath(join(homedir(), "Ardia-linux-x64.tar.xz"), { platform: "linux" }));
-  assert.throws(() => checkAppPath(join(homedir(), "Ardia.app"), { platform: "linux" }), UsageError);
+  assert.throws(() => checkAppPath(join(homedir(), "Gaz.app"), { platform: "linux" }), UsageError);
   assert.throws(() => checkAppPath(root, { platform: "darwin" }), /\.app bundle/);
   for (const installed of ["/opt/ardia", "/usr/lib/ardia"]) assert.throws(() => checkAppPath(installed, { platform: "linux" }), /installed/);
 });

@@ -131,21 +131,6 @@ pub fn mark_engine_started() {
     });
 }
 
-static FIRST_WINDOW_SHOWN: (Mutex<bool>, parking_lot::Condvar) =
-    (Mutex::new(false), parking_lot::Condvar::new());
-
-const HARDWARE_PROBE_WAIT: Duration = Duration::from_secs(20);
-
-pub fn hardware_props_after_first_window() -> Map<String, Value> {
-    let (shown, opened) = &FIRST_WINDOW_SHOWN;
-    let mut shown = shown.lock();
-    if !*shown {
-        let _ = opened.wait_while_for(&mut shown, |shown| !*shown, HARDWARE_PROBE_WAIT);
-    }
-    drop(shown);
-    hardware_props()
-}
-
 pub fn mark_first_window() {
     let first = {
         let mut marks = MARKS.lock();
@@ -153,11 +138,6 @@ pub fn mark_first_window() {
         marks.first_window.get_or_insert(now_ms());
         first
     };
-    if first {
-        let (shown, opened) = &FIRST_WINDOW_SHOWN;
-        *shown.lock() = true;
-        opened.notify_all();
-    }
     if first && let Some(state) = coordinator().map(|c| c.shown_state()) {
         crate::launch_journey::note_launch_keys(&state);
     }

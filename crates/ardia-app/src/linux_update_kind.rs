@@ -81,25 +81,25 @@ impl PackageManager {
     fn steps(self, nightly: bool, repositories: RpmRepositories) -> &'static str {
         match self {
             PackageManager::Pacman if CPU == UpdateCpu::Arm64 => {
-                "On Arch Linux ARM, update ardia-bin manually with makepkg. Ardia's pacman repository is for x86-64."
+                "On Arch Linux ARM, update ardia-bin manually with makepkg. Gaz's pacman repository is for x86-64."
             }
             PackageManager::Pacman => {
-                "Update Ardia through pacman. If you haven't added Ardia's repository, see how to set it up or update manually."
+                "Update Gaz through pacman. If you haven't added Gaz's repository, see how to set it up or update manually."
             }
             PackageManager::Rpm if nightly => {
-                "Ardia's rpm repository carries stable releases only: install this nightly's .rpm from its release page."
+                "Gaz's rpm repository carries stable releases only: install this nightly's .rpm from its release page."
             }
             PackageManager::Rpm if repositories == RpmRepositories::BOTH => {
-                "This .rpm added Ardia's repository: update with sudo dnf upgrade ardia, or sudo zypper update ardia on openSUSE."
+                "This .rpm added Gaz's repository: update with sudo dnf upgrade ardia, or sudo zypper update ardia on openSUSE."
             }
             PackageManager::Rpm if repositories.dnf => {
-                "This .rpm added Ardia's repository: update with sudo dnf upgrade ardia."
+                "This .rpm added Gaz's repository: update with sudo dnf upgrade ardia."
             }
             PackageManager::Rpm if repositories.zypper => {
-                "This .rpm added Ardia's repository: update with sudo zypper update ardia."
+                "This .rpm added Gaz's repository: update with sudo zypper update ardia."
             }
             PackageManager::Rpm => {
-                "Ardia's repository isn't set up or is turned off on this system, so dnf and zypper can't update this .rpm: install the new .rpm from its release page."
+                "Gaz's repository isn't set up or is turned off on this system, so dnf and zypper can't update this .rpm: install the new .rpm from its release page."
             }
             PackageManager::Flatpak => {
                 "This Flatpak was installed from a .flatpak file, which flatpak update can't update: install the new .flatpak from its release page."
@@ -111,7 +111,7 @@ impl PackageManager {
                 "For this stable release, select the .default package in your Nix configuration. Once the flake includes it, run nix flake update ardia and rebuild."
             }
             PackageManager::Package => {
-                "Another package manager installed Ardia, so update it there, or download the new version from its release page."
+                "Another package manager installed Gaz, so update it there, or download the new version from its release page."
             }
         }
     }
@@ -265,11 +265,11 @@ pub fn offer(
     let steps = if managed {
         manager.steps(nightly, repositories)
     } else {
-        "This copy of Ardia can't install updates by itself: download the new version from its release page."
+        "This copy of Gaz can't install updates by itself: download the new version from its release page."
     };
     UpdateNotice {
-        title: format!("Ardia {shown_version} is available"),
-        message: format!("You have Ardia {shown_current}. {steps}"),
+        title: format!("Gaz {shown_version} is available"),
+        message: format!("You have Gaz {shown_current}. {steps}"),
         release_page: release_page(version),
         manager: managed.then_some(manager),
     }
@@ -277,7 +277,7 @@ pub fn offer(
 
 pub fn install_failed(version: &str, shown_version: &str, reason: &str) -> UpdateNotice {
     let why = match reason {
-        "polkit" => "Installing it needs administrator permission, and Ardia couldn't get it.",
+        "polkit" => "Installing it needs administrator permission, and Gaz couldn't get it.",
         "busy" => "Another update was installing at the same time.",
         "timeout" => "Installing it took too long.",
         "missing" => "The installer couldn't read the downloaded update.",
@@ -287,7 +287,7 @@ pub fn install_failed(version: &str, shown_version: &str, reason: &str) -> Updat
         _ => "The installer stopped before it finished.",
     };
     UpdateNotice {
-        title: format!("Ardia {shown_version} didn't install"),
+        title: format!("Gaz {shown_version} didn't install"),
         message: format!("{why} You can install it from its release page."),
         release_page: release_page(version),
         manager: None,
@@ -314,7 +314,9 @@ pub(crate) fn feed() -> Option<crate::linux_updates::Feed> {
             .unwrap_or(false)
             .then(|| crate::linux_updates::Feed::local(&base))
             .flatten(),
-        None => option_env!("ARDIA_RELEASE_VERSION").map(|_| crate::linux_updates::Feed::release()),
+        None => option_env!("ARDIA_RELEASE_VERSION")
+            .filter(|_| crate::updater::channel::OWN_FEED)
+            .map(|_| crate::linux_updates::Feed::release()),
     }
 }
 
@@ -398,7 +400,7 @@ pub(crate) fn install_ready(
     });
     if !started {
         ardia_telemetry::counts::count("linux_update_install_failures");
-        log::warn!("[updater] the install of Ardia {version} didn't start");
+        log::warn!("[updater] the install of Gaz {version} didn't start");
         show(install_failed(
             &version,
             &crate::updater::display_version(&version),
@@ -473,12 +475,12 @@ pub(crate) fn finish_install(
             crate::updater::set_pending(Some(PendingUpdate::ready(
                 crate::updater::display_version(&version),
             )));
-            log::info!("[updater] Ardia {version} is installed; relaunching into it");
+            log::info!("[updater] Gaz {version} is installed; relaunching into it");
             quit_to_relaunch();
         }
         crate::linux_updates::Installed::Failed("cancelled") => {
             ardia_telemetry::counts::count("linux_update_install_cancels");
-            log::info!("[updater] the password prompt for Ardia {version} was dismissed");
+            log::info!("[updater] the password prompt for Gaz {version} was dismissed");
         }
         crate::linux_updates::Installed::Failed(reason) => {
             ardia_telemetry::counts::count(if reason == "polkit" {
@@ -486,7 +488,7 @@ pub(crate) fn finish_install(
             } else {
                 "linux_update_install_failures"
             });
-            log::warn!("[updater] Ardia {version} didn't install: {reason}");
+            log::warn!("[updater] Gaz {version} didn't install: {reason}");
             if crate::linux_updates::discards_download(&installed) || reason == "missing" {
                 backend.forget_ready_of(channel, &version);
                 if channel == crate::updater::current_channel() {
@@ -753,8 +755,8 @@ mod tests {
         );
         for manager in MANAGERS {
             let notice = managed(manager, RpmRepositories::BOTH, "0.2.99");
-            assert_eq!(notice.title, "Ardia 0.2.99 is available");
-            assert!(notice.message.starts_with("You have Ardia 0.2.51. "));
+            assert_eq!(notice.title, "Gaz 0.2.99 is available");
+            assert!(notice.message.starts_with("You have Gaz 0.2.51. "));
             if !matches!(manager, PackageManager::Pacman | PackageManager::Nix) {
                 assert_eq!(notice.action().url, format!("{RELEASES_PAGE}/tag/v0.2.99"));
                 assert_eq!(notice.alert().buttons[0].label.as_ref(), OPEN_RELEASE_PAGE);
@@ -843,7 +845,7 @@ mod tests {
     #[test]
     fn a_failed_install_says_why_and_offers_its_release_page() {
         let polkit = install_failed("0.2.99", "0.2.99", "polkit");
-        assert_eq!(polkit.title, "Ardia 0.2.99 didn't install");
+        assert_eq!(polkit.title, "Gaz 0.2.99 didn't install");
         assert!(polkit.message.contains("administrator permission"));
         assert_eq!(polkit.action().url, format!("{RELEASES_PAGE}/tag/v0.2.99"));
         assert!(

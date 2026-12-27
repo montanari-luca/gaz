@@ -43,7 +43,7 @@ refusal() {
     for tool in security codesign ditto swiftc sqlite3 open defaults python3 openssl pgrep pkill timeout; do
       if ! command -v "$tool" >/dev/null; then echo "no $tool on the search path"; return; fi
     done
-    for place in /Applications/Ardia.app "$HOME/Applications/Ardia.app" "$HOME/Library/Application Support/com.ardia.browser"; do
+    for place in /Applications/Gaz.app "$HOME/Applications/Gaz.app" "$HOME/Library/Application Support/com.gaz.browser"; do
       if [ -e "$place" ]; then echo "this Mac has a real Ardia: $place"; return; fi
     done
     if security find-generic-password -s "Ardia Safe Storage" >/dev/null 2>&1; then
@@ -86,7 +86,7 @@ else
 fi
 cookie="$(openssl rand -hex 8)"
 echo "INFO  from $old_app $old_version to $new_app $new_version"
-test_id="com.ardia.browser.signedcarry"
+test_id="com.gaz.browser.signedcarry"
 made="$(mktemp -d "${TMPDIR:-/tmp}/ac-signed-carry.XXXXXX")" || exit 1
 work="$(cd "${made:?}" && pwd -P)" || exit 1
 [[ "$work" == /*/ac-signed-carry.?????? ]] || { echo "error: the work folder isn't one this script made: $work" >&2; exit 1; }
@@ -176,7 +176,7 @@ cleanup() {
     limited 5 pkill -KILL -P "$waiting"
     kill -KILL "$waiting" 2>/dev/null
   fi
-  chmod a-x "$work"/old/Ardia.app/Contents/MacOS/* "$work"/gpui/Ardia.app/Contents/MacOS/* 2>/dev/null
+  chmod a-x "$work"/old/Gaz.app/Contents/MacOS/* "$work"/gpui/Gaz.app/Contents/MacOS/* 2>/dev/null
   if ! stop_apps; then
     leave_the_rest keychains
     [ -z "$server" ] || stop_server 2>/dev/null
@@ -244,8 +244,8 @@ copy_as_test() {
   codesign --force --timestamp=none --options runtime --entitlements "$plain_entitlements" --sign "$identity" "$to"
   codesign --verify --deep --strict "$to"
 }
-copy_as_test "$old" "$work/old/Ardia.app"
-copy_as_test "$gpui" "$work/gpui/Ardia.app"
+copy_as_test "$old" "$work/old/Gaz.app"
+copy_as_test "$gpui" "$work/gpui/Gaz.app"
 swiftc -O "$here/quit.swift" -o "$work/quit" 2>"$work/swiftc.log" || { sed 's/^/      /' "$work/swiftc.log"; exit 1; }
 codesign --force --timestamp=none --sign "$identity" "$work/quit"
 isolate_keychain "$keychain"
@@ -300,7 +300,7 @@ ask() {
   answer="$(cat "$work/answer")"
 }
 started=$(date +%s)
-OPEN_UNTIL_ALSO_ASKED=/old/appcast.xml ask "$work/old/Ardia.app" "" "http://127.0.0.1:$port/set" /set "$work/www/requests.log" "$work/old.log" "$work/quit" "$old_feed$feeds/old/appcast.xml"
+OPEN_UNTIL_ALSO_ASKED=/old/appcast.xml ask "$work/old/Gaz.app" "" "http://127.0.0.1:$port/set" /set "$work/www/requests.log" "$work/old.log" "$work/quit" "$old_feed$feeds/old/appcast.xml"
 first="$answer"
 check "$old_app, signed, loaded the page that sets the cookie" "$([ -n "$first" ] && echo 1 || echo 0)" "$first"
 [ -n "$first" ] || explain_launch "$work/old.log" "$started" Ardia
@@ -313,7 +313,7 @@ cookies="$(sqlite3 -readonly "file:$data/Chromium/Default/Cookies?immutable=1" "
 check "the cookie is stored encrypted with the Safe Storage key (v10)" "$([ "$cookies" = 763130 ] && echo 1 || echo 0)" "${cookies:-no row}"
 left="" unread=0
 for _ in $(seq 1 50); do
-  if left="$(running_from "$work/old/Ardia.app/Contents/MacOS/")"; then
+  if left="$(running_from "$work/old/Gaz.app/Contents/MacOS/")"; then
     [ -n "$left" ] || break
   else
     unread=$((unread + 1))
@@ -326,7 +326,7 @@ done
 old_lines="$(awk 'END { print NR }' "$work/www/requests.log")"
 asked_by_new() { tail -n "+$((old_lines + 1))" "$work/www/requests.log" | grep "^$1 " || true; }
 started=$(date +%s)
-OPEN_UNTIL_ALSO_ASKED=/gpui/appcast.xml ask "$work/gpui/Ardia.app" "" "http://127.0.0.1:$port/check" /check "$work/www/requests.log" "$work/gpui.log" "$work/quit" ARDIA_UPDATE_FEED="$feeds/gpui/appcast.xml"
+OPEN_UNTIL_ALSO_ASKED=/gpui/appcast.xml ask "$work/gpui/Gaz.app" "" "http://127.0.0.1:$port/check" /check "$work/www/requests.log" "$work/gpui.log" "$work/quit" ARDIA_UPDATE_FEED="$feeds/gpui/appcast.xml"
 ok=0 second=""
 while IFS= read -r request; do
   second="$request"

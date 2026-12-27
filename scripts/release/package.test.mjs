@@ -126,8 +126,8 @@ test("hdiutil that stays Resource busy gives up after five attempts with exit 16
 function packageDmg(t, plan) {
   const box = lab(t, plan);
   const dist = join(box.dir, "dist");
-  mkdirSync(join(dist, "export", "Ardia.app", "Contents", "Resources"), { recursive: true });
-  writeFileSync(join(dist, "export", "Ardia.app", "Contents", "Resources", "AppIcon.icns"), "icns");
+  mkdirSync(join(dist, "export", "Gaz.app", "Contents", "Resources"), { recursive: true });
+  writeFileSync(join(dist, "export", "Gaz.app", "Contents", "Resources", "AppIcon.icns"), "icns");
   const res = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
     env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt") }),
@@ -174,12 +174,12 @@ test("every hdiutil call in the release scripts goes through hdiutil_retry or ha
   assert.deepEqual(unguarded, [], "a bare hdiutil call under set -e turns a transient Resource busy (exit 16) into a silent release failure");
 });
 
-test("package.sh stages Ardia.app via APFS clone and falls back to ditto when cp -c fails", (t) => {
+test("package.sh stages Gaz.app via APFS clone and falls back to ditto when cp -c fails", (t) => {
   const box = lab(t);
   const dist = join(box.dir, "dist");
   const bin = join(box.dir, "bin");
-  mkdirSync(join(dist, "export", "Ardia.app", "Contents", "Resources"), { recursive: true });
-  writeFileSync(join(dist, "export", "Ardia.app", "Contents", "Resources", "AppIcon.icns"), "icns");
+  mkdirSync(join(dist, "export", "Gaz.app", "Contents", "Resources"), { recursive: true });
+  writeFileSync(join(dist, "export", "Gaz.app", "Contents", "Resources", "AppIcon.icns"), "icns");
   tool(
     bin,
     "cp",
@@ -210,15 +210,15 @@ echo "ditto $*" >> "$STATE/calls"
   assert.ok(!box.calls().some((line) => line.startsWith("ditto ")));
 
   writeFileSync(join(box.state, "calls"), "");
-  mkdirSync(join(dist, "dmg", "Ardia.app"), { recursive: true });
-  writeFileSync(join(dist, "dmg", "Ardia.app", "stale-partial"), "partial");
+  mkdirSync(join(dist, "dmg", "Gaz.app"), { recursive: true });
+  writeFileSync(join(dist, "dmg", "Gaz.app", "stale-partial"), "partial");
   const runRetry = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {
     encoding: "utf8",
     env: box.env({ ARDIA_ARCH: "arm64", DMG_MNT: join(dist, "dmg-mnt"), FAIL_CLONE: "0" }),
   });
   assert.equal(runRetry.status, 0, runRetry.stderr);
   assert.ok(box.calls().includes("cp -cpR"));
-  assert.ok(!existsSync(join(dist, "dmg", "Ardia.app", "Ardia.app")));
+  assert.ok(!existsSync(join(dist, "dmg", "Gaz.app", "Gaz.app")));
 
   writeFileSync(join(box.state, "calls"), "");
   const runFallback = spawnSync("bash", [packageScript, dist, "1.2.3", "Developer ID Application: Test", "--dmg-only"], {

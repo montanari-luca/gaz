@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: token-smoke.sh <Ardia.app> <ardia command> [metro host:port]
+usage="usage: token-smoke.sh <Gaz.app> <ardia command> [metro host:port]
 Checks idle daemon CPU after ardia repl --close, then runs browse read, open, set viewport and cookies against a hidden
-instance of <Ardia.app> over the real token connection (no DevTools port), with the given ardia command. A Debug
+instance of <Gaz.app> over the real token connection (no DevTools port), with the given ardia command. A Debug
 build needs its Metro as the third argument."
 case "${1:-}" in -h | --help | "") echo "$usage"; [ -n "${1:-}" ] && exit 0 || exit 64 ;; esac
 app="$(cd "$1" && pwd -P)"

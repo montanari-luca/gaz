@@ -93,6 +93,7 @@ LINTED_ON_EVERY_BUILD = ("crates/ardia-app/src/updater/*", "crates/ardia-app/src
 WINDOWS_ENGINE_PACKAGE_INPUTS = (
     "scripts/windows/engine/prebuilt.json",
     "scripts/windows/engine/inputs/Ardia.ico",
+    "crates/ardia-app/resources/windows-app.ico",
 )
 WINDOWS_NON_PACKAGE_SCRIPTS = (
     "scripts/windows/film-gpui.ps1",

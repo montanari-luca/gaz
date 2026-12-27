@@ -2,7 +2,7 @@ import { realWorldBench as bench } from "./realWorldBench";
 
 export type Tool = "ardia" | "aside" | "ego";
 
-const toolOf = (name: string): Tool => (name.startsWith("Ardia") ? "ardia" : name.startsWith("Aside") ? "aside" : "ego");
+const toolOf = (name: string): Tool => (name.startsWith("Gaz") ? "ardia" : name.startsWith("Aside") ? "aside" : "ego");
 const shortModel = (model: string) => model.replace(/^(?:GPT-|Gemini )(\S+) (\S+)/, "$2 $1");
 const atLeast = (lowerBound: boolean) => (lowerBound ? "≥" : "");
 
@@ -26,7 +26,7 @@ const [, cli] = bench.runs;
 const [ardiaCli, egoLite] = cli.results;
 export const cliOverlap = [
   { label: "Both finished", count: cli.sharedPasses },
-  { label: "Only Ardia finished", count: ardiaCli.passes - cli.sharedPasses },
+  { label: "Only Gaz finished", count: ardiaCli.passes - cli.sharedPasses },
   { label: "Only Ego Lite finished", count: egoLite.passes - cli.sharedPasses },
   { label: "Neither finished", count: bench.tasks - ardiaCli.passes - egoLite.passes + cli.sharedPasses },
 ];

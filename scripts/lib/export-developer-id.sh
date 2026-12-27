@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: scripts/lib/export-developer-id.sh <archived Ardia.app> <exported Ardia.app> <provisioning profile> <entitlements> <identity> <bundle id> [release dist]"
+usage="usage: scripts/lib/export-developer-id.sh <archived Gaz.app> <exported Gaz.app> <provisioning profile> <entitlements> <identity> <bundle id> [release dist]"
 source_app="${1:?$usage}"
 app="${2:?$usage}"
 profile="${3:?$usage}"

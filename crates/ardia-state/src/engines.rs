@@ -108,6 +108,7 @@ pub use ardia_browsing_core::url::is_web_page_url;
 pub fn chromium_only(url: &str) -> bool {
     [
         "ardia:",
+        "gaz:",
         "chrome:",
         "chrome-extension:",
         "chrome-untrusted:",

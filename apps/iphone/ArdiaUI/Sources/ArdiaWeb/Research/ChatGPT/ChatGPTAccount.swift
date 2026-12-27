@@ -74,7 +74,7 @@ public final class ChatGPTAccount {
     self.connection = nil
     ChatGPTKeychain.delete(Self.connectionKey)
     if await !revoke(connection) {
-      problem = String(localized: "Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Ardia in ChatGPT’s settings.")
+      problem = String(localized: "Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Gaz in ChatGPT’s settings.")
     }
   }
 

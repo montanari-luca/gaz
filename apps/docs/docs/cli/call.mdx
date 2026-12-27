@@ -1,6 +1,6 @@
 ---
 title: "ardia call and methods"
-description: "Discover every method your Ardia offers with ardia methods, and call any of them with ardia call."
+description: "Discover every method your Gaz offers with ardia methods, and call any of them with ardia call."
 date: "2026-12-01"
 category: "Command Line"
 categoryOrder: 4
@@ -9,9 +9,9 @@ order: 4
 ---
 # ardia call and methods
 
-`ardia methods` lists everything Ardia can do over its control socket, and `ardia call` sends any of it.
+`ardia methods` lists everything Gaz can do over its control socket, and `ardia call` sends any of it.
 
-The named commands (`tabs`, `run`, `history` and so on) cover the common tasks. Behind them, Ardia answers many more methods: settings, profiles, windows, splits, bookmarks, downloads, extensions, site permissions, sync and more. New methods arrive with each Ardia release, so you can use them without updating the command.
+The named commands (`tabs`, `run`, `history` and so on) cover the common tasks. Behind them, Gaz answers many more methods: settings, profiles, windows, splits, bookmarks, downloads, extensions, site permissions, sync and more. New methods arrive with each Gaz release, so you can use them without updating the command.
 
 ## Discover methods
 
@@ -21,7 +21,7 @@ ardia methods history.search      # one method: description, parameters and resu
 ardia methods --json              # the whole catalog as JSON
 ```
 
-`ardia methods` asks the Ardia that's running, so it always matches your version. Each method is marked as **reads** or **changes**: a method that changes something acts at once.
+`ardia methods` asks the Gaz that's running, so it always matches your version. Each method is marked as **reads** or **changes**: a method that changes something acts at once.
 
 ## Call a method
 
@@ -48,11 +48,11 @@ echo '{"command": "toggleSidebar"}' | ardia call run --params -
 
 `-p` can be repeated, and wins over `--params` for the same key.
 
-Parameters must be clean JSON: UTF-8, no `NaN` or `Infinity`, no number too large for a double, no key twice, at most 64 levels deep. Send `{}` (or nothing) when a method takes no parameters. The whole request is at most 1 MB. Ardia checks the parameters against the method's schema before it runs anything, so a typo in a parameter name is refused.
+Parameters must be clean JSON: UTF-8, no `NaN` or `Infinity`, no number too large for a double, no key twice, at most 64 levels deep. Send `{}` (or nothing) when a method takes no parameters. The whole request is at most 1 MB. Gaz checks the parameters against the method's schema before it runs anything, so a typo in a parameter name is refused.
 
 ### Output
 
-Without `--json`, `ardia call` prints the result in a readable form. With `--json` it prints Ardia's result as JSON, ready for `jq`:
+Without `--json`, `ardia call` prints the result in a readable form. With `--json` it prints Gaz's result as JSON, ready for `jq`:
 
 ```bash
 ardia call profiles.list --json > profiles.json
@@ -68,8 +68,8 @@ ardia methods profiles.list       # the result's shape, to write your jq filter 
 | Code | Meaning |
 | --- | --- |
 | `0` | Done |
-| `1` | Ardia refused or failed the method, with its message |
-| `2` | The parameters or options aren't valid (nothing was sent), Ardia can't be reached, or the connection dropped after the request went out (the method may or may not have run) |
+| `1` | Gaz refused or failed the method, with its message |
+| `2` | The parameters or options aren't valid (nothing was sent), Gaz can't be reached, or the connection dropped after the request went out (the method may or may not have run) |
 
 <Callout type="warning">
   After exit code `2` on a method that changes something, check the state before you retry: it may have run.
@@ -90,7 +90,7 @@ These are the areas the control socket covers. Run `ardia methods` for the exact
 | Spaces | `spaces.list`, `tabGroups.list` |
 | Split view | `splits.list`, `splits.create`, `splits.separate`, `splits.removeTab`, `splits.resize`, `splits.flip`, `splits.setOrientation` |
 | Peek | `peek.list`, `peek.open`, `peek.close`, `peek.toTab` |
-| Little Ardia | `littleArdia.open`, `littleArdia.close`, `littleArdia.toMain` |
+| Little Gaz | `littleArdia.open`, `littleArdia.close`, `littleArdia.toMain` |
 | Tile folders | `pins.folders`, `pins.createFolder`, `pins.renameFolder`, `pins.removeFolder`, `pins.addToFolder`, `pins.removeFromFolder` |
 | Bookmarks | `bookmarks.tree`, `bookmarks.search`, `bookmarks.get`, `bookmarks.add`, `bookmarks.addFolder`, `bookmarks.update`, `bookmarks.move`, `bookmarks.remove` |
 | History | `history.search`, `history.remove`, `history.clear` |
@@ -113,7 +113,7 @@ Some things can't be done from the command line at all, whatever the method:
 - Saved passwords, card numbers and cookie values are never returned.
 - Turning control itself on or off, and turning sync on or off or reading its recovery phrase.
 - Settings that let scripts run code in every page, such as Allow JavaScript from Apple Events.
-- Deleting a profile and uninstalling an extension ask you in Ardia first, and installing an extension opens its Web Store page for you to add it.
+- Deleting a profile and uninstalling an extension ask you in Gaz first, and installing an extension opens its Web Store page for you to add it.
 
 ## Examples
 
@@ -141,5 +141,5 @@ ardia methods media.control       # check the actions it takes first
 ```
 
 <Callout type="info">
-  The examples above use the parameter names Ardia's control socket documents. Always confirm with `ardia methods <name>` on your version: it lists every parameter, its type and the result's shape.
+  The examples above use the parameter names Gaz's control socket documents. Always confirm with `ardia methods <name>` on your version: it lists every parameter, its type and the result's shape.
 </Callout>

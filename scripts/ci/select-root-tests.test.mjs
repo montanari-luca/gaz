@@ -119,7 +119,7 @@ test("Checks scopes a local merge and push without a PR files API or a second ch
   check("push", { before: shared }, ["repo", "site"]);
   const page = git("rev-parse", "HEAD");
   commit("packages/core/src/ingestKeys.ts");
-  check("push", { before: page }, ["code", "repo", "site"]);
+  check("push", { before: page }, ["code", "repo"]);
   const keys = git("rev-parse", "HEAD");
   commit("apps/site/src/data/telemetry.ts");
   check("push", { before: keys }, ["repo", "site", "dashboard"]);
@@ -420,12 +420,12 @@ test("a pull request that changes any script the hello scan reads runs it", () =
 
 test("the named-path contract reads literal, relative and folder paths and flags each gap", () => {
   const testFile = "scripts/gpui-invariants.test.mjs";
-  const tracked = ["assets/brand/ardia/source/app-icon.svg", "apps/site/src/assets/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md", "spec/y.md", "notes/b.txt", "README.md"];
-  const source = 'read("assets/brand/ardia/source/app-icon.svg"); read(`apps/site/src/assets/app-icon.svg`); import x from "./a-baseline.json"; files(\'spec/x\'); read(`${dir}/y.md`); "spec/*.md"; "README.md"; "notes"';
+  const tracked = ["assets/brand/gaz/logo.png", "apps/site/src/assets/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md", "spec/y.md", "notes/b.txt", "README.md"];
+  const source = 'read("assets/brand/gaz/logo.png"); read(`apps/site/src/assets/app-icon.svg`); import x from "./a-baseline.json"; files(\'spec/x\'); read(`${dir}/y.md`); "spec/*.md"; "README.md"; "notes"';
   assert.deepEqual(namedRepoFiles(testFile, source, tracked), [
-    "README.md", "apps/site/src/assets/app-icon.svg", "assets/brand/ardia/source/app-icon.svg", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md",
+    "README.md", "apps/site/src/assets/app-icon.svg", "assets/brand/gaz/logo.png", "scripts/a-baseline.json", "spec/x/one.md", "spec/x/two.md",
   ]);
-  assert.deepEqual(namedPathGaps(testFile, ["assets/brand/ardia/source/app-icon.svg", "apps/site/src/assets/app-icon.svg"]), []);
+  assert.deepEqual(namedPathGaps(testFile, ["assets/brand/gaz/logo.png", "apps/site/src/assets/app-icon.svg"]), []);
   assert.deepEqual(namedPathGaps(testFile, ["apps/iphone/Ardia/App.swift", "notes/b.txt", "README.md"], { fixtures: ["README.md"] }), [
     "notes/b.txt never starts Checks",
     "notes/b.txt never starts the repository job",

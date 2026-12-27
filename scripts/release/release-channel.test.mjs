@@ -77,7 +77,7 @@ test("codesign prepares the exact notary submission and packaging waits for both
   const stub = (path, body) => writeFileSync(join(dir, path), "#!/usr/bin/env bash\nset -eu\n" + body + "\n", { mode: 0o755 });
   const sha = "a".repeat(40);
   const dist = join(dir, "dist/0.2.52-rc");
-  mkdirSync(join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app/Contents/Frameworks/Chromium Framework.framework"), { recursive: true });
+  mkdirSync(join(dist, "Ardia.xcarchive/Products/Applications/Gaz.app/Contents/Frameworks/Chromium Framework.framework"), { recursive: true });
   writeFileSync(join(dist, "provenance.txt"), "gpui port " + sha + "\n");
   writeFileSync(join(dir, "key"), "fixture");
   stub("bin/node", 'while [ $# -gt 0 ]; do if [ "$1" = --values-out ]; then printf "release_build=150\\nmin_macos=14\\n" > "$2"; fi; shift; done');
@@ -102,7 +102,7 @@ test("codesign prepares the exact notary submission and packaging waits for both
   stub("scripts/lib/pack-symbols.sh", 'echo packed > "$4"; echo uuid > "$5"');
   stub("scripts/release/notes.sh", 'echo "$*"');
   stub("scripts/release/package.sh", [
-    'test -f "$1/export/Ardia.app.ticket"',
+    'test -f "$1/export/Gaz.app.ticket"',
     'case "$4" in',
     '  --zip-only) echo signed > "$1/Ardia-$2.zip" ;;',
     '  --dmg-only) echo signed > "$1/Ardia-$2.dmg"; if [ "$FAIL_DMG" = 1 ]; then exit 1; fi ;;',

@@ -1,5 +1,3 @@
-use crate::telemetry::ENGINE_MATCH_KEY;
-
 pub fn os_version() -> Option<String> {
     let name = c"kern.osproductversion";
     let mut buffer = [0u8; 64];
@@ -45,26 +43,6 @@ pub fn boot_time_ms() -> Option<i64> {
     None
 }
 
-pub(crate) fn recorded_engine_match() -> Option<String> {
-    use objc2::rc::Retained;
-    use objc2::runtime::AnyObject;
-    use objc2::{class, msg_send};
-    use objc2_foundation::NSString;
-
-    let bundle: Option<Retained<AnyObject>> = unsafe { msg_send![class!(NSBundle), mainBundle] };
-    let bundle = bundle?;
-    let key = NSString::from_str(ENGINE_MATCH_KEY);
-    let value: Option<Retained<AnyObject>> =
-        unsafe { msg_send![&*bundle, objectForInfoDictionaryKey: &*key] };
-    let value = value?;
-    let is_string: bool = unsafe { msg_send![&*value, isKindOfClass: class!(NSString)] };
-    if !is_string {
-        return None;
-    }
-    let text: Retained<NSString> = unsafe { Retained::cast_unchecked(value) };
-    Some(text.to_string())
-}
-
 pub fn memory_gb() -> Option<u64> {
     let name = c"hw.memsize";
     let mut value: u64 = 0;
@@ -82,8 +60,4 @@ pub fn memory_gb() -> Option<u64> {
         return Some(value.div_ceil(1 << 30));
     }
     None
-}
-
-pub(crate) fn share_native_consent() {
-    ardia_engine::macos::platform::set_consent_epoch(&ardia_telemetry::consent_epoch());
 }

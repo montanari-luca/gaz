@@ -489,7 +489,7 @@ settings! {
     minimalism_pinned_icons: "minimalismPinnedIcons" => MinimalismPinnedIcons = MinimalismPinnedIcons::Letters, any, true;
     page_frame_zero_in_full_screen: "pageFrameZeroInFullScreen" => bool = false, any, true;
     page_frame_zero_when_tabs_hidden: "pageFrameZeroWhenTabsHidden" => bool = false, any, true;
-    drag_window_from_any_site: "dragWindowFromAnySite" => bool = false, any, true;
+    drag_window_from_any_site: "dragWindowFromAnySite" => bool = true, any, true;
     sliding_tab_highlight: "slidingTabHighlight" => bool = true, any, true;
     command_bar_placement: "commandBarPlacement" => CommandBarPlacement = CommandBarPlacement::Field, any, true;
     command_bar_start: "commandBarStart" => Value = empty_object(), command_bar_start, false;

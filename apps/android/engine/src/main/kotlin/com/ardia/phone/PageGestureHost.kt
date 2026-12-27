@@ -37,13 +37,7 @@ object PendingCounts {
     const val PASSWORDS_SAVE_NEVER = "passwords_save_never"
     const val PASSWORDS_SAVE_FAILED = "passwords_save_failed"
 
-    @Volatile
-    var sink: ((field: String, by: Int, window: Long) -> Unit)? = null
+    fun counter(app: Context, field: String): () -> Unit = {}
 
-    fun counter(app: Context, field: String): () -> Unit = { add(app, field, UsageConsent.window(app)) }
-
-    fun add(context: Context, field: String, window: Long?, by: Int = 1) {
-        if (window == null || by <= 0) return
-        runCatching { sink?.invoke(field, by, window) }
-    }
+    fun add(context: Context, field: String, window: Long?, by: Int = 1) = Unit
 }

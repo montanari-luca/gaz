@@ -1,7 +1,10 @@
 use std::borrow::Cow;
 mod app_route;
+mod app_scheme;
 
 pub use app_route::{AppRoute, app_url_route};
+pub use app_scheme::{SHOWN_APP_SCHEME, app_url_key, is_app_scheme, stored_app_url};
+use app_scheme::{app_url_in, split_own};
 
 use crate::go_link::is_go_link;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
@@ -643,7 +646,7 @@ pub fn to_app_url(url: &str) -> String {
 }
 
 fn split_webui(url: &str) -> Option<(&str, String, &str)> {
-    if let Some(app) = split_app(url, APP_SCHEME).or_else(|| split_app(url, "chrome")) {
+    if let Some(app) = split_own(url).or_else(|| split_app(url, "chrome")) {
         return (!app.1.is_empty()).then_some(app);
     }
     let (host, tail) = about_page(url)?;
@@ -664,7 +667,7 @@ pub fn about_page(url: &str) -> Option<(&str, &str)> {
 }
 
 pub fn to_engine_url(url: &str) -> String {
-    match split_app(url, APP_SCHEME) {
+    match split_own(url) {
         Some((view_source, host, rest)) if !host.is_empty() => {
             format!("{view_source}chrome://{host}{rest}")
         }
@@ -677,7 +680,7 @@ pub fn to_engine_url(url: &str) -> String {
 
 pub fn app_url_origin(url: &str) -> Option<String> {
     let (view_source, host, _) = split_webui(url)?;
-    Some(format!("{view_source}{APP_SCHEME}://{host}"))
+    Some(format!("{view_source}{SHOWN_APP_SCHEME}://{host}"))
 }
 
 pub fn site_origin(url: &str) -> Option<String> {
@@ -714,13 +717,7 @@ pub fn display_host(host: &str) -> String {
 }
 
 fn app_url_for_display(url: &str) -> Option<String> {
-    let (view_source, host, tail) = split_webui(url)?;
-    let tail = if tail == "/" || tail.starts_with("/?") || tail.starts_with("/#") {
-        tail.strip_prefix('/')?
-    } else {
-        tail
-    };
-    Some(format!("{view_source}{APP_SCHEME}://{host}{tail}"))
+    app_url_in(SHOWN_APP_SCHEME, url)
 }
 
 pub fn url_for_display(url: &str) -> String {
@@ -1128,13 +1125,16 @@ mod tests {
         ] {
             let chrome = format!("chrome://{tail}");
             let ardia = format!("ardia://{tail}");
-            for input in [&chrome, &ardia] {
+            let shown = format!("gaz://{tail}");
+            for (input, kept) in [(&chrome, &chrome), (&ardia, &ardia), (&shown, &ardia)] {
                 let fixed = fixup_url(input).unwrap();
                 assert_eq!(fixed, ardia);
-                assert_eq!(preserve_chrome_scheme(input, fixed.clone()), *input);
+                assert_eq!(preserve_chrome_scheme(input, fixed.clone()), *kept);
                 assert_eq!(to_engine_url(&fixed), chrome);
-                assert_eq!(url_for_display(input), ardia);
-                assert!(same_page(&chrome, &ardia));
+                assert_eq!(to_engine_url(&shown), chrome);
+                assert_eq!(url_for_display(input), shown);
+                assert_eq!(app_url_key(input).as_deref(), Some(ardia.as_str()));
+                assert!(same_page(&chrome, input));
             }
         }
         for host in ["flags", "version", "settings", "settings/appearance"] {
@@ -1155,9 +1155,10 @@ mod tests {
         for input in [
             "view-source:chrome://version/",
             "view-source:ardia://version",
+            "view-source:gaz://version",
         ] {
-            assert_eq!(url_for_display(input), "view-source:ardia://version");
-            assert_eq!(breadcrumb_host(input), "view-source:ardia://version");
+            assert_eq!(url_for_display(input), "view-source:gaz://version");
+            assert_eq!(breadcrumb_host(input), "view-source:gaz://version");
             assert!(same_page(input, "view-source:ardia://version#here"));
         }
         assert_eq!(
@@ -1306,6 +1307,7 @@ mod tests {
             "CHROME://NEWTAB",
             "chrome-native://newtab/",
             "ardia://newtab/",
+            "gaz://newtab/",
         ] {
             let url = fixup_url(typed).expect("a URL");
             assert_eq!(url, crate::new_tab::NEW_TAB_ADDRESS, "{typed}");
@@ -1324,6 +1326,7 @@ mod tests {
             "chrome://newtab/",
             "chrome-native://newtab/",
             "ARDIA://NEWTAB/",
+            "GAZ://NEWTAB/",
         ] {
             assert_eq!(app_url_route(routed), Some(AppRoute::NewTab), "{routed}");
         }
@@ -1331,10 +1334,19 @@ mod tests {
             app_url_route("ardia://gpu"),
             Some(AppRoute::Engine("chrome://gpu".into()))
         );
+        assert_eq!(
+            app_url_route("Gaz://settings/appearance"),
+            Some(AppRoute::Settings(Some("appearance".into())))
+        );
+        assert_eq!(app_url_route("gazette://settings"), None);
+        assert_eq!(stored_app_url("gaz://history?q=a"), "ardia://history?q=a");
+        for kept in ["gaz", "gaz:x", "gazette://x", "https://gaz.example/"] {
+            assert_eq!(stored_app_url(kept), kept);
+        }
         assert_eq!(app_url_route("https://x.com"), None);
         assert_eq!(
             app_url_origin("chrome://settings/x"),
-            Some("ardia://settings".into())
+            Some("gaz://settings".into())
         );
         assert_eq!(
             host_of("https://user@WWW.Example.com:8080/x"),
@@ -1345,7 +1357,7 @@ mod tests {
             url_for_display("https://user:pw@www.example.com/a?b"),
             "example.com/a?b"
         );
-        assert_eq!(display_url("ardia://settings/"), "ardia://settings");
+        assert_eq!(display_url("ardia://settings/"), "gaz://settings");
         assert_eq!(breadcrumb_host("https://www.github.com/x"), "github.com");
         assert_eq!(breadcrumb_host("http://localhost:3000/"), "localhost:3000");
     }

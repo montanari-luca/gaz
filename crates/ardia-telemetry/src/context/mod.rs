@@ -124,20 +124,4 @@ impl AppInfo {
         out.insert("engine.version".into(), json!(self.engine_version));
         out
     }
-
-    pub fn daily_resource(&self) -> Map<String, Value> {
-        let production = self.environment() == Environment::Production;
-        let mut out = Map::new();
-        out.insert("service.name".into(), json!("ardia-app"));
-        out.insert("service.version".into(), json!(self.app_version));
-        out.insert(
-            "deployment.environment".into(),
-            json!(if production {
-                "production"
-            } else {
-                "development"
-            }),
-        );
-        out
-    }
 }

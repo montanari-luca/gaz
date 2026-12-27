@@ -54,13 +54,13 @@ Every command uses the same scheme:
 | Code | Meaning | What to do |
 | --- | --- | --- |
 | `0` | Done | |
-| `1` | Ardia refused or failed the request, a check failed, or the input was wrong | Read the message on stderr |
-| `2` | Ardia can't be reached (not running, or control is off), the options weren't valid, or the connection dropped after the request went out | Start Ardia or turn control on; after a dropped connection, check whether it ran before retrying |
+| `1` | Gaz refused or failed the request, a check failed, or the input was wrong | Read the message on stderr |
+| `2` | Gaz can't be reached (not running, or control is off), the options weren't valid, or the connection dropped after the request went out | Start Gaz or turn control on; after a dropped connection, check whether it ran before retrying |
 | `130` | Interrupted (Ctrl-C) | |
 
 A few commands add their own:
 
-- `ardia scripts install` and `uninstall`: `3` means Ardia didn't answer within 10 seconds, so the outcome is unknown.
+- `ardia scripts install` and `uninstall`: `3` means Gaz didn't answer within 10 seconds, so the outcome is unknown.
 - `ardia hooks list`, `ardia config check` and `ardia theme check`: `1` means the file has a problem.
 - `ardia config get` and `ardia theme get`: `1` means the file doesn't set that key.
 - `ardia tabs --pid N`: `1` when no tab runs in that process.
@@ -74,14 +74,14 @@ The command never retries a request whose outcome is unknown, because it may hav
 set -u
 
 if ! ardia windows >/dev/null 2>&1; then
-  echo "Ardia isn't running, or the Command Line plugin is off in Settings › Plugins." >&2
+  echo "Gaz isn't running, or the Command Line plugin is off in Settings › Plugins." >&2
   exit 1
 fi
 
 ardia tabs open https://example.com --group Work
 case $? in
   0) ;;
-  1) echo "Ardia refused it (is there a group named Work?)" >&2; exit 1 ;;
+  1) echo "Gaz refused it (is there a group named Work?)" >&2; exit 1 ;;
   2) echo "Lost the connection; the tab may or may not have opened." >&2; exit 1 ;;
 esac
 ```
@@ -94,7 +94,7 @@ These go before or after the command name, for the commands that take them:
 
 | Option | Environment variable | What it does |
 | --- | --- | --- |
-| `--data-dir DIR` | `ARDIA_DATA_DIR` | Use another Ardia data folder instead of the installed app's. It also moves the config folder to `DIR/config` |
+| `--data-dir DIR` | `ARDIA_DATA_DIR` | Use another Gaz data folder instead of the installed app's. It also moves the config folder to `DIR/config` |
 | `--json` | | Print JSON |
 | `--timeout S` | | How long to wait for an answer, in seconds |
 | `--port N` | `ARDIA_PORT` | Talk to a plain DevTools server on `127.0.0.1:N` (for testing) |
@@ -106,7 +106,7 @@ A flag wins over its environment variable.
 
 | Variable | Used by | What it does |
 | --- | --- | --- |
-| `ARDIA_DATA_DIR` | every command | Another Ardia data folder |
+| `ARDIA_DATA_DIR` | every command | Another Gaz data folder |
 | `ARDIA_PORT`, `ARDIA_WS` | commands that drive pages | A test browser to talk to |
 | `ARDIA_CDP_URL` | `ardia scripts test` | A DevTools endpoint to test against |
 | `VISUAL`, `EDITOR` | `ardia config edit` | The editor to open (else `vi`) |
@@ -221,7 +221,7 @@ while :; do
   ardia browse reload >/dev/null
   new=$(ardia browse get text main --no-content-boundaries)
   if [ -n "$old" ] && [ "$new" != "$old" ]; then
-    osascript -e 'display notification "The status page changed" with title "Ardia"'
+    osascript -e 'display notification "The status page changed" with title "Gaz"'
   fi
   old=$new
   sleep 300
@@ -246,4 +246,4 @@ ardia run toggleSidebar
 ardia config set tabLayout top
 ```
 
-`ardia run` runs any command from `ardia commands`. `ardia config set` writes `config.json`, which Ardia applies at once; see [Config and themes](/config).
+`ardia run` runs any command from `ardia commands`. `ardia config set` writes `config.json`, which Gaz applies at once; see [Config and themes](/config).

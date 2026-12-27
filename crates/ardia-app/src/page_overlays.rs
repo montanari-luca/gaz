@@ -456,7 +456,7 @@ mod tests {
         );
         let folder = tempfile::tempdir().unwrap();
         let program = if ardia_platform::OsKind::current().is_mac() {
-            let bundle = folder.path().join("Ardia.app");
+            let bundle = folder.path().join("Gaz.app");
             std::fs::create_dir(&bundle).unwrap();
             bundle
         } else {

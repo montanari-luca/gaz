@@ -84,12 +84,12 @@ pub fn control_line(caller: Option<&ControlCaller>) -> (String, String, String) 
         None => (
             "A program".to_owned(),
             String::new(),
-            " is controlling Ardia".to_owned(),
+            " is controlling Gaz".to_owned(),
         ),
         Some(caller) => {
             let suffix = match caller.title.as_deref() {
-                Some(title) if !title.is_empty() => format!(" is controlling Ardia — {title}"),
-                _ => " is controlling Ardia".to_owned(),
+                Some(title) if !title.is_empty() => format!(" is controlling Gaz — {title}"),
+                _ => " is controlling Gaz".to_owned(),
             };
             (String::new(), caller.name.clone(), suffix)
         }
@@ -1231,11 +1231,11 @@ fn crashed_page(c: &Chrome, page: Rect, tab: &TabId, gone: PageGone) -> AnyEleme
     let (selector, title, body, retry) = match gone {
         PageGone::LaunchFailed { can_restart } => (
             "sad-tab-launch-failed",
-            crate::i18n::t("Ardia couldn't open this page"),
+            crate::i18n::t("Gaz couldn't open this page"),
             if can_restart {
-                crate::i18n::t("Restarting Ardia usually fixes this.")
+                crate::i18n::t("Restarting Gaz usually fixes this.")
             } else {
-                crate::i18n::t("Quitting and reopening Ardia usually fixes this.")
+                crate::i18n::t("Quitting and reopening Gaz usually fixes this.")
             },
             PushButton::new("sad-tab-try-again", "Try Again", p),
         ),
@@ -1251,7 +1251,7 @@ fn crashed_page(c: &Chrome, page: Rect, tab: &TabId, gone: PageGone) -> AnyEleme
             .click(Msg::PaneOverlay(PaneOverlayMsg::Reload(tab.clone()))),
     );
     let actions = if gone == (PageGone::LaunchFailed { can_restart: true }) {
-        let restart = PushButton::new("sad-tab-restart", "Restart Ardia", p)
+        let restart = PushButton::new("sad-tab-restart", "Restart Gaz", p)
             .kind(ButtonKind::Primary)
             .on_click(c.emit.click(Msg::PaneOverlay(PaneOverlayMsg::RestartArdia)));
         let row = div().flex().flex_wrap().justify_center().gap(px(space::M));
@@ -2387,7 +2387,7 @@ mod tests {
             (
                 String::new(),
                 "Agent".to_owned(),
-                " is controlling Ardia — Settings QA".to_owned()
+                " is controlling Gaz — Settings QA".to_owned()
             )
         );
         assert_eq!(
@@ -2399,7 +2399,7 @@ mod tests {
             (
                 String::new(),
                 "Agent".to_owned(),
-                " is controlling Ardia".to_owned()
+                " is controlling Gaz".to_owned()
             )
         );
         pill.sync(&on, false, start);

@@ -5,13 +5,13 @@ usage() {
   cat <<'EOF'
 Usage: scripts/dev-run.sh [options]
 
-Builds the dev Ardia and runs it from a persistent bundle, <target>/dev-app/Ardia.app, that is assembled
+Builds the dev Ardia and runs it from a persistent bundle, <target>/dev-app/Gaz.app, that is assembled
 and signed once per key and then only has its executable swapped:
   cold (no bundle, or its .dev-bundle-key is stale): scripts/build-gpui-macos.sh --skip-build --dev-fast
        clones Chromium Framework.framework copy-on-write, caches the icons in <target>/gpui-app-icon and signs
        the bundle once; the key is <engine key>:<Info.plist sha256>:<entitlements sha256>
   warm (every run): Contents/MacOS/ardia is a hard link to the cargo binary, swapped in with ln and mv -f
-       whenever it is another file, so current_exe() stays inside Ardia.app and the linker's ad hoc signature
+       whenever it is another file, so current_exe() stays inside Gaz.app and the linker's ad hoc signature
        is kept; with --entitlements it is a copy-on-write clone signed with Ardia.entitlements instead
 The key is rebuilt when Info.plist, Ardia.entitlements, scripts/build-gpui-macos.sh, the prebuilt engine table
 or engine/patches/series is newer than it, when the ArdiaCore.h the app builds with ($ARDIACORE_HEADER_DIR, or the
@@ -117,7 +117,7 @@ build_target="$target_dir"
 out="${out:-$target_dir/dev-app}"
 [[ "$out" == /* ]] || out="$PWD/$out"
 out="${out%/}"
-app="$out/Ardia.app"
+app="$out/Gaz.app"
 dst="$app/Contents/MacOS/ardia"
 stamp="$out/.dev-bundle-key"
 framework_record="$out/.dev-bundle-framework"

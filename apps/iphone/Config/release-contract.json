@@ -9,7 +9,7 @@
     "target": "Ardia",
     "product": "Ardia.app",
     "bundleId": "com.ardia.browser.ios",
-    "displayName": "Ardia"
+    "displayName": "Gaz"
   },
   "extensions": [
     {
@@ -17,14 +17,14 @@
       "product": "ArdiaShare.appex",
       "bundleId": "com.ardia.browser.ios.share",
       "point": "com.apple.share-services",
-      "displayName": "Ardia"
+      "displayName": "Gaz"
     },
     {
       "target": "ArdiaOpen",
       "product": "ArdiaOpen.appex",
       "bundleId": "com.ardia.browser.ios.open",
       "point": "com.apple.ui-services",
-      "displayName": "Open in Ardia"
+      "displayName": "Open in Gaz"
     },
     {
       "target": "ArdiaWidgets",

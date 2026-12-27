@@ -139,10 +139,10 @@ fn two_builds_into_one_folder_both_finish_with_a_signed_app() {
             assert!(output.status.success(), "{}", text(&output));
         }
     });
-    let app = out.join("Ardia.app");
+    let app = out.join("Gaz.app");
     assert!(app.join("Contents/MacOS/ardia").is_file());
     assert!(
-        !app.join("Ardia.app").exists(),
+        !app.join("Gaz.app").exists(),
         "one build never lands inside the other"
     );
     let verified = Command::new("codesign")
@@ -280,7 +280,7 @@ fn packaging_without_chromium_makes_a_signed_app() {
         &target,
     );
     assert!(output.status.success(), "{}", text(&output));
-    let app = out.join("Ardia.app");
+    let app = out.join("Gaz.app");
     let contents = app.join("Contents");
     assert!(contents.join("MacOS/ardia").is_file());
     assert_eq!(
@@ -288,7 +288,7 @@ fn packaging_without_chromium_makes_a_signed_app() {
         b"APPL????"
     );
     let plist = std::fs::read_to_string(contents.join("Info.plist")).unwrap();
-    assert!(plist.contains("<string>dev.ardia.browser</string>"));
+    assert!(plist.contains("<string>dev.gaz.browser</string>"));
     assert!(!plist.contains("@VERSION@") && !plist.contains("@BUILD@"));
     assert!(
         leftovers(&out).is_empty(),

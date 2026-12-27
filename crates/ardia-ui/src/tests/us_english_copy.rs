@@ -236,7 +236,7 @@ fn json_strings(value: &serde_json::Value, out: &mut Vec<String>) {
 #[test]
 fn shipped_json_copy_uses_us_english() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let found: Vec<String> = ["settings/whats_sent.json", "i18n/zh_hans.json"]
+    let found: Vec<String> = ["i18n/zh_hans.json"]
         .iter()
         .flat_map(|relative| {
             let text = std::fs::read_to_string(root.join(relative)).expect("a copy file reads");

@@ -9,9 +9,9 @@ order: 3
 ---
 # History, bookmarks and notes
 
-These commands read what's in your Ardia profiles: what you visited, what you pinned, what you saved and downloaded.
+These commands read what's in your Gaz profiles: what you visited, what you pinned, what you saved and downloaded.
 
-All of them need Ardia running with control on: the **Command Line** plugin's switch, or **Settings › Advanced › Let programs control Ardia** where Command Line isn't installed (see [The control switch](/cli#the-control-switch)). Private, guest and system profiles are always skipped, and none of them ever print cookies or saved passwords.
+All of them need Gaz running with control on: the **Command Line** plugin's switch, or **Settings › Advanced › Let programs control Gaz** where Command Line isn't installed (see [The control switch](/cli#the-control-switch)). Private, guest and system profiles are always skipped, and none of them ever print cookies or saved passwords.
 
 ## History
 
@@ -48,7 +48,7 @@ To change pins, use [`ardia tabs pin` and `unpin`](/cli/tabs#move-pin-and-arrang
 
 ## Bookmarks, downloads and more
 
-Everything else in your profiles is reachable through [`ardia call`](/cli/call). Run `ardia methods` to see what your Ardia offers, and `ardia methods <name>` for one method's parameters. Some you'll use often:
+Everything else in your profiles is reachable through [`ardia call`](/cli/call). Run `ardia methods` to see what your Gaz offers, and `ardia methods <name>` for one method's parameters. Some you'll use often:
 
 | Data | Read | Change |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ ardia notes rm github.com
 - A site is a host, optionally with a port (`localhost:3000`).
 - Without a site, `notes` works on the site of the `ardia browse` session's tab. Add `--tab <id>` for another tab's.
 - `-` reads the text from stdin.
-- Notes are kept in Ardia's data folder, one file per site, readable only by you, at most 8 KB each.
+- Notes are kept in Gaz's data folder, one file per site, readable only by you, at most 8 KB each.
 - `ardia notes` is the same as `ardia browse notes`.
 
 <Callout type="note">

@@ -17,7 +17,7 @@ const OLD_APP_UUID = "5b5b5b5b-1111-2222-3333-444444444444";
 const SPARKLE_UUID = "6c6c6c6c-1111-2222-3333-444444444444";
 const INTEL_FRAMEWORK_UUID = "8d8d8d8d-1111-2222-3333-444444444444";
 const INTEL_APP_UUID = "9e9e9e9e-1111-2222-3333-444444444444";
-const APP_DWARF = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP_DWARF = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
 
 const stubs = {
   gh: `#!/usr/bin/env bash
@@ -93,7 +93,7 @@ const run = (script, args, extra = {}) =>
 
 const makeApp = (name, uuid, dsymUuid = uuid, arch = "") => {
   const out = join(work, `out-${name}`);
-  const app = join(out, "Ardia.app");
+  const app = join(out, "Gaz.app");
   if (uuid) writeImage(app, "Contents/MacOS/Ardia", uuid, arch);
   writeImage(join(app, "Contents/Frameworks/Chromium Framework.framework/Versions/A"), "Chromium Framework", FRAMEWORK_UUID);
   const dsyms = join(out, "dSYMs");
@@ -334,10 +334,10 @@ test("--help prints the header", () => {
 
 test("publish-engine.sh copies the dSYMs with the framework, packs them before stripping and uploads them", () => {
   const source = readFileSync(join(scripts, "publish-engine.sh"), "utf8");
-  const copy = source.indexOf('"$framework" "$work/Ardia.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")');
+  const copy = source.indexOf('"$framework" "$work/Gaz.app/Contents/Frameworks/" "$(dirname "$framework")" "$out/dsyms")');
   const locked = source.indexOf('locked" chromium --wait 500 -- "${copy[@]}"');
-  const pack = source.indexOf('pack-symbols.sh" "$work/Ardia.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"');
-  const strip = source.indexOf('strip-engine.sh" "$work/Ardia.app" "$out/symbols"');
+  const pack = source.indexOf('pack-symbols.sh" "$work/Gaz.app/Contents/Frameworks/Chromium Framework.framework" "$out/dsyms" "$symbols_archive" "$uuids_file"');
+  const strip = source.indexOf('strip-engine.sh" "$work/Gaz.app" "$out/symbols"');
   assert.ok(copy > 0 && locked > copy, "the dSYMs are copied in the same locked command as the framework");
   assert.ok(pack > locked && strip > pack, "pack-symbols.sh runs on the copies, before strip-engine.sh");
   assert.match(source, /^symbols_archive="\$out\/\$\(engine_symbols_name "\$tag" "\$cpu"\)"$/m);
@@ -369,7 +369,7 @@ test("pack-symbols --app names the app's own dSYM by UUID and packs only that dS
   assert.equal(readFileSync(join(dir, "Ardia-0.2.47-nightly.5-uuids.txt"), "utf8"), `${APP_UUID}\tarm64\t${APP_DWARF}\n`);
   const members = execFileSync("tar", ["-tJf", join(dir, "Ardia-0.2.47-nightly.5-symbols.tar.xz")], { encoding: "utf8" }).trimEnd().split("\n");
   assert.ok(members.includes(APP_DWARF), members.join("\n"));
-  assert.ok(members.every((m) => m.split("/")[0] === "Ardia.app.dSYM"), members.join("\n"));
+  assert.ok(members.every((m) => m.split("/")[0] === "Gaz.app.dSYM"), members.join("\n"));
 });
 
 test("pack-symbols --app refuses an app whose dSYM is missing or from another build, and an app without its executable", () => {
@@ -538,11 +538,11 @@ test("the Release workflow carries the app's dSYM from the unsigned build throug
 test("unpack-build.py keeps the archive's dSYMs, so the sign job packs the app's symbols from them", () => {
   const version = "0.2.47-nightly.5";
   const tree = join(work, "build-tree");
-  const contents = join(tree, "Ardia.xcarchive/Products/Applications/Ardia.app/Contents");
+  const contents = join(tree, "Ardia.xcarchive/Products/Applications/Gaz.app/Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(
     join(contents, "Info.plist"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleExecutable</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser</string><key>CFBundleExecutable</key><string>Ardia</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>\n`,
   );
   writeImage(join(tree, "Ardia.xcarchive/dSYMs"), APP_DWARF, APP_UUID);
   writeFileSync(join(tree, "provenance.txt"), `version ${version}\n`);
@@ -581,12 +581,12 @@ test("real atos names an executable's frames (__TEXT at 0x100000000) and a dylib
     xcrun("clang", "-arch", "arm64", ...extra, object, "-o", output);
   };
 
-  const app = join(real, "Ardia.app");
+  const app = join(real, "Gaz.app");
   const executable = join(app, "Contents/MacOS/Ardia");
   build("int symbolication_probe(int x) { return x * 3 + 1; }\nint main(int argc, char **argv) { return symbolication_probe(argc); }\n", executable, []);
   const appDsyms = join(real, "app-dsyms");
   mkdirSync(appDsyms);
-  xcrun("dsymutil", executable, "-o", join(appDsyms, "Ardia.app.dSYM"));
+  xcrun("dsymutil", executable, "-o", join(appDsyms, "Gaz.app.dSYM"));
 
   const framework = join(real, "Chromium Framework.framework");
   const library = join(framework, "Versions/A/Chromium Framework");

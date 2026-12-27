@@ -7,7 +7,7 @@ pub enum Folder {}
 fn unsupported() -> Error {
     Error::new(
         ErrorKind::Unsupported,
-        "Folders opened beneath a held handle need Ardia on macOS or Linux for now.",
+        "Folders opened beneath a held handle need Gaz on macOS or Linux for now.",
     )
 }
 

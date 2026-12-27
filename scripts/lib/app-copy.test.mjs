@@ -13,7 +13,7 @@ function standInLaunchServices() {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "app-copy-lsregister-")));
   const log = join(dir, "calls.log");
   const tool = join(dir, "lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Gaz.app");
   mkdirSync(installed, { recursive: true });
   writeFileSync(log, "");
   writeFileSync(tool, `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(log)}\n`);
@@ -69,7 +69,7 @@ macTest("a copy is forgotten through the lsregister set after import, so tests n
 macTest("exit hook reports LaunchServices unregister failures and exits non-zero unless already marked forgotten", () => {
   const { dir, app, own } = fakeApp();
   const failTool = join(dir, "fail-lsregister");
-  const installed = join(dir, "Installed/Ardia.app");
+  const installed = join(dir, "Installed/Gaz.app");
   mkdirSync(installed, { recursive: true });
   writeFileSync(failTool, "#!/bin/sh\nexit 1\n");
   chmodSync(failTool, 0o755);

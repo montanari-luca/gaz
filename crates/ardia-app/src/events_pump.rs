@@ -1976,7 +1976,7 @@ impl AppCoordinator {
             return;
         }
         let Some(state_window) = self.state_window(window) else {
-            log::debug!("{tab} arrived in {window}, which has no Ardia window");
+            log::debug!("{tab} arrived in {window}, which has no Gaz window");
             return;
         };
         if let Some(known) = self.state_tab(tab) {
@@ -3524,7 +3524,7 @@ fn trusted_webui_source(url: &str) -> bool {
         return false;
     };
     let trusted_scheme = scheme.eq_ignore_ascii_case("chrome")
-        || scheme.eq_ignore_ascii_case(ardia_state::omnibox::url::APP_SCHEME)
+        || ardia_state::omnibox::url::is_app_scheme(scheme)
         || scheme.eq_ignore_ascii_case("devtools");
     if !trusted_scheme {
         return false;
@@ -3754,7 +3754,7 @@ mod close_trim_tests {
         assert!(trims_after_close(false, false));
         assert!(
             !trims_after_close(true, false),
-            "Ardia's own close already scheduled the trim"
+            "Gaz's own close already scheduled the trim"
         );
         assert!(
             !trims_after_close(false, true),

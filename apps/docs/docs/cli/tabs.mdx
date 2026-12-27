@@ -1,6 +1,6 @@
 ---
 title: "Tabs, groups and windows"
-description: "List and organize tabs and groups, apply whole layouts, list windows and run Ardia's own commands from the terminal."
+description: "List and organize tabs and groups, apply whole layouts, list windows and run Gaz's own commands from the terminal."
 date: "2026-12-01"
 category: "Command Line"
 categoryOrder: 4
@@ -9,7 +9,7 @@ order: 2
 ---
 # Tabs, groups and windows
 
-`ardia tabs`, `ardia groups` and `ardia apply` do what the sidebar does, and `ardia run` runs Ardia's own commands.
+`ardia tabs`, `ardia groups` and `ardia apply` do what the sidebar does, and `ardia run` runs Gaz's own commands.
 
 These commands use the same actions as the sidebar, so pins, nested groups and sync behave exactly as when you do it by hand. Nothing here changes which tab a window shows unless you ask (`--activate`, `tabs activate`) or close the tab it shows, and nothing focuses a window. Private windows are never listed or changed.
 
@@ -95,7 +95,7 @@ ardia tabs activate tab-6          # show it in its window (doesn't focus the wi
 ```bash
 ardia tabs rename tab-1 "Inbox"       # its own name
 ardia tabs rename tab-1               # back to the page's title
-ardia tabs icon tab-1 📬              # an emoji from Ardia's icon picker
+ardia tabs icon tab-1 📬              # an emoji from Gaz's icon picker
 ardia tabs icon tab-1 symbol:tray     # an SF Symbol
 ardia tabs icon tab-1 none            # a pinned row shows its title alone
 ardia tabs icon tab-1                 # back to the site's icon
@@ -124,7 +124,7 @@ ardia groups delete Old                       # gone, with its tabs
 ```
 
 - `create` makes a group from the tabs you name, the URLs you give (opened in the background), or else one new tab. New groups are **pinned**, as with New Group with Tab in the sidebar, unless `--unpinned` or `--parent`.
-- **Icons**: an emoji from Ardia's icon picker (`🚀`), `symbol:<SF Symbol name>` (`symbol:star`), or `none`.
+- **Icons**: an emoji from Gaz's icon picker (`🚀`), `symbol:<SF Symbol name>` (`symbol:star`), or `none`.
 - **Colours**: `grey`, `blue`, `red`, `yellow`, `green`, `pink`, `purple`, `cyan`, `orange`; `neutral` (the default: a box only under the pointer) or `none` (no box).
 - Pinned groups are in every window of their profile, so they don't move between windows.
 - A group backed by a shared folder can't be ungrouped, closed, deleted, unpinned or moved from here.
@@ -164,9 +164,9 @@ It reads JSON from a file (`ardia apply layout.json`) or stdin: a list of operat
 
 A batch holds at most 500 operations, and a list of URLs at most 100. With `--json`, the reply lists every tab and group the batch touched as they ended up, so you can check the result without listing again.
 
-## Windows and Ardia's commands
+## Windows and Gaz's commands
 
-`ardia run` runs any of Ardia's own commands (the ones in its menus, shortcuts and command bar) exactly as its menu item or shortcut would:
+`ardia run` runs any of Gaz's own commands (the ones in its menus, shortcuts and command bar) exactly as its menu item or shortcut would:
 
 ```bash
 ardia commands                           # ids, titles and variants
@@ -178,9 +178,9 @@ ardia run toggleSidebar --window 2       # a window id from ardia windows (defau
 ardia run togglePin --window 2 --tab 5   # a tab id from ardia windows; never changes focus
 ```
 
-Commands that quit Ardia, change which engine shows a page, change control itself or need an argument other than a variant (a profile, a bookmark, a window) aren't available. `ardia commands` lists only the ones that are.
+Commands that quit Gaz, change which engine shows a page, change control itself or need an argument other than a variant (a profile, a bookmark, a window) aren't available. `ardia commands` lists only the ones that are.
 
-`ardia windows` lists the windows and their tabs. For new windows, splits, Little Ardia and window sizes, use [`ardia call`](/cli/call) with the `windows.*`, `splits.*` and `littleArdia.*` methods.
+`ardia windows` lists the windows and their tabs. For new windows, splits, Little Gaz and window sizes, use [`ardia call`](/cli/call) with the `windows.*`, `splits.*` and `littleArdia.*` methods.
 
 ## Exit codes
 
@@ -188,6 +188,6 @@ Commands that quit Ardia, change which engine shows a page, change control itsel
 | --- | --- |
 | `0` | Done |
 | `1` | Refused, a bad request, or a target that isn't there. Nothing after the failing operation ran |
-| `2` | Ardia can't be reached, or the connection dropped after the request went out, so it may or may not have run |
+| `2` | Gaz can't be reached, or the connection dropped after the request went out, so it may or may not have run |
 
 `ardia run` exits `1` for an unknown command (with the closest ids) or a window that isn't there.

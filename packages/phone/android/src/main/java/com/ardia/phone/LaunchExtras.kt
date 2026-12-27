@@ -5,7 +5,7 @@ import com.ardia.appmodel.LaunchArguments
 import com.ardia.browser.BuildConfig
 
 object LaunchExtras {
-    private val prefixes = listOf("Ardia", "Browse")
+    private val prefixes = listOf("Gaz", "Browse")
 
     val allowedInThisBuild: Boolean get() = PhoneLab.isOn || BuildConfig.DEBUG
 

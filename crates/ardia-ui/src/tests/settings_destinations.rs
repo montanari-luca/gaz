@@ -18,7 +18,7 @@ use crate::popovers::extension_menus::{extension_entries, overflow_entries};
 use crate::popovers::toast::{ENGINE_VIDEO_SETTINGS_ACTION, open_settings_action};
 use crate::settings::data::SettingsQuery;
 use crate::settings::destination::{
-    ADDRESS_BAR_ACTION_ROW, CONTENT_BLOCKING_ROW, EXTENSIONS_ROW, UPDATES_ROW, WHATS_SENT_ROW,
+    ADDRESS_BAR_ACTION_ROW, CONTENT_BLOCKING_ROW, EXTENSIONS_ROW, UPDATES_ROW,
 };
 use crate::settings::rows::Pane;
 use crate::settings::subpages::Detail;
@@ -307,43 +307,6 @@ fn the_updates_destination_scrolls_to_the_updates_section(cx: &mut TestAppContex
     );
 }
 
-fn telemetry_ask(cx: &mut TestAppContext) -> Browser {
-    super::a11y_scenes_browser::ntp_with(
-        cx,
-        ardia_state::ntp_extras::NtpExtras {
-            check_in: false,
-            telemetry: ardia_state::ntp_extras::TelemetryChoice {
-                sharing: false,
-                decided: false,
-                ask_done: false,
-            },
-            existing_user: true,
-            release_notes: None,
-        },
-    )
-}
-
-fn settings_opened(browser: &Browser) -> bool {
-    browser
-        .host
-        .calls()
-        .contains(&HostCall::Utility(UtilityWindowKind::Settings))
-}
-
-fn click_whats_sent(browser: &Browser, cx: &mut TestAppContext) {
-    let body = browser.drawn(cx, "ntp-telemetry-ask-body");
-    let last_line = body.bottom() - gpui::px(6.);
-    let mut x = body.right() - gpui::px(1.);
-    while x > body.left() && !settings_opened(browser) {
-        browser.click_at(cx, gpui::point(x, last_line));
-        x -= gpui::px(4.);
-    }
-    assert!(
-        settings_opened(browser),
-        "clicking What's Sent in the New Tab ask opens Settings"
-    );
-}
-
 fn assert_shows_row_in_view(
     settings: WindowHandle<SettingsWindowView>,
     row: &'static str,
@@ -376,30 +339,6 @@ fn assert_shows_row_in_view(
 }
 
 #[gpui::test]
-fn clicking_whats_sent_in_the_new_tab_ask_reveals_the_whats_sent_row(cx: &mut TestAppContext) {
-    let _clock = super::support::SteppedClock::start();
-    let browser = telemetry_ask(cx);
-    click_whats_sent(&browser, cx);
-    let settings = open_settings_for(&browser.host, cx);
-    assert_shows_row_in_view(settings, WHATS_SENT_ROW, Pane::General, cx);
-}
-
-#[gpui::test]
-fn pressing_whats_sent_with_assistive_tech_reveals_the_whats_sent_row(cx: &mut TestAppContext) {
-    let _clock = super::support::SteppedClock::start();
-    let browser = telemetry_ask(cx);
-    assert!(super::a11y_scenes_browser::press(
-        cx,
-        browser.handle.into(),
-        gpui::accesskit::Role::Link,
-        ardia_state::ntp_extras::WHATS_SENT,
-    ));
-    assert!(settings_opened(&browser));
-    let settings = open_settings_for(&browser.host, cx);
-    assert_shows_row_in_view(settings, WHATS_SENT_ROW, Pane::General, cx);
-}
-
-#[gpui::test]
 fn blocking_turned_off_in_settings_opens_to_the_content_blocking_rows(cx: &mut TestAppContext) {
     let item = crate::site::menus::blocking_item(
         &ardia_state::TabId::new("t1"),
@@ -417,33 +356,6 @@ fn blocking_turned_off_in_settings_opens_to_the_content_blocking_rows(cx: &mut T
     send(&browser, cx, item.msgs[0].clone());
     cx.run_until_parked();
     assert_shows_row_in_view(settings, CONTENT_BLOCKING_ROW, Pane::General, cx);
-}
-
-#[gpui::test]
-fn the_whats_sent_destination_reveals_its_general_settings_row(cx: &mut TestAppContext) {
-    let browser = Browser::open(cx);
-    let settings = open_settings_for(&browser.host, cx);
-    cx.update(|cx| crate::settings::request(SettingsDestination::whats_sent(), cx));
-    cx.run_until_parked();
-    assert_eq!(
-        settings.read_with(cx, |v, _| v.pane()).expect("open"),
-        Pane::General
-    );
-    assert_eq!(
-        settings.read_with(cx, |v, _| v.flashed()).expect("open"),
-        Some(WHATS_SENT_ROW)
-    );
-    assert!(
-        settings
-            .read_with(cx, |v, _| crate::settings::panes::block_index(
-                &v.state.settings,
-                &v.system,
-                Pane::General,
-                WHATS_SENT_ROW,
-            ))
-            .expect("open")
-            .is_some()
-    );
 }
 
 #[gpui::test]
@@ -761,7 +673,7 @@ fn typing_ardia_settings_urls_opens_settings_without_changing_tabs(cx: &mut Test
     assert_eq!(
         settings.read_with(cx, |v, _| v.pane()).expect("open"),
         Pane::Shortcuts,
-        "chrome://settings stays in the browser tab instead of opening Ardia Settings"
+        "chrome://settings stays in the browser tab instead of opening Gaz Settings"
     );
     assert_eq!(
         browser

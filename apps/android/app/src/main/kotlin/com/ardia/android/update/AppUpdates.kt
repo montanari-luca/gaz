@@ -85,7 +85,7 @@ object AppUpdates {
     fun installedVersionOf(context: Context): AndroidRelease? {
         val id = context.resources.getIdentifier(RELEASE_VERSION_RESOURCE, "string", context.packageName)
         val releaseVersion = if (id == 0) null else runCatching { context.getString(id) }.getOrNull()
-        return ReleaseCheck.installedReleaseVersion(releaseVersion, BuildConfig.DEBUG, BuildConfig.ARDIA_SELF_UPDATE_ENABLED)
+        return ReleaseCheck.installedReleaseVersion(releaseVersion, BuildConfig.DEBUG, ReleaseCheck.OWN_RELEASES && BuildConfig.ARDIA_SELF_UPDATE_ENABLED)
     }
 
     fun start(app: Context, owner: CoroutineScope, open: () -> Unit) {
@@ -621,7 +621,7 @@ object AppUpdates {
 
     private fun copyLink(url: String) {
         val app = context ?: return
-        runCatching { app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Ardia", url)) }
+        runCatching { app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Gaz", url)) }
     }
 
     private fun takeInstallRequest(): Boolean {

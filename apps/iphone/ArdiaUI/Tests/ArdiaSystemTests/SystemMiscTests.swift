@@ -44,16 +44,16 @@ struct SpotlightTests {
 
 struct QuickActionTests {
   @Test(arguments: [
-    ("com.shivamhwp.ardiarust.search", SystemRequest.search(query: nil)),
-    ("com.shivamhwp.ardiarust.voice", .voiceSearch),
-    ("com.shivamhwp.ardiarust.incognito", .incognito),
+    ("dev.gaz.browser.ios.search", SystemRequest.search(query: nil)),
+    ("dev.gaz.browser.ios.voice", .voiceSearch),
+    ("dev.gaz.browser.ios.incognito", .incognito),
   ])
   func typesMapToRequests(type: String, request: SystemRequest) throws {
     #expect(try #require(QuickAction(type: type)).request == request)
   }
 
   @Test func unknownTypesAreIgnored() {
-    #expect(QuickAction(type: "com.shivamhwp.ardiarust.open") == nil)
+    #expect(QuickAction(type: "dev.gaz.browser.ios.open") == nil)
     #expect(QuickAction(type: "") == nil)
     #expect(QuickAction(type: "search") == nil)
     #expect(QuickAction(type: "com.ardia.browser.ios.search") == nil)

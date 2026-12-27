@@ -128,7 +128,7 @@ fn serve(options: &WatchOptions) -> Result<Exit> {
             Some(Event::App(message)) => session.on_app(message, &events),
             Some(Event::Disconnected) => {
                 session.connection = None;
-                say("[hot] Ardia disconnected; patches wait until it reconnects");
+                say("[hot] Gaz disconnected; patches wait until it reconnects");
             }
         }
     }
@@ -301,7 +301,7 @@ impl<'a> Session<'a> {
                 }
                 if self.app_pid.is_some_and(|first| first != pid) {
                     self.blocked = Some(format!(
-                        "Ardia reconnected as pid {pid}, so the patches already applied are gone"
+                        "Gaz reconnected as pid {pid}, so the patches already applied are gone"
                     ));
                 }
                 self.app_pid.get_or_insert(pid);
@@ -327,7 +327,7 @@ impl<'a> Session<'a> {
                     }
                     None => "tokens only".into(),
                 };
-                say(&format!("[hot] Ardia {pid} connected ({note})"));
+                say(&format!("[hot] Gaz {pid} connected ({note})"));
                 for crate_name in std::mem::take(&mut self.held) {
                     self.patch(crate_name, Instant::now(), events);
                 }
@@ -423,7 +423,7 @@ impl<'a> Session<'a> {
             .and_then(|connection| connection.pid)
         else {
             say(&format!(
-                "[tier2] {crate_name} edit held until Ardia connects to {}",
+                "[tier2] {crate_name} edit held until Gaz connects to {}",
                 self.options.socket.display()
             ));
             self.held.insert(crate_name);
@@ -497,7 +497,7 @@ impl<'a> Session<'a> {
 
     fn send(&mut self, built: &BuiltPatch, events: &Receiver<Event>) -> Result<f64, String> {
         let Some(connection) = self.connection.as_mut() else {
-            return Err("Ardia disconnected before the patch was sent".into());
+            return Err("Gaz disconnected before the patch was sent".into());
         };
         connection
             .stream
@@ -519,23 +519,26 @@ impl<'a> Session<'a> {
                     ok: false, error, ..
                 })) => {
                     return Err(format!(
-                        "Ardia refused the patch: {}",
+                        "Gaz refused the patch: {}",
                         error.unwrap_or_else(|| "no reason given".into())
                     ));
                 }
                 Ok(Event::Disconnected) => {
                     self.connection = None;
-                    self.blocked = Some("Ardia disconnected while applying a patch".into());
-                    return Err("Ardia disconnected while applying the patch (it may have crashed); press r".into());
+                    self.blocked = Some("Gaz disconnected while applying a patch".into());
+                    return Err(
+                        "Gaz disconnected while applying the patch (it may have crashed); press r"
+                            .into(),
+                    );
                 }
                 Ok(other) => self.deferred.push_back(other),
                 Err(_) => {
                     self.blocked = Some(format!(
-                        "Ardia didn't confirm a patch within {}s, so the running code is unknown",
+                        "Gaz didn't confirm a patch within {}s, so the running code is unknown",
                         ACK_TIMEOUT.as_secs()
                     ));
                     return Err(format!(
-                        "no ack from Ardia within {}s; Rust patches stop until r restarts it",
+                        "no ack from Gaz within {}s; Rust patches stop until r restarts it",
                         ACK_TIMEOUT.as_secs()
                     ));
                 }
@@ -551,7 +554,7 @@ impl<'a> Session<'a> {
             });
         match parsed {
             Ok(value) => say(&format!(
-                "[tier1] dev-tokens.json: {} overrides checked in {:.2}ms; Ardia applies them through its kqueue watcher",
+                "[tier1] dev-tokens.json: {} overrides checked in {:.2}ms; Gaz applies them through its kqueue watcher",
                 count_overrides(&value),
                 ms(started)
             )),

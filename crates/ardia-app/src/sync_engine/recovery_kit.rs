@@ -10,18 +10,18 @@ pub use files::TempKit;
 use files::{still_running, write_private_atomic};
 pub use platform::{created_date, pdf, preview_png, qr_png};
 
-pub const PDF_NAME: &str = "Ardia Recovery Kit.pdf";
-pub const TEXT_NAME: &str = "Ardia Recovery Kit.txt";
-pub const TEMPORARY_FOLDER: &str = "Ardia Recovery Kit";
+pub const PDF_NAME: &str = "Gaz Recovery Kit.pdf";
+pub const TEXT_NAME: &str = "Gaz Recovery Kit.txt";
+pub const TEMPORARY_FOLDER: &str = "Gaz Recovery Kit";
 pub const HIDDEN_WORD: &str = "••••••";
 pub const QR_SCALE: f64 = 8.0;
 
 pub const STEPS: [&str; 3] = [
-    "Open Ardia › Settings › General › Sync, and choose the same sync folder.",
+    "Open Gaz › Settings › General › Sync, and choose the same sync folder.",
     "Click Enter Recovery Phrase.",
     "Paste the 24 words below.",
 ];
-pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Ardia can’t recover the words for you: there’s no server and no other copy.";
+pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Gaz can’t recover the words for you: there’s no server and no other copy.";
 
 pub fn hidden_words() -> Vec<String> {
     vec![HIDDEN_WORD.to_owned(); 24]
@@ -29,7 +29,7 @@ pub fn hidden_words() -> Vec<String> {
 
 pub fn text(words: &[String], date: &str, device: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "Ardia Recovery Kit".into(),
+        "Gaz Recovery Kit".into(),
         format!("Created {date} on {device}"),
         String::new(),
         RECOVERY_KIT_INTRO.into(),
@@ -142,12 +142,12 @@ mod tests {
         let words: Vec<String> = (1..=24).map(|i| format!("w{i}")).collect();
         let kit = text(&words, "November 26, 2026", "Studio");
         let lines: Vec<&str> = kit.split('\n').collect();
-        assert_eq!(lines[0], "Ardia Recovery Kit");
+        assert_eq!(lines[0], "Gaz Recovery Kit");
         assert_eq!(lines[1], "Created November 26, 2026 on Studio");
         assert_eq!(lines[3], RECOVERY_KIT_INTRO);
         assert_eq!(
             lines[5],
-            "1. Open Ardia › Settings › General › Sync, and choose the same sync folder."
+            "1. Open Gaz › Settings › General › Sync, and choose the same sync folder."
         );
         assert_eq!(lines[9], "Recovery phrase:");
         assert_eq!(lines[11], " 1. w1");
@@ -226,11 +226,11 @@ mod tests {
             1,
             "one kit belongs to another copy that is still open"
         );
-        assert!(theirs.exists(), "a kit a running copy of Ardia made stays");
+        assert!(theirs.exists(), "a kit a running copy of Gaz made stays");
         assert!(mine.exists(), "a kit made this session stays");
         assert!(
             !left.exists(),
-            "a kit a closed copy of Ardia left behind goes"
+            "a kit a closed copy of Gaz left behind goes"
         );
         remove_kits_in(root.path(), std::process::id(), false);
         assert!(

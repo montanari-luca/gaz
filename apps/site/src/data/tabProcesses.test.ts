@@ -22,7 +22,7 @@ test("every other figure stays, whatever version it was measured with", () => {
   for (const { id } of rows.filter(({ id }) => !COUNTED.includes(id))) assert.equal(isOutdatedByTabProcesses(id, "0.2.38-nightly.8"), false, id);
 });
 
-test("a card shows only while Ardia is ahead of every browser on it", () => {
+test("a card shows only while Gaz is ahead of every browser on it", () => {
   assert.equal(isStillAhead([1.5, 2.6]), true);
   assert.equal(isStillAhead([0.9, 2.6]), false);
   assert.equal(isStillAhead([1, 2.6]), false);

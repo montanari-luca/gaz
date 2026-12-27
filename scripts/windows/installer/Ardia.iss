@@ -11,10 +11,10 @@
 
 [Setup]
 AppId={{47A92F18-32B0-4548-A1EF-72C217FE1836}
-AppName=Ardia
+AppName=Gaz
 AppVersion={#Version}
-AppVerName=Ardia {#Version}
-AppPublisher=Ardia
+AppVerName=Gaz {#Version}
+AppPublisher=Gaz
 AppPublisherURL=https://ardia.dev
 AppSupportURL=https://github.com/ardia-browser/ardia/issues
 DefaultDirName={localappdata}\Programs\Ardia
@@ -34,7 +34,7 @@ ArchitecturesAllowed={#Allowed}
 ArchitecturesInstallIn64BitMode={#Allowed}
 SetupIconFile={#Icon}
 UninstallDisplayIcon={app}\Ardia.ico
-UninstallDisplayName=Ardia
+UninstallDisplayName=Gaz
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
@@ -65,26 +65,26 @@ Type: files; Name: "{app}\debug.log"
 Type: dirifempty; Name: "{app}"
 
 [Registry]
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM"; ValueType: string; ValueName: ""; ValueData: "Ardia HTML Document"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM"; ValueType: string; ValueName: ""; ValueData: "Gaz HTML Document"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Ardia"
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Ardia"
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF"; ValueType: string; ValueName: ""; ValueData: "Ardia PDF Document"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF"; ValueType: string; ValueName: ""; ValueData: "Gaz PDF Document"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Ardia"
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Ardia"
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia"; ValueType: string; ValueName: ""; ValueData: "Ardia"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Ardia"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia"; ValueType: string; ValueName: ""; ValueData: "Gaz"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "ArdiaHTM"
@@ -111,11 +111,11 @@ Root: HKCU; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string; ValueName: "ArdiaHTM"; ValueData: ""; Flags: uninsdeletevalue
 
 [Icons]
-Name: "{autoprograms}\Ardia"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"
-Name: "{autodesktop}\Ardia"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"; Tasks: desktopicon
+Name: "{autoprograms}\Gaz"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"
+Name: "{autodesktop}\Gaz"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Ardia.exe"; Description: "Open Ardia"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Ardia.exe"; Description: "Open Gaz"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Ardia.exe"; Flags: nowait skipifnotsilent; Check: RelaunchAsked
 
 [Code]
@@ -291,7 +291,7 @@ begin
   Launcher := ExpandConstant('{app}\Ardia.exe');
   while AppBlocksUpdate and ArdiaRuns(Launcher, False) do
   begin
-    if MsgBox('Ardia is open, so setup can''t install this version yet.' + #13#10#13#10 + 'Choose Quit Ardia in Ardia''s menu, then click Retry. Or click Cancel to install nothing.', mbInformation, MB_RETRYCANCEL) <> IDRETRY then
+    if MsgBox('Gaz is open, so setup can''t install this version yet.' + #13#10#13#10 + 'Choose Quit Gaz in Gaz''s menu, then click Retry. Or click Cancel to install nothing.', mbInformation, MB_RETRYCANCEL) <> IDRETRY then
     begin
       Log('Ardia stays open, so nothing is installed');
       Result := True;
@@ -342,7 +342,7 @@ begin
   Result := '';
   if ArdiaLeftOpen then
   begin
-    Result := 'Ardia is still open, so nothing was installed or changed. Quit Ardia, then run this installer again.';
+    Result := 'Gaz is still open, so nothing was installed or changed. Quit Gaz, then run this installer again.';
     Exit;
   end;
   Waited := 0;
@@ -354,7 +354,7 @@ begin
   if RelaunchAsked and AppBlocksUpdate then
   begin
     Log('Ardia was still running, or another program kept its files from being replaced, for ' + IntToStr(Waited) + ' ms, so the update stops without changing it');
-    Result := 'Ardia is still running, or another program is using its files, so this update was not installed. Quit Ardia and update again.';
+    Result := 'Gaz is still running, or another program is using its files, so this update was not installed. Quit Gaz and update again.';
     ReopenArdia;
     Exit;
   end;
@@ -363,7 +363,7 @@ begin
   if Block < 0 then
     Result := 'Setup could not check the new files, so nothing was installed or changed. Make sure this PC has free disk space, then run this installer again.'
   else
-    Result := 'Windows would block this version of Ardia (Windows error ' + IntToStr(Block) + '), so nothing was installed or changed. Running this installer again will not help while the block is on. See ardia.dev/docs/windows-blocked';
+    Result := 'Windows would block this version of Gaz (Windows error ' + IntToStr(Block) + '), so nothing was installed or changed. Running this installer again will not help while the block is on. See ardia.dev/docs/windows-blocked';
   if RelaunchAsked then ReopenAfterBlock(Block);
 end;
 

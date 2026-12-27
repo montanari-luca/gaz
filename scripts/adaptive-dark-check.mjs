@@ -8,7 +8,7 @@ import { freePort, launch } from "./lib/instance.mjs";
 import { decodePng, toRgba } from "./lib/png.mjs";
 
 const app = process.argv[2];
-assert(app, "node scripts/adaptive-dark-check.mjs <Ardia.app>");
+assert(app, "node scripts/adaptive-dark-check.mjs <Gaz.app>");
 const html = `<!doctype html><meta charset=utf-8><title>Chat reactions</title>
 <style>
 body { margin:0; font:18px system-ui; background:white }

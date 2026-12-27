@@ -90,7 +90,7 @@ object PhonePages {
 
     @Synchronized
     fun engine(context: Context): DevelopmentWebViewEngine = shared ?: run {
-        if (UpgradeGate.pending(context)) throw CodedException("ERR_IMPORT_PENDING", "The import from the previous Ardia app has not finished", null)
+        if (UpgradeGate.pending(context)) throw CodedException("ERR_IMPORT_PENDING", "The import from the previous Gaz app has not finished", null)
         create(context.applicationContext)
     }
 

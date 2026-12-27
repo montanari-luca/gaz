@@ -66,7 +66,7 @@ test("the Swift shims and libraries that only mention swift in a directory are j
 });
 
 test("each architecture of a universal binary bans the Swift runtime on its own", () => {
-  const slice = (arch, body) => `/Applications/Ardia.app/Contents/MacOS/Ardia (architecture ${arch}):\n${body}`;
+  const slice = (arch, body) => `/Applications/Gaz.app/Contents/MacOS/Ardia (architecture ${arch}):\n${body}`;
   const swift = load("LC_LOAD_DYLIB", "/usr/lib/swift/libswiftCore.dylib");
   const intelOnly = premainVerdict(parseLoadCommands(slice("arm64", SYSTEM) + slice("x86_64", SYSTEM + swift)));
   assert.deepEqual(intelOnly.unexpected, [{ command: "LC_LOAD_DYLIB", name: "/usr/lib/swift/libswiftCore.dylib", arch: "x86_64", forbidden: "swift-runtime" }]);
@@ -80,7 +80,7 @@ test("every allowed and forbidden entry says why", () => {
 test("an app bundle resolves to the executable its Info.plist names", () => {
   const dir = mkdtempSync(join(realpathSync(tmpdir()), "premain-dylibs-"));
   try {
-    const app = join(dir, "Ardia.app");
+    const app = join(dir, "Gaz.app");
     mkdirSync(join(app, "Contents", "MacOS"), { recursive: true });
     writeFileSync(join(app, "Contents", "Info.plist"), "<plist><dict>\n  <key>CFBundleExecutable</key>\n  <string>ardia</string>\n</dict></plist>");
     assert.equal(executableOf(app), join(app, "Contents", "MacOS", "ardia"));
@@ -92,7 +92,7 @@ test("an app bundle resolves to the executable its Info.plist names", () => {
 
 test("usage and a missing path exit 64", () => {
   assert.equal(spawnSync(process.execPath, [script], { encoding: "utf8" }).status, 64);
-  assert.equal(spawnSync(process.execPath, [script, "/no/such/Ardia.app"], { encoding: "utf8" }).status, 64);
+  assert.equal(spawnSync(process.execPath, [script, "/no/such/Gaz.app"], { encoding: "utf8" }).status, 64);
 });
 
 const canLink = process.platform === "darwin" && spawnSync("clang", ["--version"]).status === 0 && spawnSync("otool", ["-h", "/bin/ls"]).status === 0;

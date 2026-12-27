@@ -119,6 +119,7 @@ pub struct MenuContext {
     pub bookmarks_hidden: bool,
     pub show_onboarding: bool,
     pub video_tour: bool,
+    pub unavailable: &'static [&'static str],
 }
 
 const CMD: Modifiers = Modifiers::COMMAND;
@@ -355,7 +356,7 @@ fn bookmark_lists(bookmarks: &MenuBookmarks) -> Vec<MenuItem> {
 
 pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
     let app = if context.app_name.is_empty() {
-        "Ardia"
+        "Gaz"
     } else {
         context.app_name.as_str()
     };
@@ -397,11 +398,11 @@ pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
             command("New Incognito Window", "newIncognitoWindow")
                 .key("n", SHIFT | CMD)
                 .item(),
-            command("New Little Ardia Window", "newLittleArdia")
+            command("New Little Gaz Window", "newLittleArdia")
                 .key("n", OPT | CMD)
                 .item(),
             hidden_submenu(
-                "New Little Ardia Window in Profile",
+                "New Little Gaz Window in Profile",
                 profiles::entries(&context.profiles, "newLittleArdia"),
                 !many_profiles,
             ),
@@ -921,9 +922,15 @@ pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
         ],
     );
     let mut help_items = vec![
-        command("Report a Problem…", "reportProblem")
-            .key("i", OPT | SHIFT | CMD)
-            .item(),
+        if context.unavailable.contains(&"reportProblem") {
+            command("Report a Problem…", "reportProblem")
+                .hidden()
+                .item()
+        } else {
+            command("Report a Problem…", "reportProblem")
+                .key("i", OPT | SHIFT | CMD)
+                .item()
+        },
         command("Keyboard Shortcuts", "keyboardShortcuts").item(),
         command("Tool Tour", "toolTour").item(),
         if context.video_tour {
@@ -1029,7 +1036,7 @@ mod tests {
 
     fn context() -> MenuContext {
         MenuContext {
-            app_name: "Ardia".into(),
+            app_name: "Gaz".into(),
             profiles: vec![
                 ProfileEntry {
                     id: "p1".into(),
@@ -1076,7 +1083,7 @@ mod tests {
         assert_eq!(
             bar.titles(),
             [
-                "Ardia",
+                "Gaz",
                 "File",
                 "Edit",
                 "View",
@@ -1199,6 +1206,23 @@ mod tests {
     }
 
     #[test]
+    fn report_a_problem_shows_only_when_the_build_has_somewhere_to_send_it() {
+        let shown = |unavailable: &'static [&'static str]| {
+            let bar = dia_menu_bar(&MenuContext {
+                unavailable,
+                ..context()
+            });
+            bar.commands()
+                .iter()
+                .find(|c| c.command == "reportProblem")
+                .map(|c| (!c.hidden, c.shortcut.is_some()))
+                .expect("Help lists Report a Problem")
+        };
+        assert_eq!(shown(&["reportProblem"]), (false, false));
+        assert_eq!(shown(&[]), (true, true));
+    }
+
+    #[test]
     fn dynamic_lists_fill_their_menus() {
         let bar = dia_menu_bar(&context());
         let commands = bar.commands();
@@ -1287,10 +1311,10 @@ mod tests {
             serde_json::to_value(&item).unwrap(),
             json!({"kind": "command", "title": "New Tab", "command": "newTab", "key": "t", "modifiers": CMD.0, "hidden": false, "alternate": false, "enabled": true, "checked": false})
         );
-        let hide = standard("Hide Ardia", "hide:").app().key("h", CMD).item();
+        let hide = standard("Hide Gaz", "hide:").app().key("h", CMD).item();
         assert_eq!(
             serde_json::to_value(&hide).unwrap(),
-            json!({"kind": "standard", "title": "Hide Ardia", "action": "hide:", "target": "app", "key": "h", "modifiers": CMD.0, "hidden": false, "alternate": false})
+            json!({"kind": "standard", "title": "Hide Gaz", "action": "hide:", "target": "app", "key": "h", "modifiers": CMD.0, "hidden": false, "alternate": false})
         );
         assert_eq!(
             serde_json::to_value(sep()).unwrap(),

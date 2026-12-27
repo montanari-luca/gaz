@@ -159,7 +159,7 @@ export const nightly6: Scene[] = [
     points: ["share works on windows"],
     before: "Nothing opened",
     after: "The Windows dialog",
-    props: [{ kind: "panel", when: "after", title: "Share link", field: "Ardia – Room to browse", rows: [{ text: "Nearby sharing" }, { text: "Mail" }, { text: "Copy link" }] }],
+    props: [{ kind: "panel", when: "after", title: "Share link", field: "Gaz – Room to browse", rows: [{ text: "Nearby sharing" }, { text: "Mail" }, { text: "Copy link" }] }],
   },
   {
     points: ["ardia warns about a tab"],
@@ -179,8 +179,8 @@ export const nightly6: Scene[] = [
     before: "Kept the old one",
     after: "Fills the new one",
     props: [
-      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "old-station-9", mark: "no" }] },
-      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Ardia fills", detail: "new-harbor-27", mark: "yes" }] },
+      { kind: "panel", when: "before", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Gaz fills", detail: "old-station-9", mark: "no" }] },
+      { kind: "panel", when: "after", title: "github.com", rows: [{ text: "You typed", detail: "new-harbor-27" }, { text: "Gaz fills", detail: "new-harbor-27", mark: "yes" }] },
     ],
   },
   {
@@ -220,7 +220,7 @@ export const nightly6: Scene[] = [
     points: ["starting ardia in incognito"],
     before: "All windows opened",
     after: "Only the private one",
-    props: [{ kind: "gone", when: "after" }, { kind: "panel", title: "Incognito", field: "Search or enter address", note: "Ardia won’t keep your history or cookies from this window." }],
+    props: [{ kind: "gone", when: "after" }, { kind: "panel", title: "Incognito", field: "Search or enter address", note: "Gaz won’t keep your history or cookies from this window." }],
   },
   {
     points: ["tiling desktops such as niri"],
@@ -249,11 +249,11 @@ export const nightly6: Scene[] = [
   {
     points: ["a closed page can no longer take", "a page in a container tab", "pages that search through", "a tab no longer gets stuck", "screenshots of tabs"],
     title: "Fewer crashes and hangs.",
-    before: "Ardia closed",
+    before: "Gaz closed",
     after: "Keeps going",
     props: [
       { kind: "gone", when: "before" },
-      { kind: "panel", when: "before", title: "Ardia quit unexpectedly", buttons: ["Reopen"] },
+      { kind: "panel", when: "before", title: "Gaz quit unexpectedly", buttons: ["Reopen"] },
     ],
   },
   {

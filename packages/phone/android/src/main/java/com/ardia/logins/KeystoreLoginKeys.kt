@@ -93,12 +93,12 @@ class KeystoreLoginKeys(private val prefix: String = PREFIX, private val legacy:
     fun aliasFor(activation: String): String = if (activation.isEmpty()) legacy ?: prefix else prefix + activation
 
     companion object {
-        const val LEGACY = "Ardia Logins Key"
-        const val PREFIX = "Ardia Logins Key/"
+        const val LEGACY = "Gaz Logins Key"
+        const val PREFIX = "Gaz Logins Key/"
         const val AUTHENTICATORS = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG or android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
         private const val PROVIDER = "AndroidKeyStore"
         private const val KEY_BITS = 2048
 
-        const val TEST_PREFIX = "Ardia Logins Test Key/"
+        const val TEST_PREFIX = "Gaz Logins Test Key/"
     }
 }

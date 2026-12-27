@@ -74,7 +74,7 @@ fn wait_for_the_question(app: &App) -> u64 {
     app.start();
     let mut dialog = None;
     pump_until("the question about the backup to show", 60, || {
-        dialog = platform::shown_window("Ardia");
+        dialog = platform::shown_window("Gaz");
         dialog.is_some()
     });
     assert!(
@@ -125,7 +125,7 @@ fn ends_in_the_background(app: &App, data: &Path) {
     assert_ne!(started, ARDIA_APP_START_OK, "nobody is there to answer");
     let failure = text(unsafe { (app.failure)() });
     assert!(failure.contains("couldn't back up"), "{failure}");
-    assert_eq!(platform::shown_window("Ardia"), None);
+    assert_eq!(platform::shown_window("Gaz"), None);
     assert!(ATTACHED.lock().unwrap().is_empty());
     assert_eq!(
         std::fs::read_to_string(data.join("session.json")).unwrap(),

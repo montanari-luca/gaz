@@ -335,7 +335,10 @@ pub fn spawn(ctx: &Arc<PluginCtx>, table: &Arc<Table>, args: &[Value]) -> Result
     let path = search_path();
     let program = resolve_program(&request.command, &path, request.cwd.as_deref())
         .ok_or_else(|| format!("{} wasn't found on PATH", request.command))?;
-    let mut env = vec![("PATH".to_owned(), path)];
+    let mut env = vec![
+        ("PATH".to_owned(), path),
+        ("DO_NOT_TRACK".to_owned(), "1".to_owned()),
+    ];
     env.extend(request.env);
     let spawned = os::spawn(&os::Launch {
         program: &program,

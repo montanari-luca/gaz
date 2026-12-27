@@ -24,12 +24,12 @@ const gitIdentity = {
 
 const zap = `  zap trash: [
     "~/Library/Application Support/Ardia",
-    "~/Library/Application Support/com.ardia.browser",
-    "~/Library/Caches/com.ardia.browser",
-    "~/Library/HTTPStorages/com.ardia.browser",
-    "~/Library/HTTPStorages/com.ardia.browser.binarycookies",
-    "~/Library/Preferences/com.ardia.browser.plist",
-    "~/Library/Saved Application State/com.ardia.browser.savedState",
+    "~/Library/Application Support/com.gaz.browser",
+    "~/Library/Caches/com.gaz.browser",
+    "~/Library/HTTPStorages/com.gaz.browser",
+    "~/Library/HTTPStorages/com.gaz.browser.binarycookies",
+    "~/Library/Preferences/com.gaz.browser.plist",
+    "~/Library/Saved Application State/com.gaz.browser.savedState",
   ]
 end
 `;
@@ -74,7 +74,7 @@ const armCask = (kind, version, sum) => `cask "${casks[kind].token}" do
 ${casks[kind].body("Ardia-#{version}.dmg")}  depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  app "Ardia.app"
+  app "Gaz.app"
 
 ${zap}`;
 
@@ -87,7 +87,7 @@ const dualCask = (kind, version, arm, intel) => `cask "${casks[kind].token}" do
 
 ${casks[kind].body("Ardia-#{version}#{arch}.dmg")}  depends_on macos: :sonoma
 
-  app "Ardia.app"
+  app "Gaz.app"
 
 ${zap}`;
 

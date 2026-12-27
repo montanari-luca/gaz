@@ -52,10 +52,6 @@ diverge, the inbox has unapplied work or a safe handoff cannot be verified, sync
 browser remains usable. A lost key can require pairing again, which cannot recover unsent edits.
 Use a disposable pairing to test this. Check the device list and pending changes after a restart.
 
-With usage sharing enabled on a store release, compare `legacy_sync_migrated` with
-`legacy_sync_held`, `legacy_sync_lost` and `legacy_sync_retiring` in the daily counts.
-These count migration outcomes and retries, so they do not measure unique phones.
-
 ## Optional features
 
 - Pair by scanning a Mac code or entering a recovery phrase. Select a sync folder or configure Drive with
@@ -73,8 +69,8 @@ These count migration outcomes and retries, so they do not measure unique phones
   ABI when building. The APK includes the engine and its third-party notices.
   Its choices live in the Rust settings. The old `talk_to_me` copies stay until a later launch finds them there,
   because settings are written in the background (#14446). Only turning it off removes that copy at once.
-- Usage sharing is optional. Only a release build with the store package can send reports. General
-  settings lists the fields under What's Sent.
+- The app sends no usage stats, crash reports or pings, and has no setting for them. `NativeTelemetry`, `UsageConsent`
+  and `PendingCounts` do nothing. Their call sites stay so merges from upstream stay small.
 
 ## Interface styles
 
@@ -187,6 +183,9 @@ disposable profile before publishing an update.
 
 ## In-app updates
 
+The updater is off (`ReleaseCheck.OWN_RELEASES`), because it would offer Ardia's APKs. It needs Gaz's own release repository in
+`ReleaseCheck.RELEASE_REPO` first.
+
 Store builds update themselves the way the Expo app does. A build checks GitHub for a newer `android-v` release
 when its `ardia_release_version` string is stamped and it isn't a debug build. A stable install only takes stable
 releases. Settings › About shows the update. Tapping Download hands the APK to DownloadManager. Before installing,
@@ -194,5 +193,3 @@ Ardia checks the APK against the release's `.sha256` file and GitHub's digest, t
 confirm. The download, checksum and install code is the Expo app's `AppUpdateHandoff.kt` and
 `AppUpdateInstaller.kt`, shared from `packages/phone/android`. `REQUEST_INSTALL_PACKAGES` and the install receiver
 are declared only in `src/store/AndroidManifest.xml`, so default and dev builds can't install packages.
-
-With usage sharing on, the `app_update_*` daily counts are the same as the Expo app's.

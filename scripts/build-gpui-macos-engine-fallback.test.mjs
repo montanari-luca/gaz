@@ -335,7 +335,7 @@ test("the dev loop picks its engine again once the ArdiaCore.h the app builds wi
   const bundles = join(work, "bundles");
   writeTool(join(repo, "scripts/build-gpui-macos.sh"), `echo "$*" >> ${JSON.stringify(bundles)}\necho "the engine was built with another ArdiaCore.h" >&2\nexit 1`);
   const target = join(work, "target");
-  const app = join(target, "dev-app/Ardia.app/Contents");
+  const app = join(target, "dev-app/Gaz.app/Contents");
   const engine = cacheEngine(work, "engine");
   writeTool(join(app, "MacOS/ardia"), "exit 0");
   writeTool(join(app, "Frameworks", framework, "Chromium Framework"), "exit 0");

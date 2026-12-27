@@ -10,10 +10,7 @@ object SyncOffer {
 }
 
 object UsageConsent {
-    @Volatile
-    var windowOf: ((Context) -> Long?)? = null
-
-    fun window(context: Context): Long? = runCatching { windowOf?.invoke(context) }.getOrNull()
+    fun window(context: Context): Long? = null
 }
 
 object PhoneSync {

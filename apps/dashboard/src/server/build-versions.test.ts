@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { buildVersions, FILES_PER_LOAD, publishedBuildReader } from "./build-versions.ts";
 
-const APP = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
 const id = (n: number) => `${String(n).padStart(8, "0")}-1111-1111-1111-111111111111`;
 const list = (n: number) => `${id(n)}\tarm64\t${APP}\n`;
 const MINUTE = 60_000;

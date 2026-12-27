@@ -41,7 +41,6 @@ import com.ardia.android.sync.AndroidSync
 import com.ardia.android.system.AppLinks
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.NativeTelemetry
-import com.ardia.android.telemetry.usageSharingRows
 import com.ardia.android.theme.MaterialType
 import com.ardia.android.theme.appearanceOf
 import com.ardia.android.theme.materialYouOn
@@ -66,7 +65,7 @@ private val archiveChoices = listOf(
 )
 
 private val appLinkChoices = listOf(
-    AppLinks.IN_ARDIA to "Ardia",
+    AppLinks.IN_ARDIA to "Gaz",
     AppLinks.IN_APP to "App",
 )
 
@@ -83,7 +82,7 @@ private object PictureInPictureWords {
     const val miniPlayer = "Mini player"
     const val everySpace = "Show in every space"
     const val automatic = "Automatic Picture in Picture"
-    const val automaticDetail = "Full-screen videos float when you leave Ardia"
+    const val automaticDetail = "Full-screen videos float when you leave Gaz"
     const val skipLength = "Skip length"
 }
 
@@ -95,8 +94,8 @@ private object PinchWords {
     const val chatGPT = "ChatGPT"
     const val chatGPTDetail = "Your ChatGPT Plus or Pro plan"
     const val onDeviceFooter = "By default, the page’s text stays on this phone."
-    const val chatGPTFooter = "Choosing ChatGPT sends the text Ardia extracts from each regular page you summarize straight from this phone to OpenAI on your plan, never through a server of ours. Incognito pages stay on this phone unless you tap Summarize with ChatGPT on the summary card. Usage counts toward your ChatGPT limits."
-    const val offFooter = "Off until you turn it on. Ardia reads a page only when you pinch in or choose Summarize Page."
+    const val chatGPTFooter = "Choosing ChatGPT sends the text Gaz extracts from each regular page you summarize straight from this phone to OpenAI on your plan, never through a server of ours. Incognito pages stay on this phone unless you tap Summarize with ChatGPT on the summary card. Usage counts toward your ChatGPT limits."
+    const val offFooter = "Off until you turn it on. Gaz reads a page only when you pinch in or choose Summarize Page."
 }
 
 @Composable
@@ -162,12 +161,11 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
                 leading = { SettingsIconBadge(ArdiaSymbols.handRaisedFill, SettingsBadgeTints.pink) },
             ) { browser.setClearsDataOnExit(it) }
         }
-        usageSharingRows(browser) { open(SettingsPane.WhatsSent) }
     }
     SettingsGroup(header = "About") {
         item {
             SettingsNavRow(
-                "Set Up Ardia Again",
+                "Set Up Gaz Again",
                 leading = { SettingsIconBadge(ArdiaSymbols.handWaveFill, SettingsBadgeTints.blue) },
             ) {
                 browser.store.set(SettingKey.ONBOARDING_STEP, SettingValue.Unset)
@@ -177,7 +175,7 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
         }
         item {
             SettingsNavRow(
-                "About Ardia",
+                "About Gaz",
                 leading = { SettingsIconBadge(ArdiaSymbols.info, SettingsBadgeTints.blue) },
                 dot = rememberUpdateDot(),
             ) { open(SettingsPane.About) }
@@ -235,9 +233,9 @@ private fun exportOpenTabs(context: Context, browser: Browser) {
     }
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "Open Tabs from Ardia")
+        .putExtra(Intent.EXTRA_SUBJECT, "Open Tabs from Gaz")
         .putExtra(Intent.EXTRA_TEXT, exportedTabs(urls))
-    runCatching { context.startActivity(Intent.createChooser(send, "Open Tabs from Ardia")) }
+    runCatching { context.startActivity(Intent.createChooser(send, "Open Tabs from Gaz")) }
 }
 
 @Composable
@@ -338,7 +336,7 @@ internal fun SearchPane(browser: Browser, open: (SettingsPane) -> Unit) {
             SettingsToggleRow(
                 "Auto Open Search",
                 opensOnLaunch,
-                detail = "Start typing in a new tab as soon as Ardia opens",
+                detail = "Start typing in a new tab as soon as Gaz opens",
                 leading = { SettingsIconBadge(ArdiaSymbols.keyboardFill, SettingsBadgeTints.sky) },
             ) {
                 browser.store.setFlag(SettingKey.AUTO_OPEN_KEYBOARD, it)
@@ -688,7 +686,7 @@ internal fun AboutPane(browser: Browser, syncOffered: Boolean, open: (SettingsPa
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ArdiaLogoMark(Modifier.size(88.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Ardia", modifier = Modifier.semantics { heading() }, style = MaterialType.headlineMedium, color = scheme.onSurface)
+            Text("Gaz", modifier = Modifier.semantics { heading() }, style = MaterialType.headlineMedium, color = scheme.onSurface)
             Text("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant)
         }
     }
@@ -729,7 +727,7 @@ private val openSourceLibraries = listOf(
 
 @Composable
 internal fun LicensesPane(browser: Browser) {
-    SettingsGroup(footer = "Ardia is built with these open source projects. Tap any entry to view its project page.") {
+    SettingsGroup(footer = "Gaz is built with these open source projects. Tap any entry to view its project page.") {
         openSourceLibraries.forEach { (name, license, url) ->
             item {
                 SettingsNavRow(name, value = license, opensOutside = true) {

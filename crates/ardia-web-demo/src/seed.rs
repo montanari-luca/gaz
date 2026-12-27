@@ -80,7 +80,7 @@ pub fn host(story: bool) -> (Arc<MockUiHost>, WindowId) {
         .snapshot()
         .active_tab(window.as_str())
         .cloned()
-        .expect("initial Ardia tab");
+        .expect("initial Gaz tab");
     ARDIA.load(&host, first.id.clone());
     let personal = Space {
         host: &host,

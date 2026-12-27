@@ -357,7 +357,7 @@ pub fn import_for_start(config: &crate::cli::LaunchConfig) -> Result<(), String>
     let stopped = |problem: Failure| {
         count_for_start(config, IMPORT_FAILURES);
         Err(format!(
-            "Ardia didn't start because an import of the earlier Linux app's documents into {} stopped halfway: {problem}",
+            "Gaz didn't start because an import of the earlier Linux app's documents into {} stopped halfway: {problem}",
             config.data_dir.display()
         ))
     };

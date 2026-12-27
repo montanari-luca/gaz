@@ -278,7 +278,7 @@ private fun SyncConnectSteps(
                 HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.45f))
                 SetupStep(
                     number = 2,
-                    title = if (useDrive != null) "Choose Where Your Computer Syncs" else "Choose the Ardia Sync Folder",
+                    title = if (useDrive != null) "Choose Where Your Computer Syncs" else "Choose the Gaz Sync Folder",
                     detail = if (useDrive != null) {
                         "Choose Google Drive or the folder your computer syncs to."
                     } else {
@@ -631,10 +631,10 @@ private fun DeviceRow(device: ViewDevice, now: Long) {
 }
 
 private fun healthAdvice(health: SyncHealth, drive: Boolean): String? = when (health) {
-    SyncHealth.FolderProblem -> if (drive) "Ardia can’t open Google Drive. Tap Google Drive below and choose your computer’s Google account." else "Ardia can’t open the sync folder. Choose it again below."
+    SyncHealth.FolderProblem -> if (drive) "Gaz can’t open Google Drive. Tap Google Drive below and choose your computer’s Google account." else "Gaz can’t open the sync folder. Choose it again below."
     SyncHealth.NeedsReset -> "This phone’s sync data can’t be read. Stop syncing, then connect again with your recovery phrase."
     SyncHealth.ChainMissing -> if (drive) "Your computer’s sync data is gone from Google Drive. Turn sync back on on your computer, or choose where it syncs now." else "Your computer’s sync data is gone from this folder. Turn sync back on on your computer, or choose the folder it uses now."
-    SyncHealth.Offline -> "Ardia will try again in a minute."
+    SyncHealth.Offline -> "Gaz will try again in a minute."
     else -> null
 }
 

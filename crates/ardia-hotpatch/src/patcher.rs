@@ -67,7 +67,7 @@ impl fmt::Display for PatchError {
         match self {
             Self::Compile(diagnostics) => write!(
                 f,
-                "doesn't compile; Ardia keeps the last good code\n{diagnostics}"
+                "doesn't compile; Gaz keeps the last good code\n{diagnostics}"
             ),
             Self::NoChange => f.write_str("no machine code changed"),
             Self::Fallback(reason) => write!(f, "{reason}; press r to rebuild"),
@@ -228,7 +228,7 @@ impl Patcher {
         let work_dir = self
             .work_dir
             .as_ref()
-            .ok_or_else(|| anyhow!("no patch folder yet; Ardia hasn't said hello"))?;
+            .ok_or_else(|| anyhow!("no patch folder yet; Gaz hasn't said hello"))?;
         self.next += 1;
         let stem = work_dir.join(format!("patch_{}", self.next));
         let asm = stem.with_extension("s");

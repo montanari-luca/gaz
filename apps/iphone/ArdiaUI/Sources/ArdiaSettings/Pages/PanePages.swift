@@ -76,10 +76,6 @@ struct PrivacyPage: View {
         Text(SettingsCopy.clearOnExitDetail)
           .textRole(.tiny)
       }
-      Section(String(localized: "Usage Stats")) {
-        SettingToggle(.anonymousStats, isOn: services.binding(.telemetrySharing))
-        SettingsPageLink(page: .whatsSent)
-      }
     }
     .settingsChrome(SettingsPage.privacy.title)
   }
@@ -180,7 +176,7 @@ struct SearchPage: View {
       Section {
         SettingToggle(.autoOpenSearch, isOn: services.binding(.autoOpenSearch))
       } footer: {
-        Text("Start typing in a new tab as soon as Ardia opens.")
+        Text("Start typing in a new tab as soon as Gaz opens.")
           .textRole(.tiny)
       }
     }

@@ -72,7 +72,7 @@ struct DeckModelTests {
     let clock = Mutex(0.0)
     let core = PreviewCoreServices(
       tabs: [
-        CoreTab(id: "a", url: "https://ardia.dev/", title: "Ardia", isPrivate: false, lastActiveMs: 1),
+        CoreTab(id: "a", url: "https://ardia.dev/", title: "Gaz", isPrivate: false, lastActiveMs: 1),
         CoreTab(id: "b", url: "https://developer.apple.com/", title: "Apple Developer", isPrivate: false, lastActiveMs: 2),
       ],
       selectedId: nil
@@ -114,7 +114,7 @@ struct DeckModelTests {
     let clock = Mutex(0.0)
     let core = PreviewCoreServices(
       tabs: [
-        CoreTab(id: "a", url: "https://ardia.dev/", title: "Ardia", isPrivate: false, lastActiveMs: 1),
+        CoreTab(id: "a", url: "https://ardia.dev/", title: "Gaz", isPrivate: false, lastActiveMs: 1),
         CoreTab(id: "b", url: "https://developer.apple.com/", title: "Apple Developer", isPrivate: false, lastActiveMs: 2),
       ],
       selectedId: nil

@@ -23,7 +23,7 @@ usage="usage: gpui-smoke.sh <dist> <version>
   PLAN line naming the builds it would run on, without running them.
   GPUI_SMOKE_SCOPE=carryover checks migration from the signed notarize.zip before stapling.
   GPUI_SMOKE_SCOPE=updates checks the final appcast, zip and deltas. The default runs both.
-  Test copies only, in a fake home; never the real data or /Applications/Ardia.app."
+  Test copies only, in a fake home; never the real data or /Applications/Gaz.app."
 signed_update_must_pass=0
 dist="${1:?$usage}"
 version="${2:?$usage}"
@@ -207,16 +207,16 @@ if [ "$new_kind" = gpui ]; then
     [ "$item_channel" = "$track" ] && ok=1 || ok=0
     check "the GPUI app's appcast item is on the $track channel" "$ok" "${item_channel:-no item}"
     if [ "${GPUI_SMOKE_PLAN:-0}" = 1 ]; then
-      for installed_as in Ardia.app Netnyahoo.app; do
+      for installed_as in Gaz.app Netnyahoo.app; do
         echo "      an install named $installed_as"
         UPDATE_TEST_INSTALLED_NAME="$installed_as" step update-test.sh "$update_from" "$new" "$feed" "$version" || status=1
       done
       step delta-test.sh "$update_from" "$dist" "$version" || status=1
     else
       mkdir -p "$work/parallel-smoke"
-      UPDATE_TEST_INSTALLED_NAME=Ardia.app UPDATE_TEST_BUNDLE_ID=com.ardia.browser.updatetest.ardia step update-test.sh "$update_from" "$new" "$feed" "$version" >"$work/parallel-smoke/ardia.log" 2>&1 &
+      UPDATE_TEST_INSTALLED_NAME=Gaz.app UPDATE_TEST_BUNDLE_ID=com.gaz.browser.updatetest.ardia step update-test.sh "$update_from" "$new" "$feed" "$version" >"$work/parallel-smoke/ardia.log" 2>&1 &
       u_ardia=$!
-      UPDATE_TEST_INSTALLED_NAME=Netnyahoo.app UPDATE_TEST_BUNDLE_ID=com.ardia.browser.updatetest.netnyahoo step update-test.sh "$update_from" "$new" "$feed" "$version" >"$work/parallel-smoke/netnyahoo.log" 2>&1 &
+      UPDATE_TEST_INSTALLED_NAME=Netnyahoo.app UPDATE_TEST_BUNDLE_ID=com.gaz.browser.updatetest.netnyahoo step update-test.sh "$update_from" "$new" "$feed" "$version" >"$work/parallel-smoke/netnyahoo.log" 2>&1 &
       u_net=$!
       step delta-test.sh "$update_from" "$dist" "$version" >"$work/parallel-smoke/delta.log" 2>&1 &
       u_delta=$!
@@ -224,7 +224,7 @@ if [ "$new_kind" = gpui ]; then
       wait "$u_ardia" || u_ardia_rc=$?
       wait "$u_net" || u_net_rc=$?
       wait "$u_delta" || u_delta_rc=$?
-      echo "      an install named Ardia.app"
+      echo "      an install named Gaz.app"
       cat "$work/parallel-smoke/ardia.log"
       echo "      an install named Netnyahoo.app"
       cat "$work/parallel-smoke/netnyahoo.log"
@@ -266,7 +266,7 @@ if [ "$new_kind" = gpui ]; then
   fi
   if [ "$scope" != carryover ] && [ -n "$react_native" ] && [ "$react_native" != "$update_from" ] && [ "$track" = stable ]; then
     same_identity "$react_native" "$new" "the GPUI app over the React Native stable"
-    UPDATE_TEST_INSTALLED_NAME=Ardia.app step update-test.sh "$react_native" "$new" "$feed" "$version" || status=1
+    UPDATE_TEST_INSTALLED_NAME=Gaz.app step update-test.sh "$react_native" "$new" "$feed" "$version" || status=1
   fi
   if [ "$scope" = updates ]; then exit "$status"; fi
   signed_update=0
@@ -332,7 +332,7 @@ if [ "$new_kind" = gpui ]; then
   fi
 else
   same_identity "$previous" "$new" "the way back to the React Native app"
-  for installed_as in Ardia.app Netnyahoo.app; do
+  for installed_as in Gaz.app Netnyahoo.app; do
     echo "      an install named $installed_as"
     UPDATE_TEST_INSTALLED_NAME="$installed_as" step update-test.sh "$previous" "$new" "$feed" "$version" || status=1
   done

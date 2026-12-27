@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use serde_json::{Map, json};
 
 pub(crate) use ardia_telemetry::test_client::*;
@@ -38,32 +36,6 @@ fn a_restarted_test_client_carries_no_counts_from_the_last_one() {
 }
 
 #[test]
-fn webkit_counts_from_before_an_anonymous_id_reset_never_land_in_the_new_period() {
-    let started = start(true);
-    crate::webkit::telemetry::set_allowed(true);
-    let first = ardia_telemetry::consent_now();
-    super::webkit_counts(first.as_ref());
-    crate::webkit::telemetry::note_webkit_count("notification");
-    crate::webkit::telemetry::note_webkit_media_fault("media_error_decode", false, false);
-    started.client.replace_install_id();
-    let next = ardia_telemetry::consent_now();
-    assert_ne!(first, next);
-    let fields = super::webkit_counts(next.as_ref());
-    assert_eq!(
-        fields
-            .get("webkit_notifications")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0),
-        0
-    );
-    assert!(fields.get("webkit_fault_media_error_decode").is_none());
-    crate::webkit::telemetry::note_webkit_count("notification");
-    let fields = super::webkit_counts(next.as_ref());
-    assert_eq!(fields["webkit_notifications"], 1);
-    crate::webkit::telemetry::set_allowed(false);
-}
-
-#[test]
 fn the_watch_ended_notice_waits_for_a_window_and_shows_once() {
     let started = start(true);
     started.client.save_fields(Map::from_iter([(
@@ -98,79 +70,6 @@ fn the_watch_ended_notice_waits_for_a_window_and_shows_once() {
         "Sharing is off again\nThe 14 days you shared for FB-7 are over. Thanks for helping fix it."
     );
     assert_eq!(toasts[0].action.as_deref(), Some("openSettings:general"));
-}
-
-#[test]
-fn a_watch_that_ends_while_a_window_is_focused_shows_its_notice_and_clears_the_settings_row() {
-    let started = start(false);
-    let store = Arc::new(crate::test_fixtures::fresh_store(
-        ardia_state::ids::IdGen::with_launch("watch-focused"),
-    ));
-    let engine: Arc<dyn ardia_engine::BrowserEngine> =
-        Arc::new(ardia_engine::MockBrowserEngine::started());
-    let app = crate::coordinator::AppCoordinator::new(
-        store.clone(),
-        engine,
-        crate::coordinator::CoordinatorConfig {
-            data_dir: Some(started.client.data_dir().to_path_buf()),
-            ..crate::coordinator::CoordinatorConfig::default()
-        },
-    );
-    app.start();
-    app.pump();
-    let window = store
-        .dispatch(ardia_state::Action::OpenWindow {
-            kind: ardia_state::windows::WindowKind::Main,
-            profile: None,
-            url: Some("https://a.example/".into()),
-            frame: None,
-        })
-        .unwrap()
-        .window
-        .unwrap();
-    super::follow_watch_changes(&app);
-    app.pump();
-    started.client.start_watch("FB-33", 14);
-    let query = ardia_ui::settings::data::SettingsQuery::SavedInstallId;
-    app.refresh_settings_values(vec![query.clone()]);
-    let watching = |app: &crate::coordinator::AppCoordinator| {
-        app.cached_settings_value(&query)
-            .as_ref()
-            .and_then(ardia_ui::settings::data::watch_status)
-            .is_some()
-    };
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while !watching(&app) && std::time::Instant::now() < deadline {
-        app.pump();
-        app.poll_parked();
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    assert!(watching(&app));
-    let now = ardia_state::store::now_ms();
-    started.client.save_fields(Map::from_iter([
-        ("watchUntil".to_owned(), json!(now - 1)),
-        ("sharingUntil".to_owned(), json!(now - 1)),
-    ]));
-    started.client.check_watch(|| now);
-    let toasts = |store: &ardia_state::BrowserStore| {
-        store
-            .snapshot()
-            .window(window.as_str())
-            .map_or(0, |w| w.chrome.toasts.len())
-    };
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while (toasts(&store) == 0 || watching(&app)) && std::time::Instant::now() < deadline {
-        app.pump();
-        app.poll_parked();
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    assert_eq!(
-        toasts(&store),
-        1,
-        "the ended notice waited for a focus change"
-    );
-    assert!(!watching(&app), "Settings kept the ended watch's row");
-    assert_eq!(started.client.saved_text("watchEndedNotice"), None);
 }
 
 #[test]

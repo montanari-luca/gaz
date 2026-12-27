@@ -3,9 +3,9 @@ set -euo pipefail
 
 usage="usage: GPUI_TREE=<port checkout> scripts/release/gpui-archive.sh <dist> <framework> <cargo target dir> <version> <build number> <channel> <min macOS>
   Builds the GPUI app (crates/ardia-app) with the port's scripts/build-gpui-macos.sh and lays it out as
-  <dist>/Ardia.xcarchive, the archive the React Native build makes: Ardia.app as com.ardia.browser with the
+  <dist>/Ardia.xcarchive, the archive the React Native build makes: Gaz.app as com.gaz.browser with the
   executable Ardia, the release version and build number, Sparkle.framework and the update keys, and
-  dSYMs/Ardia.app.dSYM. The sign phase (export-sign.sh, verify.sh) takes it unchanged.
+  dSYMs/Gaz.app.dSYM. The sign phase (export-sign.sh, verify.sh) takes it unchanged.
   GPUI_TREE defaults to this checkout; GPUI_SKIP_BUILD=1 packages the binaries already in the target dir;
   SPARKLE_TARBALL names a local copy of the pinned Sparkle tarball instead of downloading it.
   ARDIA_ARCH=x86_64 builds the Intel app (--target x86_64-apple-darwin, the mac-x64 engine) whose SUFeedURL is
@@ -30,7 +30,7 @@ release_plist="$root/crates/ardia-app/resources/release/Info.plist"
 release_entitlements="$root/crates/ardia-app/resources/release/Ardia.entitlements"
 port_entitlements="$gpui/crates/ardia-app/resources/Ardia.entitlements"
 archive="$dist/Ardia.xcarchive"
-app="$archive/Products/Applications/Ardia.app"
+app="$archive/Products/Applications/Gaz.app"
 work="$(mktemp -d "${TMPDIR:-/tmp}/ac-gpui-archive.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
@@ -68,7 +68,7 @@ build_args=(--release --brand release --framework "$framework" --out "$work/out"
 (cd "$gpui" && ARDIA_RELEASE_VERSION="$version" CARGO_TARGET_DIR="$target" CARGO_PROFILE_RELEASE_DEBUG=line-tables-only \
   CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=packed "$gpui/scripts/build-gpui-macos.sh" "${build_args[@]}") > "$dist/gpui-build.log" 2>&1 \
   || { grep -E -A12 "^(error|warning: unused)" "$dist/gpui-build.log" | awk 'NR <= 80' >&2; tail -15 "$dist/gpui-build.log" >&2; die "the GPUI app didn't build ($dist/gpui-build.log)"; }
-built="$work/out/Ardia.app"
+built="$work/out/Gaz.app"
 [ -x "$built/Contents/MacOS/ardia" ] || die "build-gpui-macos.sh made no Contents/MacOS/ardia"
 missing_resource() {
   grep -E "^(curl: |error: |build-gpui-macos: warning: )" "$dist/gpui-build.log" | awk 'NR <= 20' >&2 || true
@@ -101,18 +101,17 @@ echo "==> Info.plist"
 plist="$app/Contents/Info.plist"
 feed_suffix="$(mac_arch_suffix "$arch")"
 python3 -I - "$release_plist" "$plist" "$version" "$build" "$min_macos" "$channel" "$port_commit" "$feed_suffix" \
-  SUFeedURL SUPublicEDKey SUEnableAutomaticChecks SUAutomaticallyUpdate \
-  SUScheduledCheckInterval ACReleaseNotesURL ACFeedbackURL ACFeedbackEmail \
+  SUEnableAutomaticChecks SUAutomaticallyUpdate SUScheduledCheckInterval \
   NSCalendarsFullAccessUsageDescription CFBundleLocalizations <<'PY' || die "the update and app keys didn't carry over from crates/ardia-app/resources/release/Info.plist (above)"
 import plistlib, sys
 source_path, target_path, version, build, min_macos, channel, port_commit, feed_suffix, *keys = sys.argv[1:]
 source = plistlib.load(open(source_path, "rb"))
 target = plistlib.load(open(target_path, "rb"))
 target.update({
-    "CFBundleIdentifier": "com.ardia.browser",
+    "CFBundleIdentifier": "com.gaz.browser",
     "CFBundleExecutable": "Ardia",
-    "CFBundleName": "Ardia",
-    "CFBundleDisplayName": "Ardia",
+    "CFBundleName": "Gaz",
+    "CFBundleDisplayName": "Gaz",
     "CFBundleShortVersionString": version,
     "CFBundleVersion": build,
     "LSMinimumSystemVersion": min_macos,
@@ -126,7 +125,12 @@ for key in keys:
     if "$(" in repr(source[key]):
         sys.exit(f"error: {key} in the release Info.plist is a build setting ({source[key]!r})")
     target[key] = source[key]
-if feed_suffix:
+if ("SUFeedURL" in source) != ("SUPublicEDKey" in source):
+    sys.exit("error: the release Info.plist needs both SUFeedURL and SUPublicEDKey, or neither")
+for key in ("SUFeedURL", "SUPublicEDKey", "ACReleaseNotesURL"):
+    if key in source:
+        target[key] = source[key]
+if feed_suffix and "SUFeedURL" in target:
     feed_url = target["SUFeedURL"]
     if feed_url.endswith(".xml"):
         target["SUFeedURL"] = feed_url[:-4] + feed_suffix + ".xml"
@@ -141,10 +145,10 @@ if [ ! -d "$dsym_src" ]; then
   dsymutil "$release_dir/ardia" -o "$work/ardia.dSYM" > "$dist/dsymutil.log" 2>&1 || die "no ardia.dSYM and dsymutil failed ($dist/dsymutil.log)"
   dsym_src="$work/ardia.dSYM"
 fi
-dsym="$archive/dSYMs/Ardia.app.dSYM"
+dsym="$archive/dSYMs/Gaz.app.dSYM"
 clone_tree "$dsym_src" "$dsym"
 mv "$dsym/Contents/Resources/DWARF/ardia" "$dsym/Contents/Resources/DWARF/Ardia"
-plutil -replace CFBundleIdentifier -string com.apple.xcode.dsym.com.ardia.browser "$dsym/Contents/Info.plist" 2>/dev/null || true
+plutil -replace CFBundleIdentifier -string com.apple.xcode.dsym.com.gaz.browser "$dsym/Contents/Info.plist" 2>/dev/null || true
 {
   echo "mac app gpui"
   echo "gpui port $port_commit${port_dirty:+ + uncommitted changes}"
@@ -164,4 +168,4 @@ if [ "${ARDIA_DEFER_SIGNING:-0}" != 1 ]; then
   [ -f "$work/sparkle/Sparkle.framework/Versions/B/Sparkle" ] || die "the Sparkle tarball holds no Sparkle.framework"
   "$root/scripts/release/finish-archive.sh" "$archive" "$work/sparkle"
 fi
-echo "archived $app (GPUI, com.ardia.browser $version build $build, $channel${rust_target:+, $arch})"
+echo "archived $app (GPUI, com.gaz.browser $version build $build, $channel${rust_target:+, $arch})"

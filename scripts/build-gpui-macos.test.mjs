@@ -106,10 +106,10 @@ function realPackage(t, extra, opts = {}) {
   });
   if (opts.expectFailure) {
     assert.notEqual(result.status, 0, "the bundler should refuse");
-    return { app: join(out, "Ardia.app"), target, stderr: result.stderr };
+    return { app: join(out, "Gaz.app"), target, stderr: result.stderr };
   }
   assert.equal(result.status, 0, result.stderr);
-  return { app: join(out, "Ardia.app"), target, stderr: result.stderr };
+  return { app: join(out, "Gaz.app"), target, stderr: result.stderr };
 }
 
 test("the app executable falls back to a regular copy when cloning fails", onMac, (t) => {
@@ -185,7 +185,7 @@ printf popovers > release/libardia_popovers.dylib
   assert.deepEqual(readdirSync(out), []);
   const built = build(0);
   assert.equal(built.status, 0, built.stderr);
-  const contents = join(out, "Ardia.app/Contents");
+  const contents = join(out, "Gaz.app/Contents");
   assert.equal(readFileSync(join(contents, "MacOS/ardia"), "utf8"), "fresh");
   assert.equal(readFileSync(join(contents, "Frameworks/libardia_popovers.dylib"), "utf8"), "popovers");
   assert.equal(readFileSync(join(contents, "Resources/Assets.car"), "utf8"), "fake-car-AppIcon");
@@ -205,8 +205,8 @@ printf fresh-dev > debug/ardia
   assert.deepEqual(readdirSync(devOut), []);
   const devBuilt = build(0, ["--no-framework", "--out", devOut], "0");
   assert.equal(devBuilt.status, 0, devBuilt.stderr);
-  assert.equal(readFileSync(join(devOut, "Ardia.app/Contents/MacOS/ardia"), "utf8"), "fresh-dev");
-  assert.equal(readFileSync(join(devOut, "Ardia.app/Contents/Resources/Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
+  assert.equal(readFileSync(join(devOut, "Gaz.app/Contents/MacOS/ardia"), "utf8"), "fresh-dev");
+  assert.equal(readFileSync(join(devOut, "Gaz.app/Contents/Resources/Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
 });
 
 function swapLockOf(out) {
@@ -258,7 +258,7 @@ exec /bin/mv "$@"
           CI: "1",
           CARGO_TARGET_DIR: target,
           PATH: `${binDir}:${process.env.PATH}`,
-          SWAP_APP: join(out, "Ardia.app"),
+          SWAP_APP: join(out, "Gaz.app"),
           SWAP_LOG: log,
           SWAP_HOLD: String(hold),
           BUILD_NAME: name,
@@ -287,7 +287,7 @@ exec /bin/mv "$@"
     });
     return { child, exited, closed };
   };
-  const appBinary = () => readFileSync(join(out, "Ardia.app/Contents/MacOS/ardia"), "utf8");
+  const appBinary = () => readFileSync(join(out, "Gaz.app/Contents/MacOS/ardia"), "utf8");
   const outEntries = () => readdirSync(out).sort();
   return { out, lock, swaps, runToEnd, start, appBinary, outEntries };
 }
@@ -333,7 +333,7 @@ test("concurrent builds into one folder swap the app in one at a time, and all o
     assert.deepEqual(swaps.slice(i, i + 2), [`start ${name}`, `end ${name}`], `swaps overlapped: ${swaps.join(", ")}`);
   }
   assert.equal(rig.appBinary(), `stub-${swaps.at(-1).replace(/^end /, "")}`);
-  assert.deepEqual(rig.outEntries(), ["Ardia.app"]);
+  assert.deepEqual(rig.outEntries(), ["Gaz.app"]);
 });
 
 test("the swap lock lives outside the output folder, keyed by the folder's real path, so a symlinked or relative --out shares it (#12194)", onMac, (t) => {
@@ -349,7 +349,7 @@ test("the swap lock lives outside the output folder, keyed by the folder's real 
       env: { ...process.env, CARGO_TARGET_DIR: join(work, "target") },
     });
     assert.equal(result.status, 0, result.stderr);
-    const swap = result.stdout.match(/\n\+ lockf -s -k -t 60 (\S+) \/bin\/sh -c .+ swap-in-app \S+\/Ardia\.app \S+\/\.ardia-app-partial\.\w+\/Ardia\.app\n/);
+    const swap = result.stdout.match(/\n\+ lockf -s -k -t 60 (\S+) \/bin\/sh -c .+ swap-in-app \S+\/Gaz\.app \S+\/\.ardia-app-partial\.\w+\/Gaz\.app\n/);
     assert.ok(swap, result.stdout);
     assert.doesNotMatch(result.stdout, /\+ (mkdir|rmdir) \S*\.ardia-app-swap\b/);
     return swap[1];
@@ -482,11 +482,11 @@ test("no workflow or action hands the uBlock Origin seed across operating system
   }
 });
 
-test("a real build leaves nothing but Ardia.app in its output folder", onMac, (t) => {
+test("a real build leaves nothing but Gaz.app in its output folder", onMac, (t) => {
   const rig = swapRig(t);
   const built = rig.runToEnd("only", 0);
   assert.equal(built.status, 0, built.stderr);
-  assert.deepEqual(rig.outEntries(), ["Ardia.app"]);
+  assert.deepEqual(rig.outEntries(), ["Gaz.app"]);
 });
 
 function plistValue(app, key) {
@@ -502,10 +502,10 @@ test("a release bundle compiles AppIcon.icon into its asset catalog, so the icon
   assert.doesNotMatch(steps, /Ardia\\? Dev/);
 });
 
-test("a dev bundle compiles the Debug icon instead and is named Ardia Dev", onMac, (t) => {
+test("a dev bundle compiles the Debug icon instead and is named Gaz Dev", onMac, (t) => {
   const steps = dryRun(t);
   assert.match(steps, /actool --compile .* --app-icon AppIcon-Dev .*crates\/ardia-app\/resources\/AppIcon-Dev\.icon/);
-  assert.match(steps, /CFBundleDisplayName -string Ardia\\ Dev/);
+  assert.match(steps, /CFBundleDisplayName -string Gaz\\ Dev/);
 });
 
 test("real release packaging copies Assets.car and AppIcon.icns and sets both icon keys in Info.plist", onMac, (t) => {
@@ -513,7 +513,7 @@ test("real release packaging copies Assets.car and AppIcon.icns and sets both ic
   const resources = join(app, "Contents/Resources");
   assert.equal(readFileSync(join(resources, "Assets.car"), "utf8"), "fake-car-AppIcon");
   assert.equal(readFileSync(join(resources, "AppIcon.icns"), "utf8"), "fake-icns-AppIcon");
-  assert.equal(plistValue(app, "CFBundleDisplayName"), "Ardia");
+  assert.equal(plistValue(app, "CFBundleDisplayName"), "Gaz");
   assert.equal(plistValue(app, "CFBundleIconFile"), "AppIcon");
   assert.equal(plistValue(app, "CFBundleIconName"), "AppIcon");
 });
@@ -523,7 +523,7 @@ test("real dev packaging copies Assets.car and AppIcon-Dev.icns and sets both ic
   const resources = join(app, "Contents/Resources");
   assert.equal(readFileSync(join(resources, "Assets.car"), "utf8"), "fake-car-AppIcon-Dev");
   assert.equal(readFileSync(join(resources, "AppIcon-Dev.icns"), "utf8"), "fake-icns-AppIcon-Dev");
-  assert.equal(plistValue(app, "CFBundleDisplayName"), "Ardia Dev");
+  assert.equal(plistValue(app, "CFBundleDisplayName"), "Gaz Dev");
   assert.equal(plistValue(app, "CFBundleIconFile"), "AppIcon-Dev");
   assert.equal(plistValue(app, "CFBundleIconName"), "AppIcon-Dev");
 });
@@ -829,7 +829,7 @@ test("real Intel packaging bundles x86_64 binaries and refuses arm64 ones", onMa
   const intel = pack("x86_64");
   if (!intel) return t.skip("this Mac's compiler can't build x86_64");
   assert.equal(intel.status, 0, intel.stderr);
-  const app = join(work, "out-x86_64/Ardia.app/Contents");
+  const app = join(work, "out-x86_64/Gaz.app/Contents");
   assert.equal(spawnSync("lipo", ["-archs", join(app, "MacOS/ardia")], { encoding: "utf8" }).stdout.trim(), "x86_64");
   const wrong = pack("arm64");
   assert.notEqual(wrong.status, 0);
@@ -859,7 +859,7 @@ test("a binary that loads a library from the bundle before main() is refused bef
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /LC_LOAD_WEAK_DYLIB @executable_path\/\.\.\/Frameworks\/Big\.framework/);
   assert.match(refused.stderr, /loads a library from outside the OS before main\(\)/);
-  assert.equal(existsSync(join(work, "out", "Ardia.app")), false);
+  assert.equal(existsSync(join(work, "out", "Gaz.app")), false);
   otool("          cmd LC_LOAD_DYLIB\n         name /usr/lib/libSystem.B.dylib (offset 24)\n");
   const clean = pack();
   assert.equal(clean.status, 0, clean.stderr);
@@ -963,7 +963,7 @@ exec /usr/bin/xcrun "$@"
   const second = pack("out-2");
   assert.equal(second.status, 0, second.stderr);
   assert.equal(readFileSync(actoolLog, "utf8").trim().split("\n").length, 1);
-  assert.equal(readFileSync(join(work, "out-2", "Ardia.app", "Contents", "Resources", "Assets.car"), "utf8"), "car-bytes");
+  assert.equal(readFileSync(join(work, "out-2", "Gaz.app", "Contents", "Resources", "Assets.car"), "utf8"), "car-bytes");
   rmSync(cacheDir, { recursive: true, force: true });
   mkdirSync(join(iconRoot, "stale"), { recursive: true });
   const siblingRelease = join(targetDir, "gpui-app-icon", "styled", "AppIcon", "keep");

@@ -3,52 +3,13 @@ use std::sync::Arc;
 
 use ardia_state::store::{BrowserStore, Interest, Subscription};
 use ardia_state::{BrowserState, Topics};
-use ardia_telemetry::{AppInfo, Config, Poster, SharingSource, counts};
+use ardia_telemetry::{AppInfo, SharingSource, counts};
 use parking_lot::Mutex;
 use serde_json::{Map, Value, json};
 
-use crate::net::Transport;
-
 pub use crate::platform::telemetry::{boot_time_ms, memory_gb, os_version};
-use crate::platform::telemetry::{recorded_engine_match, share_native_consent};
-
-pub struct SharedNetPoster;
-
-impl Poster for SharedNetPoster {
-    fn post(&self, url: &str, headers: &[(&str, &str)], body: &[u8]) -> u16 {
-        crate::net::shared().map_or(0, |net| post_with(net.as_ref(), url, headers, body))
-    }
-}
-
-fn post_with(net: &dyn Transport, url: &str, headers: &[(&str, &str)], body: &[u8]) -> u16 {
-    let headers: Vec<(&str, String)> = headers
-        .iter()
-        .map(|(name, value)| (*name, (*value).to_owned()))
-        .collect();
-    net.send("POST", url, &headers, Some(body.to_vec()))
-        .map_or(0, |reply| reply.status)
-}
-
-fn warm_off_main() {
-    let _ = std::thread::Builder::new()
-        .name("ardia-net-warm".into())
-        .spawn(|| {
-            ardia_platform::scheduling::ThreadRole::Utility.apply();
-            crate::net::shared();
-        });
-    let _ = std::thread::Builder::new()
-        .name("ardia-telemetry-warm".into())
-        .spawn(|| {
-            ardia_platform::scheduling::ThreadRole::Utility.apply();
-            ardia_telemetry::sanitize::clean_properties(&Map::from_iter([(
-                "warm".to_owned(),
-                json!("warm"),
-            )]));
-        });
-}
 
 pub const ENGINE_MATCHES: [&str; 4] = ["exact", "nearest", "local", "unknown"];
-pub const ENGINE_MATCH_KEY: &str = "ArdiaEngineMatch";
 
 pub fn engine_match(recorded: Option<&str>) -> Option<&'static str> {
     ENGINE_MATCHES
@@ -77,81 +38,6 @@ pub fn app_info(scratch: bool) -> AppInfo {
         boot_time: boot_time_ms(),
         ..AppInfo::default()
     }
-}
-
-pub(crate) fn existing_install_for_daily(data_dir: &Path, has_saved_session: bool) -> bool {
-    has_saved_session || crate::onboarding_doc::read(data_dir).is_some_and(|o| o.completed)
-}
-
-pub fn start(data_dir: &Path, scratch: bool, has_saved_session: bool) {
-    let info = app_info(scratch);
-    let url = ardia_telemetry::test_endpoint(
-        scratch,
-        std::env::var(ardia_telemetry::TEST_ENDPOINT_ENV)
-            .ok()
-            .as_deref(),
-    );
-    let poster = Some(Arc::new(SharedNetPoster) as Arc<dyn Poster>);
-    counts::register_source(webkit_counts);
-    counts::register_source(|_| {
-        let taken = crate::theme_preset_counts::take();
-        Map::from_iter([
-            (
-                "theme_presets_edited".to_owned(),
-                json!(taken.theme_presets_edited),
-            ),
-            (
-                "theme_presets_reset".to_owned(),
-                json!(taken.theme_presets_reset),
-            ),
-        ])
-    });
-    ardia_engine::desktop::count_rejected_host_input_with(|| {
-        counts::count("engine_host_input_rejected");
-    });
-    ardia_engine::desktop::count_unsupported_ops_with(|| {
-        counts::count("engine_unsupported_ops");
-    });
-    ardia_telemetry::consent::on_period_change(|| {
-        crate::webkit::telemetry::set_allowed(crate::counted::current_period().is_some());
-        share_native_consent();
-        ardia_profile::notify_consent_change();
-    });
-    warm_off_main();
-    let mut launch_props = launch_props(recorded_engine_match().as_deref());
-    launch_props.extend(crate::native_messaging_probe::launch_props());
-    ardia_telemetry::start_probing_launch(
-        Config {
-            data_dir: data_dir.to_path_buf(),
-            info,
-            url,
-            poster,
-            continuing: false,
-            launch_props,
-        },
-        Box::new(crate::telemetry_events::hardware_props_after_first_window),
-    );
-    ardia_profile::set_freeze_details(
-        crate::cli::current_app_version(),
-        crate::telemetry_events::freeze_context,
-    );
-    crate::webkit::telemetry::set_allowed(crate::counted::current_period().is_some());
-    share_native_consent();
-    ardia_telemetry::crash::install_panic_hook();
-    if let Some(client) = ardia_telemetry::client() {
-        let existing = existing_install_for_daily(data_dir, has_saved_session);
-        let channel = crate::updater::channel_for_reports();
-        ardia_telemetry::daily::start_daily(client.clone(), existing, channel);
-        client.every(
-            ardia_telemetry::HOUR,
-            Some(ardia_telemetry::HOUR),
-            crate::telemetry_snapshot::hourly,
-        );
-    }
-}
-
-fn webkit_counts(consent: Option<&ardia_telemetry::Consent>) -> Map<String, Value> {
-    crate::webkit::telemetry::take_for(consent)
 }
 
 pub fn started(coordinator: &Arc<crate::coordinator::AppCoordinator>) {
@@ -372,17 +258,3 @@ fn note_update(seen: &mut Seen, state: &BrowserState) {
 
 #[cfg(test)]
 pub(crate) mod test_client;
-
-#[cfg(test)]
-mod existing_install_tests {
-    use super::existing_install_for_daily;
-
-    #[test]
-    fn saved_session_without_onboarding_doc_counts_as_existing_install() {
-        let dir = tempfile::tempdir().expect("dir");
-        assert!(!existing_install_for_daily(dir.path(), false));
-        assert!(existing_install_for_daily(dir.path(), true));
-        crate::onboarding_doc::mark_completed_for_existing_session(dir.path());
-        assert!(existing_install_for_daily(dir.path(), false));
-    }
-}

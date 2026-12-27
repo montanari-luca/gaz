@@ -2465,10 +2465,8 @@ impl BrowserWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let is_app_scheme =
-            ardia_state::omnibox::url::scheme_of(input.trim()).is_some_and(|scheme| {
-                scheme.eq_ignore_ascii_case(ardia_state::omnibox::url::APP_SCHEME)
-            });
+        let is_app_scheme = ardia_state::omnibox::url::scheme_of(input.trim())
+            .is_some_and(ardia_state::omnibox::url::is_app_scheme);
         if !is_app_scheme {
             return false;
         }
@@ -5321,7 +5319,7 @@ impl BrowserWindowView {
         let title = self
             .active_tab()
             .map(|tab| tab.display_title())
-            .unwrap_or_else(|| "Ardia".to_owned());
+            .unwrap_or_else(|| "Gaz".to_owned());
         if title != self.title {
             window.set_window_title(&title);
             self.title = title;

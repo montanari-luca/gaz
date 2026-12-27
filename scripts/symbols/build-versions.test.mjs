@@ -6,7 +6,7 @@ import { after, test } from "node:test";
 import { buildVersions, crashedVersionSql } from "./build-versions.mjs";
 
 const ids = ["1", "2", "3", "4"].map((d) => `${d.repeat(8)}-1111-1111-1111-111111111111`);
-const app = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const app = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
 const scratch = mkdtempSync(join(tmpdir(), "build-versions-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 const server = (files) => {

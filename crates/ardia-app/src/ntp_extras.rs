@@ -122,35 +122,14 @@ pub fn change(dir: &Path, change: NtpExtrasChange) {
         NtpExtrasChange::CheckInFeedback | NtpExtrasChange::CheckInDismissed => {
             shown.check_in_dismissed.store(true, Ordering::Release);
         }
-        NtpExtrasChange::TelemetryShare
-        | NtpExtrasChange::TelemetryNotNow
-        | NtpExtrasChange::TelemetryAskDismissed => {
-            shown.telemetry_updated.store(true, Ordering::Release);
-        }
         NtpExtrasChange::ReleaseNotesRetired => {
             shown.retired_release_notes.store(true, Ordering::Release);
         }
     }
     shown.extras.lock().apply(change);
-    let handled = match change {
-        NtpExtrasChange::TelemetryShare => {
-            crate::telemetry::set_sharing(&shown.dir, true, SharingSource::Ask, None)
-        }
-        NtpExtrasChange::TelemetryNotNow => {
-            crate::telemetry::set_sharing(&shown.dir, false, SharingSource::Ask, None)
-        }
-        NtpExtrasChange::TelemetryAskDismissed => crate::telemetry::dismiss_ask(&shown.dir),
-        _ => false,
-    };
-    if handled {
-        return;
-    }
     let folder = shown.dir.clone();
-    let version = crate::cli::current_app_version();
     std::thread::spawn(move || {
-        ntp_extras::persist_change(&DataDir::new(&folder), change, now_ms(), &version, || {
-            uuid::Uuid::new_v4().to_string()
-        });
+        ntp_extras::persist_change(&DataDir::new(&folder), change, now_ms());
     });
 }
 
@@ -405,7 +384,6 @@ mod tests {
         .expect("incomplete onboarding");
         let incomplete = initial_extras_for_dir(dir.path(), "0.2.50-nightly.3");
         assert!(!incomplete.existing_user);
-        assert!(!incomplete.telemetry_ask_due(false, false));
 
         let store = Store::new(
             dir.path().to_path_buf(),
@@ -424,7 +402,6 @@ mod tests {
         .expect("newer onboarding");
         let newer = initial_extras_for_dir(dir.path(), "0.2.50-nightly.3");
         assert!(!newer.existing_user);
-        assert!(!newer.telemetry_ask_due(false, false));
     }
 
     #[test]

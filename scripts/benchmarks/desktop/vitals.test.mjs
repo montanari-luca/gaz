@@ -11,7 +11,7 @@ test("both focused benchmark entrypoints document their profiles", () => {
 });
 
 test("a dry run serves the real fixture without launching the specified browser", () => {
-  const run = cli("vitals.mjs", "--dry-run", "--browser", "ardia=/missing/Ardia.app");
+  const run = cli("vitals.mjs", "--dry-run", "--browser", "ardia=/missing/Gaz.app");
   assert.equal(run.status, 0, run.stderr);
   const { fixture, options } = JSON.parse(run.stdout);
   assert.equal(fixture, "ok");

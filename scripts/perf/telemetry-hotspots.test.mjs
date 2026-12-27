@@ -26,7 +26,7 @@ const freeze = (properties) => row("app_freeze", {
 
 const SAMPLE = `Analysis of sampling Ardia (pid 42) every 1 millisecond
 Process:         Ardia [42]
-Path:            /Users/someone/Ardia.app/Contents/MacOS/Ardia
+Path:            /Users/someone/Gaz.app/Contents/MacOS/Ardia
 ----
 
 Call graph:
@@ -48,7 +48,7 @@ Sort by top of stack, same collapsed (when >= 5):
         mach_msg2_trap  (in libsystem_kernel.dylib)        30
 
 Binary Images:
-       0x100000000 -        0x100ffffff +dev.ardia.browser (0.2.53 - 42) <${APP.toUpperCase()}> /Users/someone/Ardia.app/Contents/MacOS/Ardia
+       0x100000000 -        0x100ffffff +dev.gaz.browser (0.2.53 - 42) <${APP.toUpperCase()}> /Users/someone/Gaz.app/Contents/MacOS/Ardia
        0x197000000 -        0x1970bec83  dyld (1.0.0 - 27104) <D8104ED6-185E-3A2F-AD71-B91EDDBE2598> /usr/lib/dyld
        0x1970bf000 -        0x1970fda5b  libsystem_kernel.dylib (13432.41.4) <F2BCEB9A-0FEC-3C92-B6EA-8E37157050A8> /usr/lib/system/libsystem_kernel.dylib
        0x197200000 -        0x197207fff  libsystem_platform.dylib (359.40.1) <C5E656B3-84B5-368D-A6E7-CCC1A736FB75> /usr/lib/system/libsystem_platform.dylib
@@ -208,15 +208,15 @@ test("a dSYM from another build is refused before atos can give wrong names", ()
 });
 
 test("an app dSYM is accepted when Chromium is the innermost frame, or when no stack runs through the app", () => {
-  const analyzed = (properties, uuid) => analyze({ logs: [freeze(properties)], dsyms: ["/symbols/Ardia.app.dSYM"] }, tools(NAMES, uuid));
+  const analyzed = (properties, uuid) => analyze({ logs: [freeze(properties)], dsyms: ["/symbols/Gaz.app.dSYM"] }, tools(NAMES, uuid));
   for (const properties of [{ freeze_frames: "C500 A1001" }, { freeze_frames: "A1001", freeze_late_frames: "C500" }]) {
     const { freezes, scope } = analyzed(properties);
     assert.deepEqual([freezes[0].name, scope.unused_dsyms], ["Chromium Framework + 0x500", []]);
     assert.throws(() => analyzed(properties, ENGINE.replaceAll("b", "c")), /from another build/);
   }
   const unused = analyzed({ freeze_frames: "C500" });
-  assert.deepEqual(unused.scope.unused_dsyms, ["Ardia.app.dSYM"]);
-  assert.match(markdown(unused), /Ardia\.app\.dSYM wasn't used/);
+  assert.deepEqual(unused.scope.unused_dsyms, ["Gaz.app.dSYM"]);
+  assert.match(markdown(unused), /Gaz\.app\.dSYM wasn't used/);
 });
 
 test("functions that only differ in what the short name leaves out stay apart, and show it", () => {

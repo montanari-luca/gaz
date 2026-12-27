@@ -101,7 +101,7 @@ mod tests {
         bytes
     }
 
-    const HELPER: &str = "/Applications/Ardia.app/Contents/Frameworks/Ardia Helper (GPU).app/Contents/MacOS/Ardia Helper (GPU)";
+    const HELPER: &str = "/Applications/Gaz.app/Contents/Frameworks/Ardia Helper (GPU).app/Contents/MacOS/Ardia Helper (GPU)";
 
     #[test]
     fn only_the_gpu_helper_reads_as_the_gpu_process() {

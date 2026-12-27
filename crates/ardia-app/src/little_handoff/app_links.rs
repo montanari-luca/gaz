@@ -16,7 +16,7 @@ impl crate::coordinator::AppCoordinator {
         if !little || closing {
             return;
         }
-        log::info!("a page in Little Ardia opened another app, so its window closes");
+        log::info!("a page in Little Gaz opened another app, so its window closes");
         ardia_telemetry::counts::count("little_ardia_app_link_closes");
         ardia_ui::UiHost::request_window_close(self, window.clone());
     }

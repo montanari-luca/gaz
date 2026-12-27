@@ -13,7 +13,7 @@ import { judgeRound } from "./lib/page-stretch-verdict.mjs";
 const usage = `Checks that a page is never left drawn away from where it takes clicks after a trackpad rubber-band:
 the page's elastic stretch must spring back to 0 px, and a click on what is drawn must reach that element.
 
-  node scripts/page-stretch-check.mjs <Ardia.app> [--reps N] [--port CDP] [--page-port HTTP] [--retouch-gap-ms MS]
+  node scripts/page-stretch-check.mjs <Gaz.app> [--reps N] [--port CDP] [--page-port HTTP] [--retouch-gap-ms MS]
 
 It opens a hidden instance on a page whose top band is the page's own and whose lower part is a cross-site iframe.
 Each round holds a real phased trackpad stretch over the band (scripts/agent/trackpad) and captures the page while

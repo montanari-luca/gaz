@@ -29,7 +29,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "theo",
-    quote: "Enjoying Ardia a lot.",
+    quote: "Enjoying Gaz a lot.",
     name: "Theo",
     handle: "@theo",
     verifiedOnX: true,
@@ -74,7 +74,7 @@ export const VOICES: Voice[] = [
   },
   {
     id: "jsmasterypro",
-    quote: "Just switched over from Arc to Ardia browser and I'm loving it so far!",
+    quote: "Just switched over from Arc to Gaz browser and I'm loving it so far!",
     name: "JavaScript Mastery",
     handle: "@jsmasterypro",
     verifiedOnX: true,
@@ -97,7 +97,7 @@ export const VOICES: Voice[] = [
   {
     id: "itsomsarraf",
     quote:
-      "Just switched to Ardia, it's so cool. Onboarding was top notch, really polished product",
+      "Just switched to Gaz, it's so cool. Onboarding was top notch, really polished product",
     name: "Om Sarraf",
     handle: "@itsOmSarraf_",
     verifiedOnX: true,
@@ -109,7 +109,7 @@ export const VOICES: Voice[] = [
   {
     id: "sprice",
     quote:
-      "Ardia is the most beautiful software experience I’ve had in ages. Such a delightful export/transition from Dia.",
+      "Gaz is the most beautiful software experience I’ve had in ages. Such a delightful export/transition from Dia.",
     name: "Shawn Price",
     handle: "@sprice",
     verifiedOnX: true,

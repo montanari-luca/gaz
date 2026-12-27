@@ -238,11 +238,11 @@ test("on a Mac, where ps joins the environment into one line, an instance under 
 test("a process's procargs2 decodes to its environment: spaces stay in values, argv and apple strings are never environment", () => {
   const spaced = "/Users/perf/qg test/round1/data";
   const bytes = procargs2({
-    execPath: "/Applications/Ardia Test/Ardia.app/Contents/MacOS/Ardia",
+    execPath: "/Applications/Ardia Test/Gaz.app/Contents/MacOS/Ardia",
     padding: 5,
     argv: ["Ardia", "ARDIA_DATA_DIR=/decoy/argv", "HOME=/decoy/argv", "--flag=a b"],
     env: ["PATH=/usr/bin:/bin", `ARDIA_DATA_DIR=${spaced}`, "EMPTY=", "SUM=a=b c", "TRAILING=x "],
-    apple: ["executable_path=/Applications/Ardia.app", "HOME=/decoy/apple"],
+    apple: ["executable_path=/Applications/Gaz.app", "HOME=/decoy/apple"],
   });
   const env = sweep.decodeProcArgs2(bytes);
   assert.deepEqual(env, { PATH: "/usr/bin:/bin", ARDIA_DATA_DIR: spaced, EMPTY: "", SUM: "a=b c", TRAILING: "x " });

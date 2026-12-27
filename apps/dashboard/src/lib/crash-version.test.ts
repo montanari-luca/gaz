@@ -4,7 +4,7 @@ import { CRASHED_VERSION_SQL, crashedVersionSql, versionThatRan } from "./crash-
 import { versionsOfPublishedBuilds } from "./published-builds.ts";
 
 const BUILD = "a12873d9-0b4f-311a-8f79-151809b3966a";
-const APP = "Ardia.app.dSYM/Contents/Resources/DWARF/Ardia";
+const APP = "Gaz.app.dSYM/Contents/Resources/DWARF/Ardia";
 const published = (rows: [build: string, version: string, path?: string][]) => versionsOfPublishedBuilds(rows.map(([build, version, path = APP]) => ({ version, text: `${build}\tarm64\t${path}\n` })));
 
 test("a crash counts for the version its build ID belongs to, and for its label only when the build isn't known", () => {

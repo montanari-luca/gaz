@@ -532,7 +532,7 @@ fn background_tab(app: &AppCoordinator, window: &WindowId, url: &str) -> TabId {
 fn setup_rejected_update(with_copy: bool) -> tempfile::TempDir {
     let caches = tempfile::tempdir().unwrap();
     if with_copy {
-        let copy = caches.path().join("abc").join("Ardia.app");
+        let copy = caches.path().join("abc").join("Gaz.app");
         std::fs::create_dir_all(copy.join("Contents")).unwrap();
         std::fs::write(
             copy.join("Contents/Info.plist"),

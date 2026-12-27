@@ -28,7 +28,7 @@ GitHub Actions. Each has these assets:
   prerelease: the dSYMs of the engine's unstripped build and the UUID of each image they name, which
   `scripts/symbolicate-crash.sh` reads to name the frames of a crash in Chromium Framework. See "Engines" below.
 - `Ardia-<version>-symbols.tar.xz` and `Ardia-<version>-uuids.txt`, on every Mac release and nightly: the dSYM of the
-  app's own executable, `Ardia.app.dSYM` from the release's `Ardia.xcarchive`, and the UUID of the `Contents/MacOS/Ardia`
+  app's own executable, `Gaz.app.dSYM` from the release's `Ardia.xcarchive`, and the UUID of the `Contents/MacOS/Ardia`
   it names. `scripts/symbolicate-crash.sh` reads them to name the `Ardia + 0x…` frames of a crash. Unlike the build
   artifact that holds the archive, which expires after 3 days, they stay on the release. See "Engines"
   below.
@@ -101,7 +101,7 @@ every copy on Stable sees only stable items. A copy on Nightly allows `nightly` 
   `publish` adds Intel assets after creating the release. A commit without a `mac-x64` engine ships for Apple Silicon only, and an Intel
   failure never blocks it. The launch check runs the Intel app under Rosetta 2 on the Apple Silicon runner, or, without
   Rosetta, checks the executable's `x86_64` slice instead (`SKIP` in the log).
-- **Proof.** `.claude/skills/release/scripts/channel-test.sh dist/<stable>/export/Ardia.app` runs that build's own
+- **Proof.** `.claude/skills/release/scripts/channel-test.sh dist/<stable>/export/Gaz.app` runs that build's own
   Sparkle against local feeds made by `generate_appcast`: on stable it isn't offered a nightly, and with a newer
   nightly in the feed it takes the stable; on nightly it takes the nightly, a newer stable, and the newest of both. It
   also checks the build-number order with Sparkle's comparator. `update-test.sh` does the stable-ignores-it half for
@@ -250,7 +250,7 @@ stays up. That's GPL-3.0 §6(d) for the GPL parts (uBlock Origin today), and it'
      helpers under the hardened runtime with library validation, except the renderer and GPU ones (Aperitif's too),
      which get `allow-jit` (`packages/ardiacore/scripts/signing`) instead; then the framework, then the app again with
      the entitlements the export gave it,
-   - checks what an in-place update depends on: bundle id `com.ardia.browser`, executable `Ardia`, the
+   - checks what an in-place update depends on: bundle id `com.gaz.browser`, executable `Ardia`, the
      designated requirement (our team), the keychain groups, Sparkle's feed and key and the usage strings in
      `Info.plist`; that every piece of code is Developer ID with a timestamp and no `get-task-allow`; and that the app
      is signed with `com.apple.developer.web-browser.public-key-credential` exactly when its provisioning profile
@@ -307,7 +307,7 @@ appcast item's channel, the identity Sparkle, the keychain and TCC compare (bund
 designated requirement, every entitlement, a higher build number), the published zip's EdDSA signature, Sparkle
 actually updating a copy of the previous build (`update-test.sh`), the delta or the whole zip (`delta-test.sh`) and the
 previous build's data opening in the new one (`carryover.sh --gpui` or `--gpui-update`). By hand, check the build the way the script can't: launch
-`dist/<version>/export/Ardia.app` with `ARDIA_BACKGROUND=1`, a throwaway `ARDIA_DATA_DIR` and
+`dist/<version>/export/Gaz.app` with `ARDIA_BACKGROUND=1`, a throwaway `ARDIA_DATA_DIR` and
 `ARDIA_REMOTE_DEBUGGING_PORT`, and load a page over CDP. Afterwards `codesign --verify --deep --strict` must still
 pass on it.
 
@@ -516,7 +516,7 @@ Secrets (repository secrets, these names):
 |---|---|
 | `MACOS_CERTIFICATE_P12` | base64 of a .p12 with the Developer ID Application certificate and its key |
 | `MACOS_CERTIFICATE_PASSWORD` | that .p12's password |
-| `MACOS_PROVISIONING_PROFILE` | base64 of the Developer ID provisioning profile for `com.ardia.browser` (the keychain groups need it) |
+| `MACOS_PROVISIONING_PROFILE` | base64 of the Developer ID provisioning profile for `com.gaz.browser` (the keychain groups need it) |
 | `NOTARY_KEY_P8` | base64 of the App Store Connect API key `AuthKey_<id>.p8` |
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER` | that key's id and issuer id |
 | `ASC_APP_MANAGER_KEY_P8`, `ASC_APP_MANAGER_KEY_ID`, `ASC_APP_MANAGER_ISSUER` | iOS Release's `app-store` mode only: base64 of a second App Store Connect API key with the App Manager role, its id and issuer id |
@@ -565,7 +565,7 @@ and leaves every frame of Ardia, an executable whose `__TEXT` starts at `0x10000
 The app's own frames work the same way: a crash's "Ardia + 0x18828" is named with `scripts/symbolicate-crash.sh <Ardia
 image UUID> 0x18828 …`, the UUID being the one the crash's `crash_images` lists for Ardia. The script searches the app
 releases (`v<version>`, nightlies included) as well as the `engine-*` ones, newest first, and `--tag v<version>` goes
-straight to one. `release.sh` packs `Ardia.app.dSYM` from the archive's `dSYMs` through `scripts/lib/pack-symbols.sh
+straight to one. `release.sh` packs `Gaz.app.dSYM` from the archive's `dSYMs` through `scripts/lib/pack-symbols.sh
 --app` after `verify.sh`, and refuses an app whose executable's UUID no dSYM in the archive carries. `publish.sh`
 uploads the two files and refuses a `dist` that lacks either one, dry runs included. A local release always has them. In
 CI the build job's `build.tar.zst` carries the whole `Ardia.xcarchive`, dSYMs included, `unpack-build.py` keeps them, the
@@ -597,7 +597,7 @@ macOS keeps its permissions, keychain items and passkeys.
 
 Nothing is migrated. A release build without `ARDIA_DATA_DIR` opens the CEF build's data where it is
 (the React Native app's `InstalledDataDirectory`; the GPUI app keeps the same folder): Chrome's user data dir
-`~/Library/Application Support/com.ardia.browser/Chromium` (profiles `Default` and `Profile <id>`), with the app's
+`~/Library/Application Support/com.gaz.browser/Chromium` (profiles `Default` and `Profile <id>`), with the app's
 own documents (session, settings) in the folder above. Both engines are Chromium 154.0.8037.58, so every store keeps its
 format, and both read the same "Ardia Safe Storage" keychain item, which trusts the app by its designated
 requirement. Only Developer ID builds use the login keychain; test instances (`ARDIA_DATA_DIR` or
@@ -614,7 +614,7 @@ painted, so a hidden tab's login can't be read. The check waits for that paint b
 before they save or read a password when the copy isn't signed ad hoc or the engine doesn't confirm
 `--use-mock-keychain`. **The mock keychain doesn't prove the real one:** whether the updated app may still open the real
 `Ardia Safe Storage` item (its signature and access rights) is checked only by `signed-carryover.sh`, with a cookie and
-under a test bundle id. `carryover.sh` and its GPUI checks run as test copies (bundle id `com.ardia.browser.carryover`, signed ad hoc) in
+under a test bundle id. `carryover.sh` and its GPUI checks run as test copies (bundle id `com.gaz.browser.carryover`, signed ad hoc) in
 a fake home (`HOME` and `CFFIXED_USER_HOME`), so the real app's data, defaults and keychain are never touched.
 `carryover.sh <previous app> <new app> --back` (not part of `gpui-smoke.sh`) checks going back on the same setup: the previous build,
 then the new one adding a second session, then the previous one again must show both sessions' data without crashing
@@ -637,15 +637,15 @@ icon is Ardia's (the Alerts helpers' shows on every notification): `engine/chrom
 ## The rename (0.2.32 → 0.2.33)
 
 Netnyahoo became Ardia. 0.2.32 and earlier are `com.netnyahoo.browser`, executable `Netnyahoo`, polling
-`https://netnyahoo.com/appcast.xml`; 0.2.33 is `com.ardia.browser`, `Ardia` and `https://ardia.dev/appcast.xml`. What
+`https://netnyahoo.com/appcast.xml`; 0.2.33 is `com.gaz.browser`, `Ardia` and `https://ardia.dev/appcast.xml`. What
 Sparkle still needs stays: the EdDSA key, the Developer ID team and certificate, and a higher build number. Until
-0.2.49 the update zip's top folder was `Netnyahoo.app`; from 0.2.50-nightly.1 it is `Ardia.app`, its deltas are
+0.2.49 the update zip's top folder was `Netnyahoo.app`; from 0.2.50-nightly.1 it is `Gaz.app`, its deltas are
 `Ardia<build>-<base>.delta` and the appcast's channel is titled Ardia (`appcast.py` sets it). Sparkle installs it over an
 install of either name and keeps that name: it takes the archive's app by the installed file name, its CFBundleName, or
 as the archive's only app (checked with 0.2.49's Sparkle over a `Netnyahoo.app` whose CFBundleName is Netnyahoo too);
 `gpui-smoke.sh` runs `update-test.sh` over a scratch install of each name (the React Native `smoke.sh` did too). At its first
-launch an old install renames itself to `Ardia.app` and moves its data, keychain items and settings across
-(`packages/sync/ios/Core/LegacyMigration.swift`, the only Swift file that spells the old names). A Dock tile pinned under the old name is pointed at Ardia.app in place (or dropped when Ardia is pinned too) and the Dock restarted, once, by the installed copy only (`LegacyDockTile.swift` beside it; 0.2.35). The React Native
+launch an old install renames itself to `Gaz.app` and moves its data, keychain items and settings across
+(`packages/sync/ios/Core/LegacyMigration.swift`, the only Swift file that spells the old names). A Dock tile pinned under the old name is pointed at Gaz.app in place (or dropped when Ardia is pinned too) and the Dock restarted, once, by the installed copy only (`LegacyDockTile.swift` beside it; 0.2.35). The React Native
 `smoke.sh` (now on `release/legacy-desktop`) checked both feeds lead to the same appcast and the designated
 requirement holds under the new id; `update-test.sh` keeps the
 bundle ids apart; `carryover.mjs` drives the old build in its own names. netnyahoo.com stays attached to the site for
@@ -655,7 +655,7 @@ good (`infra/site/hexclave.deploy.ts`).
 
 The Mac app is the GPUI app (`crates/ardia-app`, built by `scripts/build-gpui-macos.sh`) on both channels: nightlies
 since 0.2.50-nightly.1, and stable from 0.2.51, gated by `scripts/benchmarks/desktop/stable-gate.sh` against the
-previous stable (the `release` skill, step 4b). To macOS and Sparkle it is the same app the React Native releases were: `com.ardia.browser`, executable `Ardia`, the same Developer ID team,
+previous stable (the `release` skill, step 4b). To macOS and Sparkle it is the same app the React Native releases were: `com.gaz.browser`, executable `Ardia`, the same Developer ID team,
 designated requirement, provisioning profile, entitlements, feed and EdDSA key, and a higher build number. So Sparkle
 updates a React Native copy in place, and macOS keeps its permissions, keychain items and passkeys.
 
@@ -674,7 +674,7 @@ set, so `--version`, diagnostics and plugin compatibility report the release ver
 an `Ardia.xcarchive`, the layout the sign phase takes. It renames the executable to `Ardia`, adds Sparkle 2.9.6 (pinned SHA-256), stamps the version, build, channel, `ArdiaMacApp=gpui` and
 `ArdiaGpuiCommit`, and copies the update and app keys (`SUFeedURL`, `SUPublicEDKey`, the `SU*` defaults,
 `ACReleaseNotesURL`, the feedback keys, the calendar usage string, `CFBundleLocalizations`) from
-`crates/ardia-app/resources/release/Info.plist`. It writes `dSYMs/Ardia.app.dSYM` (cargo's packed debug info, renamed) and
+`crates/ardia-app/resources/release/Info.plist`. It writes `dSYMs/Gaz.app.dSYM` (cargo's packed debug info, renamed) and
 checks its UUID against the executable. It refuses:
 
 - a port whose compiled-in `official-plugins.json` isn't this release's pin;
@@ -739,8 +739,8 @@ with the newest nightly, a stable with the newest stable. A React Native release
 - **Neither:** nothing to check.
 
 **The data.** Nothing is converted. The GPUI app reads the React Native formats (`session.json` v11, the sync store,
-`plugins.json`, `live.json`, telemetry, the `Chromium` profiles) and, built as `com.ardia.browser`, opens them where
-they are, `~/Library/Application Support/com.ardia.browser` (a dev build keeps `Ardia GPUI`; `--data-dir` naming the
+`plugins.json`, `live.json`, telemetry, the `Chromium` profiles) and, built as `com.gaz.browser`, opens them where
+they are, `~/Library/Application Support/com.gaz.browser` (a dev build keeps `Ardia GPUI`; `--data-dir` naming the
 installed folder is the installed run, with the real keychain). The React Native app locks nothing of its own: the
 engine's process singleton (`Chromium/SingletonLock`) is the only lock, so the GPUI app uses the same one and writes
 nothing into the engine folder (a stray lock would make a fresh profile look used and the Safe Storage check take its
@@ -774,7 +774,7 @@ The snapshot is what the React Native app could lose to the switch: its own docu
 Chromium's own stores (history, passwords, cookies, bookmarks, extensions' data) are shared live by both apps and are
 not in it, as they never were in the React Native app's own backups (its daily `session-backup-*.json` hold the
 session documents only). The race is `handoff-race.sh` (in `gpui-smoke`), with `ARDIA_TEST_ADOPT=1` making its scratch
-instance adopt like an installed one (honoured only by a debug build or a copy not bundled as `com.ardia.browser`). A prewarm run
+instance adopt like an installed one (honoured only by a debug build or a copy not bundled as `com.gaz.browser`). A prewarm run
 (`ARDIA_PREWARM=1`, which the React Native app uses to warm a staged update) exits at once.
 
 **Sync.** The GPUI app moves the React Native sync state into its own store (`sync/`), leaves `sync.json` as a stub
@@ -802,7 +802,7 @@ back, from the least to the most work:
    and open it; then set Settings › General back to Stable, or the next GPUI nightly is offered again. Turn sync on
    again if it was on. An older Chromium would open the profiles the nightly upgraded: don't install one to go back.
 3. **If the React Native app can't read what the GPUI app saved.** Quit it and copy the files in
-   `~/Library/Application Support/com.ardia.browser/Backups/react-native-<ms>/` back into the folder above (its
+   `~/Library/Application Support/com.gaz.browser/Backups/react-native-<ms>/` back into the folder above (its
    `Chromium/` files into `Chromium/`), **except the sync files** (`sync.json`, `sync-state*.nns`, `sync-journal*.nns`):
    the stub the GPUI app left keeps sync off, and an old sync state would reuse sequence numbers the GPUI app already
    wrote to the sync folder. Then open the React Native app and turn sync on again. That returns the tabs, pins,
@@ -814,4 +814,4 @@ back, from the least to the most work:
 Releases are notarized since 0.2.1 (the `ardia` profile holds an App Store Connect API key; with an
 Apple ID it's `--apple-id … --team-id …` and an app-specific password, which also works but locks the
 Apple ID after repeated failures). If a build ever ships unnotarized, Gatekeeper refuses to open the download. Either open it once from System Settings › Privacy &
-Security › Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Ardia.app`.
+Security › Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Gaz.app`.

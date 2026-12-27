@@ -498,7 +498,7 @@ impl AppCoordinator {
             return Ok(tab);
         }
         if self.is_shutting_down() {
-            return Err("Ardia is quitting".into());
+            return Err("Gaz is quitting".into());
         }
         let opened = engine.open_tab(
             window,

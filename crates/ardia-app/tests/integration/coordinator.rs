@@ -2786,7 +2786,7 @@ fn control_api_privacy_windows_targets_holds_splits_and_downloads() {
     for doc in [
         json!({"id": "dl-raw-1", "url": "https://dl.example/archive.zip", "filename": "archive.zip",
                "path": "/tmp/archive.zip", "state": "downloading", "received": 100, "total": 200,
-               "profile": "/Users/me/Library/Application Support/com.ardia.browser/Chromium/Default"}),
+               "profile": "/Users/me/Library/Application Support/com.gaz.browser/Chromium/Default"}),
         json!({"id": "dl-restored-work", "url": "https://dl.example/report.pdf", "filename": "report.pdf",
                "path": "/tmp/report.pdf", "state": "finished", "received": 100, "total": 100,
                "profile": format!("Profile {work_key}")}),
@@ -2983,7 +2983,7 @@ fn popups_window_focus_and_extension_install_prompts() {
     h.app.set_ardia_or_its_web_app_in_front(|| true);
     assert_eq!(shown(true), 0, "that link once the app is back in front");
     for (opener, disposition, why) in [
-        (listed_page, "foreground_tab", "a page Ardia lists"),
+        (listed_page, "foreground_tab", "a page Gaz lists"),
         (popup, "foreground_tab", "a popup window"),
         (devtools, "foreground_tab", "a page that isn't on the web"),
         (app_page, "background_tab", "an app's background tab"),
@@ -3057,7 +3057,7 @@ fn popups_window_focus_and_extension_install_prompts() {
         assert_eq!(
             focus_count(&h, made_win),
             usize::from(ours_in_front),
-            "a new window for an app's link, Ardia or its app in front: {ours_in_front}"
+            "a new window for an app's link, Gaz or its app in front: {ours_in_front}"
         );
     }
     insert(app_page, "foreground_tab");

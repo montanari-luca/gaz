@@ -1,0 +1,74 @@
+#!/bin/bash
+# Merge the latest Ardia changes into this repo's main.
+#
+#   scripts/agent/sync-upstream
+#   scripts/agent/sync-upstream -h | --help
+#
+# Run it on main with no uncommitted changes. It brings main up to date with origin, then merges main of
+# ardia-browser/ardia, so this repo's own commits stay. A clone without the fetch-only upstream remote gets it.
+# Incoming text is renamed to Gaz on the way in (scripts/gaz/rebrand.mjs), files this repo deleted stay deleted, and
+# its own logo files win. It prints each of those it dropped or kept, and any network host spec/privacy.md doesn't list.
+# It never pushes. On a conflict it leaves the merge open, lists the files and exits 1.
+set -euo pipefail
+
+die() {
+  echo "sync-upstream: $1" >&2
+  exit "${2:-1}"
+}
+
+case "${1:-}" in
+  "") ;;
+  -h | --help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
+  *) die "unknown option $1; see --help" 64 ;;
+esac
+
+cd "$(dirname "$0")/../.."
+[[ "$(git branch --show-current)" == main ]] || die "switch to main first"
+[[ ! -e "$(git rev-parse --git-path MERGE_HEAD)" ]] || die "a merge is already open: finish it with git commit, or drop it with git merge --abort"
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "commit or stash your changes first"
+
+if ! git remote get-url upstream >/dev/null 2>&1; then
+  git remote add -t main upstream https://github.com/ardia-browser/ardia.git
+  git remote set-url --push upstream DISABLED
+fi
+
+git pull --quiet --ff-only origin main || die "couldn't fast-forward main to origin/main; see git's message above"
+git fetch --quiet upstream +refs/heads/main:refs/remotes/upstream/main || die "couldn't fetch upstream; see git's message above"
+
+before=$(git rev-parse HEAD)
+new=$(git rev-list --count HEAD..upstream/main)
+if [[ "$new" == 0 ]]; then
+  echo "sync-upstream: already up to date with Ardia"
+  exit 0
+fi
+
+git -c core.attributesFile="$PWD/scripts/gaz/merge-attributes" \
+  -c merge.gaz.name="rename to Gaz, then merge" \
+  -c merge.gaz.driver="node scripts/gaz/rebrand.mjs --merge %O %A %B %P" \
+  -c merge.renames=true \
+  merge --quiet --no-ff --no-commit upstream/main || true
+[[ -e "$(git rev-parse --git-path MERGE_HEAD)" ]] || die "the merge didn't start; see git's message above"
+
+unmerged() { git ls-files -u | cut -f2 | sort -u; }
+unmerged | while IFS= read -r path; do
+  if ! git ls-files -u -- ":(literal)$path" | awk '$3 == 2 { found = 1 } END { exit !found }' \
+    && git ls-files -u -- ":(literal)$path" | awk '$3 == 1 { found = 1 } END { exit !found }'; then
+    git rm --quiet --force -- ":(literal)$path"
+    echo "sync-upstream: $path stays deleted, though Ardia changed it"
+  fi
+done
+
+conflicts=$(unmerged)
+git diff --cached --name-only --diff-filter=AMR HEAD | sort | comm -23 - <(printf '%s\n' "$conflicts") | tr '\n' '\0' \
+  | xargs -0 node scripts/gaz/rebrand.mjs --write >/dev/null
+git diff --name-only --diff-filter=M | sort | comm -23 - <(printf '%s\n' "$conflicts") | tr '\n' '\0' | xargs -0 git add --
+
+if [[ -n "$conflicts" ]]; then
+  die "resolve these files, git add them and run git commit --no-edit, or undo with git merge --abort:
+$conflicts"
+fi
+git commit --quiet --no-edit
+echo "sync-upstream: merged $new commit(s) from Ardia:$(git diff --shortstat "$before" HEAD)"
+node --test --test-reporter=dot scripts/privacy-endpoints.test.mjs >/dev/null 2>&1 \
+  || echo "sync-upstream: Ardia added or moved a network address; run node --test scripts/privacy-endpoints.test.mjs before you publish"
+echo "Publish them with: git push origin main"

@@ -8,8 +8,8 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).with_name("unpack-build.py")
-APP = "Ardia.xcarchive/Products/Applications/Ardia.app"
-INFO = plistlib.dumps(dict(CFBundleIdentifier="com.ardia.browser", CFBundleExecutable="Ardia", CFBundleShortVersionString="1.2.3"))
+APP = "Ardia.xcarchive/Products/Applications/Gaz.app"
+INFO = plistlib.dumps(dict(CFBundleIdentifier="com.gaz.browser", CFBundleExecutable="Ardia", CFBundleShortVersionString="1.2.3"))
 
 
 def archive(extra):

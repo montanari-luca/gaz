@@ -78,7 +78,7 @@ const reached = Array.from({ length: beats.length + 1 }, (_, index) => index + 1
       </div>
     </div>
     <div class="pill" role="group" aria-label="Agent controls">
-      {SUPPORTED.map(({ id, name }, index) => <span class="mark" data-for={id} hidden={index > 0} title={`${name} is controlling Ardia`}><AgentMark agent={id} size={18} /></span>)}
+      {SUPPORTED.map(({ id, name }, index) => <span class="mark" data-for={id} hidden={index > 0} title={`${name} is controlling Gaz`}><AgentMark agent={id} size={18} /></span>)}
       <button class="stop" type="button" data-agent-stop>Stop</button>
       <button class="hide" type="button" data-agent-hide aria-label="Hide control pill"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true"><path d="m1.5 1.5 9 9M10.5 1.5l-9 9" /></svg></button>
     </div>

@@ -88,7 +88,7 @@ class ChatGPTSecrets(private val alias: String = ALIAS, folder: () -> File) {
     }
 
     companion object {
-        const val ALIAS = "Ardia Rust ChatGPT Key"
+        const val ALIAS = "Gaz Rust ChatGPT Key"
         private const val KEYSTORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val FORMAT: Byte = 1

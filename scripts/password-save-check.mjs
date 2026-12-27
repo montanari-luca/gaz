@@ -7,7 +7,7 @@ import { GpuiControl, gpuiSeedSession, writeGpuiAccess } from "./benchmarks/desk
 import { launch, sleep } from "./lib/instance.mjs";
 
 const app = process.argv[2];
-assert(app, "node scripts/password-save-check.mjs <Ardia.app>");
+assert(app, "node scripts/password-save-check.mjs <Gaz.app>");
 const server = createServer((req, res) => {
   if (req.method === "POST" && req.url === "/login") {
     req.resume();

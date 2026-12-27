@@ -61,7 +61,7 @@ impl Computer {
             shared,
             containers: Vec::new(),
         };
-        std::fs::create_dir_all(computer.path("Ardia")).unwrap();
+        std::fs::create_dir_all(computer.path("Gaz")).unwrap();
         let store = computer.open();
         for id in ["work", "side"] {
             store
@@ -147,7 +147,7 @@ impl Computer {
     }
 
     fn open(&self) -> Arc<BrowserStore> {
-        let dir = DataDir::new(self.path("Ardia"))
+        let dir = DataDir::new(self.path("Gaz"))
             .with_profile_folders(self.path("Chromium"), |folder| folder.to_owned());
         Arc::new(BrowserStore::open(dir, LoadOptions::default()).unwrap().0)
     }
@@ -422,7 +422,7 @@ fn a_container_whose_deletion_fails_once_goes_at_the_next_launch() {
         service: DELETE_CONTAINER.into(),
         message: "busy".into(),
     };
-    let still_here = "Ardia couldn't delete the data of “Personal”. It's still on this computer";
+    let still_here = "Gaz couldn't delete the data of “Personal”. It's still on this computer";
     for (answer, toasts) in [
         (Ok(json!({})), Vec::new()),
         (Err(refused), vec![still_here.to_owned()]),
@@ -432,7 +432,7 @@ fn a_container_whose_deletion_fails_once_goes_at_the_next_launch() {
         ),
         (
             Err(EngineError::Cancelled),
-            vec!["Some data of “Personal” will be deleted when you restart Ardia".to_owned()],
+            vec!["Some data of “Personal” will be deleted when you restart Gaz".to_owned()],
         ),
     ] {
         for shared in [false, true] {
@@ -477,7 +477,7 @@ fn a_leftover_deletion_waits_until_the_profiles_used_since_can_be_read() {
         .unwrap();
     assert!(store.flush(WAIT));
     drop(store);
-    let noted = computer.path("Ardia/unlisted-profiles.json");
+    let noted = computer.path("Gaz/unlisted-profiles.json");
     std::fs::create_dir(&noted).unwrap();
     let start = || {
         let life = Life::of(FOREVER);
@@ -792,7 +792,7 @@ fn a_noted_folder_with_an_at_sign_is_asked_for_by_its_whole_name() {
 fn a_kill_or_a_busy_webkit_keeps_a_deleted_profiles_store_until_the_next_launch_at_most() {
     let _scope = ControlScope::isolated();
     let everyone = ["", "side", "work"];
-    let waits = "Some data of “side” will be deleted when you restart Ardia";
+    let waits = "Some data of “side” will be deleted when you restart Gaz";
     for shared in [false, true] {
         let (mut kept, mut gone, mut waited) = (0, 0, 0);
         for busy in 0..=STORE_PAUSES.len() + 1 {
@@ -941,7 +941,7 @@ fn a_note_kept_for_a_newer_builds_part_asks_nothing_and_says_nothing_at_the_next
 #[test]
 fn a_failed_save_deletes_nothing_says_so_once_and_tries_again() {
     let _scope = ControlScope::isolated();
-    let told = "Ardia couldn't save that “side” was deleted. It keeps trying, and “side” comes back if you quit before that works";
+    let told = "Gaz couldn't save that “side” was deleted. It keeps trying, and “side” comes back if you quit before that works";
     for shared in [false, true] {
         for works_later in [false, true] {
             let computer = Computer::new(shared);
@@ -950,7 +950,7 @@ fn a_failed_save_deletes_nothing_says_so_once_and_tries_again() {
             run.live(&life);
             let loaded = run.app.resolve_profile(&side()).unwrap();
             run.live(&life);
-            let session = computer.path("Ardia").join(SESSION);
+            let session = computer.path("Gaz").join(SESSION);
             let before = std::fs::read(&session).unwrap();
             std::fs::remove_file(&session).unwrap();
             std::fs::create_dir_all(session.join("in the way")).unwrap();
@@ -1027,9 +1027,7 @@ fn a_failed_windows_container_deletion_checks_its_physical_profile_folder() {
     run.live(&Life::of(FOREVER));
     assert_eq!(
         run.toasts(),
-        vec![
-            "Ardia couldn't delete the data of “Personal”. It's still on this computer".to_owned()
-        ]
+        vec!["Gaz couldn't delete the data of “Personal”. It's still on this computer".to_owned()]
     );
     run.die();
     let notes = computer.saved().persisted.data_to_delete.clone();

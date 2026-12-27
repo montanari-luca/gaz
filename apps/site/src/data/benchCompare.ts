@@ -127,7 +127,7 @@ export function compareAgainst(rivalKey: "dia" | "helium" | "chrome"): {
   return {
     date: rawBench.date,
     machine,
-    ardiaVersion: `Ardia ${ardiaMeta.version} (Chromium ${ardiaMeta.chromium})`,
+    ardiaVersion: `Gaz ${ardiaMeta.version} (Chromium ${ardiaMeta.chromium})`,
     rivalName: rivalMeta.name,
     rivalVersion: `${rivalMeta.name} ${rivalMeta.version} (Chromium ${rivalMeta.chromium})`,
     rows,

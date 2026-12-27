@@ -18,7 +18,7 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "shipped-engine.py"
 const dir = testFolder("shipped-engine-");
 const plist = (version) =>
   `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`;
-const FRAMEWORK = "Ardia.app/Contents/Frameworks/Chromium Framework.framework/Versions/C/Resources/Info.plist";
+const FRAMEWORK = "Gaz.app/Contents/Frameworks/Chromium Framework.framework/Versions/C/Resources/Info.plist";
 
 function zip(name, files) {
   const out = join(dir, name);
@@ -40,7 +40,7 @@ const refused = (result, pattern) => {
 };
 
 test("a release zip gives the Chromium version its framework shipped", () => {
-  const good = zip("good.zip", { "Ardia.app/Contents/Info.plist": "x", [FRAMEWORK]: plist("158.0.8127.88") });
+  const good = zip("good.zip", { "Gaz.app/Contents/Info.plist": "x", [FRAMEWORK]: plist("158.0.8127.88") });
   const result = run("--zip", good);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), "158.0.8127.88");
@@ -57,8 +57,8 @@ test("a zip that holds Netnyahoo.app, as 0.2.49 and earlier do, is read the same
 });
 
 test("--app-kind reads which Mac app a release zip holds from its Info.plist alone", () => {
-  const info = (extra) => `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string>${extra}</dict></plist>`;
-  const gpui = run("--app-kind", zip("kind-gpui.zip", { "Ardia.app/Contents/Info.plist": info("<key>ArdiaMacApp</key><string>gpui</string>"), [FRAMEWORK]: plist("158.0.8127.88") }));
+  const info = (extra) => `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser</string>${extra}</dict></plist>`;
+  const gpui = run("--app-kind", zip("kind-gpui.zip", { "Gaz.app/Contents/Info.plist": info("<key>ArdiaMacApp</key><string>gpui</string>"), [FRAMEWORK]: plist("158.0.8127.88") }));
   assert.equal(gpui.status, 0, gpui.stderr);
   assert.equal(gpui.stdout.trim(), "gpui");
   const native = run("--app-kind", zip("kind-rn.zip", { "Netnyahoo.app/Contents/Info.plist": info(""), "Netnyahoo.app/Contents/Resources/main.jsbundle": "x" }));
@@ -66,7 +66,7 @@ test("--app-kind reads which Mac app a release zip holds from its Info.plist alo
   assert.equal(native.stdout.trim(), "react-native");
   refused(run("--app-kind", zip("kind-none.zip", { "a.txt": "a" })), /holds 0 apps' Info\.plist, not one/);
   refused(run("--app-kind", zip("kind-two.zip", { "A.app/Contents/Info.plist": info(""), "B.app/Contents/Info.plist": info("") })), /holds 2 apps' Info\.plist/);
-  refused(run("--app-kind", zip("kind-bad.zip", { "Ardia.app/Contents/Info.plist": "not a plist" })), /doesn't parse/);
+  refused(run("--app-kind", zip("kind-bad.zip", { "Gaz.app/Contents/Info.plist": "not a plist" })), /doesn't parse/);
 });
 
 test("a version that isn't a Chromium version is refused", () => {
@@ -170,7 +170,7 @@ test("a framework plist that isn't well-formed XML is refused with a message", (
 });
 
 test("an entry count in the end record that the directory doesn't hold is refused before the plist is read", () => {
-  const good = readFileSync(zip("count.zip", { [FRAMEWORK]: plist("158.0.8127.88"), "Ardia.app/Contents/Info.plist": "x" }));
+  const good = readFileSync(zip("count.zip", { [FRAMEWORK]: plist("158.0.8127.88"), "Gaz.app/Contents/Info.plist": "x" }));
   const at = good.lastIndexOf(Buffer.from("PK\x05\x06", "latin1"));
   const forged = Buffer.from(good);
   forged.writeUInt16LE(3, at + 8);

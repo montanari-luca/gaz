@@ -31,7 +31,7 @@ jobs:
             /scripts/ci/clear-windows-desktop.ps1
             /scripts/windows/*.ps1
             /scripts/windows/engine/prebuilt.json
-            /scripts/windows/engine/inputs/Ardia.ico
+            /crates/ardia-app/resources/windows-app.ico
       - name: How long it may take
         id: limit
         shell: pwsh

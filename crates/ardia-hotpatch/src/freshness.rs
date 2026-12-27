@@ -12,7 +12,7 @@ pub(crate) fn identity_mismatch(
     let indexed = indexed?;
     (running != Some(indexed)).then(|| {
         format!(
-            "the connected Ardia (build {}) isn't {} (build {indexed}), so patches built against it could corrupt the app",
+            "the connected Gaz (build {}) isn't {} (build {indexed}), so patches built against it could corrupt the app",
             running.unwrap_or("unknown"),
             binary.display()
         )
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn only_the_indexed_build_may_take_patches() {
-        let binary = Path::new("/t/Ardia.app/Contents/MacOS/ardia");
+        let binary = Path::new("/t/Gaz.app/Contents/MacOS/ardia");
         assert_eq!(identity_mismatch(Some("aa"), Some("aa"), binary), None);
         assert_eq!(identity_mismatch(None, Some("bb"), binary), None);
         let other = identity_mismatch(Some("aa"), Some("bb"), binary).expect("refused");

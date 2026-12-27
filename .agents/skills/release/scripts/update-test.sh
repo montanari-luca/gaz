@@ -5,7 +5,7 @@ old="${1:?usage: update-test.sh <previous app> <new app> <appcast.xml> <version>
 new="${2:?}" appcast="${3:?}" version="${4:?}"
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib/harness.sh"
-test_id="${UPDATE_TEST_BUNDLE_ID:-com.ardia.browser.updatetest}"
+test_id="${UPDATE_TEST_BUNDLE_ID:-com.gaz.browser.updatetest}"
 new_test_id="$test_id"
 [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$old/Contents/Info.plist")" = \
   "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$new/Contents/Info.plist")" ] || new_test_id="$test_id.renamed"
@@ -28,7 +28,7 @@ plist() { /usr/libexec/PlistBuddy "$@"; }
 public_key="$(test_signing_key "$work")"
 identity="$(signing_identity)"
 installed_name="${UPDATE_TEST_INSTALLED_NAME:-$(basename "$old")}"
-zip_name="Ardia.app"
+zip_name="Gaz.app"
 mkdir -p "$work/installed" "$work/new" "$work/feed" "$work/home"
 ditto "$old" "$work/installed/$installed_name"
 ditto "$new" "$work/new/$zip_name"

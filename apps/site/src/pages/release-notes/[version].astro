@@ -30,13 +30,13 @@ const { release: r, newer, older } = Astro.props;
 const home = homeUrl(Astro.site);
 const index = new URL("release-notes/", home).href;
 const url = new URL(releasePath(r.version), home).href;
-const name = `Ardia ${r.version}`;
+const name = `Gaz ${r.version}`;
 const headline = r.headline.replace(/\.$/, "");
 const title = `${name} release notes: ${headline}`.length <= 70 ? `${name} release notes: ${headline}` : `${name} release notes`;
 const longDate = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const published = isoDate(r.date);
 const isCurrent = r.version === VERSION;
-const organization = { "@type": "Organization", name: "Ardia", url: home, logo: new URL("apple-touch-icon.png", home).href };
+const organization = { "@type": "Organization", name: "Gaz", url: home, logo: new URL("apple-touch-icon.png", home).href };
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -51,10 +51,10 @@ const jsonLd = [
     inLanguage: "en",
     author: organization,
     publisher: organization,
-    isPartOf: { "@type": "CollectionPage", name: "Ardia release notes", url: index },
+    isPartOf: { "@type": "CollectionPage", name: "Gaz release notes", url: index },
     about: {
       "@type": "SoftwareApplication",
-      name: "Ardia",
+      name: "Gaz",
       softwareVersion: r.version,
       applicationCategory: "BrowserApplication",
       operatingSystem: "macOS",
@@ -76,7 +76,7 @@ const jsonLd = [
       </nav>
       <header class="top">
         <p class="meta">
-          <span class="version"><span class="visually-hidden">Ardia </span>{r.version}</span>
+          <span class="version"><span class="visually-hidden">Gaz </span>{r.version}</span>
           {r.nightly && <span class="tag">Nightly</span>}
           <time datetime={published}>{longDate.format(r.date)}</time>
         </p>
@@ -138,9 +138,9 @@ const jsonLd = [
     </article>
 
     <section class="end" aria-labelledby="end-title">
-        <h2 class="poster end-title" id="end-title">{isCurrent ? "Latest release" : "More from Ardia"}</h2>
+        <h2 class="poster end-title" id="end-title">{isCurrent ? "Latest release" : "More from Gaz"}</h2>
         <p class="end-line">
-          Ardia is a free, open-source Chromium browser.{" "}
+          Gaz is a free, open-source Chromium browser.{" "}
           <a class="link" href={`${base}/benchmarks/`}>Compare performance</a>, or <a class="link" href={`${base}/try/`}>try the sidebar</a> first.
         </p>
         <DownloadButton location="release_notes" class="not-phone" />

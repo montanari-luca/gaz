@@ -280,7 +280,6 @@ jobs:
               "site": [
                 "apps/site/**",
                 "crates/ardia-web-demo/src/seed/sites.rs",
-                "packages/core/src/ingestKeys.ts",
                 ".github/workflows/checks.yml"
               ],
               "dashboard": [

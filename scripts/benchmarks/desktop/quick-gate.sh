@@ -2,7 +2,7 @@
 # Quick nightly perf gate: a nightly candidate against the previous published nightly, seven rows, two interleaved
 # rounds of `native-bench --quick` under the perflab lock (about 12-15 minutes on mini).
 #
-#   scripts/benchmarks/desktop/quick-gate.sh <candidate: Ardia.app, .dmg or .zip> [options]
+#   scripts/benchmarks/desktop/quick-gate.sh <candidate: Gaz.app, .dmg or .zip> [options]
 #     --previous <version>   the control nightly (default: the newest published nightly that isn't the candidate)
 #     --control <app>        use this app as the control instead of downloading one
 #     --out <dir>            work folder (default: $HOME/ardia-scratch/qg-<candidate version, -nightly. as n>); its
@@ -51,13 +51,13 @@ unpack() {
   local from="$1" into="$2"
   rm -rf "$into" && mkdir -p "$into"
   case "$from" in
-    *.app) ditto --noextattr --noqtn "$from" "$into/Ardia.app" ;;
+    *.app) ditto --noextattr --noqtn "$from" "$into/Gaz.app" ;;
     *.zip) ditto -x -k "$from" "$into" ;;
     *.dmg)
       local mount
       mount="$(mktemp -d /tmp/quick-gate-mount.XXXXXX)"
       hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$from" >/dev/null || die "couldn't mount $from"
-      ditto --noextattr --noqtn "$mount/Ardia.app" "$into/Ardia.app"
+      ditto --noextattr --noqtn "$mount/Gaz.app" "$into/Gaz.app"
       hdiutil detach "$mount" >/dev/null 2>&1 || true
       rmdir "$mount" 2>/dev/null || true ;;
     *) die "the candidate is an .app, .dmg or .zip: $from" ;;
@@ -166,8 +166,8 @@ for r in 1 2; do
   note="quick-gate: round $r: $(tail -1 "$dir.quiet.log")"
   echo "$note"
   notes+=("$note")
-  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Ardia.app" \
-    --control "$out/prep/control/app/Ardia.app" "${labels[@]}" --out "$dir"; then
+  if ! in_own_group "$dir.log" caffeinate -d -i "${bench[@]}" --prepared --app "$out/prep/candidate/app/Gaz.app" \
+    --control "$out/prep/control/app/Gaz.app" "${labels[@]}" --out "$dir"; then
     code=$((12 + r)) die "round $r failed ($dir.log)"
   fi
   echo "quick-gate: round $r done"

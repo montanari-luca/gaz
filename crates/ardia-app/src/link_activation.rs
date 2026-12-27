@@ -41,7 +41,7 @@ impl Kept {
 }
 
 pub fn report(kept: Kept) {
-    log::info!("Little Ardia link activation: {kept:?}");
+    log::info!("Little Gaz link activation: {kept:?}");
     ardia_telemetry::counts::count(kept.field());
 }
 
@@ -620,7 +620,7 @@ mod tests {
         assert!(!opens_in_little_ardia(true, &one("ardia")));
         assert!(
             !opens_in_little_ardia(true, &one("https:")),
-            "a link Ardia refuses to open doesn't end a hold as a Little Ardia link"
+            "a link Gaz refuses to open doesn't end a hold as a Little Gaz link"
         );
         assert!(!opens_in_little_ardia(
             true,

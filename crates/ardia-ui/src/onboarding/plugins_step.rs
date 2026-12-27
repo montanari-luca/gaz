@@ -14,7 +14,6 @@ use crate::host::{OfficialInstallPhase, OfficialPlugin, OfficialPluginState};
 use crate::icon_picker::symbols::{SymbolWeight, symbol};
 use crate::scale::px;
 
-pub const PRESELECTED: [&str; 1] = ["cli"];
 pub const SOON_OPACITY: f32 = ardia_theme::tokens::opacity::MUTED;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -118,11 +117,7 @@ pub fn working_status(progress: Option<OfficialInstallPhase>) -> String {
 impl PluginsStep {
     pub fn is_picked(&self, plugin: &OfficialPlugin) -> bool {
         plugin.state == OfficialPluginState::Available
-            && self
-                .picks
-                .get(&plugin.name)
-                .copied()
-                .unwrap_or(PRESELECTED.contains(&plugin.name.as_str()))
+            && self.picks.get(&plugin.name).copied().unwrap_or(false)
     }
 
     pub fn picked(&self, plugins: &[OfficialPlugin]) -> Vec<String> {
@@ -149,7 +144,7 @@ impl PluginsStep {
             if !ready {
                 return "Finish setting up Command Line in Settings → Plugins.";
             }
-            "Start a new agent session and ask “Use Ardia to read the title of example.com in a temporary tab, then close it.”"
+            "Start a new agent session and ask “Use Gaz to read the title of example.com in a temporary tab, then close it.”"
         } else {
             "Open a new terminal to use it."
         }
@@ -367,7 +362,7 @@ impl OnboardingWindowView {
                     .iter()
                     .any(|p| p.name == "cli" && self.plugins_step.is_picked(p)) =>
             {
-                Some("Let programs control Ardia and install skills for detected coding agents.")
+                Some("Let programs control Gaz and install skills for detected coding agents.")
             }
             Phase::Installed => {
                 let ready = self
@@ -548,16 +543,17 @@ mod tests {
     }
 
     #[test]
-    fn the_cli_starts_picked_and_titles_follow_the_phase() {
+    fn nothing_starts_picked_and_titles_follow_the_phase() {
         let plugins = vec![
             plugin("cli", OfficialPluginState::Available),
             plugin("ai", OfficialPluginState::ComingSoon),
         ];
         let mut step = PluginsStep::default();
+        assert_eq!(step.picked(&plugins), Vec::<String>::new());
+        assert_eq!(step.primary_title(&plugins), "Continue");
+        step.toggle(&plugins[0]);
         assert_eq!(step.picked(&plugins), vec!["cli".to_owned()]);
         assert_eq!(step.primary_title(&plugins), "Set up agents");
-        step.toggle(&plugins[0]);
-        assert_eq!(step.primary_title(&plugins), "Continue");
         step.phase = Phase::Working;
         assert_eq!(step.primary_title(&plugins), "Installing…");
     }
@@ -569,7 +565,6 @@ mod tests {
             plugin("other", OfficialPluginState::Available),
         ];
         let mut step = PluginsStep::default();
-        step.toggle(&plugins[0]);
         step.toggle(&plugins[1]);
         assert_eq!(step.primary_title(&plugins), "Install");
         assert_eq!(step.picked(&plugins), vec!["other"]);

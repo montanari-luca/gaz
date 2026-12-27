@@ -88,7 +88,7 @@ class ContentBlocker(
                     false
                 }
                 if (!ready) {
-                    mutableState.value = ContentBlockerState.Failed("Ardia couldn’t set up content blocking. Restart Ardia to try again.")
+                    mutableState.value = ContentBlockerState.Failed("Gaz couldn’t set up content blocking. Restart Gaz to try again.")
                     return
                 }
                 scope.launch(workDispatcher) { runCatching { PublicSuffixes.shared } }

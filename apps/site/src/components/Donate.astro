@@ -4,7 +4,7 @@ import Tooltip from "./Tooltip.astro";
 import StripeWordmark from "../assets/stripe-wordmark.svg";
 import { HEART_PATH } from "../data/icons";
 import { base } from "../data/site";
-import { DONATE_AMOUNTS, DONATE_FREQUENCIES, DONATE_LINKS, MONTHLY_CUSTOM, donateFloorOf, donateLabel } from "../data/donate";
+import { DONATE_AMOUNTS, DONATE_FREQUENCIES, DONATE_LINKS, MONTHLY_CUSTOM, donateLabel } from "../data/donate";
 
 interface Props {
   id?: string;
@@ -30,7 +30,7 @@ const infoId = `${id}-info`;
     <div class="donate-heading">
       <Heading class="poster title" id={titleId}>
         {compact && <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={HEART_PATH} /></svg>}
-        {page ? "Your gift" : "Support Ardia"}
+        {page ? "Your gift" : "Support Gaz"}
       </Heading>
       <Tooltip id={infoId} label="Checkout and sponsor details">
         <p>
@@ -58,7 +58,7 @@ const infoId = `${id}-info`;
         {DONATE_AMOUNTS.map((amount) => {
           const href = DONATE_LINKS[frequency.key][amount];
           return href ? (
-            <li data-floor={donateFloorOf(amount)}>
+            <li>
               <a
                 class:list={["amount", { custom: amount === "custom", sixseven: amount === "67" }]}
                 href={href}
@@ -117,9 +117,6 @@ const infoId = `${id}-info`;
 </div>
 
 <script>
-  import { DONATE_FLOOR, isDonateFloorVariant } from "../data/donate";
-  import { getFeatureFlag } from "../scripts/telemetry";
-
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const hover = matchMedia("(hover: hover) and (pointer: fine)");
   const beats = [
@@ -158,49 +155,9 @@ const infoId = `${id}-info`;
     for (const event of ["pointerenter", "pointerleave", "focus", "blur"]) card.addEventListener(event, updateMotion);
     motion.addEventListener("change", updateMotion);
   }
-
-  const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
-
-  function showFloor(variant: unknown) {
-    if (!isDonateFloorVariant(variant)) return;
-    document.documentElement.dataset.donateFloor = variant;
-    for (const link of document.querySelectorAll<HTMLAnchorElement>(".donate a.amount[href*='.stripe.com/']")) {
-      const url = new URL(link.href);
-      url.searchParams.set("client_reference_id", `${DONATE_FLOOR.flag}_${variant}`);
-      link.href = url.href;
-    }
-  }
-
-  let decided = false;
-  const nearby = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && decideFloor(), {
-    rootMargin: "800px 0px",
-  });
-
-  function decideFloor() {
-    if (decided) return;
-    decided = true;
-    nearby.disconnect();
-    const forced = LOCAL_HOST.test(location.hostname) ? new URLSearchParams(location.search).get("nnflag") : null;
-    if (isDonateFloorVariant(forced)) showFloor(forced);
-    else void getFeatureFlag(DONATE_FLOOR.flag).then(showFloor);
-  }
-
-  for (const donate of document.querySelectorAll<HTMLElement>(".donate:not(.compact)")) nearby.observe(donate);
-  for (const opener of document.querySelectorAll<HTMLElement>("[popovertarget='donate-pop']")) {
-    opener.addEventListener("pointerenter", decideFloor, { once: true });
-    opener.addEventListener("focus", decideFloor, { once: true });
-    opener.addEventListener("click", decideFloor, { once: true });
-  }
 </script>
 
 <style>
-  li[data-floor="five"],
-  :global(:root[data-donate-floor="five"]) li[data-floor="ten"] {
-    display: none;
-  }
-  :global(:root[data-donate-floor="five"]) li[data-floor="five"] {
-    display: list-item;
-  }
   .donate {
     container-type: inline-size;
     max-width: 44em;

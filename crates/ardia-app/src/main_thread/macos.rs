@@ -55,15 +55,15 @@ pub mod mac {
     #[test]
     fn only_a_web_app_this_ardia_made_counts_as_its_own() {
         for (front, ours) in [
-            ("com.ardia.browser.app.ejlghfpbcoejofbb", true),
-            ("com.ardia.browser", false),
-            ("com.ardia.browser.app.", false),
-            ("com.ardia.browser.helper", false),
-            ("com.ardia.browser.nightly.app.ejlghfpbcoejofbb", false),
+            ("com.gaz.browser.app.ejlghfpbcoejofbb", true),
+            ("com.gaz.browser", false),
+            ("com.gaz.browser.app.", false),
+            ("com.gaz.browser.helper", false),
+            ("com.gaz.browser.nightly.app.ejlghfpbcoejofbb", false),
             ("com.google.Chrome.app.ejlghfpbcoejofbb", false),
             ("com.apple.calculator", false),
         ] {
-            assert_eq!(is_web_app_of("com.ardia.browser", front), ours, "{front}");
+            assert_eq!(is_web_app_of("com.gaz.browser", front), ours, "{front}");
         }
     }
 }

@@ -1,6 +1,6 @@
 id: settings-link-without-row
 valid:
-  - "fn link() -> Msg { Msg::SettingsTo(SettingsDestination::whats_sent()) }"
+  - "fn link() -> Msg { Msg::SettingsTo(SettingsDestination::updates()) }"
   - "fn link() -> Msg { Msg::SettingsAt(Pane::Automations) }"
   - "fn open(pane: Pane) -> SettingsDestination { SettingsDestination::pane(pane) }"
   - "fn open() -> SettingsDestination { SettingsDestination::pane(Pane::Shortcuts) }"

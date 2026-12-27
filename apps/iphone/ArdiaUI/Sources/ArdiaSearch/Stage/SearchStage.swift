@@ -642,7 +642,7 @@ struct SearchStage: View {
       wantsFocus = true
     case .refused:
       model.haptics.play(.error)
-      model.toasts.show(Toast(key: "refused", title: "Ardia Can’t Open This Address", systemImage: "exclamationmark.triangle", outcome: .error))
+      model.toasts.show(Toast(key: "refused", title: "Gaz Can’t Open This Address", systemImage: "exclamationmark.triangle", outcome: .error))
     case .nothing:
       break
     }

@@ -34,7 +34,7 @@ nonisolated public struct DownloadSection: Identifiable, Hashable, Sendable {
 }
 
 nonisolated public enum DownloadText {
-  public static let cannotRetry = String(localized: "Ardia can’t retry this one. Download it again from its page.")
+  public static let cannotRetry = String(localized: "Gaz can’t retry this one. Download it again from its page.")
 
   public static func detail(_ item: DownloadItem, locale: Locale = .current) -> String {
     let style = ByteCountFormatStyle(style: .file, locale: locale)

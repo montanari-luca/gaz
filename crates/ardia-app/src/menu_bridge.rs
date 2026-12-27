@@ -21,8 +21,9 @@ pub const IDC_INSTALL_PWA: i32 = 40254;
 pub const IDC_OPEN_IN_PWA_WINDOW: i32 = 34055;
 pub const IDC_CARET_BROWSING_TOGGLE: i32 = 40260;
 
+pub const AFTER_UPDATE: crate::coordinator::AfterUpdate =
+    crate::coordinator::AfterUpdate::StayQuiet;
 pub const RELEASE_NOTES_URL: &str = "https://ardia.dev/release-notes";
-pub const REPORT_PROBLEM_URL: &str = "https://github.com/ardia-browser/ardia/issues/new";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BridgeCommand {
@@ -284,7 +285,7 @@ impl AppCoordinator {
     pub fn diagnostics(&self) -> String {
         let state = self.store().snapshot();
         format!(
-            "Ardia {}\nengine: {:?}\nwindows: {}\ntabs: {}\nprofiles: {}\n{}",
+            "Gaz {}\nengine: {:?}\nwindows: {}\ntabs: {}\nprofiles: {}\n{}",
             crate::cli::current_app_version(),
             self.backend(),
             state.windows.len(),
@@ -313,10 +314,6 @@ impl AppCoordinator {
 
     pub fn check_for_updates_now(&self) {
         crate::updater::check_for_updates_from_menu(self);
-    }
-
-    fn open_in_tab(&self, url: &str) -> Result<(), String> {
-        self.open_in_tab_of(None, url)
     }
 
     pub(crate) fn open_in_tab_of(&self, window: Option<WindowId>, url: &str) -> Result<(), String> {

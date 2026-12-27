@@ -325,7 +325,7 @@ fn staged_reads_drops_channel_switches_and_cycle_recovery() {
 
     reset();
     let caches = tempfile::tempdir().unwrap();
-    let copy = caches.path().join("abc/Ardia.app");
+    let copy = caches.path().join("abc/Gaz.app");
     std::fs::create_dir_all(copy.join("Contents")).unwrap();
     let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>\
                  <key>CFBundleVersion</key><string>142</string></dict></plist>";
@@ -536,7 +536,7 @@ fn a_due_check_waits_until_the_settings_answer_in_every_order() {
     reject_staged_for_test("142");
     assert!(
         unless_an_answer_waits(ask).is_none(),
-        "a rejected update is dropped at once, also while Ardia quits"
+        "a rejected update is dropped at once, also while Gaz quits"
     );
     reset();
 }

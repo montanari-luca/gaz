@@ -40,7 +40,7 @@ class ChatGPTSignInService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shortcut_search)
             .setContentTitle("Connecting ChatGPT")
-            .setContentText("Finish signing in to go back to Ardia.")
+            .setContentText("Finish signing in to go back to Gaz.")
             .setContentIntent(open)
             .setOngoing(true)
             .build()

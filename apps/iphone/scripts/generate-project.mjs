@@ -11,9 +11,9 @@ const DEPLOYMENT = "26.0";
 const TOOLS = "2720";
 const FEATURES = ["ArdiaBrowsing", "ArdiaDuo", "ArdiaWeb", "ArdiaSearch", "ArdiaStart", "ArdiaDeck", "ArdiaLibrary", "ArdiaPageMenu", "ArdiaSettings", "ArdiaOnboarding"];
 const IDENTITIES = {
-  isolated: { bundleRoot: "com.shivamhwp.ardiarust", appGroup: "group.com.shivamhwp.ardiarust", urlScheme: "ardiarust", displayName: "Ardia Rust" },
-  replacement: { bundleRoot: "com.ardia.browser.ios", appGroup: "group.com.ardia.browser.ios", urlScheme: "ardia", displayName: "Ardia" },
-  fixture: { bundleRoot: "com.shivamhwp.ardiaupgrade", appGroup: "group.com.shivamhwp.ardiaupgrade", urlScheme: "ardiaupgrade", displayName: "Ardia Upgrade" },
+  isolated: { bundleRoot: "dev.gaz.browser.ios", appGroup: "group.dev.gaz.browser.ios", urlScheme: "ardiarust", displayName: "Gaz" },
+  replacement: { bundleRoot: "com.ardia.browser.ios", appGroup: "group.com.ardia.browser.ios", urlScheme: "ardia", displayName: "Gaz" },
+  fixture: { bundleRoot: "com.shivamhwp.ardiaupgrade", appGroup: "group.com.shivamhwp.ardiaupgrade", urlScheme: "ardiaupgrade", displayName: "Gaz Upgrade" },
 };
 const DEFAULT_IDENTITY = "isolated";
 const TEST_TARGETS = ["ArdiaDesignTests", "ArdiaShellTests", "ArdiaWebTests", "ArdiaPageMenuTests", "ArdiaSettingsTests", "ArdiaOnboardingTests", "ArdiaSystemTests"];

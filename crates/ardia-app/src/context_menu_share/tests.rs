@@ -154,7 +154,7 @@ fn staged_images_must_be_private_files_in_this_process_staging_folder() {
     assert_eq!(staged_image(staged.to_str()), None);
     let _ = std::fs::remove_file(&staged);
     let elsewhere = tempfile::tempdir().expect("a scratch dir");
-    let other = elsewhere.path().join("Ardia Share Staging 1");
+    let other = elsewhere.path().join("Gaz Share Staging 1");
     std::fs::create_dir(&other).expect("dir");
     std::fs::write(other.join("x"), [1]).expect("file");
     assert_eq!(staged_image(other.join("x").to_str()), None);

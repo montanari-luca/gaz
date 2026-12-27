@@ -27,7 +27,7 @@ function put(root, id, { hours = 5, kib = 64, name = "app" } = {}) {
   return dir;
 }
 
-function zipped(files = { "Ardia.app/Contents/Info.plist": "plist", "notes.txt": "hello" }) {
+function zipped(files = { "Gaz.app/Contents/Info.plist": "plist", "notes.txt": "hello" }) {
   const dir = scratch();
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });

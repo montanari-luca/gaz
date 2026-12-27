@@ -72,7 +72,7 @@ internal object FilterListWords {
     const val onByDefault = "On by default in uBlock Origin."
     const val couldNotUpdate = "This list couldn’t be updated."
     const val tryAgain = "Try Again"
-    const val unsupported = "Some rules need features Ardia can’t run."
+    const val unsupported = "Some rules need features Gaz can’t run."
     const val source = "Source"
     const val visitWebsite = "Visit the List’s Website"
     const val remove = "Remove List…"
@@ -112,7 +112,7 @@ internal object FilterListWords {
         FilterListState.Downloading -> ListFacts("Downloading…", false)
         FilterListState.Compiling -> ListFacts("Compiling…", false)
         is FilterListState.Failed -> ListFacts("Couldn’t update", true)
-        FilterListState.TooLarge -> ListFacts("Too large for Ardia to use", true)
+        FilterListState.TooLarge -> ListFacts("Too large for Gaz to use", true)
         FilterListState.Offline -> ListFacts("${rules(list.ruleCount)} · Waiting for a connection", false)
         FilterListState.Ready ->
             if (!list.isEnabled && list.updatedAt == null) ListFacts("Downloads when you turn it on", false)
@@ -139,7 +139,7 @@ internal object FilterListWords {
 
     fun myFiltersSummary(ruleCount: Int, skippedCount: Int, isTooLarge: Boolean, hasChanges: Boolean): String = when {
         hasChanges -> "Changes aren’t applied yet"
-        isTooLarge -> "Too large for Ardia to use"
+        isTooLarge -> "Too large for Gaz to use"
         ruleCount == 0 && skippedCount == 0 -> "No rules yet"
         skippedCount > 0 -> "${rules(ruleCount)} · ${count(skippedCount)} skipped"
         else -> rules(ruleCount)

@@ -137,7 +137,7 @@ public final class LiveSettings: SettingsServices {
       isEnabled: coordinator.isEnabled,
       attention: Self.attention(coordinator.health),
       statusText: coordinator.isHeldByLegacyInbox && coordinator.isEnabled
-        ? String(localized: "Sync paused. Ardia will retry pending history changes from before the update.")
+        ? String(localized: "Sync paused. Gaz will retry pending history changes from before the update.")
         : Self.status(coordinator.health, pending: coordinator.pending),
       hasOversized: false,
       deviceName: coordinator.deviceName,
@@ -172,10 +172,10 @@ public final class LiveSettings: SettingsServices {
       else if let at { String(localized: "Synced \(Date(unixMilliseconds: at).formatted(.relative(presentation: .named)))") }
       else { String(localized: "Synced") }
     case .offline: String(localized: "Waiting for iCloud Drive")
-    case .folderProblem: String(localized: "Ardia can’t find the sync folder.")
+    case .folderProblem: String(localized: "Gaz can’t find the sync folder.")
     case .chainMissing: String(localized: "Your computer hasn’t synced to this folder yet.")
     case .needsReset: String(localized: "Sync needs to be set up again.")
-    case .pairingLost: String(localized: "Sync was turned off when Ardia updated. Connect again with the code from your computer.")
+    case .pairingLost: String(localized: "Sync was turned off when Gaz updated. Connect again with the code from your computer.")
     }
   }
 

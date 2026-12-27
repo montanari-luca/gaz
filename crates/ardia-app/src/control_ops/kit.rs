@@ -86,7 +86,7 @@ pub fn expect(ok: bool, message: impl AsRef<str>) -> Result<(), ControlError> {
 pub fn didnt(message: impl AsRef<str>) -> ControlError {
     ControlError::new(
         "failed",
-        format!("Ardia didn't do that: {}", message.as_ref()),
+        format!("Gaz didn't do that: {}", message.as_ref()),
     )
 }
 
@@ -105,7 +105,7 @@ pub fn nobody_waits(w: &WindowId, taken_away: bool) -> ControlError {
         "the client left or control was turned off"
     };
     let took = if taken_away {
-        ", so Ardia took the question away"
+        ", so Gaz took the question away"
     } else {
         ""
     };
@@ -114,7 +114,7 @@ pub fn nobody_waits(w: &WindowId, taken_away: bool) -> ControlError {
 
 pub fn unseen(outcome: impl std::fmt::Display) -> ControlError {
     refused(format!(
-        "{outcome}: Ardia asks the user first, and nobody can see that question here (Ardia runs in the background, its window already shows a dialog, or the question couldn't be shown)."
+        "{outcome}: Gaz asks the user first, and nobody can see that question here (Gaz runs in the background, its window already shows a dialog, or the question couldn't be shown)."
     ))
 }
 
@@ -162,8 +162,7 @@ pub fn page_of<T>(rows: Vec<T>, params: &Value, row: impl Fn(T) -> Value) -> Val
     })
 }
 
-pub const STOPPED: &str =
-    "Control was turned off before Ardia made the change, so nothing changed.";
+pub const STOPPED: &str = "Control was turned off before Gaz made the change, so nothing changed.";
 
 pub struct EngineTarget {
     pub engine: Arc<dyn ardia_engine::BrowserEngine>,
@@ -226,7 +225,7 @@ pub async fn ask_for_caller(
             Either::Left((answer, _)) => break answer,
             Either::Right((Err(_), _)) => {
                 return Err(refused(format!(
-                    "{unseen_outcome}: Ardia couldn't tell whether the client still waits, so it took the question away."
+                    "{unseen_outcome}: Gaz couldn't tell whether the client still waits, so it took the question away."
                 )));
             }
             Either::Right((Ok(()), _)) => {

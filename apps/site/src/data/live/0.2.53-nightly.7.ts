@@ -89,7 +89,7 @@ export const nightly7: Scene[] = [
   },
   {
     points: ["ardia stays open when you cancel"],
-    before: "Ardia closed anyway",
+    before: "Gaz closed anyway",
     after: "Still open",
     props: [{ kind: "gone", when: "before" }],
   },
@@ -100,7 +100,7 @@ export const nightly7: Scene[] = [
     after: "Says what’s wrong",
     props: [
       { kind: "gone" },
-      { kind: "panel", when: "after", title: "Windows blocked Ardia", note: "A security policy stops Ardia from starting. Installing it again won’t help.", buttons: ["Open help page"] },
+      { kind: "panel", when: "after", title: "Windows blocked Gaz", note: "A security policy stops Gaz from starting. Installing it again won’t help.", buttons: ["Open help page"] },
     ],
   },
   {

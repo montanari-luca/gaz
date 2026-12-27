@@ -53,7 +53,7 @@ nonisolated public enum AppLinks: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .ardia: String(localized: "Ardia")
+    case .ardia: String(localized: "Gaz")
     case .app: String(localized: "App")
     }
   }

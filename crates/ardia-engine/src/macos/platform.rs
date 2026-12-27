@@ -52,13 +52,6 @@ pub fn background_guard_installed() -> bool {
     unsafe { ffi::ardia_bridge_background_guard_installed() }
 }
 
-pub fn set_consent_epoch(epoch: &str) {
-    let Ok(epoch) = std::ffi::CString::new(epoch) else {
-        return;
-    };
-    unsafe { ffi::ardia_bridge_set_consent_epoch(epoch.as_ptr()) }
-}
-
 pub fn install_background_guard_if_requested() -> EngineResult<bool> {
     if !crate::launch::is_background() {
         return Ok(false);

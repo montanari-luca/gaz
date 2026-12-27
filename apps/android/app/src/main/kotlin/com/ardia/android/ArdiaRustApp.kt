@@ -20,7 +20,6 @@ import com.ardia.android.sync.SyncOwner
 import com.ardia.android.sync.SyncProcessWatch
 import com.ardia.android.system.AppLinkPreferences
 import com.ardia.android.system.SystemEntryPoints
-import com.ardia.android.telemetry.NativeTelemetry
 import com.ardia.android.ui.FaviconCache
 import com.ardia.android.update.AppUpdates
 import com.ardia.browser.DevelopmentWebViewEngine
@@ -145,11 +144,10 @@ class ArdiaRustApp : Application(), SyncOwner {
 
     private suspend fun settle(browser: Browser) {
         val store = browser.store
-        NativeTelemetry.start(this, store, scope)
         browser.blocking.startBackgroundWork()
         browser.reading.warmUp(this, store)
         if (store.expoUpgrade.expoDataLeftBehind) {
-            browser.notice("Ardia couldn’t import your previous browser data. The original files are still on this phone.")
+            browser.notice("Gaz couldn’t import your previous browser data. The original files are still on this phone.")
         }
         val deviceName = withContext(Dispatchers.IO) {
             Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)

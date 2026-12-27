@@ -168,7 +168,7 @@ class SyncKeyVault(private val directory: File, private val alias: String = ALIA
     }
 
     companion object {
-        const val ALIAS = "Ardia Sync Key"
+        const val ALIAS = "Gaz Sync Key"
         const val ENTROPY_BYTES = 32
         private const val PROVIDER = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

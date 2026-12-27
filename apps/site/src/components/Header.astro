@@ -37,7 +37,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
     <a
       class="mark"
       href={`${home}#top`}
-      aria-label={home ? "Ardia home" : "Ardia, back to top"}
+      aria-label={home ? "Gaz home" : "Gaz, back to top"}
       aria-description="Right-click for the press kit"
       data-press={`${base}/press`}
     >
@@ -45,7 +45,7 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
         <Image src={paintedWinter} alt="" width={40} height={40} densities={[1, 2]} loading="eager" decoding="sync" fetchpriority="high" />
         {!home && <Image class="nightly-art" src={paintedMidnight} alt="" width={40} height={40} densities={[1, 2]} fetchpriority="low" />}
       </span>
-      <span>Ardia</span>
+      <span>Gaz</span>
     </a>
     <nav class="links" aria-label="Primary">
       {
@@ -780,8 +780,6 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
 </style>
 
 <script>
-  import { capture } from "../scripts/telemetry";
-
   const bar = document.querySelector<HTMLElement>("[data-bar]")!;
   const underlays = [...document.querySelectorAll(".paint.dark, .hero, .scene-stage, .showcase")].reverse();
   let surfaceObserver: IntersectionObserver;
@@ -813,7 +811,6 @@ const pages: { page?: Page; href: string; section?: string; label: string; label
   const mark = bar.querySelector<HTMLAnchorElement>("[data-press]")!;
   mark.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    capture("press_kit_opened", { via: "logo" }, { send_instantly: true });
     location.href = mark.dataset.press!;
   });
 

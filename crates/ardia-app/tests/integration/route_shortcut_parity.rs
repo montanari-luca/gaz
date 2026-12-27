@@ -85,7 +85,6 @@ fn every_internal_route_and_settings_section_resolves_and_unsafe_app_urls_are_re
         ("searchengines", Pane::General, Some(Detail::OtherEngines)),
         ("otherengines", Pane::General, Some(Detail::OtherEngines)),
         ("filterlists", Pane::General, Some(Detail::FilterLists)),
-        ("crashdetails", Pane::General, Some(Detail::CrashDetails)),
         ("extensions", Pane::Profiles, None),
         ("people", Pane::Profiles, None),
         ("manageprofile", Pane::Profiles, None),
@@ -398,7 +397,7 @@ fn unclaimed_escape_dismisses_overlays_in_priority_order_and_ignores_modified_es
     h.pump();
     assert!(
         h.app.store().snapshot().window(little.as_str()).is_none(),
-        "unclaimed escape closes non-fullscreen Little Ardia"
+        "unclaimed escape closes non-fullscreen Little Gaz"
     );
 }
 

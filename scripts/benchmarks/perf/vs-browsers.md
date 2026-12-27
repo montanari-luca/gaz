@@ -310,7 +310,7 @@ display link in the browser process (docs/perf/README.md, idle 5 s: 12–18 time
   - Helium is a clone of `/Applications/Helium.app`.
   - Dia is 1.53.0 from the vendor's DMG (S6N382Y83G, notarized), chmod a-w so Sparkle can't replace it. A 1.52.0
     copy updated itself to 1.53.0 within a minute. 1.53.0 is current.
-  - Ardia is a clone of `dist/0.2.37/export/Ardia.app`.
+  - Ardia is a clone of `dist/0.2.37/export/Gaz.app`.
 - **Dia's defaults.** Dia writes its real defaults domain (`company.thebrowser.dia`) through cfprefsd, which ignores
   CFFIXED_USER_HOME. Each Dia instance runs between `defaults export` (to a 0600 file) and `defaults delete` +
   `defaults import`, so the owner's domain ends as it started; its contents are never read. Dia keeps its sign-in in
@@ -421,10 +421,10 @@ a full rerun is due.
 The release skill's step 4d (`.claude/skills/release/SKILL.md`), after the perf gate, on the build that passed it:
 
 ```sh
-V=<version>; A=dist/$V-rc/export/Ardia.app   # dist/$V/export without an rc
+V=<version>; A=dist/$V-rc/export/Gaz.app   # dist/$V/export without an rc
 X=$HOME/ardia-scratch/xbench-$V-$(plutil -extract CFBundleVersion raw $A/Contents/Info.plist)-$(codesign -dvvv $A 2>&1 | sed -n 's/^CDHash=//p' | cut -c1-12)
-mkdir -p $X/apps/ardia && { [ -e $X/apps/ardia/Ardia.app ] || cp -Rc $A $X/apps/ardia/; }
-codesign --force --deep --sign - $X/apps/ardia/Ardia.app   # ad hoc, as the stored rows' Ardia and Helium ran
+mkdir -p $X/apps/ardia && { [ -e $X/apps/ardia/Gaz.app ] || cp -Rc $A $X/apps/ardia/; }
+codesign --force --deep --sign - $X/apps/ardia/Gaz.app   # ad hoc, as the stored rows' Ardia and Helium ran
 node apps/browser/scripts/perf/xbench.mjs run --out $X/out --apps $X/apps --browsers ardia --rounds 3 --launches 2 \
   --gate off --deadline 60   # run_in_background; about 35 min; rerun to resume
 node apps/browser/scripts/perf/xbench.mjs report --out $X/out --apps $X/apps --browsers ardia \

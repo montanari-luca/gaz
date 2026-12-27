@@ -68,7 +68,7 @@ class WebViewPageAppLinksTest {
         assertTrue(windows.isEmpty())
         assertTrue("without a tap", newWindow(VIDEO, gesture = false))
         inApps = false
-        assertTrue("setting on Ardia", newWindow(VIDEO))
+        assertTrue("setting on Gaz", newWindow(VIDEO))
         assertNull(opened())
         assertEquals(2, windows.size)
     }

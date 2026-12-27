@@ -157,7 +157,7 @@ App identity
 
   | `ARDIA_IDENTITY` | Bundle root | App group | Scheme | Name |
   | --- | --- | --- | --- | --- |
-  | `isolated` (default) | `com.shivamhwp.ardiarust` | `group.com.shivamhwp.ardiarust` | `ardiarust` | Ardia Rust |
+  | `isolated` (default) | `dev.gaz.browser.ios` | `group.dev.gaz.browser.ios` | `ardiarust` | Gaz |
   | `replacement` | `com.ardia.browser.ios` | `group.com.ardia.browser.ios` | `ardia` | Ardia |
   | `fixture` | `com.shivamhwp.ardiaupgrade` | `group.com.shivamhwp.ardiaupgrade` | `ardiaupgrade` | Ardia Upgrade |
 

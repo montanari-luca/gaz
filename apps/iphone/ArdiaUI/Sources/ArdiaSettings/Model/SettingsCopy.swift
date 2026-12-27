@@ -13,7 +13,7 @@ nonisolated public struct StatusLine: Hashable, Sendable {
 
 nonisolated public enum SettingsCopy {
   public static let linksFooter = String(localized: "Links to apps you have, like YouTube or Maps.")
-  public static let clearOnExitDetail = String(localized: "When you leave Ardia, this closes all tabs and clears history, archived tabs, cookies and cached files.")
+  public static let clearOnExitDetail = String(localized: "When you leave Gaz, this closes all tabs and clears history, archived tabs, cookies and cached files.")
   public static let syncOffSubtitle = String(localized: "Every tab, anywhere.")
   public static let enterRecoveryPhrase = String(localized: "Enter Recovery Phrase")
 
@@ -33,14 +33,14 @@ nonisolated public enum SettingsCopy {
 
   public static func passwordsReady(_ state: PasswordsState) -> String {
     if state.leftOnPhone { return String(localized: "Passwords are still on this iPhone. Remove them in Sync settings.") }
-    if state.saveFailed { return String(localized: "Ardia couldn’t save this setting, so filling is still off. Try again.") }
+    if state.saveFailed { return String(localized: "Gaz couldn’t save this setting, so filling is still off. Try again.") }
     if state.needsPasscode { return String(localized: "Set a passcode on this iPhone to fill passwords.") }
     if state.lockUnavailable { return String(localized: "Face ID and your passcode can’t be checked right now. Try again later.") }
     if state.needsPairing { return String(localized: "To fill passwords again, turn off sync and connect with the code from your computer.") }
     return ""
   }
 
-  public static let passwordsFillFooter = String(localized: "Use your Mac’s passwords in regular Ardia tabs only. Requires Face ID or your passcode.")
+  public static let passwordsFillFooter = String(localized: "Use your Mac’s passwords in regular Gaz tabs only. Requires Face ID or your passcode.")
 
   public static func offerToSaveFooter(neverSaved: Int) -> String {
     let base = String(localized: "Saved passwords sync to your Mac. No prompts in private tabs.")

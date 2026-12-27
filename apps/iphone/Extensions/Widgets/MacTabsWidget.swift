@@ -31,7 +31,7 @@ struct MacTabsWidget: Widget {
       MacTabsWidgetView(entry: entry)
     }
     .configurationDisplayName("Mac Tabs")
-    .description("The tabs you have open in Ardia on your Mac.")
+    .description("The tabs you have open in Gaz on your Mac.")
     .supportedFamilies([.systemMedium, .systemLarge])
   }
 }

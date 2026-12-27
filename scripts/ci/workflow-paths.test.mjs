@@ -885,16 +885,16 @@ test("gpui.yml uploads a dmg of the selected macOS bundle and GPUI crates requir
   const text = workflow("gpui.yml");
   const bundle = text.match(/^  bundle:\n((?: {4}[^\n]*\n|\n)+)/m)?.[1];
   assert.ok(bundle, "gpui.yml has a bundle job");
-  assert.match(bundle, /mv "\$RUNNER_TEMP\/gpui-app\/Ardia\.app" "\$stage\/"\n +readme="\$stage\/README.txt"/);
-  assert.match(bundle, /hdiutil create -quiet -volname "\$volume" -srcfolder "\$stage\/Ardia\.app" -srcfolder "\$readme" -ov -format UDZO -imagekey zlib-level=1 "\$DMG" && break/);
+  assert.match(bundle, /mv "\$RUNNER_TEMP\/gpui-app\/Gaz\.app" "\$stage\/"\n +readme="\$stage\/README.txt"/);
+  assert.match(bundle, /hdiutil create -quiet -volname "\$volume" -srcfolder "\$stage\/Gaz\.app" -srcfolder "\$readme" -ov -format UDZO -imagekey zlib-level=1 "\$DMG" && break/);
   assert.match(bundle, /hdiutil attach -quiet -readonly -nobrowse -noverify -mountpoint "\$mount" "\$DMG"/);
   assert.match(bundle, /trap 'rc=\$\?; if \[ -n "\$mount" \]; then hdiutil detach -quiet "\$mount" 2>\/dev\/null \|\| true; fi; printf "%s\\n" "\$rc" > "\$status\.part" && mv "\$status\.part" "\$status"' EXIT/);
   assert.match(bundle, /cmp "\$readme" "\$mount\/README.txt"/);
-  assert.match(bundle, /codesign --verify --deep --strict "\$mount\/Ardia\.app"/);
+  assert.match(bundle, /codesign --verify --deep --strict "\$mount\/Gaz\.app"/);
   assert.match(bundle, /^          volume="Ardia-PR-\$PR"$/m);
   assert.match(bundle, /^          built=\$\(git rev-parse HEAD\)\n/m, "the README names the merge commit the checkout built, not only the head");
   assert.match(bundle, /^          Ardia Dev for pull request \$PR: built from \$built, its head$/m);
-  assert.match(bundle, /^            "\/Volumes\/\$volume\/Ardia\.app\/Contents\/MacOS\/ardia" --data-dir ~\/ardia-pr-\$PR --mock-engine$/m, "the dmg says how to start the mock-engine build on a scratch folder, the only way it starts");
+  assert.match(bundle, /^            "\/Volumes\/\$volume\/Gaz\.app\/Contents\/MacOS\/ardia" --data-dir ~\/ardia-pr-\$PR --mock-engine$/m, "the dmg says how to start the mock-engine build on a scratch folder, the only way it starts");
   assert.match(bundle, /^            gh run download \$GITHUB_RUN_ID -R \$GITHUB_REPOSITORY -n \$ARTIFACT$/m);
   assert.match(bundle, /^            cat "\$readme"$/m, "the job summary repeats the dmg's README");
   assert.match(bundle, /^          hdiutil verify -quiet "\$DMG" &$/m, "a corrupt dmg fails the job instead of being uploaded");
@@ -928,7 +928,7 @@ test("gpui.yml uploads a dmg of the selected macOS bundle and GPUI crates requir
         'case "$sub" in',
         '  create) touch "${@: -1}" ;;',
         '  verify) [ "${FAIL_MODE:-}" = verify ] && exit 11 || exit 0 ;;',
-        '  attach) [ "${FAIL_MODE:-}" = attach ] && exit 12; while [ $# -gt 0 ]; do if [ "$1" = -mountpoint ]; then mnt="$2"; break; fi; shift; done; mkdir -p "$mnt/Ardia.app"; printf ok > "$mnt/README.txt" ;;',
+        '  attach) [ "${FAIL_MODE:-}" = attach ] && exit 12; while [ $# -gt 0 ]; do if [ "$1" = -mountpoint ]; then mnt="$2"; break; fi; shift; done; mkdir -p "$mnt/Gaz.app"; printf ok > "$mnt/README.txt" ;;',
         "  detach) exit 0 ;;",
         "esac",
         "",
@@ -941,7 +941,7 @@ test("gpui.yml uploads a dmg of the selected macOS bundle and GPUI crates requir
     writeFileSync(scriptPath, scriptMatch[1], { mode: 0o755 });
     for (const [mode, expectedRc] of [["ok", 0], ["verify", 11], ["attach", 12], ["cmp", 13], ["codesign", 14]]) {
       const runTemp = join(dir, `run-${mode}`);
-      mkdirSync(join(runTemp, "gpui-app", "Ardia.app"), { recursive: true });
+      mkdirSync(join(runTemp, "gpui-app", "Gaz.app"), { recursive: true });
       const res = spawnSync("bash", ["--norc", scriptPath], {
         env: {
           PATH: `${bin}:${process.env.PATH}`,
@@ -3361,7 +3361,7 @@ test("Linux and Windows package triggers drop unused actions and scripts and Win
   assert.ok(!matched(windowsTriggers, "scripts/windows/film-gpui.ps1"));
   assert.ok(!matched(windowsTriggers, "scripts/windows/keep-in-front.ps1"));
   assert.ok(matched(windowsTriggers, "scripts/windows/engine/prebuilt.json"));
-  assert.ok(matched(windowsTriggers, "scripts/windows/engine/inputs/Ardia.ico"));
+  assert.ok(matched(windowsTriggers, "crates/ardia-app/resources/windows-app.ico"));
   assert.ok(matched(windowsTriggers, "scripts/windows/assemble-gpui.ps1"));
   const cacheScript = repoFile(".github/actions/rust-env/windows-cache.sh");
   assert.match(cacheScript, /zstd\.exe -T0 -1 --long=27 -q > "\$archive\.zst"/);
@@ -3388,7 +3388,7 @@ test("Windows sparse checkouts keep build inputs separate from packaging and smo
     "engine/chromium/src/chrome/browser/ardia/subdir/service.cc", "engine/ardiacore/src/ardia/core/service.mm",
   ];
   const packaging = [
-    "scripts/windows/installer/Ardia.iss", "scripts/windows/engine/inputs/Ardia.ico", "scripts/windows/engine/prebuilt.json",
+    "scripts/windows/installer/Ardia.iss", "crates/ardia-app/resources/windows-app.ico", "scripts/windows/engine/prebuilt.json",
     "scripts/windows/installer-check.ps1", "scripts/lib/pid.mjs", "scripts/lib/launchEnv.mjs",
     "scripts/windows/windows-update.pem", "scripts/verify-packaged-features.mjs", "scripts/lib/instance.mjs",
     "crates/ardia-app/resources/ubo.sh", "crates/ardia-app/resources/extensions/ublock-lite-settings/manifest.json",

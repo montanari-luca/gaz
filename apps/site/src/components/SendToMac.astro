@@ -6,8 +6,8 @@ interface Props {
   main?: boolean;
 }
 const { location, main = false } = Astro.props;
-const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURIComponent(
-  `Here’s the link to download Ardia. ${sentLink("email")}`,
+const email = `mailto:?subject=${encodeURIComponent("Gaz")}&body=${encodeURIComponent(
+  `Here’s the link to download Gaz. ${sentLink("email")}`,
 )}`;
 ---
 
@@ -51,7 +51,7 @@ const email = `mailto:?subject=${encodeURIComponent("Ardia")}&body=${encodeURICo
         <rect x="1" y="1" width="12" height="18" rx="2.5" stroke="currentColor" stroke-width="2"></rect>
         <path d="M5.5 15.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
       </svg>
-      <span>{main ? "Get the APK" : "Get Ardia for Android"}</span>
+      <span>{main ? "Get the APK" : "Get Gaz for Android"}</span>
       {!main && <span class="btn-meta">APK</span>}
     </a>
   </div>

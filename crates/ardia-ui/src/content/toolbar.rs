@@ -2174,7 +2174,7 @@ mod tests {
             url_trail("file:///bad%E0%A4", "", true, false),
             " /bad%E0%A4"
         );
-        assert_eq!(page_host_label("ardia://history"), "ardia://history");
+        assert_eq!(page_host_label("ardia://history"), "gaz://history");
     }
 
     #[test]

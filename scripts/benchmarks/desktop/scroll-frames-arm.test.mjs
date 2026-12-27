@@ -17,10 +17,10 @@ test("xbench forwards feature lists and repeated V8 options without swallowing i
 });
 
 test("parseArm and armLaunchOptions forward direct Chromium switches via argv for GPUI", () => {
-  const uncapped = parseArm("battery=/tmp/Ardia.app,battery");
-  const capped = parseArm("capped=/tmp/Ardia.app,battery,--energy-saver-fps-limit=30");
+  const uncapped = parseArm("battery=/tmp/Gaz.app,battery");
+  const capped = parseArm("capped=/tmp/Gaz.app,battery,--energy-saver-fps-limit=30");
   assert.equal(uncapped.label, "battery");
-  assert.equal(uncapped.app, resolve("/tmp/Ardia.app"));
+  assert.equal(uncapped.app, resolve("/tmp/Gaz.app"));
   assert.equal(uncapped.battery, true);
   assert.deepEqual(uncapped.env, {});
   assert.deepEqual(uncapped.args, []);
@@ -37,7 +37,7 @@ test("parseArm and armLaunchOptions forward direct Chromium switches via argv fo
 
 test("parseArm extracts chromiumSwitches from ARDIA_INSTANCE and ARDIA_CHROMIUM_SWITCHES into GPUI argv", () => {
   const arm = parseArm(
-    "capped=/tmp/Ardia.app,battery,ARDIA_INSTANCE=allowAudio,chromiumSwitches=--enable-features=Foo,Bar --energy-saver-fps-limit=30",
+    "capped=/tmp/Gaz.app,battery,ARDIA_INSTANCE=allowAudio,chromiumSwitches=--enable-features=Foo,Bar --energy-saver-fps-limit=30",
   );
   assert.equal(arm.battery, true);
   assert.equal(
@@ -50,14 +50,14 @@ test("parseArm extracts chromiumSwitches from ARDIA_INSTANCE and ARDIA_CHROMIUM_
     "--energy-saver-fps-limit=30",
   ]);
 
-  const legacy = parseArm("legacy=/tmp/Ardia.app,ARDIA_CHROMIUM_SWITCHES=--energy-saver-fps-limit=30 --v=1");
+  const legacy = parseArm("legacy=/tmp/Gaz.app,ARDIA_CHROMIUM_SWITCHES=--energy-saver-fps-limit=30 --v=1");
   assert.deepEqual(legacy.args, ["--energy-saver-fps-limit=30", "--v=1"]);
   assert.deepEqual(armLaunchOptions(legacy, launchBase).args, ["--energy-saver-fps-limit=30", "--v=1"]);
 });
 
 test("parseArm preserves comma-separated values in direct switches and list env vars", () => {
   const arm = parseArm(
-    "combo=/tmp/Ardia.app,ARDIA_SWITCHES=a=on,b=off,ARDIA_INSTANCE=chromiumSwitches=--v=1,--enable-features=A,B,--energy-saver-fps-limit=30,battery",
+    "combo=/tmp/Gaz.app,ARDIA_SWITCHES=a=on,b=off,ARDIA_INSTANCE=chromiumSwitches=--v=1,--enable-features=A,B,--energy-saver-fps-limit=30,battery",
   );
   assert.equal(arm.battery, true);
   assert.deepEqual(arm.env, {
@@ -82,5 +82,5 @@ test("gpuiSwitchArgs prefixes engine-only separator only when a switch would be 
 test("parseArm rejects malformed arm specifications", () => {
   assert.throws(() => parseArm("missing-equals"), /invalid --arm/);
   assert.throws(() => parseArm("label="), /missing app path/);
-  assert.throws(() => parseArm("label=/tmp/Ardia.app,stray"), /invalid --arm option/);
+  assert.throws(() => parseArm("label=/tmp/Gaz.app,stray"), /invalid --arm option/);
 });

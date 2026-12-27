@@ -24,7 +24,7 @@ ardia [--help-all] [--version] [--skill] <command> ...
 | Argument or option | Description |
 | --- | --- |
 | `--help-all` | List all commands with descriptions |
-| `--version` | Print the command's version (not Ardia's) and exit |
+| `--version` | Print the command's version (not Gaz's) and exit |
 | `--skill` | Print the instruction file (`SKILL.md`) that ships with this ardia and exit; same as `ardia skills get` |
 | `<command>` | One of the commands below |
 
@@ -34,13 +34,13 @@ Shared options go before or after the command, for the commands that take them. 
 | --- | --- |
 | `--port N` | A plain DevTools server on `127.0.0.1:N`, for testing (`$ARDIA_PORT`) |
 | `--ws URL` | A browser WebSocket URL (`$ARDIA_WS`) |
-| `--data-dir DIR` | The Ardia data folder (`$ARDIA_DATA_DIR`, else the installed app's) |
+| `--data-dir DIR` | The Gaz data folder (`$ARDIA_DATA_DIR`, else the installed app's) |
 | `--timeout S` | How long to wait, in seconds |
 | `--json` | Print JSON |
 
 ## ardia browse
 
-Reads and acts on web pages in the Ardia you're running, in background tabs of its own session. Guide: [Pages](/cli/browse).
+Reads and acts on web pages in the Gaz you're running, in background tabs of its own session. Guide: [Pages](/cli/browse).
 
 ```text
 ardia browse --help-all
@@ -58,7 +58,7 @@ ardia browse <command> [args] [options]
 | `--no-humanize` | Instant input (the default; AGENT_BROWSER_NO_HUMANIZE=1 forces it) |
 | `--no-changes` | Don't report what an action changed (skips its snapshots and network watch) |
 | `--no-text` | Leave the page text (`text:` lines) out of an action's change report |
-| `--data-dir <dir>` | Ardia data dir to find (default $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir <dir>` | Gaz data dir to find (default $ARDIA_DATA_DIR, else the installed app's) |
 | `--port <n>, --cdp <n>` | A plain DevTools test server on 127.0.0.1:n (testing only) |
 | `--ws <url>` | A browser WebSocket URL |
 | `--capture-console` | With open: start console and error capture before the page loads |
@@ -437,7 +437,7 @@ ardia browse upload <sel> <files...>
 
 ### ardia browse download
 
-Ardia blocks `download` and `wait --download` with `policy_refused` because changing the download folder would affect every profile. Download the file in the browser instead.
+Gaz blocks `download` and `wait --download` with `policy_refused` because changing the download folder would affect every profile. Download the file in the browser instead.
 
 ```text
 ardia browse download <sel> <path>
@@ -493,7 +493,7 @@ ardia browse wait <sel|ms> [--state visible|hidden|attached|detached] | [sel] --
 | `--load load\|domcontentloaded\|networkidle` | A load state |
 | `--fn <js>` | A JavaScript condition, in the page |
 | `--timeout ms` | How long to wait |
-| `--download [path]` | Blocked by Ardia. See [download](#ardia-browse-download) |
+| `--download [path]` | Blocked by Gaz. See [download](#ardia-browse-download) |
 
 ### ardia browse back
 
@@ -736,11 +736,11 @@ ardia browse tab [list] | new [--label name] [--profile name] [--background] [--
 | `--label name` | With `new`, label the tab |
 | `--background` | Keep the current session tab selected when creating a new tab |
 | `--profile name`, `--lean`, `--instant-motion` | Apply the same options as [open](#ardia-browse-open) to the new tab |
-| `--show` | Also show the tab in Ardia's window |
+| `--show` | Also show the tab in Gaz's window |
 
 ### ardia browse window
 
-Opens a new Ardia window with one of the session's tabs.
+Opens a new Gaz window with one of the session's tabs.
 
 ```text
 ardia browse window new [url]
@@ -782,7 +782,7 @@ ardia browse set viewport <w> <h> [scale] | viewport reset | device <name> | geo
   | permission geolocation|notifications|camera|microphone|clipboard [more …]
 ```
 
-`set lean on` skips images, fonts and media. `set motion instant` speeds up CSS animations and transitions. Ardia blocks `set permission` because it affects the whole browser. Allow the permission in Ardia when the site asks.
+`set lean on` skips images, fonts and media. `set motion instant` speeds up CSS animations and transitions. Gaz blocks `set permission` because it affects the whole browser. Allow the permission in Gaz when the site asks.
 
 ### ardia browse cookies
 
@@ -914,7 +914,7 @@ ardia browse highlight <sel>
 
 ### ardia browse clipboard
 
-Use `copy` or `paste` to send the corresponding action to the page. Ardia blocks direct `read` and `write` because they require browser-wide permissions.
+Use `copy` or `paste` to send the corresponding action to the page. Gaz blocks direct `read` and `write` because they require browser-wide permissions.
 
 ```text
 ardia browse clipboard read | write <text> | copy | paste
@@ -1156,7 +1156,7 @@ ardia tabs [--data-dir DIR] [--json] [--window ID] [--profile ID] [--flat] [--us
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 | `--window ID` | only this window |
 | `--profile ID` | only this profile |
@@ -1175,7 +1175,7 @@ ardia tabs open [--data-dir DIR] [--json] [--window ID] [--profile ID] [--group 
 | Argument or option | Description |
 | --- | --- |
 | `URL` | URLs (example.com works) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--window ID` | a window id |
 | `--profile ID` | a profile id: the tabs belong to it |
@@ -1196,7 +1196,7 @@ ardia tabs move [--data-dir DIR] [--json] [--group GROUP | --top] [--window ID] 
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--group GROUP` | into this group (id or name) |
 | `--top` | out of every group, to the top level |
@@ -1216,7 +1216,7 @@ ardia tabs pin [--data-dir DIR] [--json] [--row] [--tile] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--row` | as pinned rows above the tabs |
 | `--tile` | as Top Apps tiles |
@@ -1232,7 +1232,7 @@ ardia tabs unpin [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs mute
@@ -1246,7 +1246,7 @@ ardia tabs mute [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs unmute
@@ -1260,7 +1260,7 @@ ardia tabs unmute [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs sleep
@@ -1276,7 +1276,7 @@ ardia tabs sleep [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs wake
@@ -1290,7 +1290,7 @@ ardia tabs wake [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs close
@@ -1304,7 +1304,7 @@ ardia tabs close [--data-dir DIR] [--json] ID [ID ...]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | tab ids |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs activate
@@ -1318,7 +1318,7 @@ ardia tabs activate [--data-dir DIR] [--json] ID
 | Argument or option | Description |
 | --- | --- |
 | `ID` | a tab id |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs rename
@@ -1333,7 +1333,7 @@ ardia tabs rename [--data-dir DIR] [--json] ID [NAME]
 | --- | --- |
 | `ID` | a tab id |
 | `NAME` | the name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia tabs icon
@@ -1347,8 +1347,8 @@ ardia tabs icon [--data-dir DIR] [--json] ID [ICON]
 | Argument or option | Description |
 | --- | --- |
 | `ID` | a tab id |
-| `ICON` | an emoji from Ardia's icon picker, symbol:&lt;SF Symbol name&gt;, or none (a pinned row: its title alone) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `ICON` | an emoji from Gaz's icon picker, symbol:&lt;SF Symbol name&gt;, or none (a pinned row: its title alone) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ## ardia groups
@@ -1361,7 +1361,7 @@ ardia groups [--data-dir DIR] [--json] [--window ID] [--profile ID] <command> ..
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 | `--window ID` | only this window |
 | `--profile ID` | only this profile |
@@ -1377,11 +1377,11 @@ ardia groups create [--data-dir DIR] [--json] [--url URL] [--name NAME] [--icon 
 | Argument or option | Description |
 | --- | --- |
 | `TAB` | tab ids to put in it |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--url URL` | open this URL in it; repeat for several |
 | `--name NAME` | its name (default: one made from its tabs) |
-| `--icon ICON` | an emoji from Ardia's icon picker (🚀), symbol:&lt;SF Symbol name&gt; (symbol:star), or none |
+| `--icon ICON` | an emoji from Gaz's icon picker (🚀), symbol:&lt;SF Symbol name&gt; (symbol:star), or none |
 | `--color COLOR` | grey, blue, red, yellow, green, pink, purple, cyan, orange; neutral (the default: a box only under the pointer) or none (no box) |
 | `--collapsed` | collapsed |
 | `--parent GROUP` | nest it inside this group (id or name) |
@@ -1402,10 +1402,10 @@ ardia groups update [--data-dir DIR] [--json] [--name NAME] [--icon ICON] [--col
 | Argument or option | Description |
 | --- | --- |
 | `GROUP` | a group id or name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--name NAME` | its name ("" for one made from its tabs) |
-| `--icon ICON` | an emoji from Ardia's icon picker (🚀), symbol:&lt;SF Symbol name&gt; (symbol:star), or none |
+| `--icon ICON` | an emoji from Gaz's icon picker (🚀), symbol:&lt;SF Symbol name&gt; (symbol:star), or none |
 | `--color COLOR` | grey, blue, red, yellow, green, pink, purple, cyan, orange; neutral (the default: a box only under the pointer) or none (no box) |
 | `--reset-icon` | the default icon |
 | `--collapse` | collapse it |
@@ -1423,7 +1423,7 @@ ardia groups rename [--data-dir DIR] [--json] GROUP NAME
 | --- | --- |
 | `GROUP` | a group id or name |
 | `NAME` | the name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia groups move
@@ -1437,7 +1437,7 @@ ardia groups move [--data-dir DIR] [--json] [--parent GROUP | --top] [--pin | --
 | Argument or option | Description |
 | --- | --- |
 | `GROUP` | a group id or name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 | `--parent GROUP` | inside this group (id or name) |
 | `--top` | out of its parent group |
@@ -1459,7 +1459,7 @@ ardia groups ungroup [--data-dir DIR] [--json] GROUP
 | Argument or option | Description |
 | --- | --- |
 | `GROUP` | a group id or name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia groups close
@@ -1473,7 +1473,7 @@ ardia groups close [--data-dir DIR] [--json] GROUP
 | Argument or option | Description |
 | --- | --- |
 | `GROUP` | a group id or name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ### ardia groups delete
@@ -1487,7 +1487,7 @@ ardia groups delete [--data-dir DIR] [--json] GROUP
 | Argument or option | Description |
 | --- | --- |
 | `GROUP` | a group id or name |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ## ardia apply
@@ -1501,12 +1501,12 @@ ardia apply [--data-dir DIR] [--json] [FILE]
 | Argument or option | Description |
 | --- | --- |
 | `FILE` | a JSON file (default: stdin) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the reply as JSON |
 
 ## ardia windows
 
-Lists Ardia's windows and their tabs. Private windows are never included. For each tab's process, CPU and memory, use `ardia tabs --usage`.
+Lists Gaz's windows and their tabs. Private windows are never included. For each tab's process, CPU and memory, use `ardia tabs --usage`.
 
 ```text
 ardia windows [--data-dir DIR] [--json]
@@ -1514,7 +1514,7 @@ ardia windows [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 
 ## ardia commands
@@ -1527,12 +1527,12 @@ ardia commands [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 
 ## ardia run
 
-Runs one of Ardia's commands exactly as its menu item or shortcut would, in the last focused window or `--window`. ARG is one of the command's variants; `COMMAND:ARG` works too. Exits 1 when the command is refused, unknown, or the window isn't there.
+Runs one of Gaz's commands exactly as its menu item or shortcut would, in the last focused window or `--window`. ARG is one of the command's variants; `COMMAND:ARG` works too. Exits 1 when the command is refused, unknown, or the window isn't there.
 
 ```text
 ardia run [--data-dir DIR] [--window ID] [--tab ID] [--json] COMMAND [ARG]
@@ -1542,14 +1542,14 @@ ardia run [--data-dir DIR] [--window ID] [--tab ID] [--json] COMMAND [ARG]
 | --- | --- |
 | `COMMAND` | a command id (see ardia commands) |
 | `ARG` | one of the command's variants |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--window ID` | a window id from ardia windows (default: the last focused window) |
 | `--tab ID` | a tab id from ardia windows, for commands that act on a page; never changes focus |
 | `--json` | print the reply as JSON |
 
 ## ardia call
 
-Sends any method to the running Ardia over its control socket and prints the result. `-p key=value` sets a string, `-p key:=value` any JSON value; `-p` wins over `--params` for the same key. Guide: [ardia call and methods](/cli/call).
+Sends any method to the running Gaz over its control socket and prints the result. `-p key=value` sets a string, `-p key:=value` any JSON value; `-p` wins over `--params` for the same key. Guide: [ardia call and methods](/cli/call).
 
 ```text
 ardia call [--params JSON] [-p KEY=VALUE] [--timeout S] [--json] [--data-dir DIR] METHOD
@@ -1562,11 +1562,11 @@ ardia call [--params JSON] [-p KEY=VALUE] [--timeout S] [--json] [--data-dir DIR
 | `-p, --param KEY=VALUE` | one param: key=value for a string, key:=json for any JSON value; repeatable |
 | `--timeout S` | how long to wait for the answer, in seconds (default 30, at most 600) |
 | `--json` | print the result as JSON |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia methods
 
-Lists the methods the running Ardia answers: name, whether it changes anything, and what it does. With NAME, prints that method's description, parameters and result. Exits 1 when this Ardia is too old to list its methods or has no such method.
+Lists the methods the running Gaz answers: name, whether it changes anything, and what it does. With NAME, prints that method's description, parameters and result. Exits 1 when this Gaz is too old to list its methods or has no such method.
 
 ```text
 ardia methods [--json] [--data-dir DIR] [NAME]
@@ -1576,7 +1576,7 @@ ardia methods [--json] [--data-dir DIR] [NAME]
 | --- | --- |
 | `NAME` | show one method in full |
 | `--json` | print JSON |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia history
 
@@ -1593,7 +1593,7 @@ ardia history [--days N] [--limit N] [--profile P] [--domains] [--json] [--data-
 | `--profile P` | a profile name or its folder under Chromium/ (default: all) |
 | `--domains` | one row per domain instead of per URL |
 | `--json` | print JSON |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia pinned
 
@@ -1606,11 +1606,11 @@ ardia pinned [--json] [--data-dir DIR]
 | Argument or option | Description |
 | --- | --- |
 | `--json` | print JSON |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia events
 
-Prints Ardia's events as they happen, until interrupted. Without event names, every event except `notification.shown`, `app.activated`, `app.deactivated`, `system.sleep`, `system.wake`, `user.idle` and `user.active`, which come only when named. Exits 1 for an unknown event, 2 when Ardia can't be reached or the connection dropped, 130 when interrupted. Event list: [Events](/cli/events#events).
+Prints Gaz's events as they happen, until interrupted. Without event names, every event except `notification.shown`, `app.activated`, `app.deactivated`, `system.sleep`, `system.wake`, `user.idle` and `user.active`, which come only when named. Exits 1 for an unknown event, 2 when Gaz can't be reached or the connection dropped, 130 when interrupted. Event list: [Events](/cli/events#events).
 
 ```text
 ardia events [--data-dir DIR] [--json] [--full-urls] [--idle DURATION] [EVENT ...]
@@ -1619,14 +1619,14 @@ ardia events [--data-dir DIR] [--json] [--full-urls] [--idle DURATION] [EVENT ..
 | Argument or option | Description |
 | --- | --- |
 | `EVENT` | event names (default: all) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print the raw JSON lines |
 | `--full-urls` | keep each URL's query and fragment |
 | `--idle DURATION` | the threshold for tab.idle, tab.resumed, user.idle and user.active, like 30m |
 
 ## ardia on
 
-Runs PROGRAM for each matching event, until interrupted. The event's JSON line is the program's stdin, and its environment has `ARDIA_EVENT`, `ARDIA_WINDOW_ID`, `ARDIA_TAB_ID`, `ARDIA_PROFILE`, `ARDIA_URL` and `ARDIA_TITLE`. The program runs directly, not through a shell. One run at a time; at most 100 events wait. Reconnects when Ardia quits or control turns off.
+Runs PROGRAM for each matching event, until interrupted. The event's JSON line is the program's stdin, and its environment has `ARDIA_EVENT`, `ARDIA_WINDOW_ID`, `ARDIA_TAB_ID`, `ARDIA_PROFILE`, `ARDIA_URL` and `ARDIA_TITLE`. The program runs directly, not through a shell. One run at a time; at most 100 events wait. Reconnects when Gaz quits or control turns off.
 
 ```text
 ardia on [--data-dir DIR] [--match PATTERN] [--timeout S] [--idle DURATION] [--full-urls] EVENT[,EVENT...] -- PROGRAM [ARGS...]
@@ -1635,7 +1635,7 @@ ardia on [--data-dir DIR] [--match PATTERN] [--timeout S] [--idle DURATION] [--f
 | Argument or option | Description |
 | --- | --- |
 | `EVENT[,EVENT...]` | event names, comma-separated |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--match PATTERN` | a match pattern for the event's URL; repeat for several |
 | `--timeout S` | stop a run after this many seconds (default 60) |
 | `--idle DURATION` | the threshold for tab.idle, tab.resumed, user.idle and user.active, like 30m |
@@ -1661,7 +1661,7 @@ ardia hooks run [--data-dir DIR] [--log PATH]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--log PATH` | where output goes (default ~/Library/Logs/Ardia/hooks.log; - for the terminal) |
 
 ### ardia hooks install
@@ -1674,7 +1674,7 @@ ardia hooks install [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia hooks uninstall
 
@@ -1686,7 +1686,7 @@ ardia hooks uninstall [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia hooks list
 
@@ -1698,12 +1698,12 @@ ardia hooks list [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 
 ## ardia config
 
-Reads, writes and checks `config.json`. None of these need Ardia running. Keys, allowed values and defaults come from the schema Ardia writes. Exit status: 0 done, 1 a check failed or the input is wrong. Guide: [Config and themes](/config).
+Reads, writes and checks `config.json`. None of these need Gaz running. Keys, allowed values and defaults come from the schema Gaz writes. Exit status: 0 done, 1 a check failed or the input is wrong. Guide: [Config and themes](/config).
 
 ```text
 ardia config <command> ...
@@ -1719,11 +1719,11 @@ ardia config path [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia config init
 
-Creates the config folder, `config.json` and the schemas Ardia wrote. Never overwrites a file.
+Creates the config folder, `config.json` and the schemas Gaz wrote. Never overwrites a file.
 
 ```text
 ardia config init [--data-dir DIR]
@@ -1731,7 +1731,7 @@ ardia config init [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia config get
 
@@ -1744,12 +1744,12 @@ ardia config get [--data-dir DIR] [--json] [KEY]
 | Argument or option | Description |
 | --- | --- |
 | `KEY` | a setting name or shortcuts.&lt;command id&gt; |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--json` | print JSON |
 
 ### ardia config set
 
-Checks a value and writes it to `config.json`. VALUE is parsed as JSON, else taken as a string. The file is rewritten even when it already holds the value, so a running Ardia applies it again. Shortcuts are written like `cmd+shift+n` or `⌘⇧N`; `''` unbinds.
+Checks a value and writes it to `config.json`. VALUE is parsed as JSON, else taken as a string. The file is rewritten even when it already holds the value, so a running Gaz applies it again. Shortcuts are written like `cmd+shift+n` or `⌘⇧N`; `''` unbinds.
 
 ```text
 ardia config set [--data-dir DIR] KEY VALUE
@@ -1759,11 +1759,11 @@ ardia config set [--data-dir DIR] KEY VALUE
 | --- | --- |
 | `KEY` | a setting name or shortcuts.&lt;command id&gt; |
 | `VALUE` | JSON, else a plain string |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia config unset
 
-Takes a key out of `config.json`. Ardia keeps the value it has; to go back to the default, set the default.
+Takes a key out of `config.json`. Gaz keeps the value it has; to go back to the default, set the default.
 
 ```text
 ardia config unset [--data-dir DIR] KEY
@@ -1772,7 +1772,7 @@ ardia config unset [--data-dir DIR] KEY
 | Argument or option | Description |
 | --- | --- |
 | `KEY` | a setting name or shortcuts.&lt;command id&gt; |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia config list
 
@@ -1784,7 +1784,7 @@ ardia config list [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--json` | print JSON |
 
 ### ardia config edit
@@ -1797,11 +1797,11 @@ ardia config edit [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia config check
 
-Checks `config.json` and the theme it names, the way Ardia reads them. Exits 1 on any problem.
+Checks `config.json` and the theme it names, the way Gaz reads them. Exits 1 on any problem.
 
 ```text
 ardia config check [--data-dir DIR] [--json]
@@ -1809,7 +1809,7 @@ ardia config check [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--json` | print JSON |
 
 ## ardia theme
@@ -1822,7 +1822,7 @@ ardia theme <command> ...
 
 ### ardia theme new
 
-Writes `themes/NAME.json` with every colour role and look key, from Ardia's defaults or from another theme. Names use lowercase letters, digits, `-` and `_`. Never overwrites a file.
+Writes `themes/NAME.json` with every colour role and look key, from Gaz's defaults or from another theme. Names use lowercase letters, digits, `-` and `_`. Never overwrites a file.
 
 ```text
 ardia theme new [--data-dir DIR] [--from THEME] NAME
@@ -1831,12 +1831,12 @@ ardia theme new [--data-dir DIR] [--from THEME] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | the theme's name |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
-| `--from THEME` | start from this theme instead of Ardia's defaults |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--from THEME` | start from this theme instead of Gaz's defaults |
 
 ### ardia theme use
 
-Sets `theme` in `config.json` (created first if needed). `none` goes back to Ardia's own look.
+Sets `theme` in `config.json` (created first if needed). `none` goes back to Gaz's own look.
 
 ```text
 ardia theme use [--data-dir DIR] NAME
@@ -1845,7 +1845,7 @@ ardia theme use [--data-dir DIR] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | a theme name, or none |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 
 ### ardia theme list
 
@@ -1857,7 +1857,7 @@ ardia theme list [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--json` | print JSON |
 
 ### ardia theme check
@@ -1871,12 +1871,12 @@ ardia theme check [--data-dir DIR] [--json] [NAME|FILE]
 | Argument or option | Description |
 | --- | --- |
 | `NAME\|FILE` | a theme name or a path to a theme file |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--json` | print JSON |
 
 ### ardia theme get
 
-Prints a key from a theme (default: the active one), or the whole file. Exits 1 when the file doesn't set the key, with Ardia's default in the message.
+Prints a key from a theme (default: the active one), or the whole file. Exits 1 when the file doesn't set the key, with Gaz's default in the message.
 
 ```text
 ardia theme get [--data-dir DIR] [--theme NAME] [--json] [KEY]
@@ -1885,13 +1885,13 @@ ardia theme get [--data-dir DIR] [--theme NAME] [--json] [KEY]
 | Argument or option | Description |
 | --- | --- |
 | `KEY` | a dotted key: dark.ROLE, light.ROLE, type.family, metrics.radius.row, layout.hide, icons.SYMBOL |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--theme NAME` | the theme to work on (default: the active one) |
 | `--json` | print JSON |
 
 ### ardia theme set
 
-Writes one key to a theme (default: the active one); a running Ardia restyles at once. A value that fails the check leaves the file as it was. With no active theme and no `--theme`, creates `themes/custom.json` and makes it active.
+Writes one key to a theme (default: the active one); a running Gaz restyles at once. A value that fails the check leaves the file as it was. With no active theme and no `--theme`, creates `themes/custom.json` and makes it active.
 
 ```text
 ardia theme set [--data-dir DIR] [--theme NAME] KEY VALUE
@@ -1901,12 +1901,12 @@ ardia theme set [--data-dir DIR] [--theme NAME] KEY VALUE
 | --- | --- |
 | `KEY` | a dotted key: dark.ROLE, light.ROLE, type.family, metrics.radius.row, layout.hide, icons.SYMBOL |
 | `VALUE` | JSON, else a plain string |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--theme NAME` | the theme to work on (default: the active one) |
 
 ### ardia theme unset
 
-Takes a key out of a theme and drops the blocks it leaves empty, so Ardia's own value comes back.
+Takes a key out of a theme and drops the blocks it leaves empty, so Gaz's own value comes back.
 
 ```text
 ardia theme unset [--data-dir DIR] [--theme NAME] KEY
@@ -1915,12 +1915,12 @@ ardia theme unset [--data-dir DIR] [--theme NAME] KEY
 | Argument or option | Description |
 | --- | --- |
 | `KEY` | a dotted key: dark.ROLE, light.ROLE, type.family, metrics.radius.row, layout.hide, icons.SYMBOL |
-| `--data-dir DIR` | the Ardia data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
+| `--data-dir DIR` | the Gaz data dir; the config folder is &lt;DIR&gt;/config (default: $ARDIA_DATA_DIR, else ~/.config/ardia) |
 | `--theme NAME` | the theme to work on (default: the active one) |
 
 ## ardia scripts
 
-Writes, tests and installs userscripts in TypeScript or JavaScript. A script starts with a `// ==UserScript==` block; `.user.js` files from Violentmonkey or Tampermonkey work as they are. Header keys Ardia reads: `@name`, `@namespace`, `@version`, `@description`, `@match`, `@exclude-match`, `@include`, `@exclude`, `@run-at` (`document-start`, `document-end`, `document-idle`), `@inject-into` (`page`, `content`, `auto`) and `@noframes`. There are no `GM_*` APIs; relative imports are bundled. Guide: [Userscripts](/config#userscripts).
+Writes, tests and installs userscripts in TypeScript or JavaScript. A script starts with a `// ==UserScript==` block; `.user.js` files from Violentmonkey or Tampermonkey work as they are. Header keys Gaz reads: `@name`, `@namespace`, `@version`, `@description`, `@match`, `@exclude-match`, `@include`, `@exclude`, `@run-at` (`document-start`, `document-end`, `document-idle`), `@inject-into` (`page`, `content`, `auto`) and `@noframes`. There are no `GM_*` APIs; relative imports are bundled. Guide: [Userscripts](/config#userscripts).
 
 ```text
 ardia scripts <command> ...
@@ -1941,7 +1941,7 @@ ardia scripts new [--match PATTERN] NAME
 
 ### ardia scripts test
 
-Builds the script, opens a background tab of its own, runs the script there and reports what it logged and threw, whether it ran in the top frame and in iframes, and the `--expect` value. Exit status: 0 it ran without uncaught exceptions and `--expect` was truthy, 1 otherwise, 2 Ardia can't be reached.
+Builds the script, opens a background tab of its own, runs the script there and reports what it logged and threw, whether it ran in the top frame and in iframes, and the `--expect` value. Exit status: 0 it ran without uncaught exceptions and `--expect` was truthy, 1 otherwise, 2 Gaz can't be reached.
 
 ```text
 ardia scripts test [--url URL] [--expect JS] [--wait SECONDS] [--screenshot PATH] [--keep] [--json] [--data-dir DIR] [--port N] [--ws URL] FILE
@@ -1956,13 +1956,13 @@ ardia scripts test [--url URL] [--expect JS] [--wait SECONDS] [--screenshot PATH
 | `--screenshot PATH` | save a PNG of the tab at the end |
 | `--keep` | leave the tab open |
 | `--json` | print the report as JSON |
-| `--data-dir DIR` | the Ardia data dir to find (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir to find (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--port N` | a plain DevTools server on 127.0.0.1:N (testing) |
 | `--ws URL` | a browser WebSocket URL |
 
 ### ardia scripts install
 
-Builds the script and installs it, so Ardia runs it in every profile. Installing a script with the same `@name` again updates it. Exit status: 0 loaded (or Ardia loads it on its next launch), 1 a build or load error, 2 Ardia isn't running or doesn't allow control, 3 Ardia didn't answer in 10 seconds.
+Builds the script and installs it, so Gaz runs it in every profile. Installing a script with the same `@name` again updates it. Exit status: 0 loaded (or Gaz loads it on its next launch), 1 a build or load error, 2 Gaz isn't running or doesn't allow control, 3 Gaz didn't answer in 10 seconds.
 
 ```text
 ardia scripts install [--data-dir DIR] FILE
@@ -1971,7 +1971,7 @@ ardia scripts install [--data-dir DIR] FILE
 | Argument or option | Description |
 | --- | --- |
 | `FILE` | the .ts or .js userscript |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia scripts uninstall
 
@@ -1984,11 +1984,11 @@ ardia scripts uninstall [--data-dir DIR] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | the script's @name or id (see ardia scripts list) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia scripts list
 
-Lists the installed scripts and what Ardia last reported about them.
+Lists the installed scripts and what Gaz last reported about them.
 
 ```text
 ardia scripts list [--json] [--data-dir DIR]
@@ -1997,11 +1997,11 @@ ardia scripts list [--json] [--data-dir DIR]
 | Argument or option | Description |
 | --- | --- |
 | `--json` | print JSON |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia plugins
 
-Installs, lists and manages plugins in the `plugins` folder of the config folder (`~/.config/ardia/plugins`). Every plugin starts off: turning one on shows what it gets, in Ardia. Guide: [Plugins](/plugins).
+Installs, lists and manages plugins in the `plugins` folder of the config folder (`~/.config/ardia/plugins`). Every plugin starts off: turning one on shows what it gets, in Gaz. Guide: [Plugins](/plugins).
 
 ```text
 ardia plugins <command> ...
@@ -2017,7 +2017,7 @@ ardia plugins list [--data-dir DIR] [--json]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 
 ### ardia plugins install
@@ -2031,7 +2031,7 @@ ardia plugins install [--data-dir DIR] [--force] PATH
 | Argument or option | Description |
 | --- | --- |
 | `PATH` | a plugin's folder, or its plugin.json |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--force` | replace a plugin with the same name |
 
 ### ardia plugins check
@@ -2045,12 +2045,12 @@ ardia plugins check [--data-dir DIR] [--json] [NAME|PATH]
 | Argument or option | Description |
 | --- | --- |
 | `NAME\|PATH` | an installed plugin's name or a path (default: every installed plugin) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 | `--json` | print JSON |
 
 ### ardia plugins remove
 
-Removes a plugin, through Ardia when it's running.
+Removes a plugin, through Gaz when it's running.
 
 ```text
 ardia plugins remove [--data-dir DIR] NAME
@@ -2059,11 +2059,11 @@ ardia plugins remove [--data-dir DIR] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | &nbsp; |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia plugins enable
 
-Asks Ardia to show a plugin's consent sheet, so you can turn it on.
+Asks Gaz to show a plugin's consent sheet, so you can turn it on.
 
 ```text
 ardia plugins enable [--data-dir DIR] NAME
@@ -2072,7 +2072,7 @@ ardia plugins enable [--data-dir DIR] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | &nbsp; |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia plugins disable
 
@@ -2085,7 +2085,7 @@ ardia plugins disable [--data-dir DIR] NAME
 | Argument or option | Description |
 | --- | --- |
 | `NAME` | &nbsp; |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia plugins call
 
@@ -2100,7 +2100,7 @@ ardia plugins call [--data-dir DIR] NAME TOOL [JSON]
 | `NAME` | &nbsp; |
 | `TOOL` | &nbsp; |
 | `JSON` | the tool's input, a JSON object (default &#123;&#125;) |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ### ardia plugins path
 
@@ -2112,7 +2112,7 @@ ardia plugins path [--data-dir DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DIR` | the Ardia data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
+| `--data-dir DIR` | the Gaz data dir (default: $ARDIA_DATA_DIR, else the installed app's) |
 
 ## ardia computer
 
@@ -2201,7 +2201,7 @@ No options.
 
 ## ardia feedback
 
-Reports a problem or an idea to Ardia's developer: a confusing error, a missing command, something slow. It goes to the feedback service on ardia.dev and opens a public GitHub issue with the title and description; files you attach stay private. Before it's sent, secrets, emails, URL logins and queries, card numbers and your user name in paths are removed. At most 20 a day; when it can't be sent, it's kept on this computer and the reason is printed.
+Reports a problem or an idea to Gaz's developer: a confusing error, a missing command, something slow. It goes to the feedback service on ardia.dev and opens a public GitHub issue with the title and description; files you attach stay private. Before it's sent, secrets, emails, URL logins and queries, card numbers and your user name in paths are removed. At most 20 a day; when it can't be sent, it's kept on this computer and the reason is printed.
 
 ```text
 ardia feedback [--title TITLE] [--kind {bug,slow,idea,other}] [--attach FILE] [--command CMD] [--data-dir DATA_DIR] [text ...]
@@ -2214,13 +2214,13 @@ ardia feedback [--title TITLE] [--kind {bug,slow,idea,other}] [--attach FILE] [-
 | `--kind {bug,slow,idea,other}` | bug (default), slow, idea or other |
 | `--attach FILE` | attach a file (repeatable) |
 | `--command CMD` | the command that misbehaved |
-| `--data-dir DATA_DIR` | the Ardia data dir whose install id and session apply |
+| `--data-dir DATA_DIR` | the Gaz data dir whose install id and session apply |
 
 Attachments: `.mp4` (one recording, 100 MB), `.json.gz` (one trace, 50 MB), `.ips` crash reports, and `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.heic`, `.mov`, `.txt`, `.log`, `.md`, `.json`, `.jsonl`, `.csv` (10 MB each), 10 files at most.
 
 ## ardia star
 
-Stars the Ardia repository on GitHub. With the GitHub CLI signed in, it stars through `gh`; otherwise it opens the page in a new Ardia tab and leaves the Star button to you.
+Stars the Gaz repository on GitHub. With the GitHub CLI signed in, it stars through `gh`; otherwise it opens the page in a new Gaz tab and leaves the Star button to you.
 
 ```text
 ardia star [--data-dir DATA_DIR]
@@ -2228,4 +2228,4 @@ ardia star [--data-dir DATA_DIR]
 
 | Argument or option | Description |
 | --- | --- |
-| `--data-dir DATA_DIR` | the Ardia data dir to open the page in when gh can't star |
+| `--data-dir DATA_DIR` | the Gaz data dir to open the page in when gh can't star |

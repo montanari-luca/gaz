@@ -94,7 +94,7 @@ test("a release missing a downloaded resource shows why the download failed, not
     `#!/usr/bin/env bash
 out=""
 while [[ $# -gt 0 ]]; do case "$1" in --out) out="$2"; shift 2 ;; *) shift ;; esac; done
-app="$out/Ardia.app/Contents"
+app="$out/Gaz.app/Contents"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules"
 printf '#!/bin/sh\\n' > "$app/MacOS/ardia"; chmod +x "$app/MacOS/ardia"
 printf '{}' > "$app/Resources/Extensions/ublock/manifest.json"
@@ -177,7 +177,7 @@ while [[ $# -gt 0 ]]; do
     *) shift ;;
   esac
 done
-app="$out/Ardia.app/Contents"
+app="$out/Gaz.app/Contents"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules" "$app/Resources/HSTS" "$app/Frameworks/Chromium Framework.framework/Versions/A/Resources"
 cp "$CARGO_TARGET_DIR/release/ardia" "$app/MacOS/ardia"
 printf '{}' > "$app/Resources/Extensions/ublock/manifest.json"
@@ -200,7 +200,7 @@ cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.ardia.browser</string>
+<key>CFBundleIdentifier</key><string>com.gaz.browser</string>
 <key>CFBundleExecutable</key><string>ardia</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
@@ -239,9 +239,9 @@ codesign --force --sign - "$app/MacOS/ardia"
   const result = archiveWith(fakeBin);
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
 
-  const archivedApp = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
+  const archivedApp = join(dist, "Ardia.xcarchive/Products/Applications/Gaz.app");
   const archivedArdia = join(archivedApp, "Contents/MacOS/Ardia");
-  const archivedDsym = join(dist, "Ardia.xcarchive/dSYMs/Ardia.app.dSYM/Contents/Resources/DWARF/Ardia");
+  const archivedDsym = join(dist, "Ardia.xcarchive/dSYMs/Gaz.app.dSYM/Contents/Resources/DWARF/Ardia");
 
   runTool("codesign", ["--verify", "--strict", archivedApp]);
   const unsignedSize = (binary) => {
@@ -258,16 +258,16 @@ codesign --force --sign - "$app/MacOS/ardia"
   const binaryUuid = runTool("dwarfdump", ["--uuid", archivedArdia]).match(/UUID:\s+([0-9A-F-]+)/)?.[1];
   const dsymUuid = runTool("dwarfdump", ["--uuid", archivedDsym]).match(/UUID:\s+([0-9A-F-]+)/)?.[1];
   assert.ok(binaryUuid, "stripped Ardia keeps its Mach-O UUID");
-  assert.equal(binaryUuid, dsymUuid, "stripped Ardia UUID still matches Ardia.app.dSYM");
+  assert.equal(binaryUuid, dsymUuid, "stripped Ardia UUID still matches Gaz.app.dSYM");
 
   const packSymbols = join(root, "scripts/lib/pack-symbols.sh");
   const packedArchive = join(work, "Ardia-symbols.tar.xz");
   const packedUuids = join(work, "Ardia-uuids.txt");
   runTool("bash", [packSymbols, "--app", archivedApp, join(dist, "Ardia.xcarchive/dSYMs"), packedArchive, packedUuids]);
   const uuidRows = readFileSync(packedUuids, "utf8");
-  assert.match(uuidRows, new RegExp(`^${binaryUuid.toLowerCase()}\\t\\S+\\tArdia\\.app\\.dSYM/Contents/Resources/DWARF/Ardia$`, "m"));
+  assert.match(uuidRows, new RegExp(`^${binaryUuid.toLowerCase()}\\t\\S+\\tGaz\\.app\\.dSYM/Contents/Resources/DWARF/Ardia$`, "m"));
   const tarMembers = runTool("tar", ["-tJf", packedArchive]);
-  assert.match(tarMembers, /Ardia\.app\.dSYM\/Contents\/Resources\/DWARF\/Ardia/);
+  assert.match(tarMembers, /Gaz\.app\.dSYM\/Contents\/Resources\/DWARF\/Ardia/);
 
   assert.equal(statSync(ardiaBin).size, unstrippedArdiaSize, "target/release/ardia remains unstripped for GPUI_SKIP_BUILD re-runs");
 });
@@ -310,7 +310,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 built="$CARGO_TARGET_DIR/\${triple}release"
-app="$out/Ardia.app/Contents"
+app="$out/Gaz.app/Contents"
 fw="$app/Frameworks/Chromium Framework.framework"
 mkdir -p "$app/MacOS" "$app/Resources/Extensions/ublock" "$app/Resources/ContentRules" "$app/Resources/HSTS" "$fw/Versions/A/Resources"
 cp "$built/ardia" "$app/MacOS/ardia"
@@ -321,7 +321,7 @@ printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CF
 ln -s A "$fw/Versions/Current"
 ln -s "Versions/Current/Chromium Framework" "$fw/Chromium Framework"
 ln -s Versions/Current/Resources "$fw/Resources"
-printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.ardia.browser</string><key>CFBundleExecutable</key><string>ardia</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > "$app/Info.plist"
+printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.gaz.browser</string><key>CFBundleExecutable</key><string>ardia</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > "$app/Info.plist"
 if [ "\${ARDIA_DEFER_SIGNING:-0}" != 1 ]; then codesign --force --sign - "$fw" "$app/MacOS/ardia"; fi
 `;
 
@@ -348,25 +348,24 @@ function archiveFor({ arch, binaryArch, defer = "0" }) {
 
 const canBuildIntel = () => spawnSync("bash", ["-c", "printf 'int main(void){return 0;}' | cc -arch x86_64 -x c -o /dev/null -"]).status === 0;
 
-test("an Intel archive builds with --arch x86_64, reads appcast-x86_64.xml and has x86_64 binaries", onMac, (t) => {
+test("an Intel archive builds with --arch x86_64, names no update feed and has x86_64 binaries", onMac, (t) => {
   if (!canBuildIntel()) return t.skip("this Mac's compiler can't build x86_64");
   const { result, dist, args } = archiveFor({ arch: "x86_64", binaryArch: "x86_64" });
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   assert.equal(args[args.indexOf("--arch") + 1], "x86_64");
-  const app = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
-  const feed = runTool("plutil", ["-extract", "SUFeedURL", "raw", join(app, "Contents/Info.plist")]).trim();
-  assert.equal(feed, "https://ardia.dev/appcast-x86_64.xml");
+  const app = join(dist, "Ardia.xcarchive/Products/Applications/Gaz.app");
+  assert.doesNotMatch(runTool("plutil", ["-p", join(app, "Contents/Info.plist")]), /SUFeedURL|SUPublicEDKey|ardia\.dev/);
   assert.equal(runTool("lipo", ["-archs", join(app, "Contents/MacOS/Ardia")]).trim(), "x86_64");
   assert.match(readFileSync(join(dist, "provenance.txt"), "utf8"), /^arch x86_64$/m);
   assert.match(result.stdout, /archived .* nightly, x86_64\)/);
 });
 
-test("an Apple Silicon archive keeps appcast.xml and the bundler's arguments", onMac, (t) => {
+test("an Apple Silicon archive names no update feed and keeps the bundler's arguments", onMac, (t) => {
   const { result, dist, args } = archiveFor({ arch: "arm64", binaryArch: "arm64" });
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   assert.equal(args.includes("--arch"), false, args.join(" "));
-  const app = join(dist, "Ardia.xcarchive/Products/Applications/Ardia.app");
-  assert.equal(runTool("plutil", ["-extract", "SUFeedURL", "raw", join(app, "Contents/Info.plist")]).trim(), "https://ardia.dev/appcast.xml");
+  const app = join(dist, "Ardia.xcarchive/Products/Applications/Gaz.app");
+  assert.doesNotMatch(runTool("plutil", ["-p", join(app, "Contents/Info.plist")]), /SUFeedURL|SUPublicEDKey|ardia\.dev/);
   assert.doesNotMatch(readFileSync(join(dist, "provenance.txt"), "utf8"), /^arch /m);
 });
 
@@ -387,7 +386,7 @@ test("both signing jobs restore the target bundle for Developer ID and keep its 
     const arch = build.env.ARDIA_ARCH;
     const { result, dist, work } = archiveFor({ arch, binaryArch: arch, defer: build.env.ARDIA_DEFER_SIGNING });
     assert.equal(result.status, 0, result.stderr);
-    const bundle = "Ardia.xcarchive/Products/Applications/Ardia.app";
+    const bundle = "Ardia.xcarchive/Products/Applications/Gaz.app";
     runTool("plutil", ["-replace", "ArdiaGpuiCommit", "-string", sha, join(dist, bundle, "Contents/Info.plist")]);
     writeFileSync(join(dist, "provenance.txt"), `gpui port ${sha}\nengine key ${key}\n`);
     const sdk = join(work, "sparkle-src");

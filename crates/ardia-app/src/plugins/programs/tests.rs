@@ -318,7 +318,7 @@ fn reserved_names_and_changed_manifests_in_a_plugin_are_refused() {
     )
     .err()
     .unwrap();
-    assert_eq!(error, ".leases is reserved for Ardia");
+    assert_eq!(error, ".leases is reserved for Gaz");
     std::fs::remove_dir(folder.join(LEASES)).unwrap();
     let error = install(
         "kit",
@@ -426,11 +426,11 @@ fn registry_claims_and_names() {
     assert_eq!(registry_refusal(&claims, "ardia", "cli", true), None);
     assert_eq!(
         registry_refusal(&claims, "ardia", "cli", false).as_deref(),
-        Some("ardia belongs to Ardia's official cli plugin")
+        Some("ardia belongs to Gaz's official cli plugin")
     );
     assert_eq!(
         registry_refusal(&claims, "ardia", "other", true).as_deref(),
-        Some("ardia belongs to Ardia's official cli plugin")
+        Some("ardia belongs to Gaz's official cli plugin")
     );
     assert_eq!(registry_refusal(&claims, "kit", "other", false), None);
     assert_eq!(
@@ -502,7 +502,7 @@ fn an_official_copy_whose_program_was_rewritten_after_its_check_is_never_copied_
         panic!("a rewritten official program is refused");
     };
     assert!(
-        error.contains("doesn't match the download this Ardia trusts"),
+        error.contains("doesn't match the download this Gaz trusts"),
         "{error}"
     );
     assert!(!tampered.places.bin_dir.join("kit").exists());

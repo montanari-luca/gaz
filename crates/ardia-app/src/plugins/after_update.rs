@@ -441,8 +441,9 @@ pub fn child_environment(
 ) -> Vec<(String, String)> {
     let mut environment: Vec<(String, String)> = std::env::vars_os()
         .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
-        .filter(|(k, _)| !k.starts_with("ARDIA_"))
+        .filter(|(k, _)| !k.starts_with("ARDIA_") && k != "DO_NOT_TRACK")
         .collect();
+    environment.push(("DO_NOT_TRACK".to_owned(), "1".to_owned()));
     if places.confined.is_none() {
         return environment;
     }

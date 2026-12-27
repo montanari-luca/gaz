@@ -68,12 +68,12 @@ pub fn install_after_saving(held: Held, session_ending: impl FnOnce() -> bool) -
     let installer = held.ready().path.clone();
     let failure = match answer_within(START_LIMIT, move |gave_up| held.run(gave_up)) {
         Ok(Some(Ok(()))) => {
-            log::info!("[updater] started the installer for build {build} as Ardia quits");
+            log::info!("[updater] started the installer for build {build} as Gaz quits");
             return QuitInstall::Started;
         }
         Ok(None) => {
             log::warn!(
-                "[updater] Windows hadn't started the installer for build {build} after {START_LIMIT:?}, so Ardia ends without waiting for it"
+                "[updater] Windows hadn't started the installer for build {build} after {START_LIMIT:?}, so Gaz ends without waiting for it"
             );
             return QuitInstall::Unanswered;
         }

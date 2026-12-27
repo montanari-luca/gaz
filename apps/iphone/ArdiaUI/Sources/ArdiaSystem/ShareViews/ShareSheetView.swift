@@ -29,7 +29,7 @@
 
     private var titleText: Text {
       switch model.title {
-      case .app: Text("Ardia")
+      case .app: Text("Gaz")
       case .anyMac: Text("Send to Mac")
       case .mac(let name): Text("Send to \(name)")
       }
@@ -135,12 +135,12 @@
         Button {
           Task { await model.openInArdia() }
         } label: {
-          ShareTargetRow(title: Text("Open in Ardia"), done: model.done == .open && model.opensLater) {
+          ShareTargetRow(title: Text("Open in Gaz"), done: model.done == .open && model.opensLater) {
             Image(systemName: "arrow.up.forward.app")
           }
         }
       } footer: {
-        if model.opensLater { Text("Opens when you open Ardia.") }
+        if model.opensLater { Text("Opens when you open Gaz.") }
       }
     }
   }

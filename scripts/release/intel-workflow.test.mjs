@@ -86,7 +86,7 @@ test("only fresh Mac packaging jobs import Developer ID and notarize once per ta
 
 test("Developer ID seals the app only after its unsigned Chromium framework and Swift shims", () => {
   const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-  assert.match(read("export-sign.sh"), /export-developer-id\.sh" .*\\\n.*com\.ardia\.browser "\$dist"/);
+  assert.match(read("export-sign.sh"), /export-developer-id\.sh" .*\\\n.*com\.gaz\.browser "\$dist"/);
   const exporter = read("../lib/export-developer-id.sh");
   assert.match(exporter, /libardia_translate\.dylib.*libardia_popovers\.dylib.*continue/);
   assert.match(exporter, /prepare-export\.sh[\s\S]*sign --options runtime --entitlements[\s\S]*codesign --verify --strict/);

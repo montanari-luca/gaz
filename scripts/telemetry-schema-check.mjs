@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { emittedKeys } from "./telemetry-emitters.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -40,20 +39,6 @@ export function parseSchema(text) {
     }
   }
   return events;
-}
-
-export function checkEmitters(schema, sources = read) {
-  const emitted = emittedKeys(sources);
-  const errors = [];
-  for (const event of new Set([...schema.keys(), ...Object.keys(emitted)])) {
-    if (event === "query_only") continue;
-    const declared = schema.get(event);
-    const actual = new Set(emitted[event]);
-    if (!declared?.size || !actual.size) errors.push(`Missing schema or emitter for ${event}`);
-    for (const key of actual) if (!declared?.has(key)) errors.push(`Undeclared emission ${event}.${key}`);
-    for (const key of declared?.keys() ?? []) if (!actual.has(key)) errors.push(`No emitter for ${event}.${key}`);
-  }
-  if (errors.length) throw new Error(errors.join("\n"));
 }
 
 function queryFiles(dir) {
@@ -121,7 +106,6 @@ export function checkQuery(schema, path, text) {
 
 export function checkRepository(extra = []) {
   const schema = parseSchema(read("telemetry/schema.toml"));
-  checkEmitters(schema);
   const files = [...queryFiles("scripts"), ...queryFiles("infra")];
   let reads = 0;
   for (const path of [...files, ...extra]) {

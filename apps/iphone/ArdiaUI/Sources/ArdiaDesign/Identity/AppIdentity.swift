@@ -15,7 +15,7 @@ public nonisolated struct AppIdentity: Hashable, Sendable {
   public let urlScheme: String
 
   public static let isolated = AppIdentity(
-    kind: .isolated, bundleRoot: "com.shivamhwp.ardiarust", appGroup: "group.com.shivamhwp.ardiarust", urlScheme: "ardiarust")
+    kind: .isolated, bundleRoot: "dev.gaz.browser.ios", appGroup: "group.dev.gaz.browser.ios", urlScheme: "ardiarust")
   public static let replacement = AppIdentity(
     kind: .replacement, bundleRoot: "com.ardia.browser.ios", appGroup: "group.com.ardia.browser.ios", urlScheme: "ardia")
   public static let upgradeFixture = AppIdentity(

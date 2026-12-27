@@ -24,12 +24,12 @@ class LegacyExpoSyncTest {
     @Test
     fun readsWhatTheExpoAppWrote() {
         val noBackup = expo(
-            """{"deviceId":"dev-1","deviceName":"Pixel 9","folder":{"type":"tree","treeUri":"$tree","subfolder":"Ardia Sync","name":"Ardia Sync"},""" +
+            """{"deviceId":"dev-1","deviceName":"Pixel 9","folder":{"type":"tree","treeUri":"$tree","subfolder":"Gaz Sync","name":"Gaz Sync"},""" +
                 """"enabled":true,"setupAt":1,"outOfSync":false,"retiringDeviceId":"dev-0","chainSeen":true,"skippedOversized":{}}""",
         )
         val read = LegacyExpoSync.read(noBackup) as LegacyExpoSync.Present
         assertEquals(
-            ExpoSyncMeta("dev-1", "Pixel 9", ExpoSyncFolder.Tree(tree, "Ardia Sync", "Ardia Sync"), enabled = true, chainSeen = true, retiringDeviceId = "dev-0"),
+            ExpoSyncMeta("dev-1", "Pixel 9", ExpoSyncFolder.Tree(tree, "Gaz Sync", "Gaz Sync"), enabled = true, chainSeen = true, retiringDeviceId = "dev-0"),
             read.meta,
         )
         assertTrue(read.holdsSync)

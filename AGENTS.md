@@ -1,8 +1,15 @@
 # AGENTS.md
 
-Ardia is a browser for macOS, Windows, Linux, iOS and Android: a GPUI/Rust desktop app in `crates/`, the ArdiaCore Chromium framework in `engine/`, native phone apps in `apps/iphone/` and `apps/android/`, shared cores in `packages/`.
+Gaz (Ardia without telemetry) is a browser for macOS, Windows, Linux, iOS and Android: a GPUI/Rust desktop app in `crates/`, the ArdiaCore Chromium framework in `engine/`, native phone apps in `apps/iphone/` and `apps/android/`, shared cores in `packages/`.
 
 Every session loads this file, so it holds only rules that apply everywhere. Read the guide for your area, or the nearest nested `AGENTS.md`, before working there. What the person driving the session says explicitly overrides the workflow defaults here.
+
+## Gaz
+
+This repo is a private copy of `ardia-browser/ardia`. People see **Gaz**; code, the `ardia` command and these docs keep `ardia` for clean merges (`scripts/gaz/rebrand.json`).
+
+- Pull Ardia's changes only with `scripts/agent/sync-upstream`, on a clean `main`. Land them with a merge commit: a squash or rebase brings the same conflicts back.
+- After every change to the Mac app, run `scripts/gaz/install-app`: it updates the user's copy in `/Applications`.
 
 ## The Owner's Golden Rules
 

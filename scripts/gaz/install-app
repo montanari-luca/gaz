@@ -1,0 +1,62 @@
+#!/bin/bash
+# Rebuild Gaz for this Mac and replace the copy in /Applications.
+#
+#   scripts/gaz/install-app
+#   scripts/gaz/install-app --built
+#   scripts/gaz/install-app -h | --help
+#
+# It makes the release build, signs it with your Apple certificate (scripts/gaz/sign-app) and swaps it in; tabs and
+# settings live elsewhere and stay.
+# It never quits Gaz: while the installed copy is open it keeps the new build and exits 75. Quit Gaz, then run it
+# with --built to install that build without building again.
+set -euo pipefail
+
+die() {
+  echo "install-app: $1" >&2
+  exit "${2:-1}"
+}
+
+build=1
+case "${1:-}" in
+  "") ;;
+  --built) build=0 ;;
+  -h | --help)
+    sed -n '2,12s/^# \{0,1\}//p' "$0"
+    exit 0
+    ;;
+  *) die "unknown option $1" 2 ;;
+esac
+[[ "$(uname -s)" == Darwin ]] || die "it installs the Mac app, so it runs on a Mac"
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+out="$root/target/gaz-install"
+built="$out/Gaz.app"
+installed="/Applications/Gaz.app"
+
+app_id() {
+  plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null || true
+}
+
+if ((build)); then
+  bash "$root/scripts/build-gpui-macos.sh" --release --brand release --out "$out"
+fi
+[[ -d "$built" ]] || die "no build is waiting in $out; run it without --built"
+"$root/scripts/gaz/sign-app" "$built"
+if [[ -e "$installed" && "$(app_id "$installed")" != "$(app_id "$built")" ]]; then
+  die "$installed is another app, so it stays"
+fi
+if pgrep -f "^$installed/Contents/MacOS/" >/dev/null; then
+  die "Gaz is open. Quit it, then run: scripts/gaz/install-app --built" 75
+fi
+
+old="$out/replaced.app"
+rm -rf "$old"
+if [[ -e "$installed" ]]; then
+  mv "$installed" "$old"
+fi
+if ! mv "$built" "$installed"; then
+  [[ ! -e "$old" ]] || mv "$old" "$installed"
+  die "couldn't write to /Applications"
+fi
+rm -rf "$out"
+echo "installed $installed"

@@ -398,7 +398,7 @@ test("sync with --app stamps main.app only after the release build lands it", { 
     home: base,
     commandsFor: (profile, { appOut }) => (profile === "release" ? [["make-app", appOut]] : [["noop"]]),
     run: (command, options) => {
-      if (command[0] === "make-app") write(path.join(command[1], "Ardia.app", "Contents", "Info.plist"), "<plist/>");
+      if (command[0] === "make-app") write(path.join(command[1], "Gaz.app", "Contents", "Info.plist"), "<plist/>");
       else if (command[0] === "git") assert.equal(spawnSync(command[0], command.slice(1), { cwd: options.cwd, encoding: "utf8" }).status, 0);
     },
     log: quiet,
@@ -611,11 +611,11 @@ test("sync --app copies main.app when its destination is on another volume, then
     home: base,
     commandsFor: (profile, { appOut }) => (profile === "release" ? [["make-app", appOut]] : [["noop"]]),
     run: (command, options) => {
-      if (command[0] === "make-app") write(path.join(command[1], "Ardia.app", "Contents", "Info.plist"), "<plist>release</plist>");
+      if (command[0] === "make-app") write(path.join(command[1], "Gaz.app", "Contents", "Info.plist"), "<plist>release</plist>");
       else if (command[0] === "git") assert.equal(spawnSync(command[0], command.slice(1), { cwd: options.cwd, encoding: "utf8" }).status, 0);
     },
     rename: (source, destination) => {
-      if (path.basename(source) === "Ardia.app") {
+      if (path.basename(source) === "Gaz.app") {
         crossings.push(source);
         throw Object.assign(new Error("EXDEV: cross-device link not permitted"), { code: "EXDEV" });
       }
@@ -1123,7 +1123,7 @@ test("a stamp that can't be written fails the sync and names the snapshot and ap
   const stamp = `${env.ARDIA_WARM_MAIN_APP}.sha`;
   const run = (command, options) => {
     if (command[0] === "git") return defaultRun(command, { ...options, guard: null });
-    write(path.join(options.guard.cleanup[1], "Ardia.app", "Contents", "Info.plist"), "new");
+    write(path.join(options.guard.cleanup[1], "Gaz.app", "Contents", "Info.plist"), "new");
   };
   const rename = (from, to) => {
     fs.renameSync(from, to);
@@ -1184,7 +1184,7 @@ test("a release sync removes the app copy it made when the swap fails, and stops
   const partial = `${env.ARDIA_WARM_MAIN_APP}.partial-${process.pid}`;
   const run = (command, options) => {
     if (command[0] === "git") return defaultRun(command, { ...options, guard: null });
-    write(path.join(options.guard.cleanup[1], "Ardia.app", "Contents", "Info.plist"), "new");
+    write(path.join(options.guard.cleanup[1], "Gaz.app", "Contents", "Info.plist"), "new");
   };
   let copied = 0;
   const rename = (from, to) => {

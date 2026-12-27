@@ -232,19 +232,19 @@ test("it opens an app under every name film-macos-app keeps one, and says when a
   mkdirSync(join(dir, "bin"));
   writeFileSync(join(dir, "bin/zstd"), `#!/bin/sh\ncase " $* " in *" -d "*) exec tail -c +5 ;; esac\nprintf '\\050\\265\\057\\375'\nexec cat\n`, { mode: 0o755 });
   process.env.PATH = `${join(dir, "bin")}:${path}`;
-  mkdirSync(join(dir, "Ardia.app/Contents"), { recursive: true });
-  writeFileSync(join(dir, "Ardia.app/Contents/Info.plist"), "the app");
+  mkdirSync(join(dir, "Gaz.app/Contents"), { recursive: true });
+  writeFileSync(join(dir, "Gaz.app/Contents/Info.plist"), "the app");
   mkdirSync(join(dir, "empty"));
-  const names = readFileSync(fileURLToPath(new URL("./film-macos-app", import.meta.url)), "utf8").match(/"Ardia\.app\.[^"]+"/g).map((name) => name.slice(1, -1));
-  assert.deepEqual(names.toSorted(), ["Ardia.app.tar", "Ardia.app.tar.zst"]);
+  const names = readFileSync(fileURLToPath(new URL("./film-macos-app", import.meta.url)), "utf8").match(/"Gaz\.app\.[^"]+"/g).map((name) => name.slice(1, -1));
+  assert.deepEqual(names.toSorted(), ["Gaz.app.tar", "Gaz.app.tar.zst"]);
   for (const name of names) {
     const pack = (what) => {
       const packed = spawnSync("tar", [...(name.endsWith(".zst") ? ["--use-compress-program", "zstd -9 -T0"] : []), "-cf", join(dir, name), "-C", dir, what], { encoding: "utf8" });
       assert.equal(packed.status, 0, packed.stderr);
       return mkdtempSync(join(dir, "to-"));
     };
-    assert.equal(readFileSync(join(unpackApp(join(dir, name), pack("Ardia.app")), "Contents/Info.plist"), "utf8"), "the app", name);
+    assert.equal(readFileSync(join(unpackApp(join(dir, name), pack("Gaz.app")), "Contents/Info.plist"), "utf8"), "the app", name);
     const nothing = pack("empty");
-    assert.throws(() => unpackApp(join(dir, name), nothing), /holds no Ardia\.app/);
+    assert.throws(() => unpackApp(join(dir, name), nothing), /holds no Gaz\.app/);
   }
 });

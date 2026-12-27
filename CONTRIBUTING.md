@@ -63,7 +63,7 @@ scripts/ui-preview.mjs --watch browser
 scripts/ui-preview.mjs --watch components
 scripts/ui-preview.mjs settings
 scripts/ui-preview.mjs --watch popovers
-scripts/ui-preview.mjs --watch ntp ask
+scripts/ui-preview.mjs --watch ntp check-in
 ```
 
 `ntp` opens the New Tab page with one of its cards showing: `ask` (Help fix Ardia?), `check-in`
@@ -167,7 +167,7 @@ installs it on the first build). Node 24 and pnpm 12 run the scripts.
 
 ```sh
 scripts/build-gpui-macos.sh --out build
-open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=/tmp/ardia-dev build/Ardia.app
+open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR=/tmp/ardia-dev build/Gaz.app
 ```
 
 You don't need to build Chromium. The app's build downloads the prebuilt engine that matches your checkout's macOS

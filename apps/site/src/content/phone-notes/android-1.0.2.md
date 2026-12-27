@@ -12,4 +12,4 @@ headline: The colour you pick reaches the rest of the app.
 
 ## Smaller
 
-- Ardia for Android has its own version numbers, shared with the iPhone app. 1.0.2 installs over 0.2.47 and keeps your tabs.
+- Gaz for Android has its own version numbers, shared with the iPhone app. 1.0.2 installs over 0.2.47 and keeps your tabs.

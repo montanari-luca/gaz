@@ -33,18 +33,18 @@ import { aboutArdiaPage, breadcrumbs, howToJsonLd } from "../data/jsonLd";
 
 const home = homeUrl(Astro.site);
 const url = new URL("downloads/", home).href;
-const title = "Download Ardia · Mac, Windows, Linux, iPhone and Android";
-const description = `Download the latest Ardia builds for macOS (${VERSION}), Windows (x64 & Arm64), Linux (${LINUX_VERSION}), iPhone (TestFlight) and Android (${ANDROID_VERSION}). Free and open source under GPL-3.0.`;
+const title = "Download Gaz · Mac, Windows, Linux, iPhone and Android";
+const description = `Download the latest Gaz builds for macOS (${VERSION}), Windows (x64 & Arm64), Linux (${LINUX_VERSION}), iPhone (TestFlight) and Android (${ANDROID_VERSION}). Free and open source under GPL-3.0.`;
 const jsonLd = [
   aboutArdiaPage({ home, url, title, description }),
   howToJsonLd({
-    name: "How to install Ardia",
-    description: "Download and install Ardia on macOS, Windows, Linux, iPhone or Android.",
+    name: "How to install Gaz",
+    description: "Download and install Gaz on macOS, Windows, Linux, iPhone or Android.",
     url,
     steps: [
       {
         name: "macOS (Apple Silicon)",
-        text: `Download Ardia ${VERSION} DMG and drag it into Applications, or run brew install ardia-browser/tap/ardia in Terminal.`,
+        text: `Download Gaz ${VERSION} DMG and drag it into Applications, or run brew install ardia-browser/tap/ardia in Terminal.`,
       },
       {
         name: "Windows (10 & 11)",
@@ -73,10 +73,10 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
       <div class="wrap">
         <header class="page-heading">
           <h1 class="poster page-title" id="downloads-title">
-            Download <br />Ardia.
+            Download <br />Gaz.
           </h1>
           <p class="lede">
-            Choose your device below. Ardia is free and open source on every platform.
+            Choose your device below. Gaz is free and open source on every platform.
           </p>
           <p class="meta-links">
             <a class="link" href={whatsNew}>What’s new in {VERSION}</a>
@@ -220,7 +220,7 @@ const whatsNew = (await getEntry("releaseNotes", VERSION)) ? `${base}/release-no
                   <span class="btn-meta">.exe</span>
                 </a>
               </div>
-              <p class="platform-note">Not signed yet, so SmartScreen asks first: choose More info › Run anyway. If Smart App Control is on, it can block Ardia with no way to run it anyway.</p>
+              <p class="platform-note">Not signed yet, so SmartScreen asks first: choose More info › Run anyway. If Smart App Control is on, it can block Gaz with no way to run it anyway.</p>
             </div>
           </li>
 

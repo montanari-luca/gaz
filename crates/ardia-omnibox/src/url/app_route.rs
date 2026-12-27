@@ -18,7 +18,7 @@ pub enum AppRoute {
 }
 
 pub fn app_url_route(url: &str) -> Option<AppRoute> {
-    let url = &crate::new_tab::app_new_tab_address(url.to_owned());
+    let url = &crate::new_tab::app_new_tab_address(super::stored_app_url(url).into_owned());
     let rest = url
         .strip_prefix("ardia://")
         .filter(|r| !r.is_empty() && !r.starts_with(['/', '?', '#']))?;

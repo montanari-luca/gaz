@@ -14,7 +14,7 @@ struct SyncStoppingTests {
   }
 
   func pairing(_ id: String, ghosts: [String] = []) -> SyncPairing {
-    SyncPairing(deviceId: id, deviceName: "iPhone", folderBookmark: Data([1, 2, 3]), folderName: "Ardia Sync", folderIdentity: "abc", ghosts: ghosts)
+    SyncPairing(deviceId: id, deviceName: "iPhone", folderBookmark: Data([1, 2, 3]), folderName: "Gaz Sync", folderIdentity: "abc", ghosts: ghosts)
   }
 
   @Test("A second stop keeps the first device as a ghost")
@@ -173,7 +173,7 @@ struct SyncStoppingTests {
     let (runtime, _) = await scratch.openRuntime()
     try SyncStopping.record(pairing("first", ghosts: ["old"]), directory: sync)
     try setReadable(false)
-    let folder = scratch.root.appending(path: "Ardia Sync", directoryHint: .isDirectory)
+    let folder = scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let phrase = try syncPhraseOf(entropy: Data((0..<32).map { UInt8($0) }))
     let secrets = SyncSecrets(
@@ -204,7 +204,7 @@ struct SyncStoppingTests {
     try SyncPairingStore(directory: sync).save(pairing("replaced", ghosts: full))
     try SyncStopping.record(pairing("stopped"), directory: sync)
     try JSONEncoder().encode(LegacySyncPairing.RetireList(deviceIds: ["expo"])).write(to: sync.appending(path: LegacySyncPairing.retireFile))
-    let folder = scratch.root.appending(path: "Ardia Sync", directoryHint: .isDirectory)
+    let folder = scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let phrase = try syncPhraseOf(entropy: Data((0..<32).map { UInt8($0) }))
     let secrets = SyncSecrets(

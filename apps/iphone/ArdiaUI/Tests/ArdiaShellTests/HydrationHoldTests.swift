@@ -37,7 +37,7 @@ final class OpeningCore: CoreServices {
 }
 
 struct HydrationHoldTests {
-  let restoredTab = CoreTab(id: "restored", url: "https://ardia.dev/", title: "Ardia", isPrivate: false, lastActiveMs: 1)
+  let restoredTab = CoreTab(id: "restored", url: "https://ardia.dev/", title: "Gaz", isPrivate: false, lastActiveMs: 1)
 
   func model(_ core: any CoreServices) -> AppModel {
     AppModel(core: core, toastClock: ManualClock())

@@ -14,7 +14,7 @@ import { REPO } from "../../data/release";
 
 const home = homeUrl(Astro.site);
 const url = new URL("benchmarks/agents/", home).href;
-const title = "How we tested agents in Ardia, Aside, Ego Lite and OpenCode Browse";
+const title = "How we tested agents in Gaz, Aside, Ego Lite and OpenCode Browse";
 const description = `Every number we have from ${liveTasks} live web tasks and ${computerUse.runs} local app runs, how we ran them and what they can’t tell you.`;
 const data = `${REPO}/blob/main/apps/site/src/data`;
 
@@ -27,14 +27,14 @@ const rows = [
 ] as const;
 
 const method = [
-  { term: "Who ran it", text: "We did. We make Ardia, so check our work." },
+  { term: "Who ran it", text: "We did. We make Gaz, so check our work." },
   { term: "Tasks", text: `Real-World Bench, ${liveTasks} tasks on live websites. Both tools in a pair got the same ${liveTasks}. Live sites change, so a rerun can score differently.` },
   { term: "Scoring", text: "Every task is scored out of 100%. Only full marks count as finished. The average score includes partial credit." },
   { term: "Tokens", text: "We add up every billed token, failed attempts included, then divide by the number of finished tasks." },
-  { term: "MCP setup", text: "Ardia MCP and Aside MCP 2.26.1213, both with persistent profiles." },
-  { term: "CLI setup", text: "Ardia CLI and the ego-browser CLI from Ego Lite 2.3.1. We used the latest attempt at each task." },
+  { term: "MCP setup", text: "Gaz MCP and Aside MCP 2.26.1213, both with persistent profiles." },
+  { term: "CLI setup", text: "Gaz CLI and the ego-browser CLI from Ego Lite 2.3.1. We used the latest attempt at each task." },
   { term: "Rescored", text: "We rescored two finance tasks for both MCP tools, using the test date of December 14, 2026." },
-  { term: "Rerun", text: "We reran the Reddit task for Ardia MCP only, with an existing profile." },
+  { term: "Rerun", text: "We reran the Reddit task for Gaz MCP only, with an existing profile." },
   { term: "Timeout", text: "Ego Lite timed out once at 20 minutes. Its token counts are minimums, which is why they have a ≥." },
 ];
 
@@ -86,7 +86,7 @@ const limits = [
             </table>
           ))}
         </div>
-        <h3>Same {liveTasks} tasks, Ardia CLI and Ego Lite</h3>
+        <h3>Same {liveTasks} tasks, Gaz CLI and Ego Lite</h3>
         <dl class="overlap">
           {cliOverlap.map(({ label, count }) => (
             <div>

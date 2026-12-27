@@ -12,9 +12,9 @@ py="$(PATH="/opt/homebrew/bin:$PATH" command -v python3)"
 "$py" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || { echo "error: needs Python 3.10 or later (brew install python)" >&2; exit 1; }
 "$py" -m venv "$tmp/venv"
 run "$tmp/venv/bin/pip" install -q --disable-pip-version-check dmgbuild==1.6.7
-mkdir -p "$tmp/Ardia.app" "$tmp/mnt"
+mkdir -p "$tmp/Gaz.app" "$tmp/mnt"
 cat > "$tmp/settings.py" <<EOF
-files = ["$tmp/Ardia.app"]
+files = ["$tmp/Gaz.app"]
 symlinks = {"Applications": "/Applications"}
 background = "$here/background.tiff"
 window_rect = ((200, 160), (660, 384))
@@ -29,7 +29,7 @@ arrange_by = None
 label_pos = "bottom"
 text_size = 13
 icon_size = 112
-icon_locations = {"Ardia.app": (176, 208), "Applications": (484, 208)}
+icon_locations = {"Gaz.app": (176, 208), "Applications": (484, 208)}
 EOF
 run "$tmp/venv/bin/dmgbuild" -s "$tmp/settings.py" Ardia "$tmp/layout.dmg"
 run hdiutil attach "$tmp/layout.dmg" -nobrowse -readonly -mountpoint "$tmp/mnt"

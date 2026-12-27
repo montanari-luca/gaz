@@ -4826,8 +4826,8 @@ test("every titled GPUI window advertises the app id its Linux package installs 
   const sources = [...rust(ui), ...rust(app)];
   const unclassed = sources.flatMap((path) => unclassedWindows(read(path)).map((miss) => `${path}: ${miss}`));
   assert.deepEqual(unclassed, [], "a hardcoded or missing app id leaves Wayland's xdg_toplevel app id and X11's WM_CLASS matching no installed desktop entry, so docks lose Ardia's name, icon and grouping (#9000)");
-  const bundleIds = rust(ui).filter((path) => production(read(path)).includes('"dev.ardia.browser"'));
-  assert.deepEqual(bundleIds, [], "dev.ardia.browser is the macOS dev bundle id, never a window's app id");
+  const bundleIds = rust(ui).filter((path) => production(read(path)).includes('"dev.gaz.browser"'));
+  assert.deepEqual(bundleIds, [], "dev.gaz.browser is the macOS dev bundle id, never a window's app id");
 });
 
 test("the window classes match the packaged desktop entries and the Chromium host's classes", () => {
@@ -4851,7 +4851,7 @@ test("Import looks in every Firefox and Zen folder that Ardia's Flatpak may read
 
 test("the window app id rule rejects a hardcoded, missing or bundle app id", () => {
   const titled = (field) => `fn options() -> WindowOptions {\n    WindowOptions {\n        titlebar: Some(TitlebarOptions::default()),\n${field}        ..WindowOptions::default()\n    }\n}\n`;
-  assert.deepEqual(unclassedWindows(titled('        app_id: Some("dev.ardia.browser".into()),\n')), ["WindowOptions {", 'app_id: Some("dev.ardia.browser"']);
+  assert.deepEqual(unclassedWindows(titled('        app_id: Some("dev.gaz.browser".into()),\n')), ["WindowOptions {", 'app_id: Some("dev.gaz.browser"']);
   assert.deepEqual(unclassedWindows(titled("")), ["WindowOptions {"]);
   assert.deepEqual(unclassedWindows(titled("        app_id: Some(crate::window::WindowClass::Main.app_id()),\n")), []);
   assert.deepEqual(unclassedWindows(titled("        app_id: Some(spec.class.app_id()),\n")), []);
@@ -6163,7 +6163,7 @@ function checkDesktopRestart(source) {
   };
   assert.match(body(`${app}/boot.rs`, "hosted_coordinator"), /RelaunchTarget::current\(/);
   assert.match(body(`${app}/page_overlays.rs`, "page_overlay_of"), /\*can_restart\s*=\s*bridge\.relaunch\.is_some\(\)/);
-  assert.match(body(`${ui}/window/page_overlays.rs`, "crashed_page"), /LaunchFailed\s*\{\s*can_restart:\s*true\s*\}[\s\S]*"Restart Ardia"/);
+  assert.match(body(`${ui}/window/page_overlays.rs`, "crashed_page"), /LaunchFailed\s*\{\s*can_restart:\s*true\s*\}[\s\S]*"Restart Gaz"/);
   assert.match(body(`${app}/boot/shutdown.rs`, "shut_down_or_exit"), /shut_down_then\(coordinator, budget, crate::relaunch::chosen\)/);
   const hosted = `${app}/hosted_desktop/mod.rs`;
   assert.match(body(hosted, "next_start"), /relaunch::chosen\(/);

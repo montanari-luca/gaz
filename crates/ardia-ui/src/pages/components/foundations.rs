@@ -23,7 +23,7 @@ impl Gallery {
     pub(super) fn typography(&self, p: &Palette) -> Div {
         let roles = TextRole::ALL.map(|role| {
             let example = match role {
-                TextRole::Hero => "Welcome to Ardia",
+                TextRole::Hero => "Welcome to Gaz",
                 TextRole::Display => "Settings",
                 TextRole::Heading => "Privacy and security",
                 TextRole::Title => "Site permissions",
@@ -92,7 +92,7 @@ impl Gallery {
             .justify_around()
             .child(sample(
                 "Winter app icon",
-                gpui::img(crate::winter_icon::themed_app_icon_svg(
+                gpui::img(crate::winter_icon::themed_app_icon(
                     look.theme.roles.accent,
                     p.dark,
                 ))

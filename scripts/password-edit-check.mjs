@@ -11,7 +11,7 @@ import { GpuiControl, gpuiSeedSession, writeGpuiAccess } from "./benchmarks/desk
 import { devtools, freePort, launch } from "./lib/instance.mjs";
 import { openPage } from "./verify-packaged-features.mjs";
 
-const USAGE = `usage: node scripts/password-edit-check.mjs <Ardia.app | Linux package folder> [--steps edit,offer] [--out DIR] [--record]
+const USAGE = `usage: node scripts/password-edit-check.mjs <Gaz.app | Linux package folder> [--steps edit,offer] [--out DIR] [--record]
 
 Edits a saved password in Settings the way a person does and proves the edit took, on a scratch copy with made-up
 logins and a local page (#10696):
@@ -59,7 +59,7 @@ export function parseArgs(argv, platform = process.platform) {
 
 export function macRefusal(env, signature) {
   if (env.GITHUB_ACTIONS !== "true" || env.RUNNER_ENVIRONMENT !== "github-hosted") return "on a Mac this runs only in a GitHub-hosted job, never on someone's computer";
-  if (!/^Signature=adhoc$/m.test(signature)) return "sign the copy ad hoc first (codesign --force --deep -s - <Ardia.app>): a release build ignores the test unlock";
+  if (!/^Signature=adhoc$/m.test(signature)) return "sign the copy ad hoc first (codesign --force --deep -s - <Gaz.app>): a release build ignores the test unlock";
   return null;
 }
 

@@ -32,7 +32,7 @@ on:
       - "scripts/windows/**"
       - "!scripts/windows/engine/**"
       - "scripts/windows/engine/prebuilt.json"
-      - "scripts/windows/engine/inputs/Ardia.ico"
+      - "crates/ardia-app/resources/windows-app.ico"
       - "!scripts/windows/film-gpui.ps1"
       - "!scripts/windows/keep-in-front.ps1"
       - "scripts/release/windows-*"
@@ -853,7 +853,7 @@ jobs:
             /scripts/windows/app-symbols.mjs
             /scripts/windows/installer/
             /scripts/windows/engine/prebuilt.json
-            /scripts/windows/engine/inputs/Ardia.ico
+            /crates/ardia-app/resources/windows-app.ico
             /scripts/windows/windows-update.pem
             /crates/ardia-app/resources/ubo.sh
             /crates/ardia-app/resources/extensions/ublock-lite-settings/

@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/dev-hot [options]
 
-Builds a hot-reloadable dev Ardia.app once (Cargo profile dev-hot, GPUI hot reload, rustc invocations
+Builds a hot-reloadable dev Gaz.app once (Cargo profile dev-hot, GPUI hot reload, rustc invocations
 captured by ardia-hotpatch), launches it on an isolated scratch profile, and keeps it running while
 you edit:
   Tier 1  dev-tokens.json in the profile folder: colors, spacing, radii, glass, motion and layout
@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-[[ "$(uname -s)" == Darwin ]] || fail "dev-hot drives the macOS Ardia.app; run it on a Mac"
+[[ "$(uname -s)" == Darwin ]] || fail "dev-hot drives the macOS Gaz.app; run it on a Mac"
 [[ "$(uname -m)" == arm64 ]] || fail "Tier 2 patches arm64 code; run dev-hot on an Apple Silicon Mac"
 
 script="${BASH_SOURCE[0]}"
@@ -99,7 +99,7 @@ safe_profile_dir() {
 }
 data_dir="$(safe_profile_dir "$data_dir")" || exit 1
 out="$target_dir/gpui-app-hot"
-app="$out/Ardia.app"
+app="$out/Gaz.app"
 binary="$app/Contents/MacOS/ardia"
 hotpatch="$target_dir/debug/ardia-hotpatch"
 cache="$target_dir/.hot-cache/rustc-invocations.json"
@@ -217,7 +217,7 @@ build_app() {
     crate_dir="$repo/crates/${name//_/-}"
     captured "$name" || touch "$crate_dir/src/lib.rs"
   done
-  say "building the dev-hot Ardia.app"
+  say "building the dev-hot Gaz.app"
   RUSTC_WRAPPER="$hotpatch" ARDIA_HOTPATCH_CAPTURE="$cache" CARGO_TARGET_DIR="$target_dir" \
     bash "$repo/scripts/dev-run.sh" --hot-reload --no-dylib --out "$out" --no-launch 7<&-
 }

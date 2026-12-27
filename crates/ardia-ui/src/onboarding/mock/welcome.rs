@@ -1,8 +1,8 @@
 use super::*;
-use crate::ntp::{self, MarkLayer};
+use crate::ntp;
 use ardia_theme::layout::command_bar;
 
-pub(super) fn page(k: Kit, color: ProfileColor) -> AnyElement {
+pub(super) fn page(k: Kit) -> AnyElement {
     let scale = 0.68;
     let g = k.g.scaled(scale);
     let kit = Kit { g, ..k };
@@ -17,12 +17,13 @@ pub(super) fn page(k: Kit, color: ProfileColor) -> AnyElement {
     let bar = geometry.bar;
     let logo = at(g, mark.x, mark.y, mark.w, mark.h)
         .overflow_hidden()
-        .children(MarkLayer::PAINT_ORDER.map(|layer| {
-            gpui::img(ntp::mark_layer(color, layer))
+        .child(
+            gpui::img(ntp::mark_image())
                 .absolute()
-                .inset_0()
-                .size(px(ntp::MARK_SIZE * g.s))
-        }));
+                .left(px((mark.w - ntp::LOGO_SIZE) / 2.0 * g.s))
+                .top_0()
+                .size(px(ntp::LOGO_SIZE * g.s)),
+        );
     let glyph =
         |name: &'static str| kit.glyph(name, 15.0, t.text_secondary, SymbolWeight::Regular, 20.0);
     let button = |x, width| {

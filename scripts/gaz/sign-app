@@ -1,0 +1,75 @@
+#!/bin/bash
+# Sign a built Gaz.app with this Mac's own Apple certificate, so it may keep its key in the real keychain.
+#
+#   scripts/gaz/sign-app <Gaz.app>
+#   scripts/gaz/sign-app -h | --help
+#
+# A build without a team signature encrypts passwords and cookies with a key everyone knows. A free Apple account in
+# Xcode is enough. GAZ_SIGN_IDENTITY picks a certificate by name or hash when there are several. The app is trusted
+# by its id and team, so a renewed certificate of the same team still opens the same keychain item.
+set -euo pipefail
+
+die() {
+  echo "sign-app: $1" >&2
+  exit "${2:-1}"
+}
+
+case "${1:-}" in
+  -h | --help)
+    sed -n '2,10s/^# \{0,1\}//p' "$0"
+    exit 0
+    ;;
+  "") die "name the Gaz.app to sign" 2 ;;
+esac
+app="$1"
+[[ -d "$app/Contents" ]] || die "$app isn't an app" 2
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+wanted="${GAZ_SIGN_IDENTITY:-Apple Development}"
+identity="$(security find-identity -v -p codesigning | grep -F -- "$wanted" | awk 'NR == 1 { print $2 }')" || true
+[[ -n "$identity" ]] ||
+  die "no valid \"$wanted\" certificate. In Xcode open Settings > Accounts > Manage Certificates and add one"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+security find-certificate -a -Z -p | awk -v want="$identity" '
+  /^SHA-1 hash: / { found = ($3 == want) }
+  found { print }' > "$work/certificate.pem"
+team="$(openssl x509 -noout -subject -nameopt multiline -in "$work/certificate.pem" |
+  awk '/organizationalUnitName/ { print $3 }')"
+[[ "$team" =~ ^[A-Z0-9]{10}$ ]] || die "the certificate names no team"
+
+seal() {
+  local code="$1" id
+  shift
+  id="$(codesign -dv "$code" 2>&1 | sed -n 's/^Identifier=//p')"
+  [[ "$id" =~ ^[A-Za-z0-9._-]+$ ]] || die "$code has no usable signing identifier"
+  codesign --force --timestamp=none --sign "$identity" --identifier "$id" \
+    -r="designated => anchor apple generic and identifier \"$id\" and certificate leaf[subject.OU] = \"$team\"" \
+    "$@" "$code" 2> "$work/codesign.log" || die "couldn't sign $code: $(cat "$work/codesign.log")"
+}
+
+helpers="$root/packages/ardiacore/scripts/signing"
+framework="$app/Contents/Frameworks/Chromium Framework.framework"
+inside="$framework/Versions/Current"
+sealed="restrict,library,kill,runtime"
+for library in "$inside"/Libraries/*.dylib; do
+  seal "$library"
+done
+for helper in "$inside"/Helpers/*; do
+  case "$helper" in
+    *"Renderer).app") seal "$helper" --options restrict,kill,runtime --entitlements "$helpers/renderer.entitlements" ;;
+    *"GPU).app") seal "$helper" --options restrict,kill,runtime --entitlements "$helpers/gpu.entitlements" ;;
+    *) seal "$helper" --options "$sealed" ;;
+  esac
+done
+seal "$framework"
+for library in "$app"/Contents/Frameworks/*.dylib; do
+  [[ ! -e "$library" ]] || seal "$library" --options runtime
+done
+
+plutil -remove keychain-access-groups -o "$work/app.entitlements" \
+  "$root/crates/ardia-app/resources/release/Ardia.entitlements"
+seal "$app" --options runtime --entitlements "$work/app.entitlements"
+codesign --verify --deep --strict "$app" || die "the signature doesn't verify"
+echo "signed $app for team $team"

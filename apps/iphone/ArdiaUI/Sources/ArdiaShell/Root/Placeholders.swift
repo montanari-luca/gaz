@@ -178,7 +178,7 @@ public struct PlaceholderOnboarding: View {
 
   public var body: some View {
     ContentUnavailableView {
-      Label("Welcome to Ardia", systemImage: "sparkles")
+      Label("Welcome to Gaz", systemImage: "sparkles")
     } actions: {
       Button("Continue") { model.send(.finishOnboarding) }
         .buttonStyle(.glassProminent)

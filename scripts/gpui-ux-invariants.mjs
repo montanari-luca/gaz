@@ -146,11 +146,11 @@ export function isGpuiBundle(plist) {
 
 function copyBundle(source, dir) {
   assert.ok(!realpathSync(source).startsWith("/Applications/"), "pass a local build or extracted release candidate");
-  const app = join(dir, "Ardia.app");
+  const app = join(dir, "Gaz.app");
   exec("cp", ["-cR", source, app], 120_000);
   const plist = join(app, "Contents/Info.plist");
   assert.ok(isGpuiBundle(plist), "expected a GPUI app bundle");
-  exec("plutil", ["-replace", "CFBundleIdentifier", "-string", `com.ardia.browser.ux.${randomUUID()}`, plist]);
+  exec("plutil", ["-replace", "CFBundleIdentifier", "-string", `com.gaz.browser.ux.${randomUUID()}`, plist]);
   exec("codesign", ["--force", "--sign", "-", "--timestamp=none", app], 90_000);
   return app;
 }

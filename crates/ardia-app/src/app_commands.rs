@@ -18,9 +18,9 @@ use crate::webkit::page_file::InspectorPanel;
 
 pub const IDC_DEV_TOOLS_CONSOLE: i32 = 40005;
 pub const IDC_DEV_TOOLS_INSPECT: i32 = 40023;
-pub const NO_FREEZES: &str = "No freezes since Ardia started.";
+pub const NO_FREEZES: &str = "No freezes since Gaz started.";
 pub const REPOSITORY: &str = "https://github.com/ardia-browser/ardia";
-pub const ABOUT_NOTICE: &str = "© 2026 Mantra Patel. Ardia is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on Chromium and uBlock Origin, each under its own license.";
+pub const ABOUT_NOTICE: &str = "© 2026 Mantra Patel. Gaz is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on Chromium and uBlock Origin, each under its own license.";
 
 pub const JUMP_TO_SELECTION_SCRIPT: &str = r#"(() => {
   const focused = () => {
@@ -82,7 +82,7 @@ pub const RELEASE_NOTES_KEY: &str = "ACReleaseNotesURL";
 
 pub fn last_freeze() -> String {
     format!(
-        "Ardia {}\n{}",
+        "Gaz {}\n{}",
         crate::cli::current_app_version(),
         ardia_profile::report::last_freeze_text().unwrap_or_else(|| NO_FREEZES.to_owned())
     )
@@ -346,7 +346,9 @@ impl AppCoordinator {
         ) {
             return;
         }
-        if !plan.updated {
+        let quiet = config.after_update == crate::coordinator::AfterUpdate::StayQuiet
+            && !config.force_release_notes;
+        if !plan.updated || quiet {
             self.save_release_notes_in_background(plan);
             return;
         }
@@ -1904,7 +1906,7 @@ mod tests {
                     url: Some("https://shop.example/item?utm_source=mail&id=7".into()),
                     frame: None,
                 })
-                .expect("a Little Ardia window")
+                .expect("a Little Gaz window")
                 .window
                 .expect("its id");
             let host: Arc<dyn UiHost> = app.clone();
@@ -1918,7 +1920,7 @@ mod tests {
                     cx,
                 )
             })
-            .expect("Little Ardia opens");
+            .expect("Little Gaz opens");
             settle(&app, cx);
             assert_eq!(app.focused_window().as_ref(), Some(&little));
             menu(&app, cx, "copyUrl");
@@ -1927,7 +1929,7 @@ mod tests {
             let state = app.store().snapshot();
             let toasts: Vec<&str> = state
                 .window(little.as_str())
-                .expect("Little Ardia")
+                .expect("Little Gaz")
                 .chrome
                 .toasts
                 .iter()

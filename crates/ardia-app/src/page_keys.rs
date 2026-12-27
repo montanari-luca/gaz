@@ -877,7 +877,7 @@ mod tests {
         assert_eq!(
             repeated(ardia.owner, X),
             nowhere,
-            "a held X stays with the plugin, even once Ardia's window has the keyboard"
+            "a held X stays with the plugin, even once Gaz's window has the keyboard"
         );
         assert_eq!(sent(ardia.owner, WM_KEYUP, X, true), nowhere);
         assert_eq!(runs.get(), 1);
@@ -1133,12 +1133,12 @@ mod tests {
         assert_eq!(
             sent(stranger.page, WM_KEYDOWN, T, true),
             stranger.page,
-            "a page owned by a window Ardia doesn't watch keeps its keys"
+            "a page owned by a window Gaz doesn't watch keeps its keys"
         );
         assert_eq!(
             sent(dialog, WM_KEYDOWN, T, true),
             dialog,
-            "a dialog Ardia's window owns isn't a page"
+            "a dialog Gaz's window owns isn't a page"
         );
         assert_eq!(
             sent(ardia.page_window, WM_KEYDOWN, T, true),
@@ -1154,7 +1154,7 @@ mod tests {
         assert_eq!(
             sent(chrome_popup, WM_KEYDOWN, T, true),
             chrome_popup,
-            "a Chrome popup the page window owns isn't one of Ardia's page windows"
+            "a Chrome popup the page window owns isn't one of Gaz's page windows"
         );
         unsafe { DestroyWindow(chrome_popup) };
         unsafe { EnableWindow(ardia.owner, 0) };
@@ -1177,7 +1177,7 @@ mod tests {
         assert_eq!(
             sent(ardia.page, WM_KEYDOWN, T, true),
             ardia.page,
-            "a key Ardia's window couldn't take the keyboard for stays with the page"
+            "a key Gaz's window couldn't take the keyboard for stays with the page"
         );
         keyboard_moves(true);
 
@@ -1379,7 +1379,7 @@ mod tests {
         assert_eq!(
             copies_queued_for(ardia.owner, WM_KEYUP),
             1,
-            "and Ardia's window hears it too, so the tab switcher can commit"
+            "and Gaz's window hears it too, so the tab switcher can commit"
         );
         assert_eq!(typed(ardia.page, 'a', 0x41), ardia.page);
 
@@ -1389,7 +1389,7 @@ mod tests {
         assert_eq!(
             sent(ardia.owner, WM_KEYUP, VK_CONTROL, true),
             ardia.owner,
-            "a release that reaches Ardia's window itself needs no copy"
+            "a release that reaches Gaz's window itself needs no copy"
         );
         assert_eq!(copies_queued_for(ardia.owner, WM_KEYUP), 0);
         assert_eq!(sent(ardia.owner, WM_KEYUP, T, true), ardia.owner);
@@ -1416,7 +1416,7 @@ mod tests {
         assert_eq!(
             repeated(ardia.owner, T),
             ardia.owner,
-            "a repeat that already reaches Ardia's window is left alone"
+            "a repeat that already reaches Gaz's window is left alone"
         );
 
         assert_eq!(

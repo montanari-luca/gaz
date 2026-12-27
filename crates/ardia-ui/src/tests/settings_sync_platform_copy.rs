@@ -110,15 +110,9 @@ fn sync_settings_name_a_chosen_folder(cx: &mut TestAppContext) {
 }
 
 #[test]
-fn settings_passwords_and_data_copy_fit_this_platform() {
-    use crate::settings::data;
+fn settings_passwords_and_sync_copy_fit_this_platform() {
     for text in [
         crate::settings::subpages::passwords_detail(crate::platform_copy::PLATFORM),
-        data::KEPT_ON_THIS_MAC,
-        data::DAILY_COUNT_SHORT,
-        data::SHARING_FOOTNOTE,
-        data::VIEW_DATA_DETAIL,
-        data::RESET_BODY,
         crate::platform_copy::SYNC_QR_NOTE,
     ] {
         assert_eq!(mac_only_words_in(text), Vec::<&str>::new(), "{text}");

@@ -8,7 +8,7 @@ import re
 import shutil
 import sys
 
-HELP = """Builds Ardia.app for each side of a before/after film on CI's macOS, and builds each side only once: later film runs download
+HELP = """Builds Gaz.app for each side of a before/after film on CI's macOS, and builds each side only once: later film runs download
 it.
 
 Supported runner: --runner macos only (macOS 27, arm64). before and after refuse every other system, including --runner macos-26
@@ -25,7 +25,7 @@ and --runner macos-15.
 with these lines in film/run.sh:
   scripts/agent/film-macos-app before --before "$1" --out target/before
   scripts/agent/film-macos-app after --out target/after
-  scripts/agent/film-flow --scenario NAME --before target/before/Ardia.app --after target/after/Ardia.app --out target/film/film.mp4
+  scripts/agent/film-flow --scenario NAME --before target/before/Gaz.app --after target/after/Gaz.app --out target/film/film.mp4
 
 A fix in the Mac engine: start a build of its branch by hand (gh workflow run engine-ci.yml --ref BRANCH, about 8 minutes, kept
 for 3 days), then add --engine and the number of that run to find here and to after on the runner. find checks that the run is
@@ -33,7 +33,7 @@ one of those and prints its engine as another --download. after checks the engin
 sources of the filmed checkout, and bundles it in the app. An engine that doesn't fit is refused. The before side keeps the engine
 its commit lists.
 
-Each writes DIR/Ardia.app, a debug build. A before build checks its commit out in the runner's checkout, where the restored Cargo
+Each writes DIR/Gaz.app, a debug build. A before build checks its commit out in the runner's checkout, where the restored Cargo
 cache fits, and then puts the film's commit back. An app whose own engine isn't in its commit's prebuilt-engines.tsv gets the
 newest one there, so both sides film the same engine; one built with another ArdiaCore.h is refused, because the app would crash. A before app is kept for 3 days under a name made of its full commit, which pins the
 sources, toolchain and engine, and a hash of this script and film-linux-app, which hold the build command, flags and runner
@@ -50,7 +50,7 @@ BUILD_ENV = {
     "CARGO_PROFILE_DEV_CODEGEN_UNITS": "128",
     "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS": "-C link-arg=-Wl,-no_deduplicate",
 }
-BUNDLE = "Ardia.app"
+BUNDLE = "Gaz.app"
 FRAMEWORK = "Chromium Framework.framework"
 ENGINE_OF_RUN = {}
 ENGINES = "packages/ardiacore/prebuilt-engines.tsv"
@@ -149,7 +149,7 @@ film.APP = film.App(
     system=("Darwin", "arm64", "macos", "27"),
     help=HELP,
     recipe=(SHARED, __file__),
-    file="Ardia.app.tar.zst" if PACKED else "Ardia.app.tar",
+    file="Gaz.app.tar.zst" if PACKED else "Gaz.app.tar",
     read="debug/ardia.d",
     checkout=in_place,
     build=build,

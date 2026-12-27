@@ -37,7 +37,7 @@ while (( SECONDS < 60 )); do
   sleep 0.05
 done`,
   );
-  writeTool(join(out, "Ardia.app/Contents/MacOS/ardia"), "exit 0");
+  writeTool(join(out, "Gaz.app/Contents/MacOS/ardia"), "exit 0");
   const children = [];
   const sandboxed = {
     work,
@@ -112,7 +112,7 @@ test("a SIGKILLed dev-hot frees its lock at once, even while its watcher outlive
   assert.ok(started);
   assert.doesNotMatch(next.stderr(), /another dev-hot|without releasing|remove /);
   assert.equal(readFileSync(lockFileOf(box.target), "utf8"), `${next.child.pid}\n`, "the lock file stays in the target folder so waiters never lock a fresh inode");
-  assert.deepEqual(readdirSync(box.out).sort(), ["Ardia.app"]);
+  assert.deepEqual(readdirSync(box.out).sort(), ["Gaz.app"]);
 });
 
 test("a .dev-hot.lock folder an older dev-hot left behind is ignored (#12199)", onMac, async (t) => {

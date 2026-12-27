@@ -12,9 +12,9 @@ import { aboutArdiaPage, breadcrumbs, faqPageJsonLd, howToJsonLd } from "../data
 
 const home = homeUrl(Astro.site);
 const url = new URL("arc/", home).href;
-const title = "Move from Arc to Ardia · Bring your sidebar";
+const title = "Move from Arc to Gaz · Bring your sidebar";
 const description =
-  "Move your Arc spaces, pinned tabs, folders and themes to Ardia. See where each item goes and which extensions to reinstall.";
+  "Move your Arc spaces, pinned tabs, folders and themes to Gaz. See where each item goes and which extensions to reinstall.";
 
 const vsDia = compareAgainst("dia");
 const vsHelium = compareAgainst("helium");
@@ -33,7 +33,7 @@ const carried = [
   { from: "Split views", to: "Multi-pane splits, pinned or open, right where you left them." },
   { from: "Open tabs", to: "An “Imported” group, with duplicates removed." },
   { from: "Bookmarks, history, passwords, cookies", to: "Imported into your first profile where supported." },
-  { from: "Air Traffic Control", to: "Link routing rules in Arc’s exact order, sending links to matching profiles or Little Ardia." },
+  { from: "Air Traffic Control", to: "Link routing rules in Arc’s exact order, sending links to matching profiles or Little Gaz." },
   { from: "Archived tabs", to: "Recently Cleaned in the same profile: your newest 100 tabs ready if you need them." },
   { from: "Extensions", to: "A checklist of extensions to reinstall from the Chrome Web Store." },
 ];
@@ -43,20 +43,20 @@ const previewNote = previews ? ` The Mac version is stable. ${previews} versions
 
 const steps = [
   {
-    name: "Download Ardia",
-    text: `Download Ardia for your computer (or install on macOS via brew install ardia-browser/tap/ardia).${previewNote}`,
+    name: "Download Gaz",
+    text: `Download Gaz for your computer (or install on macOS via brew install ardia-browser/tap/ardia).${previewNote}`,
   },
   {
     name: "Open the Arc importer",
-    text: "Keep Arc installed. When Ardia first opens and asks which browser you’re coming from, choose Arc to start with tabs and the address bar in the sidebar. If Ardia is already set up, open Ardia › Import from Another Browser… and pick Arc.",
+    text: "Keep Arc installed. When Gaz first opens and asks which browser you’re coming from, choose Arc to start with tabs and the address bar in the sidebar. If Gaz is already set up, open Gaz › Import from Another Browser… and pick Arc.",
   },
   {
     name: "Pick your spaces",
     text: "Select the spaces you want to bring over. macOS asks once to unlock Arc’s saved passwords so your logins and cookies move cleanly too.",
   },
   {
-    name: "Check your sidebar, then set Ardia as default",
-    text: "Compare your favorites, pinned tabs and folders with Arc. Then make Ardia your default browser in Settings › General, and optionally turn on encrypted iCloud Drive or folder Sync for your phone and other devices.",
+    name: "Check your sidebar, then set Gaz as default",
+    text: "Compare your favorites, pinned tabs and folders with Arc. Then make Gaz your default browser in Settings › General, and optionally turn on encrypted iCloud Drive or folder Sync for your phone and other devices.",
   },
 ];
 
@@ -88,25 +88,25 @@ const arcFaq = [
   {
     question: "Will my Arc spaces, pinned tabs, passwords, and Air Traffic Control rules import?",
     answer:
-      "Yes. Ardia imports your spaces as profiles (with names, icons, and themes), pinned tabs and nested folders, favorites, split views, open tabs, bookmarks, history, saved passwords, cookies, and Air Traffic Control link routing rules in one go.",
+      "Yes. Gaz imports your spaces as profiles (with names, icons, and themes), pinned tabs and nested folders, favorites, split views, open tabs, bookmarks, history, saved passwords, cookies, and Air Traffic Control link routing rules in one go.",
   },
   {
     question: "What replaces Arc Search on iPhone and Android?",
     answer:
-      "Ardia has native iPhone & iPad (TestFlight) and Android (signed APK) companion apps with on-device Browse for Me, Talk to Me, and Pinch to Summarize, synced with your desktop browser.",
+      "Gaz has native iPhone & iPad (TestFlight) and Android (signed APK) companion apps with on-device Browse for Me, Talk to Me, and Pinch to Summarize, synced with your desktop browser.",
   },
   {
-    question: "Why choose Ardia over Dia?",
+    question: "Why choose Gaz over Dia?",
     answer:
-      "Ardia supports vertical tabs and nested folders, includes uBlock Origin and lets you sync through a folder you control. The desktop browser is open source and has no built-in AI.",
+      "Gaz supports vertical tabs and nested folders, includes uBlock Origin and lets you sync through a folder you control. The desktop browser is open source and has no built-in AI.",
   },
 ];
 
 const jsonLd = [
   aboutArdiaPage({ home, url, title, description }),
   howToJsonLd({
-    name: "How to switch from Arc to Ardia before December 22, 2026",
-    description: "Move your Arc spaces, pinned tabs, nested folders, passwords, cookies, themes, and Air Traffic Control rules into Ardia in four steps.",
+    name: "How to switch from Arc to Gaz before December 22, 2026",
+    description: "Move your Arc spaces, pinned tabs, nested folders, passwords, cookies, themes, and Air Traffic Control rules into Gaz in four steps.",
     url,
     steps,
   }),
@@ -122,7 +122,7 @@ const jsonLd = [
       <div class="wrap">
         <h1 class="poster" id="arc-title">Bring your Arc sidebar.</h1>
         <p class="lede">
-          Keep Arc installed while you move. Choose the spaces you want in Ardia, then check your pinned tabs, folders and split views before Arc stops opening on December 22, 2026.
+          Keep Arc installed while you move. Choose the spaces you want in Gaz, then check your pinned tabs, folders and split views before Arc stops opening on December 22, 2026.
         </p>
         <div class="cta">
           <DownloadButton location="arc" />
@@ -137,7 +137,7 @@ const jsonLd = [
 
     <section class="guide-block" aria-labelledby="carried-title">
       <div class="wrap">
-        <h2 class="poster" id="carried-title">What Ardia imports</h2>
+        <h2 class="poster" id="carried-title">What Gaz imports</h2>
         <dl class="rows">
           {
             carried.map((row) => (
@@ -156,15 +156,15 @@ const jsonLd = [
         <h2 class="poster" id="compare-title">Compare browsers</h2>
         <p class="note">
           Same Chromium engine and Chrome extensions as Arc, measured {launchDia?.deltaText} at cold launch{mem10Dia && ` and ${mem10Dia.deltaText} at 10 tabs`} than Dia.{" "}
-          <a class="link" href={pagePath("vsDia")}>Full Ardia vs Dia breakdown →</a>{" "}
-          <a class="link" href={pagePath("vsHelium")}>Ardia vs Helium →</a>
+          <a class="link" href={pagePath("vsDia")}>Full Gaz vs Dia breakdown →</a>{" "}
+          <a class="link" href={pagePath("vsHelium")}>Gaz vs Helium →</a>
         </p>
         <div class="table-wrap">
           <table class="cmp">
             <thead>
               <tr>
                 <th scope="col">Feature</th>
-                <th scope="col" class="us">Ardia</th>
+                <th scope="col" class="us">Gaz</th>
                 <th scope="col">Arc</th>
                 <th scope="col">Dia</th>
                 <th scope="col">Helium</th>
@@ -199,8 +199,8 @@ const jsonLd = [
             <p>Find favorites at the top, pinned groups below and today’s tabs underneath. Choose the classic Arc layout in Settings.</p>
           </div>
           <div>
-            <h3>Split view, Peek, Little Ardia</h3>
-            <p>Up to three pages side by side. ⇧-click a link to peek at it. ⌥⌘N opens a Little Ardia quick window, just like Little Arc.</p>
+            <h3>Split view, Peek, Little Gaz</h3>
+            <p>Up to three pages side by side. ⇧-click a link to peek at it. ⌥⌘N opens a Little Gaz quick window, just like Little Arc.</p>
           </div>
           <div>
             <h3>The command bar</h3>
@@ -226,7 +226,7 @@ const jsonLd = [
       <div class="wrap">
         <h2 class="poster" id="mobile-title">Moving from Arc Search</h2>
         <p class="note">
-          Arc Search lost sign-in and sync on November 23. Ardia ships native phone apps that sync privately with your desktop
+          Arc Search lost sign-in and sync on November 23. Gaz ships native phone apps that sync privately with your desktop
           browser and include on-device Browse for Me, Talk to Me, and Pinch to Summarize.
         </p>
         <div class="related-links">

@@ -106,7 +106,7 @@ const IDLE_TAB = "canvas";
 const SCROLL_TAB = "verge";
 
 const BROWSERS = {
-  ardia: { name: "Ardia", bundle: "ardia/Ardia.app" },
+  ardia: { name: "Ardia", bundle: "ardia/Gaz.app" },
   helium: { name: "Helium", bundle: "helium-bg/Helium.app" },
   dia: { name: "Dia", bundle: "dia/Dia.app", guardPrefs: true },
 };

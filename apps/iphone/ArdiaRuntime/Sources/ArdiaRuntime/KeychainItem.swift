@@ -17,7 +17,7 @@ nonisolated public struct KeychainItem: Hashable, Sendable {
     case passcodeSetWithPresence
   }
 
-  public static let syncService = "Ardia Sync Key"
+  public static let syncService = "Gaz Sync Key"
   public static let loginsService = AppIdentity.current.identifier("in-app-logins")
 
   public let service: String

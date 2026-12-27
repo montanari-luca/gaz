@@ -2,6 +2,7 @@ use super::{Command, CommandSpec};
 use crate::shortcuts::Platform;
 
 pub const VIDEO_TOUR_URL: Option<&str> = None;
+pub const PROBLEM_REPORT_ENDPOINT: Option<&str> = None;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Availability {
@@ -24,6 +25,9 @@ impl Availability {
             Cast => Self::MacOnly("Casting works only on macOS for now"),
             Share => Self::NotOnLinux("Linux has no share dialog that every desktop supports"),
             VideoTour if VIDEO_TOUR_URL.is_none() => Self::Nowhere("There's no video tour yet"),
+            ReportProblem if PROBLEM_REPORT_ENDPOINT.is_none() => {
+                Self::Nowhere("Gaz has nowhere to send problem reports yet")
+            }
             _ => Self::Everywhere,
         }
     }
@@ -65,6 +69,10 @@ pub fn offers_video_tour() -> bool {
     Command::VideoTour.refusal().is_none()
 }
 
+pub fn offers_problem_reports() -> bool {
+    Command::ReportProblem.refusal().is_none()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +103,7 @@ mod tests {
                 .filter(|command| !platform.is_mac() && mac_only.contains(command))
                 .chain((platform == Platform::Linux).then_some(Share))
                 .chain(VIDEO_TOUR_URL.is_none().then_some(VideoTour))
+                .chain(PROBLEM_REPORT_ENDPOINT.is_none().then_some(ReportProblem))
                 .collect();
             expected.sort_by_key(|command| *command as usize);
             assert_eq!(refused, expected, "{platform:?}");
@@ -110,5 +119,13 @@ mod tests {
     #[test]
     fn the_video_tour_address_is_a_web_page() {
         assert!(VIDEO_TOUR_URL.is_none_or(|url| url.starts_with("https://")));
+    }
+
+    #[test]
+    fn problem_reports_go_only_to_a_secure_address_of_our_own() {
+        assert!(
+            PROBLEM_REPORT_ENDPOINT
+                .is_none_or(|url| url.starts_with("https://") && !url.contains("ardia"))
+        );
     }
 }

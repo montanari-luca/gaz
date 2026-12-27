@@ -98,7 +98,7 @@ For each fix:
 
 **The Mac app is the GPUI app** (`.agents/guides/releasing-reference.md` › The GPUI app as the Mac app): dispatch the
 loop above, or a stable, with `version` and `dry_run`; `gpui_ref` defaults to the dispatched commit, whose checks must
-be green. CI builds `crates/ardia-app` as `com.ardia.browser`, refuses an engine older than the newest release's
+be green. CI builds `crates/ardia-app` as `com.gaz.browser`, refuses an engine older than the newest release's
 Chromium, signs and notarizes it, and its `gpui-smoke` and `gpui-update-smoke` jobs (`gpui-smoke.sh` against the newest published build
 of the release's own channel: the appcast item on that channel, Sparkle and, on CI, the delta from that build,
 entitlement parity and data carry-over) must pass before publish. The carry-over is `carryover.sh --gpui` from
@@ -124,7 +124,7 @@ everything since the previous stable, nightlies included.
   from `packages/ardiacore/prebuilt-engines*.tsv` and `scripts/windows/engine/prebuilt.json` (no local
   Chromium checkout is needed). When `engine/` changed, wait for Engine CI (`.github/workflows/engine-ci.yml`)
   on `main` to publish the new engines and merge its `engine-tables/*` PR before cutting the release.
-- **Never launch or touch `/Applications/Ardia.app`** (`Netnyahoo.app` until the owner updates past the rename) —
+- **Never launch or touch `/Applications/Gaz.app`** (`Netnyahoo.app` until the owner updates past the rename) —
   the user is using it. Test only the exported
   build in `dist/`, only hidden (`ARDIA_BACKGROUND=1`, throwaway `ARDIA_DATA_DIR`), never with
   plain `open`. The smoke and gate scripts do this for you.
@@ -191,7 +191,7 @@ with a new uBOL release, so they are as fresh as the last Ardia release that mov
 It checks the zip against GitHub's SHA-256 digest and the manifest's version, rewrites the pin in
 `packages/ardiacore/scripts/ubo.sh` and installs it into `packages/ardiacore/vendor/ubo`. Verify after release.sh
 that the export carries it: `python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])'
-dist/<version>/export/Ardia.app/Contents/Resources/Extensions/ublock/manifest.json` prints the
+dist/<version>/export/Gaz.app/Contents/Resources/Extensions/ublock/manifest.json` prints the
 pinned `UBO_VERSION` followed by ubo.sh's patch level as a fourth part (`1.75.0.8`: uBO refreshes its cached
 scriptlets when that version changes, so our patches reach existing profiles), and the smoke test's "uBlock blocks an ad script" check passes. An error means
 the release is odd (no digest, a version mismatch): keep the old pin and say so in the report.
@@ -270,7 +270,7 @@ It compares the release with the newest published build of its own channel (the 
   previous build's designated requirement, keeps every entitlement it had (passkeys, keychain groups) and has a higher
   build number;
 - `update-test.sh`: the previous build's own Sparkle updates a scratch copy of it to this build, installed as
-  `Ardia.app` and as `Netnyahoo.app`, through a local feed made of the appcast's item (test bundle id and key; no
+  `Gaz.app` and as `Netnyahoo.app`, through a local feed made of the appcast's item (test bundle id and key; no
   relaunch, no UI); for a nightly, a copy on Stable must not be offered it;
 - `delta-test.sh` (CI only, under the real bundle id): an untouched copy installs it from the delta the release built
   from that build; a release with no delta from it (a React Native to GPUI delta skipped or dropped) serves the whole
@@ -307,7 +307,7 @@ ships only when every row passes (`scripts/benchmarks/perf/README.md` › Gating
 the candidate exists (`run_in_background`; about 40 minutes), and start 4c on the Mac mini at the same time:
 
 ```bash
-scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/export/Ardia.app   # or CI's Ardia-<version>.dmg or .zip
+scripts/benchmarks/desktop/stable-gate.sh dist/<version>-rc/export/Gaz.app   # or CI's Ardia-<version>.dmg or .zip
 ```
 
 To prepare earlier than you time, run it twice with the same candidate, control and `--out`: `--only-prepare`, then
@@ -340,7 +340,7 @@ The notes get a `## Faster` section only when the release is measurably faster: 
 moved (old, new, change) and one sentence naming the biggest win. A release that's the same within noise has no
 Faster section.
 
-Once the gate is done with the Mac, or on another one, run `node scripts/release/quick-profiles.mjs <candidate Ardia.app> <0.2.52 Ardia.app>`
+Once the gate is done with the Mac, or on another one, run `node scripts/release/quick-profiles.mjs <candidate Gaz.app> <0.2.52 Gaz.app>`
 by hand (about 3 minutes, `--help`). Publish only on `PASSED`; `PROVES NOTHING` means run it again.
 
 ### 4c. The site's benchmarks: Ardia again, rivals kept (stable only)
@@ -358,10 +358,10 @@ deploy ships bench.json with the release notes when it's ready by then; otherwis
 ship it with the next site deploy. Never hold the notes for it.
 
 ```bash
-V=<version>; A=dist/$V-rc/export/Ardia.app   # dist/$V/export without an rc
+V=<version>; A=dist/$V-rc/export/Gaz.app   # dist/$V/export without an rc
 X=$HOME/ardia-scratch/xbench-$V-$(plutil -extract CFBundleVersion raw $A/Contents/Info.plist)-$(codesign -dvvv $A 2>&1 | sed -n 's/^CDHash=//p' | cut -c1-12)
-mkdir -p $X/apps/ardia && { [ -e $X/apps/ardia/Ardia.app ] || cp -Rc $A $X/apps/ardia/; }
-codesign --force --deep --sign - $X/apps/ardia/Ardia.app   # ad hoc, as the stored rows' Ardia and Helium ran
+mkdir -p $X/apps/ardia && { [ -e $X/apps/ardia/Gaz.app ] || cp -Rc $A $X/apps/ardia/; }
+codesign --force --deep --sign - $X/apps/ardia/Gaz.app   # ad hoc, as the stored rows' Ardia and Helium ran
 node scripts/benchmarks/desktop/xbench.mjs run --out $X/out --apps $X/apps --browsers ardia --rounds 3 --launches 2 \
   --gate off --deadline 60   # run_in_background, about 35 min; exit 75 means items are left: run it again
 node scripts/benchmarks/desktop/xbench.mjs report --out $X/out --apps $X/apps --browsers ardia \
@@ -512,7 +512,7 @@ both architectures, so `intel-publish` adds the Intel DMG after `publish` wrote 
 the `HOMEBREW_TAP_TOKEN` secret; otherwise run it yourself after the workflow). `node --test
 scripts/release/update-tap.test.mjs` runs it against fixture casks in a local tap. The casks have `auto_updates true`: Sparkle updates installed copies and `brew upgrade`
 skips them, so a late tap push only delays new installs. Lint after a cask edit by hand (never `brew install` it: that
-writes `/Applications/Ardia.app`): `brew audit --cask --online ardia-browser/tap/ardia` and `brew style ardia-browser/tap`.
+writes `/Applications/Gaz.app`): `brew audit --cask --online ardia-browser/tap/ardia` and `brew style ardia-browser/tap`.
 
 ### 5d. Linux package
 
@@ -633,7 +633,7 @@ app (listed in `apps/site/README.md` › Screenshots):
 
 - **When:** if the release visibly changes something a shot shows (the sidebar, the tiles, the New Tab page,
   the logo or mark, the icon, a Settings pane, the window chrome), retake the affected shots from **this
-  release's export** (`dist/<version>/export/Ardia.app`).
+  release's export** (`dist/<version>/export/Gaz.app`).
 - **How:** use a hidden instance with the smoke test's rules (`ARDIA_BACKGROUND=1`, a throwaway
   `ARDIA_DATA_DIR`, never plain `open`, never `/Applications`).
   - Set up the same state as the old shot (the same sites, profiles, light or dark).
@@ -642,7 +642,7 @@ app (listed in `apps/site/README.md` › Screenshots):
   An in-process snapshot is not a substitute: it drops glass and Metal views.
 - **Replace in place:** save the new capture over the file with the same name, since Astro makes the sizes.
   Update the shot's `alt` text if what it shows changed, and check its phone crop (`focus` where the shot is used).
-- **Don't touch the rest:** leave the painted logo (`ardia-mark.png`, from `assets/brand/ardia`) alone unless
+- **Don't touch the rest:** leave the painted logo (`ardia-mark.png`, from `assets/brand/gaz`) alone unless
   the brand changed.
 
 Keep to the site's bar: few words, witty over wordy (see the existing lines). Build with `pnpm -C apps/site build`

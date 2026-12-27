@@ -4,7 +4,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const USAGE = `usage: scripts/release/gpui-premain-dylibs.mjs <Ardia.app | Mach-O executable>
+const USAGE = `usage: scripts/release/gpui-premain-dylibs.mjs <Gaz.app | Mach-O executable>
 
 Fails when the app's executable makes dyld load a library from outside the OS before main(): every
 LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB and LC_LAZY_LOAD_DYLIB of every

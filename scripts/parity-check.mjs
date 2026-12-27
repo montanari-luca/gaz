@@ -47,6 +47,7 @@ export const NOT_APPLICABLE_REASONS = new Map([
   ["app-hiding-is-a-macos-concept", ["windows", "linux"]],
   ["apple-events-exist-only-on-macos", ["windows", "linux"]],
   ["chromium-always-autoscrolls-on-windows", ["windows"]],
+  ["gaz-has-no-problem-report-server", DESKTOP_OSES],
   ["force-touch-trackpads-are-mac-hardware", ["windows", "linux"]],
   ["liquid-glass-is-an-apple-material", ["windows", "linux"]],
   ["macos-draws-its-own-window-buttons", ["macos"]],
@@ -100,18 +101,18 @@ const REFUSED_ON = { MacOnly: ["windows", "linux"], NotOnLinux: ["linux"], Nowhe
 export function extractCommandRefusals(commandsSource, availabilitySource) {
   const enumBlock = commandsSource.match(/string_enum!\(Command\s*\{([\s\S]*?)\}\s*default/);
   const table = availabilitySource.match(/const fn of\(command: Command\) -> Self \{\s*use Command::\*;\s*match command \{([\s\S]*?)\n {8}\}/);
-  const tour = availabilitySource.match(/const VIDEO_TOUR_URL: Option<&str> = (None|Some\()/);
-  if (!enumBlock || !table || !tour) {
+  const unset = new Map([...availabilitySource.matchAll(/const (\w+): Option<&str> = (None|Some\()/g)].map(([, name, value]) => [name, value === "None"]));
+  if (!enumBlock || !table || !unset.has("VIDEO_TOUR_URL")) {
     throw new Error("Could not find the Command enum, Availability::of or VIDEO_TOUR_URL");
   }
   const ids = new Map([...enumBlock[1].matchAll(/^\s*(\w+)\s*=\s*"([^"]+)"/gm)].map(([, name, id]) => [name, id]));
   const arm =
-    /\s*([A-Z]\w*(?:\s*\|\s*[A-Z]\w*)*)(\s+if\s+VIDEO_TOUR_URL\.is_none\(\))?\s*=>\s*(?:\{\s*)?Self::(MacOnly|NotOnLinux|Nowhere)\(\s*"(?:[^"\\]|\\.)*",?\s*\)\s*\}?,?/y;
+    /\s*([A-Z]\w*(?:\s*\|\s*[A-Z]\w*)*)(?:\s+if\s+(VIDEO_TOUR_URL|PROBLEM_REPORT_ENDPOINT)\.is_none\(\))?\s*=>\s*(?:\{\s*)?Self::(MacOnly|NotOnLinux|Nowhere)\(\s*"(?:[^"\\]|\\.)*",?\s*\)\s*\}?,?/y;
   const refusals = new Map();
   let at = 0;
   for (let match = arm.exec(table[1]); match; match = arm.exec(table[1])) {
     at = arm.lastIndex;
-    if (match[2] && tour[1] !== "None") {
+    if (match[2] && !unset.get(match[2])) {
       continue;
     }
     for (const name of match[1].split("|").map((part) => part.trim())) {

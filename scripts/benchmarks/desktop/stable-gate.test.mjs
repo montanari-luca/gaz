@@ -48,12 +48,12 @@ function executable(file, text) {
 }
 
 function fakeApp(dir, version, gpui = true) {
-  const contents = join(dir, "Ardia.app", "Contents");
+  const contents = join(dir, "Gaz.app", "Contents");
   mkdirSync(contents, { recursive: true });
   writeFileSync(join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>${gpui ? "<key>ArdiaMacApp</key><string>gpui</string>" : ""}<key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`);
-  return join(dir, "Ardia.app");
+  return join(dir, "Gaz.app");
 }
 
 function withGate({ candidate = ["0.2.51", true], control = ["0.2.50", false], args = () => [], env = {}, locked = true, before = () => {}, first = null, between = () => {} }, inspect) {
@@ -154,7 +154,7 @@ test("a React Native control needs its own bench bundle; a GPUI control takes no
     assert.equal(run.status, 12, log);
     assert.match(run.stdout, /0\.2\.51 \(candidate, gpui\) against 0\.2\.50 \(control, react-native\)/);
     assert.equal(calls.length, 1);
-    assert.match(calls[0], /native-bench\.mjs --port 9388 --template-cache .*\/o\/templates --adhoc --only prepare --app .*\/o\/candidate\/Ardia\.app --control .*\/o\/control\/Ardia\.app --control-bundle (\S+) --label candidate --control-label control --out .*\/o\/prep$/);
+    assert.match(calls[0], /native-bench\.mjs --port 9388 --template-cache .*\/o\/templates --adhoc --only prepare --app .*\/o\/candidate\/Gaz\.app --control .*\/o\/control\/Gaz\.app --control-bundle (\S+) --label candidate --control-label control --out .*\/o\/prep$/);
     assert.equal(calls[0].match(/--control-bundle (\S+)/)[1], bundle);
   });
 });
@@ -165,7 +165,7 @@ test("the rounds run the full launch, session and windows phases, interleaved, a
     assert.equal(run.status, 0, log);
     assert.equal(calls.length, 4, calls.join("\n"));
     for (const [i, call] of calls.slice(1, 3).entries()) {
-      assert.match(call, new RegExp(`--prepared --app .*/o/prep/candidate/app/Ardia\\.app --control .*/o/prep/control/app/Ardia\\.app --only launch,session,windows,energy --launch-runs 6 --runs 2 --label candidate --control-label control --out .*/o/round${i + 1}$`));
+      assert.match(call, new RegExp(`--prepared --app .*/o/prep/candidate/app/Gaz\\.app --control .*/o/prep/control/app/Gaz\\.app --only launch,session,windows,energy --launch-runs 6 --runs 2 --label candidate --control-label control --out .*/o/round${i + 1}$`));
       assert.doesNotMatch(call, /--quick|--control-bundle/);
     }
     assert.match(calls[3], /gate-verdict\.mjs --control control --candidate candidate --launch-runs 6 --runs 2 --json .*\/o\/verdict\.json .*\/o\/round1 .*\/o\/round2$/);
@@ -317,7 +317,7 @@ test("--only-prepare makes the copies and stops before any round", macOnly, () =
     assert.match(run.stdout.trim().split("\n").at(-1), /^stable-gate: prepared 0\.2\.53 and 0\.2\.52 in /);
     assert.equal(calls.length, 1, calls.join("\n"));
     assert.match(calls[0], /--only prepare/);
-    assert.ok(existsSync(join(out, "prep/control/app/Ardia.app")));
+    assert.ok(existsSync(join(out, "prep/control/app/Gaz.app")));
   });
 });
 

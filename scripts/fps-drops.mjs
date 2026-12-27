@@ -45,7 +45,7 @@ const localKeepDays = 7;
 
 function dataDir() {
   if (process.env.ARDIA_DATA_DIR) return process.env.ARDIA_DATA_DIR;
-  if (process.platform === "darwin") return join(homedir(), "Library/Application Support/com.ardia.browser");
+  if (process.platform === "darwin") return join(homedir(), "Library/Application Support/com.gaz.browser");
   if (process.platform === "win32") return join(process.env.LOCALAPPDATA || join(homedir(), "AppData/Local"), "Ardia");
   return join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "ardia-gpui");
 }

@@ -38,7 +38,7 @@ feed_name="$(mac_feed_name "$arch")"
 
 if [ "$rc" = 1 ]; then dist="$root/dist/$version-rc$arch_suffix"; else dist="$root/dist/$version$arch_suffix"; fi
 [ "$rc" = 1 ] && [ -n "${RC_DIST:-}" ] && dist="$(cd "$root" && mkdir -p "$RC_DIST" && cd "$RC_DIST" && pwd)"
-app="$dist/export/Ardia.app"
+app="$dist/export/Gaz.app"
 sign_stage="$phase"
 case "$phase" in codesign | package) phase=sign ;; esac
 build_input=""
@@ -46,7 +46,7 @@ case "$sign_stage" in sign | codesign) build_input="${RELEASE_BUILD_INPUT:-}" ;;
 archive="$dist/Ardia.xcarchive"
 [ "$phase" = sign ] && [ -n "$build_input" ] && archive="$build_input/Ardia.xcarchive"
 if [ "$phase" = sign ] || [ "$phase" = check ]; then
-  built_app="$archive/Products/Applications/Ardia.app"
+  built_app="$archive/Products/Applications/Gaz.app"
   if [ "$phase" = check ] || [ "$sign_stage" = package ]; then built_app="$app"; fi
   archived_kind="$(plutil -extract ArdiaMacApp raw "$built_app/Contents/Info.plist" 2>/dev/null || echo "no GPUI")"
   [ "$archived_kind" = gpui ] || die "the build at $built_app isn't the GPUI app (ArdiaMacApp is $archived_kind)"
@@ -170,7 +170,7 @@ if [ "$phase" = sign ]; then
   recorded="${build_input:+$build_input/provenance.txt}"
   port_build_matches "$root" "$port_sha" "${recorded:-$dist/provenance.txt}" "$rc" || die "the GPUI build isn't the one its port commit makes (above)"
 fi
-[ "$phase" = sign ] && framework_src="$archive/Products/Applications/Ardia.app/Contents/Frameworks/Chromium Framework.framework"
+[ "$phase" = sign ] && framework_src="$archive/Products/Applications/Gaz.app/Contents/Frameworks/Chromium Framework.framework"
 [ "$sign_stage" = package ] && framework_src="$app/Contents/Frameworks/Chromium Framework.framework"
 [ "$phase" = sign ] && [ "$sign_stage" != package ] && { [ -d "$archive" ] || die "no $archive: run --phase build first"; }
 framework_engine="${ARDIACORE_FRAMEWORK_ENGINE:-}"

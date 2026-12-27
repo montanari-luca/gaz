@@ -12,7 +12,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib/harness.sh"
 . "$harness_root/scripts/lib/releases.sh"
 if [ "${SMOKE_REAL_IDENTITY:-0}" != 1 ] || [ -z "${GITHUB_ACTIONS:-}" ]; then
-  echo "SKIP  the delta update on the real identity (CI only: it writes Sparkle state under com.ardia.browser)"
+  echo "SKIP  the delta update on the real identity (CI only: it writes Sparkle state under com.gaz.browser)"
   exit 0
 fi
 made="$(mktemp -d "${TMPDIR:-/tmp}/ac-delta-test.XXXXXX")" || exit 1

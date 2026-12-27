@@ -830,7 +830,7 @@ export function syncWarm({
       publishing = true;
       swapInto(staging, final, { rename, record: true, swapped: () => changed.push(`the ${profile} snapshot is now ${sha.slice(0, 12)}`) });
       if (app && profile === "release") {
-        const built = path.join(appOut, "Ardia.app");
+        const built = path.join(appOut, "Gaz.app");
         if (!lstatOrNull(built)) throw new Error(`the release build left no ${built}`);
         fs.mkdirSync(path.dirname(paths.app), { recursive: true });
         createTemporary(appStaging, () => moveTree(built, appStaging, { rename }));

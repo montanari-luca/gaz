@@ -195,7 +195,7 @@ fn downloads_the_engine_reports_by_profile_folder_show_in_that_profiles_windows(
     let personal = w.default_profile();
     let private_personal = open(&mut w, WindowKind::Incognito, &personal);
     let private_work = open(&mut w, WindowKind::Incognito, &work);
-    let data = "/Users/me/Library/Application Support/com.ardia.browser/Chromium";
+    let data = "/Users/me/Library/Application Support/com.gaz.browser/Chromium";
     let default_folder = format!("{data}/Default");
     let work_folder = format!("{data}/Profile {}", w.state.engine_profile(&work));
     upsert(

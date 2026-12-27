@@ -73,8 +73,8 @@ if [ "$host" != local ]; then
     forward+=(--dmg "$staged")
   else
     note "copying $(basename "$app") to $host"
-    staged="$remote/input/Ardia.app"
-    tar -C "$(dirname "$app")" -cf - "$(basename "$app")" | remote_sh "$host" 'cd ~ && mkdir -p "$1/input" && tar -C "$1/input" -xf - && { [ "$2" = Ardia.app ] || mv "$1/input/$2" "$1/input/Ardia.app"; }' "$remote" "$(basename "$app")"
+    staged="$remote/input/Gaz.app"
+    tar -C "$(dirname "$app")" -cf - "$(basename "$app")" | remote_sh "$host" 'cd ~ && mkdir -p "$1/input" && tar -C "$1/input" -xf - && { [ "$2" = Gaz.app ] || mv "$1/input/$2" "$1/input/Gaz.app"; }' "$remote" "$(basename "$app")"
     forward+=(--app "$staged")
   fi
   status=0
@@ -121,9 +121,9 @@ if [ -n "$dmg" ]; then
   hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mount_point" "$dmg" || die "couldn't attach $dmg"
   bundle="$(find "$mount_point" -maxdepth 1 -name '*.app' -type d | awk 'NR == 1')"
   [ -n "$bundle" ] || die "$dmg holds no .app"
-  ditto "$bundle" "$work_dir/Ardia.app"
+  ditto "$bundle" "$work_dir/Gaz.app"
   hdiutil detach -quiet "$mount_point" && mount_point=""
-  app="$work_dir/Ardia.app"
+  app="$work_dir/Gaz.app"
 fi
 
 note "hidden-instance check ($arch) of $app"

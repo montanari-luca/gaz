@@ -40,7 +40,6 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
   case talkToMe = "talkToMe.enabled"
   case talkToMeVoice = "talkToMe.voice"
   case talkToMeSpeed = "talkToMe.speed"
-  case telemetrySharing = "telemetry.sharing"
 
   public var defaultValue: SettingsValue {
     switch self {
@@ -71,7 +70,6 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
     case .talkToMe: .bool(false)
     case .talkToMeVoice: .text("Harper")
     case .talkToMeSpeed: .number(1)
-    case .telemetrySharing: .bool(false)
     }
   }
 }

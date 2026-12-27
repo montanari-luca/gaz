@@ -1,6 +1,6 @@
 ---
 title: "Events and hooks"
-description: "Watch what happens in Ardia with ardia events, run a program for each event with ardia on, and keep hooks running with ardia hooks."
+description: "Watch what happens in Gaz with ardia events, run a program for each event with ardia on, and keep hooks running with ardia hooks."
 date: "2026-12-01"
 category: "Command Line"
 categoryOrder: 4
@@ -9,9 +9,9 @@ order: 5
 ---
 # Events and hooks
 
-Ardia reports what happens in the browser as events, and the `ardia` command can print them, run a program for each one, or keep a set of hooks running all the time.
+Gaz reports what happens in the browser as events, and the `ardia` command can print them, run a program for each one, or keep a set of hooks running all the time.
 
-Hooks run outside Ardia as ordinary programs, so nothing you write runs inside the browser.
+Hooks run outside Gaz as ordinary programs, so nothing you write runs inside the browser.
 
 ## Events
 
@@ -26,13 +26,13 @@ Hooks run outside Ardia as ordinary programs, so nothing you write runs inside t
 | `media.started`, `media.stopped` | A tab starts or stops playing |
 | `page.error` | A page error |
 | `peek.opened`, `peek.closed` | Peek opens or closes |
-| `littleArdia.opened` | Little Ardia opens |
+| `littleArdia.opened` | Little Gaz opens |
 | `split.created`, `split.closed` | A split view is made or ended |
 | `pin.added`, `pin.removed` | A tab is pinned or unpinned |
 | `profile.switched` | A window switches profile |
 | `settings.changed` | A setting changes |
-| `app.launched`, `app.quitting` | Ardia starts or quits |
-| `app.activated`, `app.deactivated` | Ardia comes to the front or goes to the back |
+| `app.launched`, `app.quitting` | Gaz starts or quits |
+| `app.activated`, `app.deactivated` | Gaz comes to the front or goes to the back |
 | `notification.shown` | A site shows a notification |
 | `system.sleep`, `system.wake` | The computer sleeps or wakes |
 | `user.idle`, `user.active` | You stop using the computer for the `--idle` time, then come back |
@@ -85,7 +85,7 @@ They're set or removed for every run, never left over from an earlier one, and n
 - The program runs directly, not through a shell, unless the program is a shell. A leading `~` is expanded.
 - One run at a time. At most 100 events wait; past that the oldest are dropped with a warning.
 - `--timeout S` stops a run after that many seconds (default `60`): first `SIGTERM`, then `SIGKILL` 5 seconds later.
-- When Ardia quits or control turns off, `ardia on` waits and reconnects.
+- When Gaz quits or control turns off, `ardia on` waits and reconnects.
 
 <Callout type="warning">
   URLs and titles come from web pages. Treat them as untrusted text: never paste them into a shell command line, and escape control characters before you print them to a terminal.
@@ -120,7 +120,7 @@ ardia on tab.navigated --match 'https://*.youtube.com/*' --full-urls -- ~/bin/yt
 }
 ```
 
-A hook has one trigger (`on`, `at`, `every` or `omnibox`) and one action (`run`, `command`, or an answer such as `rewrite` or `cancel`). The full file format, including rules that rewrite, cancel or route links before Ardia opens them, is in [Hooks](/config#hooks).
+A hook has one trigger (`on`, `at`, `every` or `omnibox`) and one action (`run`, `command`, or an answer such as `rewrite` or `cancel`). The full file format, including rules that rewrite, cancel or route links before Gaz opens them, is in [Hooks](/config#hooks).
 
 ```bash
 ardia hooks list               # check hooks.json and list each hook, and whether it runs at login
@@ -151,4 +151,4 @@ Runs missed while the computer slept aren't replayed one by one: the first check
 
 ### Approvals
 
-Hooks that could send your browsing somewhere stay off until you approve them in **Settings › Advanced › Automation rules**: rewrites to another site, link routing, download folders outside `~/Downloads`, programs that decide what Ardia does, and address bar providers. Editing an approved hook needs a new approval. See [Hooks](/config#hooks).
+Hooks that could send your browsing somewhere stay off until you approve them in **Settings › Advanced › Automation rules**: rewrites to another site, link routing, download folders outside `~/Downloads`, programs that decide what Gaz does, and address bar providers. Editing an approved hook needs a new approval. See [Hooks](/config#hooks).

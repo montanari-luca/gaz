@@ -23,9 +23,9 @@ const mem10 = pick("memory-10");
 const powerIdle = pick("power-idle-visible");
 const powerScroll = pick("power-scroll");
 
-const title = "Ardia vs Dia · Features and Mac benchmarks";
+const title = "Gaz vs Dia · Features and Mac benchmarks";
 const description =
-  "Compare Ardia and Dia on tabs, privacy, extensions and sync. See measured startup time, memory use and power consumption on the same Mac.";
+  "Compare Gaz and Dia on tabs, privacy, extensions and sync. See measured startup time, memory use and power consumption on the same Mac.";
 
 const highlights = [
   ...highlight(launchWin, "Cold launch to window"),
@@ -45,7 +45,7 @@ const featureRows = [
   { label: "Import from Arc", ardia: "Spaces, pinned tabs, nested folders, splits, themes, passwords, cookies, ATC rules", dia: "Basic import" },
   { label: "AI & agent workflow", ardia: "Optional CLI for Claude Code and Codex", dia: "Built-in AI assistant" },
   { label: "Ad & tracker blocking", ardia: "Full uBlock Origin built in + Google background services stripped", dia: "Requires extension" },
-  { label: "Split view, Peek & mini window", ardia: "3-pane Split View, ⇧-click Peek, ⌥⌘N Little Ardia", dia: "Split view" },
+  { label: "Split view, Peek & mini window", ardia: "3-pane Split View, ⇧-click Peek, ⌥⌘N Little Gaz", dia: "Split view" },
   { label: "Sync & privacy", ardia: "End-to-end encrypted via your own iCloud Drive or chosen folder", dia: "Account-based cloud sync" },
   { label: "Platforms", ardia: "macOS, Windows, Linux, iPhone (TestFlight), Android (APK)", dia: "macOS" },
   { label: "Price & license", ardia: "Free · Open source (GPL-3.0)", dia: "Closed source" },
@@ -53,30 +53,30 @@ const featureRows = [
 
 const faq = [
   {
-    question: "How much faster is Ardia than Dia on Mac?",
-    answer: `In interleaved cold benchmarks on ${cmp.machine} (${cmp.date}), Ardia won ${cmp.wins} of ${cmp.total} tests against Dia${including(results, "en-US")}.`,
+    question: "How much faster is Gaz than Dia on Mac?",
+    answer: `In interleaved cold benchmarks on ${cmp.machine} (${cmp.date}), Gaz won ${cmp.wins} of ${cmp.total} tests against Dia${including(results, "en-US")}.`,
   },
   {
-    question: "Does Ardia look like Dia while keeping Arc’s sidebar?",
+    question: "Does Gaz look like Dia while keeping Arc’s sidebar?",
     answer:
       "Yes. Use the default layout with vertical tabs, or choose the classic Arc layout. Both support pinned folders, Split View and Peek.",
   },
   {
-    question: "Can I use AI agents with Ardia without built-in browser AI?",
+    question: "Can I use AI agents with Gaz without built-in browser AI?",
     answer:
-      "Yes. Ardia keeps built-in AI out of the base browser and ships the official ardia CLI so your own Claude Code or Codex can drive real Chromium tabs locally with your existing logins.",
+      "Yes. Gaz keeps built-in AI out of the base browser and ships the official ardia CLI so your own Claude Code or Codex can drive real Chromium tabs locally with your existing logins.",
   },
   {
-    question: "Does Ardia require an account to browse or sync?",
+    question: "Does Gaz require an account to browse or sync?",
     answer:
-      "No. Ardia works immediately with zero sign-up, and Sync runs end-to-end encrypted through your own iCloud Drive or any local folder you choose.",
+      "No. Gaz works immediately with zero sign-up, and Sync runs end-to-end encrypted through your own iCloud Drive or any local folder you choose.",
   },
 ];
 
 const jsonLd = [
   aboutArdiaPage({ home, url, title, description }),
   faqPageJsonLd(faq),
-  breadcrumbs(home, ["Moving from Arc", new URL("arc/", home).href], ["Ardia vs Dia", url]),
+  breadcrumbs(home, ["Moving from Arc", new URL("arc/", home).href], ["Gaz vs Dia", url]),
 ];
 ---
 
@@ -85,14 +85,14 @@ const jsonLd = [
   <main id="main">
     <section class="guide-intro" aria-labelledby="vs-dia-title">
       <div class="wrap">
-        <h1 class="poster" id="vs-dia-title">Ardia vs Dia.</h1>
+        <h1 class="poster" id="vs-dia-title">Gaz vs Dia.</h1>
         <p class="lede">
-          Dia puts an AI assistant in the browser. Ardia gives you a collapsible sidebar, built-in ad blocking and an optional CLI. Ardia led in {cmp.wins} of {cmp.total} tests on the same Mac.
+          Dia puts an AI assistant in the browser. Gaz gives you a collapsible sidebar, built-in ad blocking and an optional CLI. Gaz led in {cmp.wins} of {cmp.total} tests on the same Mac.
         </p>
         <div class="cta">
           <DownloadButton location="vs_dia" />
           <a class="link" href={pagePath("arc")}>Moving from Arc →</a>
-          <a class="link" href={pagePath("vsHelium")}>Ardia vs Helium →</a>
+          <a class="link" href={pagePath("vsHelium")}>Gaz vs Helium →</a>
         </div>
         <ul class="highlights" role="list">
           {
@@ -115,7 +115,7 @@ const jsonLd = [
             <thead>
               <tr>
                 <th scope="col">Area</th>
-                <th scope="col" class="us">Ardia</th>
+                <th scope="col" class="us">Gaz</th>
                 <th scope="col">Dia</th>
               </tr>
             </thead>
@@ -151,7 +151,7 @@ const jsonLd = [
             <thead>
               <tr>
                 <th scope="col">Benchmark</th>
-                <th scope="col" class="us">Ardia</th>
+                <th scope="col" class="us">Gaz</th>
                 <th scope="col">Dia</th>
                 <th scope="col">Result</th>
               </tr>
