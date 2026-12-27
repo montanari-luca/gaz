@@ -13,6 +13,7 @@ use ardia_state::{BrowserState, GroupId, ProfileId, TabId, WindowId};
 use serde_json::{Map, Value, json};
 
 use super::homes::{member_home, row_home};
+use super::ids::{Ids, gid, tid};
 use super::small::arrange_window;
 use super::{
     GROUP_LOOK, PIN_GROUP, PIN_NEST_GROUP, PIN_NEST_TAB, PIN_ORDER, PIN_ROW, PIN_TAB, ROW,
@@ -70,55 +71,6 @@ struct Slot {
     id: String,
     group: bool,
     pos: String,
-}
-
-#[derive(Default)]
-struct Ids {
-    tab_of_key: HashMap<String, String>,
-    group_of_key: HashMap<String, String>,
-    key_of_local: [HashMap<String, String>; 2],
-}
-
-impl Ids {
-    fn local(&mut self, groups: bool, taken: bool, key: &str) -> String {
-        let map = if groups {
-            &mut self.group_of_key
-        } else {
-            &mut self.tab_of_key
-        };
-        if let Some(known) = map.get(key) {
-            return known.clone();
-        }
-        let id = match (taken, groups) {
-            (true, true) => new_group_id().to_string(),
-            (true, false) => new_tab_id().to_string(),
-            (false, _) => key.to_owned(),
-        };
-        map.insert(key.to_owned(), id.clone());
-        if id != key {
-            self.key_of_local[usize::from(groups)].insert(id.clone(), key.to_owned());
-        }
-        id
-    }
-
-    fn key_of<'a>(&'a self, groups: bool, id: &'a str) -> &'a str {
-        self.key_of_local[usize::from(groups)]
-            .get(id)
-            .map_or(id, String::as_str)
-    }
-}
-
-fn tid(ids: &mut Ids, s: &BrowserState, profile: &ProfileId, key: &str) -> String {
-    let taken = s.tabs.get(key).is_some_and(|t| t.profile_id != *profile);
-    ids.local(false, taken, key)
-}
-
-fn gid(ids: &mut Ids, s: &BrowserState, profile: &ProfileId, key: &str) -> String {
-    let taken = s
-        .groups
-        .get(key)
-        .is_some_and(|g| g.profile_id != *profile || !g.pinned);
-    ids.local(true, taken, key)
 }
 
 pub fn park_window_id(profile: &ProfileId) -> WindowId {
@@ -365,7 +317,7 @@ pub fn pinned_state(
         &super::claims::claim_unsynced(&mut s, profile, visible, records);
     let new_pin_window = if shown { home.clone() } else { park.clone() };
     let scope: HashSet<WindowId> = [home.clone(), park.clone()].into_iter().collect();
-    let mut ids = Ids::default();
+    let mut ids = Ids::new(visible, records);
     let pinned_member: HashSet<TabId> = s
         .groups
         .values()
@@ -740,13 +692,7 @@ pub fn pinned_state(
         .map(|id| TabId::new(id.as_str()))
         .collect();
     remove_quietly(&mut s, &removable);
-    for id in &gone_tabs {
-        if let Some(tab) = tab_mut(&mut s, id) {
-            tab.pin = None;
-            tab.pinned_url = None;
-            tab.pin_key = None;
-        }
-    }
+    super::unpin(&mut s, &gone_tabs);
     for k in changed {
         let key = k
             .strip_prefix(PIN_GROUP)
@@ -945,7 +891,7 @@ pub fn pinned_state(
             None => g
                 .tab_ids
                 .iter()
-                .filter(|id| !in_group.contains(id.as_str()))
+                .filter(|id| !in_group.contains(id.as_str()) && !standalone.contains(*id))
                 .cloned()
                 .collect(),
         };
