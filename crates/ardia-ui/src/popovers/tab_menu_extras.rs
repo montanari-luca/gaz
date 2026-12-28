@@ -20,6 +20,7 @@ pub const DISMISS_NOW: &str = "cal:dismissNow:";
 pub struct TabExtras {
     pub pip_open: bool,
     pub page_unread: bool,
+    pub open_later: bool,
     pub calendar: Vec<MenuEntry>,
 }
 

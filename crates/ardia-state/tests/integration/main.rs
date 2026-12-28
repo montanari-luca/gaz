@@ -76,6 +76,7 @@ mod removed_tabs_reopen;
 mod requested_navigation;
 mod routing;
 mod runtime_bench;
+mod scheduled_pages;
 mod session_compat;
 mod setting_choice_counts;
 mod settings_choices;

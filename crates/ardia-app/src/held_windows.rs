@@ -50,6 +50,7 @@ impl AppCoordinator {
             return false;
         }
         crate::auto_clean_up::start(self);
+        self.post_schedule_check();
         self.schedule_release_notes_after_update();
         self.mark_dirty();
         true

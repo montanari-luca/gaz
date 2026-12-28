@@ -247,6 +247,7 @@ pub fn tab_extras(
     extras::TabExtras {
         pip_open: c.host.media_pip_open(&tab.id),
         page_unread: ardia_state::unread::page_unread(tab).is_some(),
+        open_later: crate::open_later::takes_part(&c.host.sync_status(), &tab.profile_id),
         calendar,
     }
 }

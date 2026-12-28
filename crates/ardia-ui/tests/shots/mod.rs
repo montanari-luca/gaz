@@ -422,6 +422,7 @@ pub fn main() {
         ("sync-relay", sync::shoot_the_relay_setup),
         ("sync-pairing", sync::shoot_connecting_a_device),
         ("sync-first-run", sync::shoot_sync_in_the_first_setup),
+        ("sync-scheduled", sync::shoot_scheduled_pages),
         ("settings-plugins", plugins::shoot_the_plugins_settings),
         ("control-pill", plugins::shoot_the_control_pill),
         ("tab-containers", containers::shoot_tab_containers),

@@ -8,6 +8,7 @@ use ardia_mobile_sync::{
 };
 use ardia_state::actions::Action;
 use ardia_state::history::{History, HistoryEntry};
+use ardia_state::schedule::PageToOpen;
 use ardia_state::sync_api::SendTo;
 use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
@@ -18,6 +19,7 @@ use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fa
 const PHONE: &str = "iphoneaaaaaaaaaaaaaaaaaaaa";
 const OTHER_PHONE: &str = "iphonebbbbbbbbbbbbbbbbbbbb";
 const THIRD_PHONE: &str = "iphonecccccccccccccccccccc";
+const FOURTH_PHONE: &str = "iphonedddddddddddddddddddd";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
 const MAC_HISTORY: &str = "https://mac-history.example/";
@@ -350,4 +352,31 @@ fn a_phone_that_knows_nothing_of_places_still_takes_the_page() {
     let outcome = phone.cycle();
     let received: Vec<&str> = outcome.received.iter().map(|r| r.url.as_str()).collect();
     assert_eq!(received, [MAC_SENT]);
+}
+
+#[test]
+fn a_phone_that_knows_nothing_of_scheduled_pages_keeps_them_and_opens_none() {
+    let (folder, mac) = paired_mac();
+    let home = ProfileId::default_profile();
+    let opens = ardia_state::schedule::WallTime::parse("2099-01-02T06:00").unwrap();
+    let page = PageToOpen {
+        url: MAC_SENT.into(),
+        title: "Morning".into(),
+        opens,
+        to: None,
+    };
+    assert!(mac.engine.schedule_page(&home, None, page));
+    mac_cycles(&mac, 2);
+    let mut phone = Phone::pair(&mac, folder.path(), FOURTH_PHONE);
+    for _ in 0..3 {
+        let outcome = phone.cycle();
+        assert!(outcome.received.is_empty(), "{:?}", outcome.received);
+        mac_cycles(&mac, 1);
+    }
+    let view = mac.engine.published().view;
+    assert_eq!(view.scheduled[&home].len(), 1, "the phone deleted nothing");
+    let target = view.send_targets[&home]
+        .iter()
+        .find(|d| d.id == FOURTH_PHONE);
+    assert!(!target.unwrap().opens_schedules);
 }

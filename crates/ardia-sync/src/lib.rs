@@ -22,6 +22,7 @@ pub mod profile_sync;
 pub mod quit;
 pub mod relay;
 pub mod remote_tab;
+mod scheduling;
 pub mod session_marks;
 mod setting_edits;
 pub mod store;
@@ -56,6 +57,8 @@ mod pinned_home_tests;
 mod quit_folder_tests;
 #[cfg(test)]
 mod rebase_tests;
+#[cfg(test)]
+mod scheduling_tests;
 #[cfg(test)]
 mod sending_tests;
 #[cfg(test)]

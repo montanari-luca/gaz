@@ -1737,7 +1737,7 @@ classify_actions! {
     layout_without_an_op {
         OpenBackgroundWindow CancelFreshTab UnloadTopApp PopOutTopApp SelectTabs RemoveClosedPin
         RenameTileFolder CreateProfileAs OpenInContainer MoveTabToContainer ReorderProfiles
-        OpenPeekAt
+        OpenPeekAt AnswerSchedule
     }
     not_layout {
         SetWindowFrame SetFullScreen ToggleSidebar SetAutoHideTabs SetSidebarPeeking

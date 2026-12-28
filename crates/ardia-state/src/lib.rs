@@ -53,6 +53,7 @@ pub mod plugin_pages;
 pub mod profile_circles;
 pub mod profiles;
 pub mod saved_layout;
+pub mod schedule;
 pub mod settings;
 pub mod settled;
 pub mod shared_folders;

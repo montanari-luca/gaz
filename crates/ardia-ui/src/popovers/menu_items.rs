@@ -409,8 +409,7 @@ pub fn device_icon(symbol: &str) -> Icon {
 }
 
 pub fn send_tab_entry(tab: &Tab, targets: &[crate::sync_api::SendTarget]) -> Option<MenuEntry> {
-    let lower = tab.url.to_ascii_lowercase();
-    if !(lower.starts_with("http:") || lower.starts_with("https:")) || targets.is_empty() {
+    if !crate::open_later::is_web_page(tab) || targets.is_empty() {
         return None;
     }
     let item = |key: String, title: String, target: &crate::sync_api::SendTarget| {
@@ -1025,6 +1024,12 @@ pub fn tab_menu_full(
     places.extend(bookmark_items(state, tab, &f));
     if !f.incognito {
         places.extend(send_tab_entry(tab, targets));
+        places.extend(
+            extras
+                .open_later
+                .then(|| crate::open_later::menu_entry(tab))
+                .flatten(),
+        );
     }
     places.extend(extras.calendar.iter().cloned());
     let unread = unread_entries(state, tab, extras.page_unread);

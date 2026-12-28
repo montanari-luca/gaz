@@ -1,8 +1,10 @@
 use super::*;
+use ardia_state::schedule::{Scheduled, ScheduledPage, WallTime};
 use ardia_ui::host_data::{SyncStatus, SyncedProfile};
+use ardia_ui::open_later::{ask, draft, now};
 use ardia_ui::sync_api::{
-    FolderInfo, JoinRequest, Joining, RemoteProfile, SyncAnswer, SyncEngineView, SyncState,
-    relay_location,
+    DeviceKind, FolderInfo, JoinRequest, Joining, RemoteProfile, SendTarget, SyncAnswer,
+    SyncEngineView, SyncState, relay_location,
 };
 use ardia_ui::sync_join::POLL;
 
@@ -278,5 +280,100 @@ pub(super) fn shoot_sync_in_the_first_setup() {
         join.host.set_sync_status(status);
         poll(&mut join, SyncAnswer::Joining(Joining::Joined));
         save(&mut join, "joined");
+    }
+}
+
+fn scheduling(host: &MockUiHost) -> SyncStatus {
+    let profile = host.store().snapshot().last_active_profile();
+    let mut status = status(folder(&relay_location("gaz-relay.someone.workers.dev")));
+    status.device_id = Some("ME".into());
+    let target = |id: &str, name: &str, kind: DeviceKind, opens_schedules: bool| SendTarget {
+        id: id.into(),
+        name: name.into(),
+        kind,
+        opens_schedules,
+        os: None,
+    };
+    let targets = vec![
+        target("PC", "Work PC", DeviceKind::Mac, true),
+        target("PHONE", "Bea’s iPhone", DeviceKind::Phone, false),
+    ];
+    let page = |key: &str, url: &str, title: &str, days: i64, to: Option<&str>| ScheduledPage {
+        key: format!("sched:{key}"),
+        page: Scheduled {
+            url: url.into(),
+            title: title.into(),
+            opens: WallTime::on(now().day() + days, 360),
+            to: to.map(|id| vec![id.to_owned()]),
+            from: "ME".into(),
+            made_at: 0,
+        },
+    };
+    let pages = vec![
+        page("a", "https://website.com/", "", 1, None),
+        page(
+            "b",
+            "https://news.example/",
+            "The Morning Paper",
+            3,
+            Some("PC"),
+        ),
+    ];
+    status.engine.send_targets = [(profile.clone(), targets)].into();
+    status.engine.scheduled = [(profile, pages)].into();
+    status
+}
+
+pub(super) fn shoot_scheduled_pages() {
+    for appearance in ["light", "dark"] {
+        let patch = || SettingsPatch::new().set("appearance", appearance);
+        let save = |shot: &mut Shot, name: &str| {
+            shot.save(&format!("sync-scheduled-{name}-{appearance}"), 0, 2000)
+        };
+        let mut list = Shot::settings(Pane::General, patch(), |host| {
+            host.set_sync_status(scheduling(host));
+        });
+        reveal(&mut list, "sync-scheduledEdit:sched:b");
+        save(&mut list, "list");
+        choose(&mut list, "sync-scheduledEdit:sched:b");
+        save(&mut list, "edit");
+
+        let open = || {
+            Shot::open(|host, _| {
+                host.dispatch(Action::UpdateSettings {
+                    patch: patch(),
+                    from_sync: false,
+                });
+                host.set_sync_status(scheduling(host));
+            })
+        };
+        let mut sheet = open();
+        let host: Arc<dyn UiHost> = sheet.host.clone();
+        let profile = host.store().snapshot().last_active_profile();
+        let page = draft(
+            "https://example.com/".into(),
+            "Example Domain".into(),
+            now(),
+        );
+        let answer = sheet
+            .cx
+            .update_window(sheet.handle, |_, window, cx| {
+                ask(host, &profile, page, false, window, cx)
+            })
+            .expect("the window is open");
+        sheet.settle();
+        save(&mut sheet, "sheet");
+        type_text(&mut sheet, "soon");
+        choose(&mut sheet, "open-later-save");
+        save(&mut sheet, "problem");
+        drop(answer);
+
+        let mut bar = open();
+        key(&mut bar, "cmd-l");
+        type_text(&mut bar, "open website.com on all devices tomorrow at 6am");
+        save(&mut bar, "bar");
+        bar.host.queue_sync_answer(SyncAnswer::Flag(true));
+        key(&mut bar, "enter");
+        save(&mut bar, "toast");
     }
 }

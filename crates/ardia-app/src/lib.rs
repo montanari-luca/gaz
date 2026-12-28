@@ -217,6 +217,7 @@ pub mod report_telemetry;
 pub mod request_ticket;
 pub mod resize_acks;
 pub mod saved_history;
+pub mod scheduled_pages;
 pub mod screen_capture;
 pub mod screen_lock;
 pub mod screen_share;

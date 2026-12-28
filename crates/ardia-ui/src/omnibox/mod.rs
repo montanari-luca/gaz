@@ -7,6 +7,7 @@ mod index;
 pub(crate) use index::IndexReady;
 pub mod key_loss;
 pub mod labels;
+mod later_row;
 pub mod motion;
 pub mod organize;
 mod page_address;
@@ -244,6 +245,7 @@ pub struct CommandPanel {
     pub extensions: Vec<ExtensionCandidate>,
     pub providers: Vec<ActiveProvider>,
     pub keyword_scopes: bool,
+    pub open_later: Option<crate::open_later::Offer>,
     provider_rows: HashMap<String, (String, Vec<ProviderRow>)>,
     provider_round: u64,
     provider_tasks: Vec<gpui::Task<()>>,
@@ -514,6 +516,7 @@ impl CommandPanel {
             extensions: Vec::new(),
             providers: Vec::new(),
             keyword_scopes: true,
+            open_later: None,
             provider_rows: HashMap::new(),
             provider_round: 0,
             provider_tasks: Vec::new(),
@@ -910,6 +913,7 @@ impl CommandPanel {
             None if self.idle() => open_tab_start(state, window),
             None => SuggestionResult::default(),
         };
+        let result = self.with_later_row(result);
         let completion = if prevent_inline || self.scope.is_some() {
             String::new()
         } else {

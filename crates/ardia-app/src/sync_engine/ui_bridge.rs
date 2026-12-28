@@ -365,6 +365,7 @@ fn install(coordinator: &AppCoordinator, engine: Arc<SyncEngine>, shared: Arc<Sh
         if let Some(coordinator) = me.upgrade() {
             super::folder_watch::SyncFolderWatch::sync_coordinator(&coordinator);
             coordinator.signal.emit(HostTopics::SYNC);
+            coordinator.post_schedule_check();
         }
     }));
     let held = {
@@ -380,6 +381,7 @@ fn install(coordinator: &AppCoordinator, engine: Arc<SyncEngine>, shared: Arc<Sh
     watch_store(coordinator, &engine);
     engine.start_loop();
     coordinator.signal.emit(HostTopics::SYNC);
+    coordinator.post_schedule_check();
     answer_waiters(coordinator, Some(engine));
 }
 

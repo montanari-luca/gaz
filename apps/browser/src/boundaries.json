@@ -2503,6 +2503,17 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/schedules.rs#SchedulesAdapter",
+      "source": "sync",
+      "guard": "Scheduled::from_value reads a sched: record: only an address sendable_url takes (http or https with a host, at most 8192 UTF-16 units), a bounded title, an exact local time and a list of device ids; anything else is neither opened, listed nor deleted. At most 500 pages a profile are listed, and each opens at most once, within 24 hours of its time",
+      "checks": [
+        "crates/ardia-sync/src/adapters/schedules.rs#impl Adapter for SchedulesAdapter",
+        "crates/ardia-sync-protocol/src/schedule.rs#pub fn from_value",
+        "crates/ardia-sync/src/scheduling_tests.rs#a_page_long_past_is_deleted_and_one_this_version_cannot_read_is_left_alone",
+        "crates/ardia-state/tests/integration/scheduled_pages.rs#every_order_of_sleeps_crashes_edits_and_clock_changes_opens_a_page_at_most_once_in_time"
+      ]
+    },
+    {
       "id": "rust-socket-area:app",
       "source": "socket",
       "guard": "parse_request caps and parses each line, control_admits refuses a program control isn't on for or that isn't approved, and each method's schema check (control_methods::params_problem, control_tabs::schema_problem, control_ops::parse_ops) refuses wrong types and unknown fields before dispatch; URLs pass openable_url (http, https, file, about:blank and listed ardia pages)",

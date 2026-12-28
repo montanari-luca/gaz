@@ -52,7 +52,24 @@ impl Other {
     }
 }
 
-fn cycle(rig: &mut Rig) {
+pub(crate) fn turn_on(rig: &mut Rig) -> (tempfile::TempDir, String) {
+    let folder = tempfile::tempdir().expect("folder");
+    let path = folder.path().join("Gaz Sync").display().to_string();
+    let turn_on = SyncAction::TurnOn {
+        folder: path.clone(),
+        data_shown: false,
+    };
+    let mut turned = ui_bridge::action(&rig.app, turn_on);
+    let answer = rig.until("sync to turn on", |_| turned.try_recv().ok().flatten());
+    assert!(matches!(answer, SyncAnswer::Done), "{answer:?}");
+    rig.until("sync to be running", |rig| {
+        let status = rig.result("sync.status", json!({}));
+        (status["status"] == "updated").then_some(())
+    });
+    (folder, path)
+}
+
+pub(crate) fn cycle(rig: &mut Rig) {
     let before = rig.result("sync.status", json!({}))["lastSyncedAt"].as_f64();
     let mut ran = ui_bridge::action(&rig.app, SyncAction::SyncNow);
     rig.until("a cycle to be asked for", |_| ran.try_recv().ok().flatten());
@@ -94,19 +111,7 @@ fn open(rig: &mut Rig, kind: WindowKind, url: &str) -> String {
 #[test]
 fn a_tab_goes_to_all_devices_with_its_place_and_as_a_plain_link_when_the_page_does_not_answer() {
     let mut rig = Rig::new();
-    let folder = tempfile::tempdir().expect("folder");
-    let path = folder.path().join("Gaz Sync").display().to_string();
-    let turn_on = SyncAction::TurnOn {
-        folder: path.clone(),
-        data_shown: false,
-    };
-    let mut turned = ui_bridge::action(&rig.app, turn_on);
-    let answer = rig.until("sync to turn on", |_| turned.try_recv().ok().flatten());
-    assert!(matches!(answer, SyncAnswer::Done), "{answer:?}");
-    rig.until("sync to be running", |rig| {
-        let status = rig.result("sync.status", json!({}));
-        (status["status"] == "updated").then_some(())
-    });
+    let (_folder, path) = turn_on(&mut rig);
     let others = ["Studio", "ThinkPad"].map(|name| Other::joining(&rig, &path, name));
     let listed = rig.until("both devices to be listed", |rig| {
         for other in &others {

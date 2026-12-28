@@ -1046,12 +1046,14 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
         .expect("tab")
         .clone();
     let phone = SendTarget {
+        opens_schedules: true,
         id: "P".into(),
         name: "Mantra’s iPhone".into(),
         kind: DeviceKind::Phone,
         os: None,
     };
     let mac = SendTarget {
+        opens_schedules: true,
         id: "M".into(),
         name: "Studio".into(),
         kind: DeviceKind::Mac,
@@ -1155,6 +1157,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
         ("Your Android Tabs".into(), Some(Icon::Iphone))
     );
     let pc = SendTarget {
+        opens_schedules: true,
         id: "W".into(),
         name: "Office PC".into(),
         kind: DeviceKind::Mac,

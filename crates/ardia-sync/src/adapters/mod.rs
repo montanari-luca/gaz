@@ -5,6 +5,7 @@ pub mod extensions;
 pub mod history;
 pub mod passwords;
 pub mod pinned;
+pub(crate) mod schedules;
 pub mod settings;
 pub mod tabs;
 #[cfg(test)]
@@ -606,6 +607,7 @@ fn profile_adapter_list(
         !cx.type_synced("tabs", profile),
     ))));
     list.push(Box::new(tabs::SentTabsAdapter::new(cx, profile)));
+    list.push(Box::new(schedules::SchedulesAdapter::new(cx, profile)));
     if cx.type_synced("passwords", profile) {
         list.push(passwords::adapter(cx, profile, force_passwords));
     }

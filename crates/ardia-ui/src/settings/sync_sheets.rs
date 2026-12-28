@@ -384,6 +384,7 @@ mod in_window_menus;
 pub mod join;
 mod menus;
 pub mod relay;
+mod scheduled;
 
 use connect::connect_sheet;
 pub use in_window_menus::close_menu;
@@ -607,6 +608,7 @@ pub fn run(
     match command {
         _ if relay::run(view, command, window, cx) => {}
         _ if join::run(view, command, window, cx) => {}
+        _ if scheduled::run(view, command, window, cx) => {}
         "turnOn" | "menu:new" => turn_on(view, cx),
         "more" => show_menu(view, MORE_MENU, more_items(info.as_ref()), window, cx),
         "advanced" => show_menu(
@@ -2038,6 +2040,12 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
         .filter(|_| engine.state != SyncState::Updated)
     {
         out = out.child(error_row(&p, error));
+    }
+    let pages = scheduled::rows(view);
+    if !pages.is_empty() {
+        out = out
+            .child(header(&p, "Scheduled Pages", None, None))
+            .child(crate::primitives::list::group(&p, pages));
     }
     let remote = &engine.remote_profiles;
     if status.joining || !remote.is_empty() {

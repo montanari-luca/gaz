@@ -733,6 +733,7 @@ dependencies = [
  "ardia-shell-migration",
  "ardia-sync-core",
  "ardia-sync-merge",
+ "ardia-sync-protocol",
  "ardia-theme",
  "ardia-update-core",
  "foldhash",

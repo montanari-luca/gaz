@@ -986,6 +986,7 @@ fn an_open_tab_menu_follows_new_send_targets(cx: &mut TestAppContext) {
     status.engine.send_targets.insert(
         profile,
         vec![SendTarget {
+            opens_schedules: true,
             id: "P".into(),
             name: "Phone".into(),
             kind: DeviceKind::Phone,

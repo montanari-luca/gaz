@@ -293,6 +293,12 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         SyncAction::SendTab { tab, to } => {
             SyncAnswer::Flag(!send_tab(context, &tab, &to, None, || true).is_empty())
         }
+        SyncAction::OpenLater { profile, key, page } => {
+            SyncAnswer::Flag(engine.schedule_page(&profile, key.as_deref(), page))
+        }
+        SyncAction::CancelOpenLater { profile, key } => {
+            SyncAnswer::Flag(engine.cancel_schedule(&profile, &key))
+        }
         SyncAction::AddSharedFolder { window } => {
             crate::shared_folders::add_shared_folder(context, &window)
         }

@@ -454,6 +454,7 @@ pub enum Action {
     SetSyncMark {
         mark: String,
     },
+    AnswerSchedule(crate::schedule::ScheduleAnswer),
     RememberFolderLooks {
         looks: Vec<(BookmarkId, FolderLook)>,
     },

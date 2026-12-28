@@ -747,7 +747,7 @@ impl BrowserWindowView {
             drop(self.host.sync_action(action));
             return;
         }
-        if self.run_send_tab(id) {
+        if self.run_send_tab(id) || self.run_open_later(id, window, cx) {
             return;
         }
         if id == crate::sidebar::tab_switcher::KEY_ID {

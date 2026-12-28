@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use ardia_state::schedule::OPENS_SCHEDULES;
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
     DeviceKind, RemoteProfile, RemoteTab, RemoteTabs, SendTarget, SharesWith, SyncEngineView,
@@ -23,11 +24,15 @@ pub fn device_kind_of(record: Option<&Value>) -> DeviceKind {
     }
 }
 
-pub fn receives_tabs(record: &Value) -> bool {
+fn can(record: &Value, ability: &str) -> bool {
     record
         .get("f")
         .and_then(Value::as_array)
-        .is_some_and(|f| f.iter().any(|v| v.as_str() == Some(RECEIVES_TABS)))
+        .is_some_and(|f| f.iter().any(|v| v.as_str() == Some(ability)))
+}
+
+pub fn receives_tabs(record: &Value) -> bool {
+    can(record, RECEIVES_TABS)
 }
 
 pub fn is_current_device(record: &Value, last_seen: Option<i64>, now: i64) -> bool {
@@ -131,6 +136,7 @@ fn send_targets_with(
                 .and_then(Value::as_str)
                 .filter(|v| !v.is_empty())
                 .map(str::to_owned),
+            opens_schedules: can(record, OPENS_SCHEDULES),
             id: id.clone(),
         })
         .collect()
@@ -238,6 +244,7 @@ pub(super) fn oversized_by_kind(doc: &SyncDoc, scopes: &Scopes) -> BTreeMap<&'st
                 (Some("h"), _) => "history item",
                 (Some("pin" | "pinn"), _) => "pinned item",
                 (Some("send"), _) => "sent tab",
+                (Some("sched"), _) => "scheduled page",
                 (Some("dev"), _) => "device",
                 (Some("ext"), _) => "extension",
                 (Some("pw" | "pws"), _) => "password",
@@ -388,6 +395,11 @@ fn summarize(
         view.remote_tabs
             .insert(ProfileId::new(profile_id.as_str()), tabs);
         let profile = ProfileId::new(profile_id.as_str());
+        let name = profile_scope(&link.sync_id);
+        view.scheduled.insert(
+            profile.clone(),
+            super::adapters::schedules::listed(doc, &name, scope),
+        );
         view.send_targets.insert(
             profile.clone(),
             send_targets_with(doc, scopes, &profile, now, &all_devices, &last_seen),

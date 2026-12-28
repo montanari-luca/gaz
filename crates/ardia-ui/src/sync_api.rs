@@ -67,6 +67,15 @@ pub enum SyncAction {
         tab: TabId,
         to: SendTo,
     },
+    OpenLater {
+        profile: ProfileId,
+        key: Option<String>,
+        page: ardia_state::schedule::PageToOpen,
+    },
+    CancelOpenLater {
+        profile: ProfileId,
+        key: String,
+    },
     OpenRemoteTab {
         window: ardia_state::WindowId,
         profile: ProfileId,

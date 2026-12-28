@@ -169,6 +169,8 @@ impl BrowserWindowView {
                     &state,
                     &self.window_id,
                 );
+                let typed = self.panel.input.read(cx).typed().to_owned();
+                self.panel.open_later = self.offer_to_open_later(&typed);
                 let hero = self.panel.hero_tab.clone().filter(|_| self.panel.is_hero());
                 if let Some(tab) = &hero {
                     ardia_telemetry::journeys::keystroke(
