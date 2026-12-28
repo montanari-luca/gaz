@@ -8,9 +8,7 @@ use crate::mock::MockUiHost;
 use crate::settings::SettingsWindowView;
 use crate::settings::sync_sheets::SyncSheet;
 use crate::settings::sync_sheets::relay::RelayStep;
-use crate::sync_api::{
-    FolderInfo, Joining, SyncAction, SyncAnswer, SyncState, relay_location, relay_sign_in_offered,
-};
+use crate::sync_api::{FolderInfo, Joining, SyncAction, SyncAnswer, SyncState, relay_location};
 use crate::sync_join::POLL;
 
 const ADDRESS: &str = "gaz-relay.someone.workers.dev";
@@ -18,11 +16,15 @@ const ADDRESS: &str = "gaz-relay.someone.workers.dev";
 type Settings = WindowHandle<SettingsWindowView>;
 
 fn off(cx: &mut TestAppContext) -> (Arc<MockUiHost>, Settings) {
-    assert!(!relay_sign_in_offered());
     let host = MockUiHost::fresh();
     host.queue_sync_answer(SyncAnswer::Folder(Some(folder())));
     let handle = open(cx, &host);
     (host, handle)
+}
+
+fn by_token(cx: &mut TestAppContext, handle: Settings) {
+    run(cx, handle, "relay");
+    run(cx, handle, "relayByToken");
 }
 
 fn paste(cx: &mut TestAppContext, handle: Settings, token: &str) {
@@ -67,7 +69,7 @@ fn a_pasted_token_sets_up_the_relay_and_ends_on_the_recovery_kit(cx: &mut TestAp
     let (host, handle) = off(cx);
     assert!(shown(cx, handle, "sync-turn-on"));
     assert!(shown(cx, handle, "sync-relay"));
-    run(cx, handle, "relay");
+    by_token(cx, handle);
     assert_eq!(sheet(cx, handle), Some("relay"));
     for part in ["sync-relay-steps", "sync-relay-page", "sync-relay-token"] {
         assert!(shown(cx, handle, part), "{part}");
@@ -89,9 +91,37 @@ fn a_pasted_token_sets_up_the_relay_and_ends_on_the_recovery_kit(cx: &mut TestAp
 }
 
 #[gpui::test]
-fn a_failed_setup_says_why_and_can_be_tried_again(cx: &mut TestAppContext) {
+fn logging_in_needs_no_token_and_a_token_stays_a_way_out(cx: &mut TestAppContext) {
     let (host, handle) = off(cx);
     run(cx, handle, "relay");
+    assert!(!shown(cx, handle, "sync-relay-steps"));
+    host.queue_sync_answer(SyncAnswer::Failed("Cloudflare didn’t finish.".into()));
+    run(cx, handle, "relayGo");
+    assert_eq!(setups(&host), [(None, false)]);
+    assert!(shown(cx, handle, "sync-relay-error"));
+    assert!(shown(cx, handle, "sync-relay-by-token"));
+    run(cx, handle, "relayByToken");
+    assert!(shown(cx, handle, "sync-relay-steps"));
+    assert!(!shown(cx, handle, "sync-relay-error"));
+    assert!(!shown(cx, handle, "sync-relay-by-token"));
+    run(cx, handle, "relayGo");
+    assert_eq!(setups(&host).len(), 1, "nothing starts without a token");
+    paste(cx, handle, "a-token");
+    run(cx, handle, "relayGo");
+    assert_eq!(setups(&host)[1], (Some("a-token".to_owned()), false));
+    assert_eq!(sheet(cx, handle), Some("recoveryKit"));
+    run(cx, handle, "close");
+    run(cx, handle, "relay");
+    assert!(
+        !shown(cx, handle, "sync-relay-steps"),
+        "logging in is first again"
+    );
+}
+
+#[gpui::test]
+fn a_failed_setup_says_why_and_can_be_tried_again(cx: &mut TestAppContext) {
+    let (host, handle) = off(cx);
+    by_token(cx, handle);
     paste(cx, handle, "a-token");
     host.queue_sync_answer(SyncAnswer::Failed("Cloudflare can’t be reached.".into()));
     run(cx, handle, "relayGo");
@@ -107,7 +137,7 @@ fn a_failed_setup_says_why_and_can_be_tried_again(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_relay_that_is_already_there_can_be_joined(cx: &mut TestAppContext) {
     let (host, handle) = off(cx);
-    run(cx, handle, "relay");
+    by_token(cx, handle);
     paste(cx, handle, "a-token");
     let location = relay_location(ADDRESS);
     host.queue_sync_answer(SyncAnswer::RelayFound(location.clone()));
@@ -152,7 +182,7 @@ fn a_relay_that_is_already_there_can_be_joined(cx: &mut TestAppContext) {
 fn starting_over_asks_first(cx: &mut TestAppContext) {
     for agreed in [false, true] {
         let (host, handle) = off(cx);
-        run(cx, handle, "relay");
+        by_token(cx, handle);
         paste(cx, handle, "a-token");
         host.queue_sync_answer(SyncAnswer::RelayFound(relay_location(ADDRESS)));
         run(cx, handle, "relayGo");
@@ -173,14 +203,14 @@ fn a_folder_sync_can_move_and_a_relay_sync_names_its_place(cx: &mut TestAppConte
     let handle = open(cx, &host);
     assert!(shown(cx, handle, "sync-relay-move"));
     assert!(!shown(cx, handle, "sync-relay"));
-    run(cx, handle, "relay");
+    by_token(cx, handle);
     paste(cx, handle, "a-token");
     host.queue_sync_answer(SyncAnswer::RelayFound(relay_location(ADDRESS)));
     run(cx, handle, "relayGo");
     assert!(shown(cx, handle, "sync-relay-start-over"));
     assert!(!shown(cx, handle, "sync-relay-join"));
     run(cx, handle, "close");
-    run(cx, handle, "relay");
+    by_token(cx, handle);
     paste(cx, handle, "a-token");
     run(cx, handle, "relayGo");
     assert_eq!(sheet(cx, handle), None, "a move shows no new recovery kit");

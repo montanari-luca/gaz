@@ -272,10 +272,13 @@ device; the Worker holds only the SHA-256 of a token derived from the phrase.
 - A file is at most 4 MB, as on Drive, and larger groups of edits are split the same way.
 - Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
 
-**Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. In a build with an OAuth client
-(`GAZ_CLOUDFLARE_CLIENT_ID` at build time) the person signs in on Cloudflare's page; without one, Gaz opens Cloudflare's
-filled-in token page and the person pastes the token. Either is used for the setup and then dropped. If the account already
-has a relay, Gaz offers to join it with the recovery phrase or to start over.
+**Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. The person logs in on Cloudflare's page, or
+chooses **Use a Token Instead…**: Gaz opens Cloudflare's filled-in token page and they paste the token. Either is used for the
+setup and then dropped. If the account already has a relay, Gaz offers to join it or to start over.
+
+The login belongs to a client in the owner's own Cloudflare account (`CLOUDFLARE_CLIENT`). It is private, so Cloudflare lets
+only members of that account log in; everyone else uses a token. `GAZ_CLOUDFLARE_CLIENT_ID` at build time names another
+client, and an empty value leaves only the token.
 
 **Move to Cloudflare…** moves a folder sync. The device creates the chain on the relay, then writes one sealed note with the
 relay's address to the old folder (scope `moved`). Every device, the mover included, follows the note once the relay holds

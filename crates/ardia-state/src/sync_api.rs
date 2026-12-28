@@ -144,8 +144,13 @@ pub fn chosen_folder(
     })
 }
 
+pub const CLOUDFLARE_CLIENT: &str = match option_env!("GAZ_CLOUDFLARE_CLIENT_ID") {
+    Some(client) => client,
+    None => "5655239ac10aa0add959a0303de7b7b2",
+};
+
 pub fn relay_sign_in_offered() -> bool {
-    option_env!("GAZ_CLOUDFLARE_CLIENT_ID").is_some_and(|id| !id.is_empty())
+    !CLOUDFLARE_CLIENT.is_empty()
 }
 
 pub fn google_drive_offered() -> bool {

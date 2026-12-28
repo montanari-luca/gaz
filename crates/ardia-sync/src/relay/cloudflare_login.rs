@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use ardia_state::sync_api::CLOUDFLARE_CLIENT;
 use reqwest::Method;
 use serde_json::Value;
 use url::Url;
@@ -9,11 +10,10 @@ use super::cloudflare::send;
 use crate::oauth::redirect::{Page, Redirect};
 use crate::oauth::{form, is_plain_token, pkce_challenge, pkce_verifier};
 
-const CLIENT_ID: Option<&str> = option_env!("GAZ_CLOUDFLARE_CLIENT_ID");
 const AUTH: &str = "https://dash.cloudflare.com/oauth2/auth";
 const TOKEN: &str = "https://dash.cloudflare.com/oauth2/token";
 const REVOKE: &str = "https://dash.cloudflare.com/oauth2/revoke";
-const SCOPES: &str = "account.read workers-platform.write";
+const SCOPES: &str = "account-settings.read workers-scripts.admin";
 const PORT: u16 = 47_615;
 const REPLY_LIMIT: usize = 64 * 1024;
 const SIGN_IN_WAIT: Duration = Duration::from_secs(300);
@@ -24,13 +24,12 @@ const REDIRECT: Page = Page {
 };
 
 pub(crate) fn sign_in(open: impl FnOnce(&str)) -> Result<Zeroizing<String>, String> {
-    let client = CLIENT_ID.unwrap_or_default();
     let redirect = Redirect::listen(REDIRECT, PORT)?;
     let address = redirect.address();
     let state = uuid::Uuid::new_v4().simple().to_string();
     let verifier = pkce_verifier();
     open(&consent(
-        client,
+        CLOUDFLARE_CLIENT,
         &address,
         &state,
         &pkce_challenge(&verifier),
@@ -38,7 +37,7 @@ pub(crate) fn sign_in(open: impl FnOnce(&str)) -> Result<Zeroizing<String>, Stri
     let code = redirect.receive(&state, SIGN_IN_WAIT)?;
     let fields = [
         ("grant_type", "authorization_code"),
-        ("client_id", client),
+        ("client_id", CLOUDFLARE_CLIENT),
         ("code", code.as_str()),
         ("redirect_uri", &address),
         ("code_verifier", &verifier),
@@ -49,8 +48,12 @@ pub(crate) fn sign_in(open: impl FnOnce(&str)) -> Result<Zeroizing<String>, Stri
 }
 
 pub(crate) fn sign_out(token: &str) {
-    let client = CLIENT_ID.unwrap_or_default();
-    if post(REVOKE, &[("token", token), ("client_id", client)]).is_none() {
+    if post(
+        REVOKE,
+        &[("token", token), ("client_id", CLOUDFLARE_CLIENT)],
+    )
+    .is_none()
+    {
         log::warn!("[sync] Cloudflare didn't confirm the end of the relay sign-in");
     }
 }
@@ -99,7 +102,10 @@ mod tests {
         let page = Url::parse(&consent("id", "http://localhost:1/cloudflare", "s", "c")).unwrap();
         assert_eq!(page.host_str(), Some("dash.cloudflare.com"));
         let query: std::collections::BTreeMap<_, _> = page.query_pairs().into_owned().collect();
-        assert_eq!(query["scope"], "account.read workers-platform.write");
+        assert_eq!(
+            query["scope"],
+            "account-settings.read workers-scripts.admin"
+        );
         assert_eq!(query["redirect_uri"], "http://localhost:1/cloudflare");
         assert_eq!(query["code_challenge_method"], "S256");
     }

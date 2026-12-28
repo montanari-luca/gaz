@@ -76,6 +76,8 @@ pub(super) fn shoot_the_relay_setup() {
         let mut off = open(&|host| host.queue_sync_answer(SyncAnswer::Folder(Some(local.clone()))));
         save(&mut off, "off");
         choose(&mut off, "sync-relay");
+        save(&mut off, "login");
+        choose(&mut off, "sync-relay-by-token");
         save(&mut off, "start");
         type_text(&mut off, "cftoken");
         off.host
@@ -254,6 +256,8 @@ pub(super) fn shoot_sync_in_the_first_setup() {
         choose(&mut set_up, "onboarding-sync-set-up");
         save(&mut set_up, "picked");
         choose(&mut set_up, "onboarding-next");
+        save(&mut set_up, "login");
+        choose(&mut set_up, "onboarding-sync-by-token");
         save(&mut set_up, "token");
         type_text(&mut set_up, "cftoken");
         set_up

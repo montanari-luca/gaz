@@ -168,6 +168,7 @@ fn setting_up_ends_on_the_recovery_kit(cx: &mut TestAppContext) {
     );
     click(cx, handle, "onboarding-next");
     assert_eq!(phase(cx, handle), Phase::SetUp);
+    click(cx, handle, "onboarding-sync-by-token");
     click(cx, handle, "onboarding-sync-page");
     assert_eq!(
         did(&host, |a| matches!(a, SyncAction::OpenRelayTokenPage)),
@@ -196,6 +197,24 @@ fn setting_up_ends_on_the_recovery_kit(cx: &mut TestAppContext) {
     );
     click(cx, handle, "onboarding-next");
     assert_eq!(question(cx, handle), Some(QuestionId::Color));
+}
+
+#[gpui::test]
+fn logging_in_sets_up_without_a_token(cx: &mut TestAppContext) {
+    let (host, handle) = at_sync(cx);
+    click(cx, handle, "onboarding-sync-set-up");
+    click(cx, handle, "onboarding-next");
+    assert!(!has(cx, handle, "onboarding-sync-page"));
+    host.queue_sync_answer(SyncAnswer::Failed("Cloudflare didn’t finish.".into()));
+    click(cx, handle, "onboarding-next");
+    assert!(has(cx, handle, "onboarding-sync-problem"));
+    assert!(has(cx, handle, "onboarding-sync-by-token"));
+    click(cx, handle, "onboarding-next");
+    let logins = did(&host, |a| {
+        matches!(a, SyncAction::SetUpRelay { token: None, .. })
+    });
+    assert_eq!(logins, 2);
+    assert_eq!(phase(cx, handle), Phase::On);
 }
 
 #[gpui::test]
@@ -307,7 +326,6 @@ fn a_relay_that_is_already_there_is_joined(cx: &mut TestAppContext) {
     let (host, handle) = at_sync(cx);
     click(cx, handle, "onboarding-sync-set-up");
     click(cx, handle, "onboarding-next");
-    write(cx, handle, "a-token");
     host.queue_sync_answer(SyncAnswer::RelayFound(location()));
     click(cx, handle, "onboarding-next");
     assert_eq!(phase(cx, handle), Phase::Found(location()));

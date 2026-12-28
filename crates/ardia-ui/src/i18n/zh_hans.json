@@ -1363,6 +1363,7 @@
  "Sync is end-to-end encrypted. You can also turn it on later in Settings.": "同步采用端到端加密。你也可以稍后在设置中开启。",
  "Approve this device on the other one, and your things come over.": "在另一台设备上批准此设备，你的内容就会同步过来。",
  "Use Recovery Phrase…": "使用恢复短语…",
+ "Use a Token Instead…": "改用令牌…",
  "Also on your other devices: {names}": "你的其他设备上还有：{names}",
  "Use Gaz on more than one device?": "在多台设备上使用 Gaz？",
  "Another device set it up. Connect this one and approve it there.": "它由另一台设备设置。请连接此设备，并在那台设备上批准。",

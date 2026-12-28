@@ -10,9 +10,9 @@ use crate::primitives::controls::{Notice, NoticeTone, flow_buttons, text_field_b
 use crate::primitives::text_input::multiline_text_field;
 use crate::primitives::tokens::{line_height, space, type_size};
 use crate::scale::px;
-use crate::settings::sync_sheets::relay::{FIRST_STEP, INTRO, SECOND_STEP, WAITING};
+use crate::settings::sync_sheets::relay::{BY_TOKEN, FIRST_STEP, INTRO, SECOND_STEP, WAITING};
 use crate::settings::sync_sheets::saved_label;
-use crate::sync_api::{SyncAction, SyncAnswer, WORDS, phrase_word_count, relay_sign_in_offered};
+use crate::sync_api::{SyncAction, SyncAnswer, WORDS, phrase_word_count};
 use crate::sync_join::{JoinStep, arrival_list, step_body};
 
 impl OnboardingWindowView {
@@ -95,7 +95,7 @@ impl OnboardingWindowView {
 
     fn sync_token_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut body = vec![self.sync_text(INTRO)];
-        if !relay_sign_in_offered() {
+        if self.sync_step.by_token {
             let page = self.listen(cx, |this, window, cx| {
                 this.ask_sync(SyncAction::OpenRelayTokenPage, window, cx, |_, _, _, _| {})
             });
@@ -103,6 +103,9 @@ impl OnboardingWindowView {
             body.push(self.sync_button("onboarding-sync-page", "Open Cloudflare", page));
             body.push(self.sync_text(SECOND_STEP));
             body.extend(self.sync_field());
+        } else if self.sync_step.phase == Phase::SetUp {
+            let by_token = self.listen(cx, |this, window, cx| this.sync_by_token(window, cx));
+            body.push(self.sync_button("onboarding-sync-by-token", BY_TOKEN, by_token));
         }
         body
     }
@@ -281,7 +284,7 @@ impl OnboardingWindowView {
         let step = self.sync_step.join_step(cx);
         match &self.sync_step.phase {
             Phase::Offer => ("Continue", self.sync_step.pick.is_some()),
-            Phase::SetUp if relay_sign_in_offered() => ("Log In with Cloudflare", true),
+            Phase::SetUp if !self.sync_step.by_token => ("Log In with Cloudflare", true),
             Phase::SetUp => ("Set Up", !self.sync_step.text(cx).is_empty()),
             Phase::SettingUp => ("Setting Up…", false),
             Phase::Found(_) => ("Connect", true),

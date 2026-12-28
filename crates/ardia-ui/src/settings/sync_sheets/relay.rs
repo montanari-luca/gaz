@@ -15,6 +15,7 @@ use crate::sync_api::{PhraseText, SyncAction, SyncAnswer, relay_sign_in_offered}
 
 pub const SET_UP: &str = "Set Up with Cloudflare…";
 pub const MOVE: &str = "Move to Cloudflare…";
+pub const BY_TOKEN: &str = "Use a Token Instead…";
 pub const WAITING: &str =
     "Setting up your relay. The first time can take a few minutes, so keep Gaz open.";
 pub const INTRO: &str = "Gaz adds a small relay to your own free Cloudflare account, and your devices sync through it. Everything is encrypted before it leaves this device.";
@@ -33,6 +34,7 @@ pub enum RelayStep {
 #[derive(Default)]
 pub struct RelayUi {
     pub token: Option<Entity<TextInput>>,
+    by_token: bool,
     watch: Option<gpui::Subscription>,
 }
 
@@ -98,6 +100,26 @@ fn clear_token(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowVie
     }
 }
 
+fn ask_for_token(
+    view: &mut SettingsWindowView,
+    window: &mut Window,
+    cx: &mut Context<SettingsWindowView>,
+) {
+    let Some(SyncSheet::Relay {
+        step: RelayStep::Ask,
+        error,
+    }) = view.sync.sheet.as_mut()
+    else {
+        return;
+    };
+    *error = None;
+    view.sync.relay.by_token = true;
+    let input = token_input(view, window, cx);
+    clear_token(view, cx);
+    cx.defer_in(window, move |_, window, cx| focus_input(&input, window, cx));
+    cx.notify();
+}
+
 pub(super) fn run(
     view: &mut SettingsWindowView,
     command: &str,
@@ -111,12 +133,12 @@ pub(super) fn run(
                 error: None,
             };
             open(view, sheet, window, cx);
+            view.sync.relay.by_token = false;
             if !relay_sign_in_offered() {
-                let input = token_input(view, window, cx);
-                clear_token(view, cx);
-                cx.defer_in(window, move |_, window, cx| focus_input(&input, window, cx));
+                ask_for_token(view, window, cx);
             }
         }
+        "relayByToken" => ask_for_token(view, window, cx),
         "relayPage" => ask(view, SyncAction::OpenRelayTokenPage, cx, |_, _, _| {}),
         "relayGo" => set_up(view, false, cx),
         "relayStartOver" => start_over(view, window, cx),
@@ -140,12 +162,9 @@ fn token_of(view: &SettingsWindowView, cx: &gpui::App) -> Option<String> {
 }
 
 fn set_up(view: &mut SettingsWindowView, start_over: bool, cx: &mut Context<SettingsWindowView>) {
-    let token = if relay_sign_in_offered() {
-        None
-    } else {
-        token_of(view, cx)
-    };
-    if token.is_none() && !relay_sign_in_offered() {
+    let by_token = view.sync.relay.by_token;
+    let token = token_of(view, cx).filter(|_| by_token);
+    if token.is_none() && by_token {
         return;
     }
     let Some(SyncSheet::Relay { step, error }) = view.sync.sheet.as_mut() else {
@@ -340,7 +359,7 @@ pub(super) fn relay_sheet(
             .into_any_element();
     }
     let working = step == RelayStep::Working;
-    let signs_in = relay_sign_in_offered();
+    let signs_in = !view.sync.relay.by_token;
     let title = if moving {
         "Move Sync to Cloudflare"
     } else {
@@ -373,7 +392,16 @@ pub(super) fn relay_sheet(
         .children((!signs_in).then(|| token_steps(view, error.is_some())))
         .children(notice.map(|notice| div().mt(px(space::L)).child(notice)))
         .child(dialog_actions(
-            None,
+            signs_in.then(|| {
+                button(
+                    view,
+                    "sync-relay-by-token",
+                    BY_TOKEN,
+                    ButtonKind::Plain,
+                    working,
+                    cmd("relayByToken"),
+                )
+            }),
             None,
             [
                 cancel,

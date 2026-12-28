@@ -45,6 +45,7 @@ pub struct SyncStep {
     pub problem: Option<String>,
     pub saved: Option<String>,
     pub input: Option<Entity<TextInput>>,
+    pub by_token: bool,
     pub join: Option<Entity<Join>>,
     input_watch: Option<Subscription>,
     join_watch: Option<Subscription>,
@@ -90,6 +91,7 @@ impl SyncStep {
     fn go(&mut self, phase: Phase) {
         self.phase = phase;
         self.problem = None;
+        self.by_token = false;
         self.input = None;
         self.input_watch = None;
         self.join = None;
@@ -245,16 +247,26 @@ impl OnboardingWindowView {
         cx.notify();
     }
 
+    fn sync_by_token(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.sync_step.phase != Phase::SetUp {
+            return;
+        }
+        self.sync_step.by_token = true;
+        self.sync_step.problem = None;
+        self.sync_input("Cloudflare token", window, cx);
+        cx.notify();
+    }
+
     fn set_up_relay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let token = self.sync_step.text(cx);
-        let signs_in = relay_sign_in_offered();
-        if token.is_empty() && !signs_in {
+        let by_token = self.sync_step.by_token;
+        if token.is_empty() && by_token {
             return;
         }
         self.sync_step.phase = Phase::SettingUp;
         self.sync_step.problem = None;
         let action = SyncAction::SetUpRelay {
-            token: (!signs_in).then_some(PhraseText(token)),
+            token: by_token.then_some(PhraseText(token)),
             start_over: false,
         };
         self.ask_sync(action, window, cx, |this, answer, window, cx| {
@@ -315,7 +327,7 @@ impl OnboardingWindowView {
                 Some(Pick::SetUp) => {
                     self.sync_step.go(Phase::SetUp);
                     if !relay_sign_in_offered() {
-                        self.sync_input("Cloudflare token", window, cx);
+                        self.sync_by_token(window, cx);
                     }
                 }
                 Some(Pick::Connect) => self.sync_connect(None, window, cx),
