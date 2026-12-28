@@ -1,3 +1,5 @@
+pub mod live;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Span {
     pub text: String,
@@ -535,9 +537,7 @@ fn is_rule(line: &str) -> bool {
 
 fn quote(line: &str) -> Option<String> {
     let rest = lead_spaces(line)?.strip_prefix('>')?;
-    let rest = rest
-        .strip_prefix(|c: char| c.is_whitespace())
-        .unwrap_or(rest);
+    let rest = rest.strip_prefix(char::is_whitespace).unwrap_or(rest);
     Some(rest.to_owned())
 }
 

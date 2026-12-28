@@ -10,7 +10,7 @@ import { sessionOf } from "./session";
 import type { Session } from "./session";
 import { listing, refresh, settingsReady, turnedOn } from "./settings";
 import type { Choice } from "./settings";
-import { entryOf, make, ready, show, shownTitle, watch } from "./store";
+import { entryOf, make, opensListed, ready, show, shownTitle, watch } from "./store";
 import type { Tab } from "./store";
 import { partsOf } from "./transcript";
 import type { Message } from "./transcript";
@@ -22,8 +22,8 @@ type Viewport = { scrollTop: number; viewportHeight: number; contentHeight: numb
 const PICKER = 280;
 const MOST_ROWS = 120;
 
-const newState = () => ({
-  panel: "chat" as Panel,
+const newState = (id: string) => ({
+  panel: (opensListed(id) ? "list" : "chat") as Panel,
   picker: "" as "" | "models" | "tabs",
   shown: "models" as "models" | "tabs",
   filter: "",
@@ -385,7 +385,8 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
 }
 
 export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
-  const state = cx.useRef(newState()).current;
+  const kept = cx.useRef<State | null>(null);
+  const state = (kept.current ??= newState(props.id));
   for (const topic of [props.id, "entries", "problems", "settings", "tabs"]) watch(cx, topic);
   if (!state.loaded) {
     if (!state.asked) void Promise.all([ready, settingsReady]).then(() => {
@@ -396,7 +397,7 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
     return <Loading />;
   }
   const entry = entryOf(props.id);
-  if (!entry) return <Gone kind="chat" />;
+  if (!entry) return <Gone kind="chat" from={chatTab(props.id)} />;
   const session = sessionOf(entry);
   if (!session) return <div class="size-full bg-background" />;
   const quietly = !state.opened;
@@ -439,7 +440,7 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
           </ScrollView>
         ) : state.panel === "list" ? (
           <ScrollView key="list" class="flex-1 min-h-0">
-            <EntryList kind="chat" open={entry.id} state={state.list} cx={cx} windowId={windowId} onPick={() => go("chat")} />
+            <EntryList kind="chat" open={entry.id} state={state.list} cx={cx} from={chatTab(entry.id)} onPick={() => go("chat")} />
           </ScrollView>
         ) : (
           <ScrollView key="messages" class="flex-1 min-h-0" scrollTop={10_000_000} scrollNonce={state.nonce} onViewport={seen}>

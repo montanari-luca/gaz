@@ -18,7 +18,7 @@ use serde_json::json;
 use crate::chrome_slots::{SlotId, native_slot};
 use crate::primitives::controls::{ButtonKind, PushButton, field_metrics};
 use crate::primitives::icons::{Icon, icon, symbol_icon};
-use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
+use crate::primitives::text_input::{InputEvent, InputStyle, LiveInk, TextInput};
 use crate::primitives::tokens::{SheetSize, space};
 use crate::primitives::virtual_list::{self, VirtualItem};
 use crate::sidebar::motion_clock;
@@ -416,7 +416,7 @@ pub struct TextInputWidget;
 
 impl NativeWidget for TextInputWidget {
     fn props_type(&self) -> &str {
-        "{ value?: string; placeholder?: string; multiline?: boolean; maxHeight?: number; returnSubmits?: boolean; secure?: boolean; plain?: boolean; size?: number; weight?: \"normal\" | \"semibold\"; label?: string; focusToken?: string }"
+        "{ value?: string; placeholder?: string; multiline?: boolean; markdown?: boolean; maxHeight?: number; returnSubmits?: boolean; secure?: boolean; plain?: boolean; size?: number; weight?: \"normal\" | \"semibold\"; label?: string; focusToken?: string }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
@@ -425,7 +425,7 @@ impl NativeWidget for TextInputWidget {
 
     fn doc(&self) -> Option<&str> {
         Some(
-            "Gaz's native text field with IME, undo and selection. multiline wraps, grows to maxHeight and scrolls; returnSubmits sends on Return and breaks the line on Shift-Return; secure hides the text; plain drops the border; a focusToken it hasn't seen before focuses it once.",
+            "Gaz's native text field with IME, undo and selection. multiline wraps, grows to maxHeight and scrolls; markdown with multiline formats Markdown while it is typed and hides its marks away from the caret; returnSubmits sends on Return and breaks the line on Shift-Return; secure hides the text; plain drops the border; a focusToken it hasn't seen before focuses it once.",
         )
     }
 
@@ -492,6 +492,11 @@ impl NativeWidget for TextInputWidget {
             input.set_return_submits(return_submits);
             if multiline {
                 input.set_grows(most_height);
+                input.set_live_markdown(flag("markdown").then(|| LiveInk {
+                    muted: color(&cx, "muted"),
+                    code: color(&cx, "surface-hover"),
+                    link: color(&cx, "accent"),
+                }));
             }
             input.set_style(
                 InputStyle {

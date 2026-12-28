@@ -1,8 +1,8 @@
 import type { ViewContext } from "ardia/ui";
 import { Animated, Icon } from "ardia/widgets";
 import { forget } from "./session";
-import { entries, loadProblem, make, remove, saveProblem, show, shownTitle } from "./store";
-import type { Entry, Kind } from "./store";
+import { entries, loadProblem, make, pick, remove, saveProblem, shownTitle } from "./store";
+import type { Entry, Kind, Tab } from "./store";
 
 type Cx = ViewContext<any>;
 type Children = { children?: any };
@@ -141,7 +141,7 @@ function ago(then: number): string {
 export type Listed = { asked: Entry | null; problem: string };
 export const listed = (): Listed => ({ asked: null, problem: "" });
 
-export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: Cx; windowId?: string; onPick: () => void }) {
+export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: Cx; from: Tab | undefined; onPick: () => void }) {
   const { kind, state, cx } = props;
   const all = entries(kind).slice(0, 300);
   const attempt = (work: Promise<unknown>) => {
@@ -174,8 +174,8 @@ export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: 
       key={entry.id}
       class={`flex flex-row items-center gap-2 h-9 px-2 rounded-md cursor-pointer ${entry.id === props.open ? "bg-surface-hover" : "hover:bg-surface-hover"}`}
       onClick={outer(() => {
-        props.onPick();
-        if (entry.id !== props.open) attempt(show(entry, { windowId: props.windowId }));
+        if (entry.id === props.open) props.onPick();
+        else attempt(pick(entry, props.from).then((turned) => turned || props.onPick()));
       })}
     >
       <Icon name={kind === "note" ? "Pencil" : "BubbleLeft"} size={14} color="muted" />
@@ -192,10 +192,7 @@ export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: 
         <div class="text-sm text-muted">{kind === "note" ? "All notes" : "All chats"}</div>
         <Press
           label={kind === "note" ? "New note" : "New chat"}
-          onClick={() => {
-            props.onPick();
-            attempt(show(make(kind), { windowId: props.windowId }));
-          }}
+          onClick={() => attempt(pick(make(kind), props.from))}
         />
       </div>
       {state.problem ? <div class="px-2 text-sm text-danger">{state.problem}</div> : null}
@@ -204,14 +201,14 @@ export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: 
   );
 }
 
-export function Gone(props: { kind: Kind; windowId?: string }) {
+export function Gone(props: { kind: Kind; from: Tab | undefined }) {
   return (
     <div class="flex flex-col items-center justify-center gap-3 size-full bg-background text-foreground">
       <div class="text-sm text-muted">{props.kind === "note" ? "This note was deleted." : "This chat was deleted."}</div>
       <Press
         label={props.kind === "note" ? "New note" : "New chat"}
         onClick={() => {
-          show(make(props.kind), { windowId: props.windowId }).catch((error: unknown) =>
+          pick(make(props.kind), props.from).catch((error: unknown) =>
             console.warn(`a page wasn't opened: ${String(error)}`),
           );
         }}

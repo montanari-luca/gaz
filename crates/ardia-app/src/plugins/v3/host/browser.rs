@@ -13,7 +13,7 @@ use ardia_state::{Action, BrowserState, NewTab, ProfileId, TabId, WindowId};
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
-use super::{PluginCtx, STOPPED, options_arg, text_arg};
+use super::{PluginCtx, STOPPED, options_arg, settled, text_arg};
 
 pub const TABS: &str = "ardia/tabs";
 pub const BROWSER: &str = "ardia/browser";
@@ -735,13 +735,27 @@ pub fn tabs_module(ctx: &Arc<PluginCtx>) -> HostModule {
                 .param("url", "string")
                 .returns("void"),
             move |args, responder| {
-                navigate_ctx.io(responder, move |ctx| {
-                    let tab = visible_tab(ctx, &text_arg(&args, 0, "tabId")?)?;
-                    let input = checked_url_for(ctx, args.get(1..).unwrap_or(&[]))?;
-                    ctx.audit.record("tabs", &format!("navigate {tab} {input}"));
-                    ctx.env.dispatch(Action::Navigate { tab, input })?;
-                    Ok(Value::Null)
-                });
+                if !navigate_ctx.alive() {
+                    return responder.reject(STOPPED);
+                }
+                let checked = text_arg(&args, 0, "tabId")
+                    .and_then(|raw| visible_tab(&navigate_ctx, &raw))
+                    .and_then(|tab| {
+                        checked_url_for(&navigate_ctx, args.get(1..).unwrap_or(&[]))
+                            .map(|input| (tab, input))
+                    });
+                let (tab, input) = match checked {
+                    Ok(checked) => checked,
+                    Err(problem) => return responder.reject(problem),
+                };
+                navigate_ctx
+                    .audit
+                    .record("tabs", &format!("navigate {tab} {input}"));
+                navigate_ctx.env.navigate(
+                    tab,
+                    input,
+                    settled(responder),
+                );
             },
         )
         .sync_fn(
@@ -914,10 +928,7 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
                 call_ctx.env.control(
                     &method,
                     params,
-                    Box::new(move |outcome| match outcome {
-                        Ok(value) => responder.resolve(value),
-                        Err(problem) => responder.reject(problem),
-                    }),
+                    settled(responder),
                 );
             },
         )

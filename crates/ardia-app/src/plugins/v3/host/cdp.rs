@@ -7,7 +7,7 @@ use parking_lot::Mutex;
 use serde_json::{Map, Value, json};
 
 use super::super::env::DevtoolsOp;
-use super::{PluginCtx, STOPPED, number_arg, text_arg};
+use super::{PluginCtx, STOPPED, number_arg, settled, text_arg};
 
 pub const MODULE: &str = "ardia/cdp";
 pub const MAX_SESSIONS: usize = 8;
@@ -311,13 +311,6 @@ fn prepared_send(ctx: &PluginCtx, args: &[Value]) -> Result<DevtoolsOp, String> 
         method,
         params,
         child,
-    })
-}
-
-fn settled(responder: Responder) -> super::super::env::Done {
-    Box::new(move |outcome| match outcome {
-        Ok(value) => responder.resolve(value),
-        Err(problem) => responder.reject(problem),
     })
 }
 

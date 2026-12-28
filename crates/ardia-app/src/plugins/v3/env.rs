@@ -72,6 +72,13 @@ pub trait V3Env: Send + Sync {
             })
     }
 
+    fn navigate(&self, tab: TabId, input: String, done: Done) {
+        done(
+            self.dispatch(Action::Navigate { tab, input })
+                .map(|_| Value::Null),
+        );
+    }
+
     fn control(&self, method: &str, params: Value, done: Done);
 
     fn devtools(&self, op: DevtoolsOp, done: Done);
@@ -350,6 +357,19 @@ impl V3Env for CoordinatorV3Env {
                 .map_err(|error| error.to_string())
         })
         .unwrap_or_else(|| Err("Gaz is closing".into()))
+    }
+
+    fn navigate(&self, tab: TabId, input: String, done: Done) {
+        let Some(coordinator) = self.coordinator.upgrade() else {
+            return done(Err("Gaz is closing".into()));
+        };
+        coordinator.post(move |c| {
+            done(
+                c.dispatch_action(Action::Navigate { tab, input })
+                    .map(|_| Value::Null)
+                    .map_err(|error| error.to_string()),
+            )
+        });
     }
 
     fn control(&self, method: &str, params: Value, done: Done) {

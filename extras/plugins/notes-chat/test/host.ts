@@ -24,6 +24,8 @@ export const host = {
   asks: [] as Ask[],
   closed: [] as number[],
   slots: [] as any[],
+  removed: [] as number[],
+  activated: [] as string[],
   opened: [] as any[],
   labels: [] as any[],
   failWrites: 0,
@@ -96,7 +98,10 @@ const modules: Record<string, Record<string, unknown>> = {
   },
   "ardia/chrome": {
     registerSlot: async (slot: unknown) => host.slots.push(slot),
-    unregister: async () => true,
+    unregister: async (id: number) => {
+      host.removed.push(id);
+      return true;
+    },
   },
   "ardia/cdp": {
     attach: async (tab: string) => ({ session: Number(tab.slice(1)), targetId: "t" }),
@@ -109,10 +114,19 @@ const modules: Record<string, Record<string, unknown>> = {
   },
   "ardia/tabs": {
     list: () => host.tabs,
-    activate: async () => undefined,
-    close: async () => undefined,
+    activate: async (tab: string) => {
+      host.activated.push(tab);
+    },
+    close: async (tab: string) => {
+      host.tabs = host.tabs.filter((open) => open.id !== tab);
+    },
     label: async (tab: string, look: object) => {
       host.labels.push({ tab, ...look });
+    },
+    navigate: async (tab: string, url: string) => {
+      const found = host.tabs.find((open) => open.id === tab);
+      if (!found) throw new Error("there's no tab");
+      found.url = url;
     },
     open: async (url: string, options: unknown) => {
       host.opened.push({ url, options });

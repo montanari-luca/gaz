@@ -28,10 +28,13 @@ use unicode_segmentation::UnicodeSegmentation;
 pub use super::text_input_event::{Edit, InputEvent, SubmitKind};
 mod limits;
 mod lines;
+pub(super) mod live;
 mod replacements;
 mod selection_drag;
 mod stands_for;
 use lines::{Lines, ReturnKey};
+pub use live::LiveInk;
+use live::{Backdrop, LiveKey, Page};
 
 actions!(
     ardia_input,
@@ -474,6 +477,7 @@ pub struct TextInput {
 struct TextInputOptions {
     secure: bool,
     lines: Lines,
+    live: Option<LiveInk>,
     return_key: ReturnKey,
     verbatim_placeholder: bool,
     folds_pasted_lines: bool,
@@ -568,6 +572,7 @@ impl InlineText {
 #[derive(Default)]
 struct PointerState {
     last_click: Option<(Instant, usize, u8)>,
+    pressed: Option<Point<Pixels>>,
     drag: PointerDrag,
     edge_timer_running: bool,
 }
@@ -2492,8 +2497,19 @@ impl TextInput {
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus, cx);
-        let index = self.index_for_position(event.position);
+        let again = self
+            .pointer
+            .last_click
+            .filter(|(at, previous, _)| {
+                self.options.live.is_some()
+                    && event.click_count > 1
+                    && *previous <= self.text.len()
+                    && motion_clock::now().duration_since(*at) < DOUBLE_CLICK
+            })
+            .map(|(_, previous, _)| clamp_to_boundary(&self.text, previous));
+        let index = again.unwrap_or_else(|| self.index_for_position(event.position));
         self.pointer.drag = PointerDrag::Idle;
+        self.pointer.pressed = Some(event.position);
         let in_selection = !self.selection.is_empty()
             && index >= self.selection.start
             && index <= self.selection.end;
@@ -2524,7 +2540,8 @@ impl TextInput {
         match clicks {
             2 if self.options.secure => self.select_all_text(cx),
             2 => {
-                let word = self.word_around(self.character_at(event.position));
+                let word =
+                    self.word_around(again.unwrap_or_else(|| self.character_at(event.position)));
                 self.break_history_typing();
                 self.pointer.drag = PointerDrag::Selecting {
                     word_anchor: Some(word.clone()),
@@ -2562,6 +2579,9 @@ impl TextInput {
             PointerDrag::Idle => {}
         }
         self.pointer.drag = PointerDrag::Idle;
+        if self.options.live.is_some() {
+            cx.notify();
+        }
     }
 
     fn finish_text_drag(
@@ -2845,17 +2865,23 @@ impl TextInput {
         } else {
             bounds.size.height
         };
+        let wrapped = self.wrapped_text();
+        let line_height =
+            wrapped.map_or(line_height, |text| text.row_height_at(self.selection.start));
+        let font_size = wrapped
+            .and_then(|text| text.font_size_at(self.selection.start))
+            .unwrap_or(self.style.font_size);
         let row_top = match (self.viewport.wrapped(), self.wraps()) {
             (Some(wrapped), true) => {
                 wrapped.position_for_index(self.selection.start).y - self.viewport.y
             }
             _ => px(0.),
         };
-        let baseline = row_top + (line_height + px(self.style.font_size * 0.76)) / 2.;
+        let baseline = row_top + (line_height + px(font_size * 0.76)) / 2.;
         LookUp {
             text: text.to_owned(),
             baseline_origin: point(bounds.left() + x, bounds.top() + baseline),
-            font_size: self.style.font_size,
+            font_size,
         }
     }
 
@@ -3309,7 +3335,7 @@ impl EntityInputHandler for TextInput {
             let right = if end.y == start.y { end.x } else { start.x };
             return Some(Bounds::from_corners(
                 origin + start,
-                origin + point(right, start.y + wrapped.line_height()),
+                origin + point(right, start.y + wrapped.row_height_at(range.start)),
             ));
         }
         let Some(line) = self.viewport.layout() else {
@@ -3641,6 +3667,7 @@ struct InputShape {
     wrap_width: Option<Pixels>,
     marked: Option<Range<usize>>,
     misspelled: Vec<Range<usize>>,
+    live: Option<LiveKey>,
     line: Option<ShapedLine>,
     wrapped: Option<WrappedText>,
 }
@@ -3656,6 +3683,7 @@ struct InputPaint {
     shape: Rc<InputShape>,
     selection: smallvec::SmallVec<[PaintQuad; 1]>,
     caret: Option<PaintQuad>,
+    backdrop: Option<Backdrop>,
     scroll: Pixels,
     scroll_y: Pixels,
 }
@@ -3684,6 +3712,7 @@ impl InputLine {
             .cloned()
             .filter(|range| styled && range.end <= self.displayed.len());
         let misspelled: &[Range<usize>] = if styled { &input.spelling.ranges } else { &[] };
+        let live = input.live_key(window);
         if let Some(shape) = &input.viewport.shape
             && shape.placeholder == placeholder
             && shape.text == self.displayed
@@ -3696,6 +3725,7 @@ impl InputLine {
             && shape.wrap_width == wrap_width
             && shape.marked == marked
             && shape.misspelled == misspelled
+            && shape.live == live
             && shape
                 .wrapped
                 .as_ref()
@@ -3714,10 +3744,40 @@ impl InputLine {
         };
         let runs = styled_runs(&run, text.len(), marked.clone(), misspelled);
         let (line, wrapped) = if let Some(width) = wrap_width {
-            let reused_lines = if !text.is_empty()
+            let old = input.viewport.shape.as_ref().filter(|old| {
+                old.live.is_some()
+                    && old.font == font
+                    && old.font_id == font_id
+                    && old.font_size == font_size
+                    && old.color == color
+                    && old.scale == scale
+                    && old.line_height == self.line_height
+                    && old.wrap_width == wrap_width
+            });
+            let dressed = live.and_then(|key| {
+                let same_ink =
+                    |old: &&Rc<InputShape>| old.live.is_some_and(|old| old.ink == key.ink);
+                Page {
+                    text: &text,
+                    key,
+                    run: &run,
+                    font_size: style.font_size,
+                    line_height: self.line_height,
+                    width,
+                    marked: marked.as_ref(),
+                    misspelled,
+                }
+                .wrap(
+                    old.filter(same_ink).and_then(|old| old.wrapped.as_ref()),
+                    window,
+                )
+            });
+            let reused_lines = if dressed.is_none()
+                && !text.is_empty()
                 && marked.is_none()
                 && misspelled.is_empty()
                 && let Some(prev) = &input.viewport.shape
+                && prev.live.is_none()
                 && prev.placeholder == placeholder
                 && prev.font == font
                 && prev.font_id == font_id
@@ -3789,7 +3849,9 @@ impl InputLine {
             } else {
                 None
             };
-            let wrapped = if let Some(rc_lines) = reused_lines {
+            let wrapped = if let Some(dressed) = dressed {
+                dressed
+            } else if let Some(rc_lines) = reused_lines {
                 WrappedText::from_rc_lines(text.clone(), rc_lines, self.line_height)
             } else {
                 let lines = if text.is_empty() {
@@ -3826,89 +3888,10 @@ impl InputLine {
             wrap_width,
             marked,
             misspelled: misspelled.to_vec(),
+            live,
             line,
             wrapped,
         })
-    }
-
-    fn prepaint_wrapped(
-        &self,
-        bounds: Bounds<Pixels>,
-        shape: Rc<InputShape>,
-        wrapped: &WrappedText,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> InputPaint {
-        let input = self.input.read(cx);
-        let style = input.style;
-        let focused = input.focus.is_focused(window);
-        let inset = px(MULTILINE_INSET_X);
-        let has_text = !input.text.is_empty();
-        let caret_at = if has_text {
-            wrapped.position_for_index(input.cursor())
-        } else {
-            point(px(0.), px(0.))
-        };
-        let viewport = bounds.size.height;
-        let content = if has_text {
-            wrapped.height()
-        } else {
-            self.line_height
-        };
-        let scroll_y = if input.viewport.reveal_caret {
-            reveal_scroll(
-                input.viewport.y,
-                caret_at.y,
-                self.line_height,
-                viewport,
-                content,
-            )
-        } else {
-            clamp_scroll(input.viewport.y, viewport, content)
-        };
-        let origin = point(bounds.left() + inset, bounds.top() - scroll_y);
-        let right_edge = bounds.right() - inset;
-        let selection = if has_text {
-            wrapped
-                .selection_spans(&input.selection)
-                .into_iter()
-                .map(|(row, left, right)| {
-                    let top = origin.y + self.line_height * row as f32;
-                    fill(
-                        Bounds::from_corners(
-                            point(origin.x + left, top),
-                            point(
-                                right.map_or(right_edge, |right| origin.x + right),
-                                top + self.line_height,
-                            ),
-                        ),
-                        style.selection,
-                    )
-                })
-                .collect()
-        } else {
-            smallvec::SmallVec::new()
-        };
-        let caret_at = match input.pointer.drag.drop_caret().filter(|_| has_text) {
-            Some(index) => Some(wrapped.position_for_index(index)),
-            None => (focused && input.selection.is_empty()).then_some(caret_at),
-        };
-        let caret = caret_at.map(|caret_at| {
-            fill(
-                Bounds::new(
-                    point(origin.x + caret_at.x, origin.y + caret_at.y + px(1.)),
-                    size(px(1.5), self.line_height - px(2.)),
-                ),
-                style.caret,
-            )
-        });
-        InputPaint {
-            shape,
-            selection,
-            caret,
-            scroll: px(0.),
-            scroll_y,
-        }
     }
 }
 
@@ -4018,6 +4001,7 @@ impl Element for InputLine {
             shape,
             selection: selection.into_iter().collect(),
             caret,
+            backdrop: None,
             scroll,
             scroll_y: px(0.),
         }
@@ -4077,8 +4061,14 @@ impl Element for InputLine {
         let scroll_y = prepaint.scroll_y;
         let line_height = self.line_height;
         window.with_content_mask(Some(gpui::ContentMask { bounds }), |window| {
+            if let Some(backdrop) = &mut prepaint.backdrop {
+                backdrop.paint_quads(window);
+            }
             for selection in prepaint.selection.drain(..) {
                 window.paint_quad(selection);
+            }
+            if let Some(backdrop) = &mut prepaint.backdrop {
+                backdrop.paint_leads(window, cx);
             }
             if let Some(line) = prepaint.shape.line.as_ref() {
                 let painted = line.paint(
@@ -4097,14 +4087,17 @@ impl Element for InputLine {
                 let left = bounds.left() + px(MULTILINE_INSET_X);
                 let top = bounds.top() - scroll_y;
                 for paragraph in &wrapped.paragraphs {
-                    let y = top + line_height * paragraph.first_row as f32;
+                    let Some(row) = wrapped.rows().get(paragraph.first_row) else {
+                        continue;
+                    };
+                    let y = top + row.top;
                     let rows = paragraph.line.wrap_boundaries().len() + 1;
-                    if y > bounds.bottom() || y + line_height * (rows as f32) < bounds.top() {
+                    if y > bounds.bottom() || y + row.height * (rows as f32) < bounds.top() {
                         continue;
                     }
                     let painted = paragraph.line.paint(
-                        point(left, y),
-                        line_height,
+                        point(left + paragraph.indent(), y),
+                        row.height,
                         TextAlign::Left,
                         None,
                         window,
@@ -4144,6 +4137,7 @@ impl Element for InputLine {
 
 #[cfg(test)]
 mod tests {
+    mod live;
     use super::*;
     use crate::primitives::steady_weight::tests::WeightedWidths;
     use gpui::{TestAppContext, TestDispatcher, VisualTestContext};

@@ -8,11 +8,14 @@ A symlink there is left alone, so you can link a working copy.
 
 ## What it does
 
-- **Notes**: a title and Markdown text, saved as you type. Read view, copy, a list of all notes.
+- **Notes**: a title and Markdown text that takes its look while you type, saved as you type. Read view, copy, a list of
+  all notes. A mark such as `**` shows only while the caret is inside it.
 - **Chat**: streams answers from the provider you pick, with your own key. The page and notes beside the chat are its
   context: each shows as a chip above the message and is read only when you send.
 - **Chat writes notes**: "summarize this in a note" adds to the note beside the chat, or opens a new one. Each write has
   Undo.
+- **One panel**: picking or adding from the list turns the panel to that note or chat. Deleting the open one turns it to
+  the latest other one with the list still up, or to a new one. Nothing closes a panel but the person.
 - Private windows have no Chat or Note, and private tabs are never read.
 
 ## Providers

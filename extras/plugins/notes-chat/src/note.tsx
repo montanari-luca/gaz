@@ -6,20 +6,22 @@ import { Arrivals, Bar, Enter, EntryList, Gone, Loading, SaveProblem, Tap, liste
 import {
   entryOf,
   isNew,
+  opensListed,
   putText,
   readEntry,
   ready,
   rename,
   shownTitle,
-  tabsOf,
+  tabShowing,
   textOf,
   watch,
 } from "./store";
 
 type Panel = "write" | "read" | "list";
 
-const newState = (id: string) => ({
-  panel: "write" as Panel,
+const newState = (id: string, onList: boolean) => ({
+  panel: (onList ? "list" : "write") as Panel,
+  quietly: onList,
   arrivals: new Arrivals(),
   list: listed(),
   title: isNew(id) ? 1 : 0,
@@ -31,9 +33,11 @@ const newState = (id: string) => ({
 });
 
 export default function Note(props: { id: string }, cx: ViewContext<{}>) {
-  const state = cx.useRef(newState(props.id)).current;
+  const kept = cx.useRef<ReturnType<typeof newState> | null>(null);
+  const state = (kept.current ??= newState(props.id, opensListed(props.id)));
   for (const topic of [props.id, "entries", "problems"]) watch(cx, topic);
   const entry = entryOf(props.id);
+  const tab = tabShowing(props.id);
   if (!entry) {
     if (!state.asked) {
       state.asked = true;
@@ -42,7 +46,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
         cx.notify();
       });
     }
-    return state.loaded ? <Gone kind="note" /> : <Loading />;
+    return state.loaded ? <Gone kind="note" from={tab} /> : <Loading />;
   }
   const text = textOf(entry.id);
   if (text === undefined && !state.problem) {
@@ -51,7 +55,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
       cx.notify();
     });
   }
-  const windowId = tabsOf(entry)[0]?.windowId;
+  const windowId = tab?.windowId;
   const go = (panel: Panel) => {
     if (state.panel === panel) return;
     state.arrivals.leave(state.panel);
@@ -79,7 +83,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
     if (state.panel === "list") {
       return (
         <ScrollView class="flex-1 min-h-0">
-          <EntryList kind="note" open={entry.id} state={state.list} cx={cx} windowId={windowId} onPick={() => go("write")} />
+          <EntryList kind="note" open={entry.id} state={state.list} cx={cx} from={tab} onPick={() => go("write")} />
         </ScrollView>
       );
     }
@@ -115,9 +119,10 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
           key="body"
           plain={true}
           multiline={true}
+          markdown={true}
           size={15}
           label="Note"
-          placeholder="Write something. Markdown works too."
+          placeholder="Write something. Try # for a heading or - for a list."
           value={text}
           focusToken={state.body ? `${entry.id}:body:${cx.viewId}:${state.body}` : ""}
           class="w-full flex-1 min-h-0"
@@ -126,6 +131,8 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
       </div>
     );
   };
+  const quietly = state.quietly;
+  state.quietly = false;
   return (
     <div class="flex flex-col size-full bg-background text-foreground">
       <Bar title="">
@@ -134,7 +141,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
         <Tap icon="ListBullet" on={state.panel === "list"} onClick={() => turn("list")} />
       </Bar>
       <SaveProblem />
-      <Enter id={state.panel} arrivals={state.arrivals} cx={cx} class="flex flex-col flex-1 min-h-0 w-full">
+      <Enter id={state.panel} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
         {body()}
       </Enter>
     </div>

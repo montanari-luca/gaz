@@ -1,7 +1,7 @@
 import type { ViewContext } from "ardia/ui";
 import { registerSlot, unregister } from "ardia/chrome";
 import { get, listFiles, readFile, removeFile, set, writeFile } from "ardia/storage";
-import { activate, close, label, list, open } from "ardia/tabs";
+import { activate, label, list, navigate, open } from "ardia/tabs";
 import { titleFrom } from "./transcript";
 
 export type Kind = "note" | "chat";
@@ -34,6 +34,8 @@ const reading = new Map<string, Promise<void>>();
 const mounted = new Map<string, Promise<number>>();
 const named = new Map<string, string>();
 const born = new Set<string>();
+const listing = new Set<string>();
+const leaving = new Set<string>();
 const viewers = new Map<string, Map<number, ViewContext<any>>>();
 
 export function watch(cx: ViewContext<any>, topic: string): void {
@@ -148,7 +150,7 @@ async function loadUntilRead(): Promise<void> {
 export const ready: Promise<void> = loadUntilRead();
 
 export const entries = (kind: Kind): Entry[] =>
-  index.entries.filter((entry) => entry.kind === kind).sort((a, b) => b.updated - a.updated);
+  index.entries.filter((entry) => entry.kind === kind && !leaving.has(entry.id)).sort((a, b) => b.updated - a.updated);
 export const entryOf = (id: string): Entry | undefined => index.entries.find((entry) => entry.id === id);
 export const isUnnamed = (entry: Entry): boolean => !entry.title;
 export const isNew = (id: string): boolean => born.has(id);
@@ -208,25 +210,52 @@ export function make(kind: Kind, title = "", text = "", quietly = false): Entry 
 }
 
 export async function remove(entry: Entry): Promise<void> {
-  if (!index.entries.includes(entry)) return;
+  if (!index.entries.includes(entry) || leaving.has(entry.id)) return;
+  leaving.add(entry.id);
+  changed("entries");
+  for (const tab of tabsOf(entry)) {
+    const other = entries(entry.kind).find((known) => tabsOf(known).length === 0);
+    await turn(tab, other ?? make(entry.kind), Boolean(other)).catch((error: unknown) => console.warn(`a panel stayed on a deleted page: ${String(error)}`));
+  }
   index.entries = index.entries.filter((known) => known !== entry);
+  leaving.delete(entry.id);
   texts.delete(entry.id);
   saveIndex();
   changed("entries");
-  for (const tab of tabsOf(entry)) await close(tab.id).catch(() => {});
-  const handle = mounted.get(entry.id);
-  mounted.delete(entry.id);
-  if (handle) await handle.then((known) => unregister(known)).catch(() => {});
+  tidy();
   await saver.drop(fileOf(entry));
   await removeFile(fileOf(entry));
+}
+
+export async function turn(tab: Tab, entry: Entry, listed = false): Promise<void> {
+  await mount(entry);
+  if (listed) listing.add(entry.id);
+  await navigate(tab.id, `${PAGES}${entry.id}`);
+  await dress(entry, tab.id);
+}
+
+export const opensListed = (id: string): boolean => listing.delete(id);
+
+export function tidy(): void {
+  const shown = new Set(openTabs().map(pageOf));
+  for (const [id, handle] of mounted) {
+    if (entryOf(id) || shown.has(id)) continue;
+    mounted.delete(id);
+    handle.then((known) => unregister(known)).catch(() => {});
+  }
 }
 
 export const openTabs = (): Tab[] => list() as Tab[];
 export const pageOf = (tab: { url: string }): string =>
   tab.url.startsWith(PAGES) ? tab.url.slice(PAGES.length) : "";
+export function tabShowing(id: string): Tab | undefined {
+  const mine = openTabs().filter((tab) => pageOf(tab) === id);
+  return mine.find((tab) => tab.active) ?? mine.find((tab) => tab.splitId) ?? mine[0];
+}
+
 export const tabsOf = (entry: Entry): Tab[] => openTabs().filter((tab) => pageOf(tab) === entry.id);
 
-export function mount(entry: Entry): Promise<number> {
+export function mount(entry: Pick<Entry, "id" | "kind">): Promise<number> {
   const known = mounted.get(entry.id);
   if (known) return known;
   const started = registerSlot({
@@ -239,6 +268,17 @@ export function mount(entry: Entry): Promise<number> {
   mounted.set(entry.id, started);
   started.catch(() => mounted.delete(entry.id));
   return started;
+}
+
+export async function pick(entry: Entry, from: Tab | undefined): Promise<boolean> {
+  const { windowId, splitId } = from ?? {};
+  const beside = tabsOf(entry).find((tab) => tab.windowId === windowId && tab.splitId && tab.splitId === splitId);
+  if (from && !beside) {
+    await turn(from, entry);
+    return true;
+  }
+  await (beside ? activate(beside.id) : show(entry, { windowId }));
+  return false;
 }
 
 export async function show(
@@ -300,7 +340,11 @@ export async function adopt(tab: Tab | null | undefined): Promise<void> {
   if (!tab || !id) return;
   await ready;
   const entry = entryOf(id);
-  if (!entry) return;
+  if (!entry) {
+    const kind = /^(note|chat)-\d{1,9}$/.exec(id)?.[1];
+    if (kind) await mount({ id, kind: kind as Kind });
+    return;
+  }
   await mount(entry);
   if (named.has(tab.id)) return;
   await readEntry(entry);

@@ -1,5 +1,5 @@
 import { attach, detach, send } from "ardia/cdp";
-import { entryOf, openTabs, pageOf, readEntry, shownTitle, textOf } from "./store";
+import { entryOf, openTabs, pageOf, readEntry, shownTitle, tabShowing, textOf } from "./store";
 import type { Tab } from "./store";
 import { clipped } from "./transcript";
 import type { Source } from "./transcript";
@@ -16,10 +16,7 @@ export const isWeb = (tab: Tab): boolean => /^https?:\/\//i.test(tab.url) && !ta
 export const isNote = (tab: Tab): boolean => pageOf(tab).startsWith("note-");
 export const readable = (tab: Tab): boolean => isWeb(tab) || (isNote(tab) && Boolean(entryOf(pageOf(tab))));
 
-export function chatTab(chat: string): Tab | undefined {
-  const mine = openTabs().filter((tab) => pageOf(tab) === chat);
-  return mine.find((tab) => tab.active) ?? mine.find((tab) => tab.splitId) ?? mine[0];
-}
+export const chatTab = tabShowing;
 
 export function beside(chat: string): Tab[] {
   const mine = chatTab(chat);

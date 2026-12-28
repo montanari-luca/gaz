@@ -150,3 +150,78 @@ fn plugin_devtools_never_open_on_a_tab_showing_a_local_file() {
     );
     assert_eq!(open_refusal(None), Some(PRIVATE_OR_MISSING));
 }
+
+#[test]
+fn a_tab_a_plugin_navigates_loads_what_it_turned_to() {
+    let store = Arc::new(crate::test_fixtures::fresh_store(
+        ardia_state::ids::IdGen::with_launch("plugin-navigate"),
+    ));
+    let engine = Arc::new(ardia_engine::MockBrowserEngine::started());
+    let app = AppCoordinator::new(
+        store,
+        engine.clone(),
+        crate::coordinator::CoordinatorConfig {
+            scratch: true,
+            ..Default::default()
+        },
+    );
+    app.set_waker(|| {});
+    app.start();
+    let settle = || while app.pump().rounds != 0 {};
+    settle();
+    let window = app.store().snapshot().window_order[0].clone();
+    let note = |id: &str| format!("ardia://plugin/notes-chat/{id}");
+    let tab = app
+        .dispatch_action(Action::NewTab {
+            window,
+            tab: ardia_state::actions::NewTab {
+                url: Some(note("note-1")),
+                ..Default::default()
+            },
+        })
+        .unwrap()
+        .tab
+        .unwrap();
+    settle();
+    let env = CoordinatorV3Env::new(Arc::downgrade(&app));
+    let turn = |input: String| {
+        let (send, receive) = std::sync::mpsc::channel();
+        env.navigate(
+            tab.clone(),
+            input,
+            Box::new(move |answer| send.send(answer).unwrap()),
+        );
+        settle();
+        assert_eq!(receive.try_recv().unwrap(), Ok(Value::Null));
+    };
+    let shown = || {
+        let state = app.store().snapshot();
+        let listed = state.tab(tab.as_str()).unwrap();
+        (listed.url.clone(), listed.live.navigation.clone())
+    };
+    assert_eq!(shown(), (note("note-1"), None));
+
+    turn(note("note-2"));
+    assert_eq!(shown(), (note("note-2"), None));
+
+    let web = "https://after.example/";
+    turn(web.into());
+    let live = app.engine_tab(&tab).unwrap();
+    assert_eq!(
+        ardia_engine::BrowserEngine::tab_info(engine.as_ref(), live)
+            .unwrap()
+            .url,
+        web
+    );
+    turn(note("note-3"));
+    assert_eq!(shown(), (note("note-3"), None));
+
+    let (send, receive) = std::sync::mpsc::channel();
+    env.navigate(
+        TabId::new("gone"),
+        web.into(),
+        Box::new(move |answer| send.send(answer).unwrap()),
+    );
+    settle();
+    assert!(receive.try_recv().unwrap().is_err());
+}

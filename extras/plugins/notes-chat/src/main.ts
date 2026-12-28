@@ -1,6 +1,6 @@
 import { fired } from "ardia/shortcuts";
 import { activeChanged, opened, updated } from "ardia/tabs";
-import { adopt, changed, make, openTabs, ready, show } from "./store";
+import { adopt, changed, make, openTabs, ready, show, tidy } from "./store";
 import type { Tab } from "./store";
 import "./session";
 
@@ -22,6 +22,7 @@ for (const event of [opened, updated, activeChanged]) {
   event.on((tab: Tab | null) => {
     adoptQuietly(tab);
     changed("tabs");
+    tidy();
   });
 }
 

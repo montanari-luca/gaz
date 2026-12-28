@@ -5,6 +5,8 @@ use std::rc::Rc;
 use gpui::{Pixels, Point, SharedString, WrappedLine, point, px};
 use unicode_segmentation::UnicodeSegmentation;
 
+use super::text_input::live::Dress;
+
 pub(super) fn previous_boundary(text: &str, offset: usize) -> usize {
     if offset == 0 {
         return 0;
@@ -52,6 +54,8 @@ pub struct TextRow {
     pub start: usize,
     pub end: usize,
     pub ends_paragraph: bool,
+    pub(super) top: Pixels,
+    pub(super) height: Pixels,
     paragraph: usize,
     start_x: Pixels,
 }
@@ -60,6 +64,35 @@ pub(super) struct Paragraph {
     pub(super) base: usize,
     pub(super) first_row: usize,
     pub(super) line: Rc<WrappedLine>,
+    pub(super) dress: Option<Rc<Dress>>,
+}
+
+impl Paragraph {
+    fn shown(&self, local: usize) -> usize {
+        self.dress
+            .as_ref()
+            .map_or(local, |dress| dress.shown.at(local))
+    }
+
+    fn source(&self, shown: usize) -> usize {
+        self.dress
+            .as_ref()
+            .map_or(shown, |dress| dress.shown.source(shown))
+    }
+
+    fn lead(&self) -> usize {
+        self.dress.as_ref().map_or(0, |dress| dress.shown.lead)
+    }
+
+    pub(super) fn indent(&self) -> Pixels {
+        self.dress.as_ref().map_or(px(0.), |dress| dress.indent)
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.dress
+            .as_ref()
+            .map_or(self.line.len(), |dress| dress.shown.len)
+    }
 }
 
 pub struct WrappedText {
@@ -83,19 +116,48 @@ impl WrappedText {
         lines: impl IntoIterator<Item = Rc<WrappedLine>>,
         line_height: Pixels,
     ) -> Self {
+        Self::dressed(
+            text,
+            lines.into_iter().map(|line| (line, None)),
+            line_height,
+        )
+    }
+
+    pub(super) fn dressed(
+        text: SharedString,
+        lines: impl IntoIterator<Item = (Rc<WrappedLine>, Option<Rc<Dress>>)>,
+        line_height: Pixels,
+    ) -> Self {
         let iter = lines.into_iter();
         let hint = iter.size_hint().0;
         let mut paragraphs = Vec::with_capacity(hint);
         let mut rows: Vec<TextRow> = Vec::with_capacity(hint);
         let mut base = 0;
-        for line in iter {
-            let layout = &line.unwrapped_layout;
+        let mut dressed_top = px(0.);
+        for (line, dress) in iter {
             let paragraph = paragraphs.len();
             let first_row = rows.len();
             let len = line.len();
+            let entry = Paragraph {
+                base,
+                first_row,
+                line,
+                dress,
+            };
+            let height = entry
+                .dress
+                .as_ref()
+                .map_or(line_height, |dress| dress.row_height);
+            dressed_top += entry.dress.as_ref().map_or(px(0.), |dress| dress.above);
+            let top = |row: usize| match entry.dress {
+                Some(_) => dressed_top + height * (row - first_row) as f32,
+                None => line_height * row as f32,
+            };
+            let from = |shown: usize| base + if shown == 0 { 0 } else { entry.source(shown) };
+            let layout = &entry.line.unwrapped_layout;
             let mut start = 0;
             let mut start_x = layout.x_for_index(0);
-            for boundary in line.wrap_boundaries() {
+            for boundary in entry.line.wrap_boundaries() {
                 if let Some(glyph) = layout
                     .runs
                     .get(boundary.run_ix)
@@ -103,9 +165,11 @@ impl WrappedText {
                 {
                     let end = glyph.index.clamp(start, len);
                     rows.push(TextRow {
-                        start: base + start,
-                        end: base + end,
+                        start: from(start),
+                        end: from(end),
                         ends_paragraph: false,
+                        top: top(rows.len()),
+                        height,
                         paragraph,
                         start_x,
                     });
@@ -118,18 +182,17 @@ impl WrappedText {
                 }
             }
             rows.push(TextRow {
-                start: base + start,
-                end: base + len,
+                start: from(start),
+                end: base + entry.len(),
                 ends_paragraph: true,
+                top: top(rows.len()),
+                height,
                 paragraph,
                 start_x,
             });
-            paragraphs.push(Paragraph {
-                base,
-                first_row,
-                line,
-            });
-            base += len + 1;
+            dressed_top += height * (rows.len() - first_row) as f32;
+            base += entry.len() + 1;
+            paragraphs.push(entry);
         }
         WrappedText {
             text,
@@ -148,7 +211,21 @@ impl WrappedText {
     }
 
     pub fn height(&self) -> Pixels {
-        self.line_height * self.rows.len().max(1) as f32
+        self.rows
+            .last()
+            .map_or(self.line_height, |row| row.top + row.height)
+    }
+
+    pub(super) fn row_height_at(&self, index: usize) -> Pixels {
+        self.rows
+            .get(self.row_for_index(index))
+            .map_or(self.line_height, |row| row.height)
+    }
+
+    pub(super) fn font_size_at(&self, index: usize) -> Option<f32> {
+        let row = self.rows.get(self.row_for_index(index))?;
+        let dress = self.paragraphs.get(row.paragraph)?.dress.as_ref()?;
+        Some(dress.font_size)
     }
 
     pub fn row_for_index(&self, index: usize) -> usize {
@@ -174,13 +251,20 @@ impl WrappedText {
         let local = index
             .clamp(row.start, row.end)
             .saturating_sub(paragraph.base);
-        paragraph.line.unwrapped_layout.x_for_index(local) - row.start_x
+        if local < paragraph.lead() {
+            return paragraph
+                .dress
+                .as_ref()
+                .map_or(px(0.), |dress| dress.x_in_lead(local));
+        }
+        let shown = paragraph.shown(local);
+        paragraph.indent() + paragraph.line.unwrapped_layout.x_for_index(shown) - row.start_x
     }
 
     pub fn position_for_index(&self, index: usize) -> Point<Pixels> {
         let row_ix = self.row_for_index(index);
         match self.rows.get(row_ix) {
-            Some(row) => point(self.x_in_row(row, index), self.line_height * row_ix as f32),
+            Some(row) => point(self.x_in_row(row, index), row.top),
             None => point(px(0.), px(0.)),
         }
     }
@@ -189,12 +273,21 @@ impl WrappedText {
         let Some(row) = self.rows.get(row_ix) else {
             return 0..0;
         };
+        let paragraph = self.paragraphs.get(row.paragraph);
+        let dressed = paragraph.and_then(|line| Some((line, line.dress.as_ref()?)));
+        let start = match dressed {
+            Some((line, _)) if row.start == line.base => row.start + line.lead(),
+            _ => row.start,
+        };
         let last = if row.ends_paragraph || row.end == row.start {
             row.end
+        } else if let Some((line, dress)) = dressed {
+            let end = previous_boundary(&dress.shown.text, line.shown(row.end - line.base));
+            line.base + line.source(end)
         } else {
-            previous_boundary(&self.text, row.end).max(row.start)
+            previous_boundary(&self.text, row.end)
         };
-        row.start..last
+        start..last.max(start)
     }
 
     pub fn index_in_row(&self, row_ix: usize, x: Pixels) -> usize {
@@ -207,32 +300,53 @@ impl WrappedText {
         let local = paragraph
             .line
             .unwrapped_layout
-            .closest_index_for_x(x.max(px(0.)) + row.start_x);
+            .closest_index_for_x((x - paragraph.indent()).max(px(0.)) + row.start_x);
         let range = self.row_caret_range(row_ix);
-        (paragraph.base + local).clamp(range.start, range.end)
+        (paragraph.base + paragraph.source(local)).clamp(range.start, range.end)
     }
 
     pub fn index_for_position(&self, position: Point<Pixels>) -> usize {
         if self.rows.is_empty() {
             return 0;
         }
-        let row_ix = if position.y <= px(0.) {
-            0
-        } else {
-            ((position.y / self.line_height).floor() as usize).min(self.rows.len() - 1)
-        };
+        let row_ix = self
+            .rows
+            .partition_point(|row| row.top + row.height <= position.y)
+            .min(self.rows.len() - 1);
         self.index_in_row(row_ix, position.x)
     }
 
     pub fn vertical_target(&self, from: usize, goal_x: Pixels, rows: isize) -> usize {
         let target = self.row_for_index(from) as isize + rows;
         if target < 0 {
-            0
+            self.row_caret_range(0).start
         } else if target as usize >= self.rows.len() {
             self.text.len()
         } else {
             self.index_in_row(target as usize, goal_x)
         }
+    }
+
+    pub(super) fn source_of(&self, paragraph: &Paragraph) -> Option<&str> {
+        self.text
+            .get(paragraph.base..paragraph.base + paragraph.len())
+    }
+
+    pub(super) fn boxes(
+        &self,
+        paragraph: &Paragraph,
+        range: Range<usize>,
+    ) -> Vec<(Pixels, Pixels, Pixels)> {
+        let last = paragraph.first_row + paragraph.line.wrap_boundaries().len();
+        let rows = self.rows.get(paragraph.first_row..=last).unwrap_or(&[]);
+        rows.iter()
+            .filter(|row| range.start < row.end && range.end > row.start)
+            .map(|row| {
+                let left = self.x_in_row(row, range.start.max(row.start));
+                let right = self.x_in_row(row, range.end.min(row.end));
+                (row.top, left, right)
+            })
+            .collect()
     }
 
     pub fn selection_spans(

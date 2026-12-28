@@ -347,7 +347,8 @@ sidebar drops. OS menus and system gestures remain under platform control.
 - Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
   `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Modal`, `Animated`,
   `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
-- `TextInput` takes `value`, `placeholder`, `label`, `multiline` (wraps, grows and scrolls), `maxHeight`, `returnSubmits`
+- `TextInput` takes `value`, `placeholder`, `label`, `multiline` (wraps, grows and scrolls), `markdown` (with `multiline`:
+  formats Markdown while it is typed; the value stays Markdown, and marks show only where the caret is), `maxHeight`, `returnSubmits`
   (with `multiline`: Return sends, Shift-Return breaks the line), `secure`, `plain` (no border), `size`, `weight`
   and `focusToken` (a token it hasn't seen before focuses it once); events `change` and `submit`. Tab in a one-line
   field goes on to the view's `onKeyDown`.

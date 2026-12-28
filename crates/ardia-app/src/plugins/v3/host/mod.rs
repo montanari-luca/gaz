@@ -102,6 +102,13 @@ impl ThemeInfo {
 
 static RUNTIMES: AtomicU64 = AtomicU64::new(0);
 
+pub(super) fn settled(responder: Responder) -> super::env::Done {
+    Box::new(move |outcome| match outcome {
+        Ok(value) => responder.resolve(value),
+        Err(problem) => responder.reject(problem),
+    })
+}
+
 pub struct PluginCtx {
     pub id: String,
     pub runtime_token: u64,

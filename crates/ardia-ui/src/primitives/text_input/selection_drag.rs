@@ -7,6 +7,10 @@ impl TextInput {
         mut position: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
+        if self.held_still(position) {
+            return;
+        }
+        self.pointer.pressed = None;
         let mut clipped = false;
         if let Some(bounds) = self.viewport.bounds {
             position.x = position.x.clamp(bounds.left(), bounds.right());

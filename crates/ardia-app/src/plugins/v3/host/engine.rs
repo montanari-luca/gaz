@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ardia_shell::{HostModule, Signature};
 use serde_json::{Value, json};
 
-use super::{PluginCtx, STOPPED, options_arg, text_arg};
+use super::{PluginCtx, STOPPED, options_arg, settled, text_arg};
 use crate::idle_profiles::DELETE_PROFILE_DATA;
 
 pub const MODULE: &str = "ardia/engine";
@@ -66,15 +66,9 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
                 call_ctx
                     .audit
                     .record("engine", &format!("{service} ({profile})"));
-                call_ctx.env.engine_call(
-                    &profile,
-                    &service,
-                    payload,
-                    Box::new(move |outcome| match outcome {
-                        Ok(value) => responder.resolve(value),
-                        Err(problem) => responder.reject(problem),
-                    }),
-                );
+                call_ctx
+                    .env
+                    .engine_call(&profile, &service, payload, settled(responder));
             },
         )
         .sync_fn(
