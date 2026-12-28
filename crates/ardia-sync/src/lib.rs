@@ -20,7 +20,7 @@ mod platform;
 pub mod policy;
 pub mod profile_sync;
 pub mod quit;
-mod relay;
+pub mod relay;
 pub mod remote_tab;
 pub mod session_marks;
 mod setting_edits;
@@ -1241,6 +1241,9 @@ impl SyncEngine {
             self.save();
             return;
         }
+        if self.follow_move(&vault, &folder) {
+            return;
+        }
         let outcome = ardia_telemetry::counts::counting_under(consent.clone(), || {
             self.reseed_pending(&vault, &device, setup.as_ref())
                 .and_then(|_| {
@@ -1558,27 +1561,7 @@ impl SyncEngine {
                 self.save();
             }
         };
-        {
-            let inner = self.inner.lock();
-            let with_data: Vec<String> = inner
-                .scopes
-                .iter()
-                .filter(|(_, state)| has_scope_data(state))
-                .map(|(scope, _)| scope.clone())
-                .collect();
-            let mut doc = inner.doc.lock();
-            if !with_data.is_empty() {
-                let mut all = reseed_scopes(&doc);
-                for scope in with_data {
-                    if !all.contains(&scope) {
-                        all.push(scope);
-                    }
-                }
-                doc.extra.insert(RESEED_SCOPES.into(), Value::from(all));
-            }
-            doc.extra
-                .insert(RESEED_CYCLE_OWED.into(), Value::Bool(true));
-        }
+        self.owe_everything();
         if let Err(problem) = self.save_doc_now() {
             put_back();
             failed();

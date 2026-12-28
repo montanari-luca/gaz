@@ -1,5 +1,4 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
@@ -11,9 +10,9 @@ use sha2::{Digest, Sha256};
 use url::Url;
 use zeroize::Zeroizing;
 
-use super::{
-    Backoff, Entry, METADATA_LIMIT, Problem, accept_blocking_stream, endpoint, http, valid_id,
-};
+use super::{Backoff, Entry, METADATA_LIMIT, Problem, endpoint, http, valid_id};
+use crate::oauth::is_plain_token;
+use crate::oauth::redirect::{Page, Redirect};
 
 const SCOPE: &str = "https://www.googleapis.com/auth/drive.appdata";
 const AUTH: &str = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -22,7 +21,11 @@ const CLIENT_ID: Option<&str> = option_env!("ARDIA_GOOGLE_DRIVE_MAC_CLIENT_ID");
 const CLIENT_SECRET: Option<&str> = option_env!("ARDIA_GOOGLE_DRIVE_MAC_CLIENT_SECRET");
 const ACCESS_TIMEOUT: Duration = Duration::from_secs(12);
 const AUTH_TIMEOUT: Duration = Duration::from_secs(180);
-const REDIRECT_IO_TIMEOUT: Duration = Duration::from_millis(350);
+const REDIRECT: Page = Page {
+    service: "Google Drive",
+    host: "127.0.0.1",
+    path: "/ardia-drive",
+};
 
 pub(crate) fn configured() -> bool {
     ardia_state::sync_api::google_drive_offered()
@@ -122,27 +125,15 @@ impl Credentials {
         if !configured() {
             return Err("Google Drive sign-in isn’t configured in this build.".into());
         }
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-            .map_err(|_| "Google Drive sign-in couldn’t open a local connection.")?;
-        let port = listener
-            .local_addr()
-            .map_err(|_| "Google Drive sign-in couldn’t open a local connection.")?
-            .port();
-        listener
-            .set_nonblocking(true)
-            .map_err(|_| "Google Drive sign-in couldn’t open a local connection.")?;
+        let redirect = Redirect::listen(REDIRECT, 0)?;
         let state = uuid::Uuid::new_v4().simple().to_string();
-        let verifier = Zeroizing::new(format!(
-            "{}{}",
-            uuid::Uuid::new_v4().simple(),
-            uuid::Uuid::new_v4().simple()
-        ));
-        let redirect = format!("http://127.0.0.1:{port}/ardia-drive");
+        let verifier = crate::oauth::pkce_verifier();
+        let address = redirect.address();
         let challenge = crate::oauth::pkce_challenge(&verifier);
         let mut consent = Url::parse(AUTH).expect("Google authorization endpoint");
         consent.query_pairs_mut().extend_pairs([
             ("client_id", CLIENT_ID.unwrap_or_default()),
-            ("redirect_uri", &redirect),
+            ("redirect_uri", &address),
             ("response_type", "code"),
             ("scope", SCOPE),
             ("state", &state),
@@ -152,14 +143,14 @@ impl Credentials {
             ("prompt", "consent select_account"),
         ]);
         open(consent.as_str());
-        let code = receive(&listener, port, &state, AUTH_TIMEOUT)?;
+        let code = redirect.receive(&state, AUTH_TIMEOUT)?;
         let at = Instant::now() + ACCESS_TIMEOUT;
         let tokens = exchange(
             at,
             &[
                 ("grant_type", "authorization_code"),
                 ("code", code.as_str()),
-                ("redirect_uri", &redirect),
+                ("redirect_uri", &address),
                 ("code_verifier", &verifier),
             ],
             true,
@@ -171,7 +162,7 @@ impl Credentials {
             return Err("Choose the Google account you originally used for sync.".into());
         }
         let token = tokens.access();
-        let refresh = tokens.refresh_token.filter(|refresh| valid_token(refresh)).ok_or("Google didn’t return permission to sync in the background. Reconnect Google Drive and try again.")?;
+        let refresh = tokens.refresh_token.filter(|refresh| is_plain_token(refresh)).ok_or("Google didn’t return permission to sync in the background. Reconnect Google Drive and try again.")?;
         let session = Self::for_directory(directory, &account);
         Ok(Grant {
             session,
@@ -218,7 +209,7 @@ impl Credentials {
             return Ok(token.value.clone());
         }
         let loaded = load()
-            .and_then(|bytes| valid_token(std::str::from_utf8(&bytes).ok()?).then_some(bytes));
+            .and_then(|bytes| is_plain_token(std::str::from_utf8(&bytes).ok()?).then_some(bytes));
         let outcome = (|| {
             let refresh = loaded
                 .as_ref()
@@ -234,7 +225,7 @@ impl Credentials {
                 return Err(Problem::Access);
             }
             if let Some(rotated) = tokens.refresh_token.as_ref()
-                && (!valid_token(rotated) || !store(rotated.as_bytes()))
+                && (!is_plain_token(rotated) || !store(rotated.as_bytes()))
             {
                 return Err(Problem::Access);
             }
@@ -330,10 +321,6 @@ impl Tokens {
     }
 }
 
-fn valid_token(token: &str) -> bool {
-    (1..=8192).contains(&token.len()) && token.bytes().all(|byte| (b'!'..=b'~').contains(&byte))
-}
-
 fn exchange(at: Instant, fields: &[(&str, &str)], require_scope: bool) -> Result<Tokens, Problem> {
     let mut form = fields.to_vec();
     let clients = (CLIENT_ID, CLIENT_SECRET);
@@ -382,7 +369,7 @@ fn exchange(at: Instant, fields: &[(&str, &str)], require_scope: bool) -> Result
         return Err(Problem::Unavailable);
     }
     let tokens: Tokens = serde_json::from_slice(&response.body).map_err(|_| Problem::Invalid)?;
-    if !valid_token(&tokens.access_token)
+    if !is_plain_token(&tokens.access_token)
         || !tokens.token_type.eq_ignore_ascii_case("bearer")
         || tokens.scope.as_ref().map_or(require_scope, |scope| {
             !scope.split_whitespace().any(|scope| scope == SCOPE)
@@ -431,109 +418,6 @@ fn read_account(at: Instant, token: &str) -> Result<String, Problem> {
         .filter(|id| valid_id(id))
         .map(str::to_owned)
         .ok_or(Problem::Invalid)
-}
-
-fn receive(
-    listener: &TcpListener,
-    port: u16,
-    state: &str,
-    timeout: Duration,
-) -> Result<Zeroizing<String>, String> {
-    use std::io::Write as _;
-    let at = Instant::now() + timeout;
-    while Instant::now() < at {
-        let mut stream = match accept_blocking_stream(listener) {
-            Ok(stream) => stream,
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(30));
-                continue;
-            }
-            Err(_) => return Err("Google Drive sign-in couldn’t receive a response.".into()),
-        };
-        if ready_for_redirect(&stream).is_err() {
-            continue;
-        }
-        if let Some(result) = callback(&mut stream, port, state) {
-            let message = if result.is_ok() {
-                "Return to Gaz to finish Google Drive setup."
-            } else {
-                "Google Drive sign-in was cancelled."
-            };
-            let _ = write!(
-                stream,
-                "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{message}",
-                message.len()
-            );
-            return result;
-        }
-        let _ = stream.write_all(
-            b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
-        );
-    }
-    Err("Google Drive sign-in timed out. Try again.".into())
-}
-
-fn ready_for_redirect(stream: &TcpStream) -> std::io::Result<()> {
-    stream.set_nonblocking(false)?;
-    stream.set_read_timeout(Some(REDIRECT_IO_TIMEOUT))?;
-    stream.set_write_timeout(Some(REDIRECT_IO_TIMEOUT))
-}
-
-fn callback(
-    stream: &mut TcpStream,
-    port: u16,
-    state: &str,
-) -> Option<Result<Zeroizing<String>, String>> {
-    use std::io::Read as _;
-    let deadline = Instant::now() + Duration::from_millis(500);
-    let mut input = Zeroizing::new(Vec::new());
-    let mut buffer = [0; 1024];
-    while !input.windows(4).any(|bytes| bytes == b"\r\n\r\n") {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() || input.len() >= 8192 {
-            return None;
-        }
-        stream.set_read_timeout(Some(remaining)).ok()?;
-        let count = stream.read(&mut buffer).ok()?;
-        if count == 0 {
-            return None;
-        }
-        input.extend_from_slice(&buffer[..count]);
-    }
-    let request = std::str::from_utf8(&input).ok()?;
-    let mut lines = request.split("\r\n");
-    let first = lines.next()?;
-    let target = first.strip_prefix("GET ")?.strip_suffix(" HTTP/1.1")?;
-    let query = target.strip_prefix("/ardia-drive?")?;
-    let host = format!("127.0.0.1:{port}");
-    if !lines.take_while(|line| !line.is_empty()).any(|line| {
-        line.split_once(':')
-            .is_some_and(|(key, value)| key.eq_ignore_ascii_case("host") && value.trim() == host)
-    }) {
-        return None;
-    }
-    let mut received_state = None;
-    let mut code = None;
-    let mut denied = false;
-    for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
-        match key.as_ref() {
-            "state" if received_state.is_none() => received_state = Some(value),
-            "code" if code.is_none() && valid_token(&value) => {
-                code = Some(Zeroizing::new(value.into_owned()))
-            }
-            "error" if !denied => denied = true,
-            "state" | "code" | "error" => return None,
-            _ => (),
-        }
-    }
-    if received_state.as_deref() != Some(state) {
-        return None;
-    }
-    Some(match (denied, code) {
-        (false, Some(code)) => Ok(code),
-        (true, None) => Err("Google Drive sign-in was cancelled.".into()),
-        _ => return None,
-    })
 }
 
 #[cfg(test)]
@@ -591,78 +475,6 @@ pub(super) mod tests {
                 .lock()
                 .remove(&(service.to_owned(), account.to_owned()));
             true
-        }
-    }
-
-    #[test]
-    fn callback_rejects_wrong_state_and_accepts_the_browser_redirect() {
-        use std::io::{BufRead, BufReader, Write};
-
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let address = listener.local_addr().unwrap();
-        listener.set_nonblocking(true).unwrap();
-        let browser = std::thread::spawn(move || {
-            for (state, status) in [("wrong", "400"), ("expected", "200")] {
-                let mut stream = TcpStream::connect(address).unwrap();
-                stream
-                    .set_read_timeout(Some(Duration::from_secs(2)))
-                    .unwrap();
-                write!(
-                    stream,
-                    "GET /ardia-drive?state={state}&code=a%2Bb HTTP/1.1\r\nHost: {address}\r\n\r\n"
-                )
-                .unwrap();
-                let mut reply = String::new();
-                BufReader::new(stream).read_line(&mut reply).unwrap();
-                assert!(reply.starts_with(&format!("HTTP/1.1 {status} ")));
-            }
-        });
-        assert_eq!(
-            receive(
-                &listener,
-                address.port(),
-                "expected",
-                Duration::from_secs(3)
-            )
-            .unwrap()
-            .as_str(),
-            "a+b"
-        );
-        browser.join().unwrap();
-    }
-
-    #[test]
-    fn a_redirect_accepted_from_the_polling_listener_reads_in_blocking_mode() {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        listener.set_nonblocking(true).unwrap();
-        let _browser = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let stream = loop {
-            match listener.accept() {
-                Ok((stream, _)) => break stream,
-                Err(error)
-                    if error.kind() == std::io::ErrorKind::WouldBlock
-                        && Instant::now() < deadline =>
-                {
-                    std::thread::yield_now();
-                }
-                Err(error) => panic!("the browser connection never arrived: {error}"),
-            }
-        };
-        stream.set_nonblocking(true).unwrap();
-        ready_for_redirect(&stream).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::fd::AsRawFd;
-            let flags = unsafe { libc::fcntl(stream.as_raw_fd(), libc::F_GETFL) };
-            assert!(flags >= 0);
-            assert_eq!(flags & libc::O_NONBLOCK, 0);
-        }
-        #[cfg(not(unix))]
-        {
-            use std::io::Read;
-            let error = (&stream).read(&mut [0]).unwrap_err();
-            assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
         }
     }
 

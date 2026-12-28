@@ -3367,7 +3367,7 @@
       "source": "sync-drive",
       "guard": "The loopback callback accepts bounded requests to its own host and path with the matching state. PKCE binds the code exchange and the token is accepted only for the required scope and verified Drive account.",
       "checks": [
-        "crates/ardia-sync/src/drive/oauth.rs#fn callback",
+        "crates/ardia-sync/src/oauth/redirect.rs#fn callback",
         "crates/ardia-sync/src/drive/oauth.rs#fn exchange",
         "crates/ardia-sync/src/drive/oauth.rs#fn read_account",
         "crates/ardia-sync/src/drive/oauth.rs#fn token"

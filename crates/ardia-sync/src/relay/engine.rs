@@ -14,6 +14,7 @@ use crate::vault::Vault;
 pub(crate) struct Link {
     session: parking_lot::Mutex<Option<Arc<Session>>>,
     live: Live,
+    pub(super) desk: parking_lot::Mutex<super::setup::Desk>,
 }
 
 impl Link {

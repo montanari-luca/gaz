@@ -1,6 +1,14 @@
+mod cloudflare;
+mod cloudflare_login;
 pub(crate) mod engine;
 mod index;
 mod live;
+mod moving;
+#[cfg(test)]
+mod moving_tests;
+pub mod setup;
+#[cfg(test)]
+mod setup_tests;
 #[cfg(test)]
 mod tests;
 
