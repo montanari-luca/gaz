@@ -41,15 +41,15 @@ impl Host {
         }
     }
 
-    fn for_keys(keys: &SyncKeys) -> Self {
+    pub(super) fn for_keys(keys: &SyncKeys) -> Self {
         Self::accepting(&token_hash(keys))
     }
 
-    fn device(&self, keys: &Arc<SyncKeys>) -> Vault {
+    pub(super) fn device(&self, keys: &Arc<SyncKeys>) -> Vault {
         Vault::relayed(Arc::clone(keys), Session::new(&self.address))
     }
 
-    fn stop(&mut self) {
+    pub(super) fn stop(&mut self) {
         let _ = self.process.kill();
         let _ = self.process.wait();
     }
@@ -61,7 +61,7 @@ impl Drop for Host {
     }
 }
 
-fn keys(seed: u8) -> Arc<SyncKeys> {
+pub(super) fn keys(seed: u8) -> Arc<SyncKeys> {
     Arc::new(SyncKeys::new(&[seed; 32]))
 }
 

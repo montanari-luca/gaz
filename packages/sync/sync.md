@@ -270,6 +270,10 @@ device; the Worker holds only the SHA-256 of a token derived from the phrase.
 - A live connection only makes the next check come sooner. The regular check stays, every 15 seconds, or every minute while
   the connection is up.
 - A file is at most 4 MB, as on Drive, and larger groups of edits are split the same way.
+- A local file that sync carries (`local_files.rs`, up to 25 MB) lies in the scope `files/<profile scope>` under its record's
+  blob id, as in a folder. Past 4 MB it travels in pieces, whose ids are tags made from the blob id, the piece's number and
+  their count, so a reader knows which to expect and a piece never fits another place. The record is written after the last
+  piece. Until all are there the file waits; one that doesn't open refuses it.
 - Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
 
 **Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. The person logs in on Cloudflare's page, or

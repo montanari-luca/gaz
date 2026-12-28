@@ -1,6 +1,8 @@
 mod cloudflare;
 mod cloudflare_login;
 pub(crate) mod engine;
+#[cfg(test)]
+mod files_tests;
 mod index;
 mod live;
 mod moving;
@@ -264,12 +266,31 @@ impl Relay {
         &self,
         scope: &str,
         wanted: &[String],
+        each: impl FnMut(usize, &[u8]),
+    ) -> Result<(), Problem> {
+        self.fetch_until(Some(self.until), scope, wanted, each)
+    }
+
+    pub(crate) fn fetch_whole(
+        &self,
+        scope: &str,
+        wanted: &[String],
+        each: impl FnMut(usize, &[u8]),
+    ) -> Result<(), Problem> {
+        self.fetch_until(None, scope, wanted, each)
+    }
+
+    fn fetch_until(
+        &self,
+        until: Option<Instant>,
+        scope: &str,
+        wanted: &[String],
         mut each: impl FnMut(usize, &[u8]),
     ) -> Result<(), Problem> {
         let mut left = wanted;
         while !left.is_empty() {
             let started = left.len() < wanted.len();
-            if started && Instant::now() >= self.until {
+            if started && until.is_some_and(|until| Instant::now() >= until) {
                 return Ok(());
             }
             let asked = &left[..left.len().min(MOST_IDS)];
