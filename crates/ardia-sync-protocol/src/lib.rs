@@ -1,5 +1,6 @@
 #![deny(unsafe_code)]
 #![warn(clippy::pedantic)]
+#![allow(clippy::missing_errors_doc)]
 #![deny(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -11,5 +12,6 @@ pub mod history;
 pub mod local_files;
 pub mod logins;
 pub mod place;
+pub mod relay;
 pub mod schedule;
 pub mod tabs;
