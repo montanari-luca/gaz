@@ -204,9 +204,8 @@ impl Shell {
                     && let Some(browser) = handle.downcast::<ardia_ui::BrowserWindowView>()
                 {
                     let load = ardia_ui::send_to_device::Load::Text(text);
-                    let _ = browser.update(cx, |view, window, cx| {
-                        view.send_to_device(load, window, cx)
-                    });
+                    let _ = browser
+                        .update(cx, |view, window, cx| view.send_to_device(load, window, cx));
                 }
             }
             ShellEffect::InstallMenu => self.menus.invalidate(),

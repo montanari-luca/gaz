@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Arc;
 
 use ardia_state::ProfileId;
@@ -109,7 +109,7 @@ fn it_says_why_nothing_can_be_sent() {
     assert_eq!(held(&ready, &ProfileId::new("other")), Some(Held::Off));
     let mut off = ready.clone();
     off.enabled = false;
-    let mut locked = ready.clone();
+    let mut locked = ready;
     locked.engine.state = SyncState::Locked;
     let phone = with_devices(vec![device("P", "Bea’s iPhone", false)]);
     for (status, expected) in [
@@ -181,12 +181,12 @@ impl Sheet {
         self.browser.host.sync_actions()
     }
 
-    fn drop_file(&self, cx: &mut TestAppContext, path: &PathBuf) {
+    fn drop_file(&self, cx: &mut TestAppContext, path: &Path) {
         let mut visual = self.browser.visual(cx);
         let position = point(px(20.0), px(20.0));
         visual.simulate_event(FileDropEvent::Entered {
             position,
-            paths: ExternalPaths([path.clone()].into_iter().collect()),
+            paths: ExternalPaths([path.to_owned()].into_iter().collect()),
         });
         visual.simulate_event(FileDropEvent::Pending { position });
         visual.simulate_event(FileDropEvent::Submit { position });
@@ -303,7 +303,7 @@ fn a_dropped_file_goes_and_the_sheet_stays_to_show_it(cx: &mut TestAppContext) {
 fn a_folder_is_refused_at_once_and_so_is_any_file_without_a_relay(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().expect("a folder");
     let sheet = Sheet::open(cx, true, Vec::new());
-    sheet.drop_file(cx, &dir.path().to_path_buf());
+    sheet.drop_file(cx, dir.path());
     assert!(sheet.shows(cx, "send-problem"));
     assert!(sheet.shows(cx, "send-text"));
     assert!(sheet.shows(cx, "send-choose-file"));
