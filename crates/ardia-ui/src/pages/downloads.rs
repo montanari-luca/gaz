@@ -20,7 +20,7 @@ use gpui::{
 use super::history_model::matches_query;
 use super::links::site_link;
 use super::shell::{PAGE_WIDTH, page_frame_with, page_header};
-use crate::host::{HostCommand, NativeMenuItem, UiHost};
+use crate::host::{HostCommand, UiHost};
 use crate::look::Palette;
 use crate::primitives::controls::{
     ButtonKind, IconButton, MenuRow, PushButton, popover, progress_bar, search_field_box, separator,
@@ -30,6 +30,9 @@ use crate::primitives::list::{self, ListRow, group_frame};
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
 use crate::primitives::virtual_list::{self, VirtualItem, virtual_list};
 use crate::window::chrome::Chrome;
+
+mod menu;
+pub use menu::{DownloadMenuItem, download_menu, download_menu_choice};
 
 pub const CARD_GAP: f32 = ardia_theme::tokens::space::XL;
 pub const CARD_PAD: f32 = ardia_theme::tokens::space::XL;
@@ -43,8 +46,6 @@ pub const LIST_END_PAD: f32 = 40.0;
 pub const MENU_WIDTH: f32 = 220.0;
 pub const FILE_ICON_GLYPH_SHARE: f32 = 0.62;
 pub const CARD_HEIGHT: f32 = 86.0;
-
-pub const TRASH: &str = crate::platform_copy::TRASH_NOUN;
 
 pub const FILE_MANAGER: &str = crate::platform_copy::FILE_MANAGER;
 
@@ -189,85 +190,6 @@ pub fn trash_download(host: &dyn UiHost, request: TrashRequest, cx: &mut App) {
     .detach();
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DownloadMenuItem {
-    WhenDone,
-    Keep,
-    Discard,
-    Pause,
-    Resume,
-    Cancel,
-    Open,
-    Reveal,
-    CopyLink,
-    Remove,
-    Trash,
-}
-
-pub fn download_menu_choice(id: &str) -> Option<DownloadMenuItem> {
-    Some(match id {
-        "whenDone" => DownloadMenuItem::WhenDone,
-        "keep" => DownloadMenuItem::Keep,
-        "discard" => DownloadMenuItem::Discard,
-        "pause" => DownloadMenuItem::Pause,
-        "resume" => DownloadMenuItem::Resume,
-        "cancel" => DownloadMenuItem::Cancel,
-        "open" => DownloadMenuItem::Open,
-        "reveal" => DownloadMenuItem::Reveal,
-        "copy" => DownloadMenuItem::CopyLink,
-        "remove" => DownloadMenuItem::Remove,
-        "trash" => DownloadMenuItem::Trash,
-        _ => return None,
-    })
-}
-
-pub fn download_menu(
-    download: &Download,
-    exists: bool,
-    opens_when_done: bool,
-) -> Vec<NativeMenuItem> {
-    let downloading = download.state == DownloadState::Downloading;
-    let file_exists = download.state == DownloadState::Finished && exists;
-    let mut items = if awaits_keep(download) {
-        vec![
-            NativeMenuItem::new("keep", "Keep", "checkmark.circle"),
-            NativeMenuItem::new("discard", "Discard", "xmark.circle"),
-        ]
-    } else if downloading {
-        vec![
-            NativeMenuItem::new("whenDone", "Open When Done", "").checked(opens_when_done),
-            if download.paused {
-                NativeMenuItem::new("resume", "Resume", "play")
-            } else {
-                NativeMenuItem::new("pause", "Pause", "pause")
-            },
-            NativeMenuItem::new("cancel", "Cancel", "xmark.circle"),
-        ]
-    } else {
-        vec![
-            NativeMenuItem::new("open", "Open", "arrow.up.forward.app").enabled(file_exists),
-            NativeMenuItem::new("reveal", format!("Show in {FILE_MANAGER}"), "folder")
-                .enabled(file_exists),
-        ]
-    };
-    items.push(NativeMenuItem::separator());
-    items.push(
-        NativeMenuItem::new("copy", "Copy Link", "link").enabled(!download.address_cleared()),
-    );
-    items.push(NativeMenuItem::separator());
-    items.push(
-        NativeMenuItem::new("remove", "Remove from List", "minus.circle").enabled(!downloading),
-    );
-    if file_exists {
-        items.push(NativeMenuItem::new(
-            "trash",
-            format!("Move to {TRASH}"),
-            "trash",
-        ));
-    }
-    items
-}
-
 pub struct DownloadsUi {
     pub search: Entity<TextInput>,
     pub menu: Option<(String, Point<Pixels>)>,
@@ -380,6 +302,10 @@ impl Ctx {
             DownloadMenuItem::Reveal => self
                 .host
                 .send(HostCommand::RevealPath(download.path.clone())),
+            DownloadMenuItem::Send => {
+                let command = format!("{}{id}", crate::send_to_device::SEND_DOWNLOAD);
+                crate::send_to_device::run_in(&self.window, command, cx);
+            }
             DownloadMenuItem::CopyLink => {
                 let state = self.host.store().snapshot();
                 if let Some(row) = state.downloads.get(id).filter(|d| !d.address_cleared()) {
@@ -801,6 +727,7 @@ fn show_download_menu(ctx: &Ctx, download: &Download, at: Point<Pixels>, cx: &mu
         download,
         file_exists(download),
         ctx.host.opens_when_done(download.id.as_str()),
+        crate::send_to_device::sends_download(download, &ctx.window, ctx.host.as_ref()),
     );
     if let Some(answer) = ctx.host.show_menu(items) {
         let run = ctx.clone();
@@ -833,6 +760,7 @@ fn download_menu_popover(ctx: &Ctx, download: &Download, at: Point<Pixels>) -> A
         download,
         exists,
         ctx.host.opens_when_done(download.id.as_str()),
+        crate::send_to_device::sends_download(download, &ctx.window, ctx.host.as_ref()),
     );
     for entry in items {
         if entry.separator {
@@ -852,6 +780,7 @@ fn download_menu_popover(ctx: &Ctx, download: &Download, at: Point<Pixels>) -> A
             DownloadMenuItem::Resume => Some(Icon::Play),
             DownloadMenuItem::Open => Some(Icon::ArrowUp),
             DownloadMenuItem::Reveal => Some(Icon::Folder),
+            DownloadMenuItem::Send => Some(Icon::PaperPlane),
             DownloadMenuItem::CopyLink => Some(Icon::Link),
             DownloadMenuItem::Remove => Some(Icon::Minus),
             DownloadMenuItem::Trash => Some(Icon::Trash),
@@ -966,7 +895,7 @@ mod tests {
     #[test]
     fn menus_follow_the_download_state() {
         let active = download(DownloadState::Downloading);
-        let menu = download_menu(&active, true, true);
+        let menu = download_menu(&active, true, true, true);
         assert_eq!(menu[0].title, "Open When Done");
         assert!(menu[0].checked);
         assert_eq!(menu[1].id, "pause");
@@ -974,7 +903,7 @@ mod tests {
         assert!(!remove.enabled, "an active download can't be removed");
         assert!(menu.iter().all(|item| item.id != "trash"));
         let done = download(DownloadState::Finished);
-        let menu = download_menu(&done, false, false);
+        let menu = download_menu(&done, false, false, true);
         assert_eq!(
             download_menu_choice(&menu[0].id),
             Some(DownloadMenuItem::Open)
@@ -984,7 +913,15 @@ mod tests {
             menu.iter().all(|item| item.id != "trash"),
             "a deleted file can't be trashed"
         );
-        let kept = download_menu(&done, true, false);
+        let kept = download_menu(&done, true, false, false);
+        assert!(kept.iter().all(|item| item.id != "send"));
+        assert!(menu.iter().all(|item| item.id != "send"));
+        let sent = download_menu(&done, true, false, true);
+        assert_eq!(
+            download_menu_choice(&sent[2].id),
+            Some(DownloadMenuItem::Send)
+        );
+        assert_eq!(sent.len(), kept.len() + 1);
         assert_eq!(
             kept.last().unwrap().title,
             crate::platform_copy::MOVE_TO_TRASH
@@ -1067,7 +1004,7 @@ mod tests {
         use gpui::accesskit::Role;
 
         let copy_link = |download: &Download| {
-            let menu = download_menu(download, true, false);
+            let menu = download_menu(download, true, false, false);
             menu.iter()
                 .find(|item| item.id == "copy")
                 .expect("the menu keeps its item")

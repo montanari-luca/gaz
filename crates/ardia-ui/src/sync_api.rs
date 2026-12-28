@@ -76,6 +76,20 @@ pub enum SyncAction {
         profile: ProfileId,
         key: String,
     },
+    SendText {
+        profile: ProfileId,
+        text: String,
+        to: SendTo,
+    },
+    SendFile {
+        profile: ProfileId,
+        path: std::path::PathBuf,
+        to: SendTo,
+    },
+    ForgetDrop {
+        profile: ProfileId,
+        id: Option<String>,
+    },
     OpenRemoteTab {
         window: ardia_state::WindowId,
         profile: ProfileId,
@@ -108,6 +122,7 @@ pub enum SyncAnswer {
     Image(Option<Arc<Image>>),
     Folder(Option<FolderInfo>),
     Flag(bool),
+    Sent(Result<(), ardia_state::drops::DropProblem>),
     Recreated(FolderRecreateResult),
     RelayFound(String),
     Requests(Vec<JoinRequest>),

@@ -35,6 +35,7 @@ fn target(id: &str, name: &str, opens_schedules: bool) -> SendTarget {
         name: name.into(),
         kind: DeviceKind::Mac,
         opens_schedules,
+        takes_drops: false,
         os: None,
     }
 }

@@ -10,7 +10,7 @@ use ardia_ui::sync_join::POLL;
 
 const REFUSED: &str = "Cloudflare didn’t accept this token. Create a new one and try again.";
 
-fn folder(path: &str) -> FolderInfo {
+pub(super) fn folder(path: &str) -> FolderInfo {
     FolderInfo {
         path: path.to_owned(),
         default_path: "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Gaz Sync".into(),
@@ -21,7 +21,7 @@ fn folder(path: &str) -> FolderInfo {
     }
 }
 
-fn status(info: FolderInfo) -> SyncStatus {
+pub(super) fn status(info: FolderInfo) -> SyncStatus {
     SyncStatus {
         loaded: true,
         enabled: true,
@@ -35,13 +35,13 @@ fn status(info: FolderInfo) -> SyncStatus {
     }
 }
 
-fn choose(shot: &mut Shot, selector: &str) {
+pub(super) fn choose(shot: &mut Shot, selector: &str) {
     let at = bounds_of(shot, selector).center();
     click(shot, at, 1);
     shot.settle();
 }
 
-fn type_text(shot: &mut Shot, text: &str) {
+pub(super) fn type_text(shot: &mut Shot, text: &str) {
     for letter in text.chars() {
         let key = gpui::Keystroke {
             key: letter.to_string(),
@@ -296,6 +296,7 @@ fn scheduling(host: &MockUiHost) -> SyncStatus {
         name: name.into(),
         kind,
         opens_schedules,
+        takes_drops: false,
         os: None,
     };
     let targets = vec![

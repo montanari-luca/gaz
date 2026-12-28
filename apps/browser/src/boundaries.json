@@ -2206,6 +2206,17 @@
       "count": 2
     },
     {
+      "id": "rust-external-drop:ardia-ui/src/send_to_device/sheet.rs",
+      "source": "other-app",
+      "guard": "A file dropped on the Send to Device sheet: only the first path is taken, and only while a device can be chosen and nothing is being sent; it is shown by name and size, and leaves this device only when the person clicks Send. file_to_send refuses folders, links to nothing, what can't be read and more than 100 MB, both here and again when sending",
+      "checks": [
+        "crates/ardia-ui/src/send_to_device/sheet.rs#view.take(path.clone(), window, cx)",
+        "crates/ardia-state/src/drops.rs#pub fn file_to_send",
+        "crates/ardia-ui/src/tests/send_to_device.rs#a_dropped_file_goes_and_the_sheet_stays_to_show_it"
+      ],
+      "count": 3
+    },
+    {
       "id": "rust-external-drop:ardia-ui/src/bookmarks_bar/mod.rs",
       "source": "other-app",
       "guard": "Links dropped on the bookmarks bar: drop_links keeps only http(s) URLs and uses the dropped text as a title only when one link came, through fit::link_title",
@@ -2511,6 +2522,19 @@
         "crates/ardia-sync-protocol/src/schedule.rs#pub fn from_value",
         "crates/ardia-sync/src/scheduling_tests.rs#a_page_long_past_is_deleted_and_one_this_version_cannot_read_is_left_alone",
         "crates/ardia-state/tests/integration/scheduled_pages.rs#every_order_of_sleeps_crashes_edits_and_clock_changes_opens_a_page_at_most_once_in_time"
+      ]
+    },
+    {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/drops.rs#DropsAdapter",
+      "source": "sync",
+      "guard": "DropRecord::from_value reads a drop: record: a text of at most 64 KB, or a file whose name is already a clean file name, at most 100 MB, with a SHA-256, a blob id and 1 to 64 record keys that include its own; anything else is left alone. A file's parts open only under the sync keys, bound to their blob, number and count; it gets a name in the download folder only once its size and hash match, never over another file, marked as downloaded, and nothing opens it. Each record is taken at most once and none after 7 days",
+      "checks": [
+        "crates/ardia-sync/src/adapters/drops.rs#impl Adapter for DropsAdapter",
+        "crates/ardia-sync-protocol/src/drops.rs#pub fn from_value",
+        "crates/ardia-sync/src/drops/ledger_tests.rs#a_file_reaches_both_devices_once_and_is_deleted_only_then_in_every_order",
+        "crates/ardia-sync/src/drops/quit_tests.rs#a_file_arrives_whole_and_once_whenever_the_app_quits_even_twice",
+        "crates/ardia-sync/src/drops/quit_tests.rs#a_file_whose_bytes_are_not_the_announced_ones_never_shows_up",
+        "crates/ardia-sync/src/drops/quit_tests.rs#a_part_out_of_place_is_never_accepted"
       ]
     },
     {

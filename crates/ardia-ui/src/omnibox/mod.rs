@@ -373,7 +373,9 @@ fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<Com
             !incognito
                 || !matches!(
                     spec.command,
-                    Command::ToggleAdaptiveDarkModeForSite | Command::TogglePinnedRow
+                    Command::ToggleAdaptiveDarkModeForSite
+                        | Command::TogglePinnedRow
+                        | Command::SendToDevice
                 )
         })
         .filter(|spec| spec.variants.is_empty() || spec.chooses.is_some())

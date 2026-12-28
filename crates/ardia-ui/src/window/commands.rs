@@ -747,7 +747,10 @@ impl BrowserWindowView {
             drop(self.host.sync_action(action));
             return;
         }
-        if self.run_send_tab(id) || self.run_open_later(id, window, cx) {
+        if self.run_send_tab(id)
+            || self.run_open_later(id, window, cx)
+            || self.run_send_to_device(id, window, cx)
+        {
             return;
         }
         if id == crate::sidebar::tab_switcher::KEY_ID {
@@ -1598,6 +1601,9 @@ impl BrowserWindowView {
             Command::ToolTour => {
                 let keys = crate::keybindings::hint(&self.state, "toggleSidebar");
                 crate::onboarding::tour::start_from_command(self.window_id.clone(), keys, cx);
+            }
+            Command::SendToDevice => {
+                self.send_to_device(crate::send_to_device::Load::Nothing, window, cx);
             }
             Command::TidyPins => {
                 for msg in

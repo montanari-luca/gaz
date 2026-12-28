@@ -145,6 +145,7 @@ const AUTOMATION: &[(&str, Decision)] = &[
     ("returnToPinnedUrl", Decision::Run),
     ("tabSwitcher", Decision::NeedsPerson),
     ("share", Decision::NeedsPerson),
+    ("sendToDevice", Decision::NeedsPerson),
     ("reportProblem", Decision::NeedsPerson),
     ("keyboardShortcuts", Decision::Run),
     ("copyDiagnostics", Decision::Run),

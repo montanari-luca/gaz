@@ -299,6 +299,15 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         SyncAction::CancelOpenLater { profile, key } => {
             SyncAnswer::Flag(engine.cancel_schedule(&profile, &key))
         }
+        SyncAction::SendText { profile, text, to } => {
+            SyncAnswer::Sent(engine.send_text(&profile, &text, &to))
+        }
+        SyncAction::SendFile { profile, path, to } => {
+            SyncAnswer::Sent(engine.send_file(&profile, &path, &to))
+        }
+        SyncAction::ForgetDrop { profile, id } => {
+            SyncAnswer::Flag(engine.forget_drop(&profile, id.as_deref()))
+        }
         SyncAction::AddSharedFolder { window } => {
             crate::shared_folders::add_shared_folder(context, &window)
         }

@@ -154,6 +154,7 @@ mod row_double_click_targets;
 mod search_bar_own_shortcut;
 mod see_through_chrome;
 mod selected_glow;
+mod send_to_device;
 mod settings_app_icon_preview;
 mod settings_card_press;
 mod settings_chinese;

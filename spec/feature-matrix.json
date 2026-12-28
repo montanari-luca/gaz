@@ -2263,6 +2263,13 @@
       "android": "shared",
       "mobileAction": "Select"
     },
+    "sendToDevice": {
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "desktop-only:phones-take-sent-sites-only",
+      "android": "desktop-only:phones-take-sent-sites-only"
+    },
     "setAppearance": {
       "macos": "implemented",
       "windows": "implemented",

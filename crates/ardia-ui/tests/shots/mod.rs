@@ -15,6 +15,7 @@ mod media_pill;
 mod overlay_stage;
 mod plugin_tabs;
 mod plugins;
+mod sending;
 mod settings;
 mod sidebar;
 mod sidebar_text;
@@ -423,6 +424,7 @@ pub fn main() {
         ("sync-pairing", sync::shoot_connecting_a_device),
         ("sync-first-run", sync::shoot_sync_in_the_first_setup),
         ("sync-scheduled", sync::shoot_scheduled_pages),
+        ("sync-send", sending::shoot_sending_to_a_device),
         ("settings-plugins", plugins::shoot_the_plugins_settings),
         ("control-pill", plugins::shoot_the_control_pill),
         ("tab-containers", containers::shoot_tab_containers),

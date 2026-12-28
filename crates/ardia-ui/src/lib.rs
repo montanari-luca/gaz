@@ -38,6 +38,7 @@ pub mod profiles;
 mod reorder_row;
 pub mod report;
 pub mod scale;
+pub mod send_to_device;
 pub mod settings;
 pub mod shell_widgets;
 pub mod sidebar;
