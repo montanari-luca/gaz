@@ -106,6 +106,11 @@ pub enum SyncAction {
         profile: ProfileId,
         device: String,
     },
+    AskPlace {
+        profile: ProfileId,
+        device: String,
+        url: String,
+    },
     AddSharedFolder {
         window: ardia_state::WindowId,
     },

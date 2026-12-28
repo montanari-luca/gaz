@@ -593,7 +593,7 @@ Profiles).
 | `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"], "sched" where scheduled pages open, "drop" where sent texts and files arrive, "cmd" where another device may close tabs) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
 | `bm:<sync key>` | profile | `{ k, p (parent: its sync key, "bar" or "other"), t, u, a (added), pos }` | Bookmarks are Chrome's (BookmarkModel). A node's sync key is its Chrome UUID, or, for a bookmark synced before 0.2.20, its old id (`bm-…`, kept on Chrome's node as meta info `ac_sync_key`); every Mac makes an old key the node `bookmarkUuidFor` gives it, so Macs on either version name a bookmark alike (no renames, no duplicates; tested). Favicons stay local. A node whose folder was deleted elsewhere lands in Other Bookmarks; a cycle from two concurrent moves is broken the same way on every Mac (tested). Nothing is published or applied until the tree has been read from Chrome |
 | `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`ardia://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
-| `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }] }`: that device's 30 most recent open http and https tabs | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:` |
+| `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }], a? }`: that device's 30 most recent open http and https tabs, and in `a` when the first of them was last in use, to the minute | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:`. Computers add `a`; see Continue from another device. The phones and older versions neither write nor read it |
 | `otab:t:<tab key>`, `otab:g:<group key>`, `otab:on` | profile | a regular tab `{ u, t, pos, g, a }` (its page and title, its place in the profile's one order, its innermost regular group's key or `null`, and when it was last selected, to the minute) and a regular group `{ n, i, c, p }` (name, icon, colour, parent group's key or `null`); `otab:on` is `{ on }`, written beside them when the switch goes off or on | only while the profile syncs all open tabs; see All open tabs. The key is the tab's or group's `pinKey`, else its id. No released adapter's prefix starts `otab` (the pinned area's claims `pin…`), so older Macs and the iPhone keep the records in their replica and snapshots and never tombstone them (tested with the 0.2.40 adapters) |
 | `send:<uuid>` | profile | `{ u, t, to (device id), from (device id), at (ms), pl? }`: a tab sent to another device; `pl` is the place on the page, `{ y?, h?, s?, m? }` | Send Tab to Device; see below. Versions before `pl` and the phones read the other fields by name and ignore it (tested with the phone core) |
 | `sched:<uuid>` | profile | `{ u, t, w (local wall time, "2026-12-29T06:00"), to? (device ids; without it, every device), from (device id), at (ms) }`: a page to open later | Open Later; see Scheduled pages. Versions before it and the phones have no adapter for `sched:`, so they keep the records in their replica and snapshots untouched and open none (tested with the phone core) |
@@ -766,6 +766,30 @@ Here and Close a Tab There.
   after 30 days, and forgets its own answers then.
 - `ardia-sync/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
   reopened tabs with an injected clock; `ardia-app/tests/integration/device_commands.rs` runs two devices over a folder.
+
+### Continue from another device
+
+When another computer was in use a few minutes ago, the new tab page shows a card with the page used there, and the
+command bar for a new tab shows it as its last row. Settings › General › Sync › Continue from your other devices
+(`continueFromDevices`, on by default, synced) turns it off.
+- **What is published.** Only `a` in `tabs:`, beside the open tabs that record already lists: when the first of them was
+  last in use, rounded down to the minute. In use means that the tab was opened or chosen, or that it is shown in the
+  browser window in front and a key or the pointer moved. Linux doesn't tell the time of the last input, so there only opening
+  and choosing a tab count. A private window never counts. With the setting off, the next sync takes `a` out.
+- **How often.** `a` never starts a sync. A cycle that runs anyway writes it with the list's next change, or alone at
+  most once in 5 minutes (`ardia-sync-merge/src/last_use.rs`): at most 12 writes an hour and 288 a day for a profile whose
+  window is in front all day. Through a relay a write is one request, and then every device looks for what is new and
+  the others fetch it: about 10 requests with five devices. All five in use without a break for 24 hours come to about
+  14,400 of the 100,000 requests Cloudflare's free plan allows a day, and one person uses one device at a time. A device
+  nobody uses writes nothing.
+- **What is offered.** The first tab of the device used last, if that was within 15 minutes (or up to 2 ahead, for clocks
+  that differ). Never the page of the device used before it, never in a private window, and not a page used here since.
+- **In the command bar** the row comes after all others, and only while nothing is typed. Return never picks it by itself, even when it is the
+  only row. The compact bar doesn't show it.
+- **The place.** Picking the page opens it at once, or shows the tab that already has it, and then asks the other device
+  for the place with a `cmd:` that says `place` (see Tabs on other devices). Nothing closes there. A place that comes after
+  the page loaded moves it only if nobody scrolled or used it. A device with the setting off tells no place.
+- The phones publish no `a`, so a page used on a phone isn't offered yet.
 
 ### Sent texts and files
 

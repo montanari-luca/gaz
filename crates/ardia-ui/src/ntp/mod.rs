@@ -1,6 +1,7 @@
 pub mod extras;
 pub mod motion;
 pub mod personalize;
+mod pick_up_card;
 pub mod power_up;
 
 use crate::primitives::tokens::typography::TextRole;

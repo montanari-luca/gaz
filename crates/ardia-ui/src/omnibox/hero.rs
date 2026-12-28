@@ -437,6 +437,7 @@ impl BrowserWindowView {
                         .send(HostCommand::RunBookmarklet(tab.id.clone(), url));
                 }
             }
+            Outcome::Command(id) if self.run_pick_up(&id, window, cx) => {}
             Outcome::Command(id) => {
                 self.dismiss_bar(window, cx);
                 super::organize::run_command(self, &id, window, cx);

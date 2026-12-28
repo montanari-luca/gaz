@@ -566,7 +566,8 @@ impl BrowserWindowView {
                 | HostTopics::MENU_BAR
                 | HostTopics::PAGE_PRESSED
                 | HostTopics::SWITCHER_KEYS
-                | HostTopics::PEOPLE,
+                | HostTopics::PEOPLE
+                | HostTopics::SYNC,
             window,
             cx,
             Self::on_host_data,
@@ -2377,6 +2378,10 @@ impl BrowserWindowView {
         }
         let style = crate::omnibox::view::field_style(&self.look, variant);
         let state = Arc::clone(&self.state);
+        self.panel.pick_up = target
+            .as_ref()
+            .and_then(|_| crate::pick_up::offered(self.host.as_ref(), &state, &self.window_id))
+            .map(|offer| crate::pick_up::row(&offer));
         self.panel.incognito = state
             .window(self.window_id.as_str())
             .is_some_and(|w| w.kind == ardia_state::windows::WindowKind::Incognito);

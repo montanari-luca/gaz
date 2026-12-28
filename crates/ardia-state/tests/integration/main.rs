@@ -57,6 +57,7 @@ mod page_frame_menu_bar;
 mod page_update_scope;
 mod parked_pins;
 mod peek_link_tabs;
+mod pick_up;
 mod pin_guard;
 mod pin_homes;
 mod pinned_blank_address;

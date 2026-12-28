@@ -27,6 +27,7 @@ pub mod omnibox;
 pub mod onboarding;
 pub mod open_later;
 pub mod pages;
+pub mod pick_up;
 pub mod platform;
 pub use ardia_state::platform_copy;
 pub mod plugins;

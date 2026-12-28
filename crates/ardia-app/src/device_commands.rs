@@ -110,6 +110,9 @@ impl AppCoordinator {
             .iter()
             .flat_map(|url| tabs_showing(state, &profile, url))
             .collect();
+        if verb == Verb::Place && !state.settings.continue_from_devices {
+            tabs.clear();
+        }
         tabs.sort();
         tabs.dedup();
         let checks = tabs.into_iter().map(|tab| {
@@ -314,7 +317,20 @@ impl AppCoordinator {
                 self.keep_place_in(&tab, url, place);
             }
         }
+        if notice.command.verb == Verb::Place {
+            self.keep_place_told(&state, profile, notice);
+        }
         self.say_of_command(profile, notice);
+    }
+
+    fn keep_place_told(&self, state: &BrowserState, profile: &ProfileId, notice: &CommandNotice) {
+        let answers = notice.command.answer.iter().flatten();
+        for (url, answer) in notice.command.pages.iter().zip(answers) {
+            let shown = tabs_showing(state, profile, url).into_iter().next();
+            if let (Some(place), Some(tab)) = (&answer.place, shown) {
+                self.keep_place_in(&tab, url, place);
+            }
+        }
     }
 }
 
@@ -351,6 +367,19 @@ pub(crate) fn close_remote_tab(
         context.on_main(move |app| app.say_closing(&profile, &device, &url));
     }
     is_asked
+}
+
+pub(crate) fn ask_place(
+    context: &ActionContext,
+    profile: ProfileId,
+    device: String,
+    url: String,
+) -> bool {
+    let engine = context.engine();
+    let is_listed = listed(engine, &profile, &device)
+        .iter()
+        .any(|tab| tab.url == url);
+    is_listed && engine.send_command(&profile, &device, Verb::Place, &[url], new_key())
 }
 
 pub(crate) fn bring_tabs(

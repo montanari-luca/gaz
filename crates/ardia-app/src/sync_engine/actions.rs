@@ -335,6 +335,13 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         } => SyncAnswer::Flag(crate::device_commands::close_remote_tab(
             context, profile, device, url,
         )),
+        SyncAction::AskPlace {
+            profile,
+            device,
+            url,
+        } => SyncAnswer::Flag(crate::device_commands::ask_place(
+            context, profile, device, url,
+        )),
         SyncAction::BringTabs {
             window,
             profile,

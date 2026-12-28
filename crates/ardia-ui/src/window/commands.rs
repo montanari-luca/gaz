@@ -722,7 +722,7 @@ impl BrowserWindowView {
             }
             return;
         }
-        if self.run_device_command(id) {
+        if self.run_device_command(id) || self.run_pick_up(id, window, cx) {
             return;
         }
         if id == crate::popovers::menu_items::ADD_SHARED_FOLDER {

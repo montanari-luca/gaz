@@ -79,6 +79,12 @@ Folder sync makes no network request: it writes sealed files to a folder you pic
 them (`packages/sync/sync.md`). Only Google Drive sync and relay sync, listed above, send anything themselves. The phone apps (`apps/iphone`,
 `apps/android`) are out of scope here, except for their site icons and the relay.
 
+With Continue from your other devices on, a syncing computer adds one thing to the open tabs it already syncs: when the
+first of them was last in use, to the minute. It is sealed like the rest. The other computers read it to offer that page, and
+ask for the place on it only when you continue there. It goes out at most once in 5 minutes by itself, so the folder's
+service or the relay can tell from the times of the files that the computer is in use. Private windows never count. Turn it off in
+Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`).
+
 The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as
 a computer: sealed files, a live connection while the app is in front, no cookies and no redirects
 (`apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift`). Remove it with Stop Syncing in Settings › Sync.

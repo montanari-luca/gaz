@@ -130,6 +130,7 @@ mod peek_glass;
 mod peek_over_page_input;
 mod peek_split_find;
 mod people;
+mod pick_up;
 mod picture_tab_click;
 mod pin_boundary;
 mod pin_drag;

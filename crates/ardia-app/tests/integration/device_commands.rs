@@ -456,3 +456,131 @@ fn a_page_the_other_device_does_not_list_is_never_asked_for() {
     assert_eq!(only.command.pages, [PLAIN]);
     assert_eq!(json!(only.command.verb.name()), "close");
 }
+
+fn used_at(rig: &Rig) -> Option<i64> {
+    let engine = ui_bridge::running(&rig.app)?;
+    let lists = engine.published().view.remote_tabs;
+    lists.get(&home())?.first()?.used_at
+}
+
+fn until_told(rig: &mut Rig, other: &Other, is_told: bool) {
+    rig.until("the time of last use to follow the switch", |rig| {
+        other.engine.run_cycle_now(false, false);
+        cycle(rig);
+        (used_at(rig).is_some() == is_told).then_some(())
+    });
+}
+
+fn let_devices_continue(store: &BrowserStore, on: bool) {
+    let patch = ardia_state::settings::SettingsPatch::new().set("continueFromDevices", on);
+    let from_sync = false;
+    store
+        .dispatch(Action::UpdateSettings { patch, from_sync })
+        .expect("the switch");
+}
+
+#[test]
+fn the_page_used_on_another_device_is_offered_and_continues_at_its_place() {
+    let mut rig = Rig::new();
+    let (_folder, other) = joined(&mut rig);
+    let before = ardia_state::store::now_ms();
+    let (_, device) = studio_shows(&mut rig, &other, &[FORM]);
+    until_told(&mut rig, &other, true);
+    let told = used_at(&rig).expect("a time of last use");
+    assert!(told > before - 60_000 && told <= ardia_state::store::now_ms());
+    let (here, window) = (state(&rig), window(&rig));
+    let engine = ui_bridge::running(&rig.app).expect("sync runs");
+    let devices = engine.published().view.remote_tabs[&home()].clone();
+    let now = ardia_state::store::now_ms();
+    let offer = ardia_state::pick_up::pick_up(&here, &window, &devices, now).expect("an offer");
+    assert_eq!((offer.url.as_str(), &offer.device_id), (FORM, &device));
+
+    let tab = open(&rig, FORM);
+    let action = SyncAction::AskPlace {
+        profile: home(),
+        device,
+        url: FORM.into(),
+    };
+    let mut asked = ui_bridge::action(&rig.app, action);
+    let asked = rig.until("an answer", |_| asked.try_recv().ok().flatten());
+    assert!(matches!(asked, SyncAnswer::Flag(true)));
+    let [TabCommand { key, command }] = is_waiting(&mut rig, &other)
+        .try_into()
+        .expect("one command");
+    assert_eq!((command.verb, command.pages.len()), (Verb::Place, 1));
+    let there = other.store().snapshot();
+    let place = Place {
+        scrolled: 640,
+        room: 5_000,
+        line: "It was a bright cold day".into(),
+        seconds: 0,
+    };
+    let answer = CommandAnswer {
+        key,
+        profile: home(),
+        command,
+        pages: vec![AnsweredPage {
+            tab: tabs_showing(&there, &home(), FORM).into_iter().next(),
+            answer: PageAnswer {
+                stay: None,
+                place: Some(place),
+            },
+        }],
+        now: ardia_state::store::now_ms(),
+    };
+    other
+        .store()
+        .dispatch(Action::AnswerCommand(answer))
+        .expect("answered");
+    let kept = showing(&other.store().snapshot(), FORM);
+    assert_eq!(kept, 1, "the page stays open there");
+    other.engine.run_cycle_now(false, false);
+    let page = rig.app.engine_tab(&tab).expect("a page");
+    cycle(&mut rig);
+    rig.engine.set_evaluator(|_, _| Ok(Some(true.into())));
+    rig.until("the place to be restored", |rig| {
+        pump(rig);
+        rig.engine
+            .calls()
+            .iter()
+            .any(|call| {
+                matches!(call, ardia_engine::mock::MockCall::Evaluate(at, code)
+                if *at == page && code.contains("It was a bright cold day"))
+            })
+            .then_some(())
+    });
+}
+
+#[test]
+fn the_switch_turned_off_takes_back_the_time_of_last_use() {
+    let mut rig = Rig::new();
+    let (_folder, other) = joined(&mut rig);
+    studio_shows(&mut rig, &other, &[PLAIN]);
+    until_told(&mut rig, &other, true);
+    for on in [false, true, false] {
+        let_devices_continue(other.store(), on);
+        until_told(&mut rig, &other, on);
+    }
+}
+
+#[test]
+fn a_device_tells_no_place_while_its_switch_is_off() {
+    let mut rig = Rig::new();
+    let (_folder, other) = joined(&mut rig);
+    open(&rig, PLAIN);
+    let place = json!({ "x": 0, "y": 640, "h": 5_000, "s": "The best of times", "m": 0 });
+    rig.engine
+        .set_evaluator(move |_, _| Ok(Some(place.clone())));
+    for (on, expected) in [(true, Some(640)), (false, None)] {
+        let_devices_continue(rig.app.store(), on);
+        let key = ask(&mut rig, &other, Verb::Place, &[PLAIN]);
+        let answers = answered(&mut rig, &key);
+        let told = answers[0].place.as_ref().map(|place| place.scrolled);
+        assert_eq!(told, expected, "{on}: {answers:?}");
+        rig.until("the answer to be heard", |rig| {
+            cycle(rig);
+            other.engine.run_cycle_now(false, false);
+            to_do(&other).is_empty().then_some(())
+        });
+    }
+}

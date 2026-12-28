@@ -11,6 +11,7 @@ mod later_row;
 pub mod motion;
 pub mod organize;
 mod page_address;
+mod pick_up_row;
 pub mod provider_queries;
 pub mod pulse;
 mod selection;
@@ -246,6 +247,7 @@ pub struct CommandPanel {
     pub providers: Vec<ActiveProvider>,
     pub keyword_scopes: bool,
     pub open_later: Option<crate::open_later::Offer>,
+    pub pick_up: Option<Suggestion>,
     provider_rows: HashMap<String, (String, Vec<ProviderRow>)>,
     provider_round: u64,
     provider_tasks: Vec<gpui::Task<()>>,
@@ -519,6 +521,7 @@ impl CommandPanel {
             providers: Vec::new(),
             keyword_scopes: true,
             open_later: None,
+            pick_up: None,
             provider_rows: HashMap::new(),
             provider_round: 0,
             provider_tasks: Vec::new(),
@@ -916,6 +919,7 @@ impl CommandPanel {
             None => SuggestionResult::default(),
         };
         let result = self.with_later_row(result);
+        let result = self.with_pick_up_row(result, &state.settings);
         let completion = if prevent_inline || self.scope.is_some() {
             String::new()
         } else {
@@ -986,7 +990,7 @@ impl CommandPanel {
         if self.shown_rows_key.as_ref() != Some(&rows.key)
             || !same_rows(&self.result.items, &rows.result.items)
         {
-            self.set_selection((!rows.result.items.is_empty()).then_some(0));
+            self.set_selection(Self::first_to_pick(&rows.result));
         }
         self.shown_rows_key = Some(rows.key);
         self.completion = rows.completion;
@@ -1423,7 +1427,7 @@ impl CommandPanel {
         }) {
             return Outcome::Stay;
         }
-        let index = (!self.result.items.is_empty()).then(|| self.selected_index());
+        let index = self.row_for_enter();
         self.choose(index, disposition, engine, cx)
     }
 
