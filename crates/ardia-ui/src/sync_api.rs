@@ -30,6 +30,12 @@ pub enum SyncAction {
     ChooseGoogleDrive {
         cleanup: bool,
     },
+    SetUpRelay {
+        token: Option<PhraseText>,
+        start_over: bool,
+    },
+    OpenRelayTokenPage,
+    ForgetRelayLogin,
     FolderInfo(Option<String>),
     AddRemoteProfile(String),
     RemoveRemoteProfile(String),
@@ -84,6 +90,7 @@ pub enum SyncAnswer {
     Folder(Option<FolderInfo>),
     Flag(bool),
     Recreated(FolderRecreateResult),
+    RelayFound(String),
 }
 
 pub type SyncReply = futures::channel::oneshot::Receiver<SyncAnswer>;

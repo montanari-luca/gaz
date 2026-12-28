@@ -17,7 +17,10 @@ use crate::sync_api::{
 };
 use crate::{UiHost, bind_global_keybindings};
 
-fn open(cx: &mut TestAppContext, host: &Arc<MockUiHost>) -> WindowHandle<SettingsWindowView> {
+pub(super) fn open(
+    cx: &mut TestAppContext,
+    host: &Arc<MockUiHost>,
+) -> WindowHandle<SettingsWindowView> {
     host.open_window(WindowKind::Main, Some("https://example.com"));
     open_settings(cx, host)
 }
@@ -33,7 +36,11 @@ fn open_settings(
     handle
 }
 
-fn run(cx: &mut TestAppContext, handle: WindowHandle<SettingsWindowView>, command: &str) {
+pub(super) fn run(
+    cx: &mut TestAppContext,
+    handle: WindowHandle<SettingsWindowView>,
+    command: &str,
+) {
     handle.with_view(cx, |view, window, cx| {
         view.handle(
             Msg::Command(SharedString::from(format!("settings:sync:{command}"))),
@@ -44,14 +51,14 @@ fn run(cx: &mut TestAppContext, handle: WindowHandle<SettingsWindowView>, comman
     cx.run_until_parked();
 }
 
-fn sheet(
+pub(super) fn sheet(
     cx: &mut TestAppContext,
     handle: WindowHandle<SettingsWindowView>,
 ) -> Option<&'static str> {
     handle.read_view(cx, |view, _| view.sync.sheet_name())
 }
 
-fn shown(
+pub(super) fn shown(
     cx: &mut TestAppContext,
     handle: WindowHandle<SettingsWindowView>,
     selector: &'static str,
@@ -61,7 +68,7 @@ fn shown(
     visual.debug_bounds(selector).is_some()
 }
 
-fn folder() -> FolderInfo {
+pub(super) fn folder() -> FolderInfo {
     FolderInfo {
         path: "/tmp/sync-test/Ardia Sync".into(),
         default_path: "/tmp/sync-test/Ardia Sync".into(),
@@ -72,7 +79,7 @@ fn folder() -> FolderInfo {
     }
 }
 
-fn on(state: SyncState) -> SyncStatus {
+pub(super) fn on(state: SyncState) -> SyncStatus {
     SyncStatus {
         loaded: true,
         enabled: true,

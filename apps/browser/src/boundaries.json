@@ -3407,6 +3407,39 @@
       "detected": false
     },
     {
+      "id": "desktop-sync-relay:setup",
+      "source": "sync-relay",
+      "guard": "Cloudflare's replies are capped and come only from its fixed HTTPS address, redirects refused. The account and the workers.dev name must have the expected shape, and the relay's address is built from that name and must answer as a relay before it is saved.",
+      "checks": [
+        "crates/ardia-sync/src/relay/cloudflare.rs#fn ask_at",
+        "crates/ardia-sync/src/relay/cloudflare.rs#fn only_account",
+        "crates/ardia-sync/src/relay/cloudflare.rs#fn address",
+        "crates/ardia-sync/src/relay/cloudflare.rs#fn is_relay"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:sign-in",
+      "source": "sync-relay",
+      "guard": "The loopback callback accepts bounded requests to its own host and path with the matching state. PKCE binds the code exchange, and the login is used for the setup and then revoked, never saved.",
+      "checks": [
+        "crates/ardia-sync/src/oauth/redirect.rs#fn callback",
+        "crates/ardia-sync/src/relay/cloudflare_login.rs#fn granted",
+        "crates/ardia-sync/src/relay/cloudflare_login.rs#fn sign_out"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:move-note",
+      "source": "sync",
+      "guard": "A note that sync moved is followed only if it opens with the sync key, names a well-formed relay address and that relay already holds this same sync. At most a few addresses are tried in a cycle.",
+      "checks": [
+        "crates/ardia-sync/src/relay/moving.rs#fn follow_move",
+        "crates/ardia-sync/src/relay/moving.rs#fn holds_this_sync"
+      ],
+      "detected": false
+    },
+    {
       "id": "desktop-folder:relative-files",
       "source": "plugin",
       "guard": "Linux opens descendants beneath a held folder with openat2 and refuses symbolic links and mount crossings. Windows opens plain names relative to a held handle, refuses named streams and every reparse point that can redirect (links, junctions and any tag other than a cloud-file placeholder), reopens a cloud-file placeholder through its own validated handle so reading it hydrates the same file, and applies the same size limits as the other platforms.",

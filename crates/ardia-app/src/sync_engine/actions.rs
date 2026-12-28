@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use ardia_sync::relay::setup::{Existing, RelaySetup};
 use ardia_ui::sync_api::{SyncAction, SyncAnswer};
 
 use super::host::SyncHost;
@@ -113,6 +114,28 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
                 Ok(location) => SyncAnswer::Path(Some(location)),
                 Err(error) => SyncAnswer::Failed(error),
             }
+        }
+        SyncAction::SetUpRelay { token, start_over } => {
+            let token = token.map(|token| zeroize::Zeroizing::new(token.0));
+            let existing = if start_over {
+                Existing::Replace
+            } else {
+                Existing::Keep
+            };
+            let token = token.as_ref().map(|token| token.as_str());
+            match engine.set_up_relay(token, existing, platform::open_url) {
+                Ok(RelaySetup::Ready) => SyncAnswer::Done,
+                Ok(RelaySetup::Found(location)) => SyncAnswer::RelayFound(location),
+                Err(problem) => SyncAnswer::Failed(problem),
+            }
+        }
+        SyncAction::OpenRelayTokenPage => {
+            platform::open_url(&ardia_sync::relay::setup::relay_token_page());
+            SyncAnswer::Done
+        }
+        SyncAction::ForgetRelayLogin => {
+            engine.forget_relay_login();
+            SyncAnswer::Done
         }
         SyncAction::FolderInfo(path) => SyncAnswer::Folder(engine.folder_answer(path)),
         SyncAction::AddRemoteProfile(sync_id) => {

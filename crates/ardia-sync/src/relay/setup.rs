@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use ardia_state::sync_api::{relay_address, relay_location};
+use ardia_state::sync_api::{relay_address, relay_location, relay_sign_in_offered};
 use zeroize::Zeroizing;
 
 use super::cloudflare::{Cloudflare, Published, wait_until_ready};
@@ -56,10 +56,6 @@ pub fn relay_token_page() -> String {
     super::cloudflare::token_page()
 }
 
-pub fn relay_sign_in_offered() -> bool {
-    login::offered()
-}
-
 impl SyncEngine {
     pub fn set_up_relay(
         &self,
@@ -75,7 +71,8 @@ impl SyncEngine {
         }
         let token = match token {
             Some(token) => Zeroizing::new(token.trim().to_owned()),
-            None => desk.login(open)?,
+            None if relay_sign_in_offered() => desk.login(open)?,
+            None => return Err("Paste the token from Cloudflare first.".into()),
         };
         let done = self.set_up_with_token(&token, existing);
         if !matches!(done, Ok(RelaySetup::Found(_))) {

@@ -20,6 +20,7 @@ mod sidebar;
 mod sidebar_text;
 mod site_controls;
 mod splits;
+mod sync;
 mod tab_hover;
 mod tab_motion;
 mod tab_status;
@@ -418,6 +419,7 @@ pub fn main() {
             "settings-theme-hex",
             settings::shoot_the_theme_editor_hex_field_in_settings,
         ),
+        ("sync-relay", sync::shoot_the_relay_setup),
         ("settings-plugins", plugins::shoot_the_plugins_settings),
         ("control-pill", plugins::shoot_the_control_pill),
         ("tab-containers", containers::shoot_tab_containers),

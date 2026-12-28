@@ -104,6 +104,10 @@ pub fn chosen_folder(
     })
 }
 
+pub fn relay_sign_in_offered() -> bool {
+    option_env!("GAZ_CLOUDFLARE_CLIENT_ID").is_some_and(|id| !id.is_empty())
+}
+
 pub fn google_drive_offered() -> bool {
     crate::platform_copy::PLATFORM.is_mac()
         && option_env!("ARDIA_GOOGLE_DRIVE_MAC_LAB") == Some("1")

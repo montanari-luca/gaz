@@ -23,10 +23,6 @@ const REDIRECT: Page = Page {
     path: "/cloudflare",
 };
 
-pub(crate) fn offered() -> bool {
-    CLIENT_ID.is_some_and(|id| !id.is_empty())
-}
-
 pub(crate) fn sign_in(open: impl FnOnce(&str)) -> Result<Zeroizing<String>, String> {
     let client = CLIENT_ID.unwrap_or_default();
     let redirect = Redirect::listen(REDIRECT, PORT)?;

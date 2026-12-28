@@ -229,6 +229,7 @@ mod switch_hold;
 mod switch_to_other_window;
 mod switcher_extras;
 mod switcher_release_order;
+mod sync_relay_sheet;
 mod sync_sheets;
 mod tab_hold;
 mod tab_layout_toggle;

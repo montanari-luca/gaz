@@ -3371,7 +3371,7 @@ function unthemedSurfaces(source) {
 const paperSurfaces = {
   [`${ui}/ntp/extras.rs::postage_stamp`]: { hits: 1, why: "a stamp printed on the release notes page, which is light paper in both appearances" },
   [`${ui}/settings/sync_sheets.rs::recovery_kit_sheet`]: { hits: 1, why: "the recovery kit preview is a picture of a printed white page" },
-  [`${ui}/settings/sync_sheets.rs::connect_sheet`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
+  [`${ui}/settings/sync_sheets/connect.rs::connect_sheet`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
 };
 
 test("UI surfaces paint the theme, never a hard-coded white", () => {

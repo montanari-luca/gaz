@@ -256,6 +256,31 @@ Drive objects in place. The Mac's stop dialog separately offers to delete the sh
 records connection, access and oversized record counts. Cross-client visibility in one Cloud project still needs a
 paired real-account check.
 
+### Relay storage
+
+A relay is an optional sync location for desktop: one Cloudflare Worker in the person's own free account
+([apps/relay](../../apps/relay/README.md)). It carries the same sealed files as folder sync under the same `chain`, `scope`
+and `id` tags. Cloudflare can see the account, the opaque names, sizes and times. The recovery phrase and keys stay on the
+device; the Worker holds only the SHA-256 of a token derived from the phrase.
+
+- The saved location is `ardia-relay:<host>`. Only a plain host name over HTTPS is accepted, or a loopback address in tests.
+- One request per look: `changes?after=<seq>&epoch=<id>` lists what arrived since the last one. The client keeps the
+  listing in memory. A different epoch, a gap or an odd answer is an error, so it can never look like an empty folder.
+- A live connection only makes the next check come sooner. The regular check stays, every 15 seconds, or every minute while
+  the connection is up.
+- A file is at most 4 MB, as on Drive, and larger groups of edits are split the same way.
+- Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
+
+**Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. In a build with an OAuth client
+(`GAZ_CLOUDFLARE_CLIENT_ID` at build time) the person signs in on Cloudflare's page; without one, Gaz opens Cloudflare's
+filled-in token page and the person pastes the token. Either is used for the setup and then dropped. If the account already
+has a relay, Gaz offers to join it with the recovery phrase or to start over.
+
+**Move to Cloudflare…** moves a folder sync. The device creates the chain on the relay, then writes one sealed note with the
+relay's address to the old folder (scope `moved`). Every device, the mover included, follows the note once the relay holds
+this same chain, and uploads everything it has, so no device's edits depend on another's. Nothing is undone after the note
+is written: another device may already have followed it. The old folder's files are left in place.
+
 ## Merge
 
 Each scope holds a replica: `key → { h: HLC, v: value | null, o: [device, seq] }`.

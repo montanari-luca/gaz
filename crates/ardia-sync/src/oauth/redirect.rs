@@ -63,7 +63,7 @@ impl Redirect {
                 let message = if result.is_ok() {
                     format!("Return to Gaz to finish {service} setup.")
                 } else {
-                    format!("{service} sign-in was cancelled.")
+                    format!("{service} sign-in was canceled.")
                 };
                 let _ = write!(
                     stream,
@@ -131,7 +131,7 @@ impl Redirect {
         }
         Some(match (denied, code) {
             (false, Some(code)) => Ok(code),
-            (true, None) => Err(format!("{} sign-in was cancelled.", self.page.service)),
+            (true, None) => Err(format!("{} sign-in was canceled.", self.page.service)),
             _ => return None,
         })
     }
@@ -231,7 +231,7 @@ mod tests {
         );
         assert_eq!(
             outcome(vec![(declined, "200")], redirect),
-            Err("Test sign-in was cancelled.".to_owned())
+            Err("Test sign-in was canceled.".to_owned())
         );
         let silent = Redirect::listen(PAGE, 0).unwrap();
         assert_eq!(

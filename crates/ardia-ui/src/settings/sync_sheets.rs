@@ -35,8 +35,6 @@ pub const CLOUD_DRIVE: &str = "iCloud Drive";
 pub const TURN_ON_CLOUD_DRIVE: &str = "Turn on iCloud Drive in System Settings";
 pub const PREVIEW_WIDTH: f32 = 168.;
 pub const PREVIEW_HEIGHT: f32 = 217.;
-pub const SYNC_CODE_SIZE: f32 = 176.;
-pub const SYNC_CODE_QUIET: f32 = 16.;
 pub const SYNC_ICON: f32 = 28.;
 pub const TICK: Duration = Duration::from_secs(30);
 pub const PREFIX: &str = "settings:sync:";
@@ -101,6 +99,10 @@ pub enum SyncSheet {
         words: Option<Vec<String>>,
         feedback: Option<RecoveryFeedback>,
     },
+    Relay {
+        step: relay::RelayStep,
+        error: Option<String>,
+    },
     Stop,
     DeleteData {
         understood: bool,
@@ -123,6 +125,7 @@ impl SyncSheet {
             SyncSheet::Phrase { .. } => "phrase",
             SyncSheet::Joined => "joined",
             SyncSheet::Connect { .. } => "connect",
+            SyncSheet::Relay { .. } => "relay",
             SyncSheet::Stop => "stop",
             SyncSheet::DeleteData { .. } => "deleteData",
         }
@@ -143,6 +146,7 @@ pub struct SyncUi {
     seen: Option<(bool, SyncState, Option<String>)>,
     tick: Option<gpui::Task<()>>,
     phrase_watch: Option<gpui::Subscription>,
+    pub relay: relay::RelayUi,
 }
 
 impl SyncUi {
@@ -155,6 +159,7 @@ impl SyncUi {
         style: crate::primitives::text_input::InputStyle,
         cx: &mut Context<SettingsWindowView>,
     ) {
+        relay::set_style(self, &style, cx);
         if let Some(input) = &self.phrase_input {
             input.update(cx, |input, cx| input.set_style(style, cx));
         }
@@ -243,22 +248,27 @@ fn open(
         });
     }
     if kit {
-        ask(
-            view,
-            SyncAction::RecoveryKitPreview {
-                width: PREVIEW_WIDTH,
-            },
-            cx,
-            |view, answer, _| {
-                if let (SyncAnswer::Image(image), Some(SyncSheet::RecoveryKit { preview, .. })) =
-                    (answer, view.sync.sheet.as_mut())
-                {
-                    *preview = image;
-                }
-            },
-        );
+        preview_recovery_kit(view, cx);
     }
     cx.notify();
+}
+
+fn show_recovery_kit(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowView>) {
+    view.sync.sheet = Some(SyncSheet::recovery_kit());
+    preview_recovery_kit(view, cx);
+}
+
+fn preview_recovery_kit(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowView>) {
+    let action = SyncAction::RecoveryKitPreview {
+        width: PREVIEW_WIDTH,
+    };
+    ask(view, action, cx, |view, answer, _| {
+        if let (SyncAnswer::Image(image), Some(SyncSheet::RecoveryKit { preview, .. })) =
+            (answer, view.sync.sheet.as_mut())
+        {
+            *preview = image;
+        }
+    });
 }
 
 fn phrase_input(
@@ -305,6 +315,7 @@ pub fn close(
         finish_stop(view, false, cx);
         return;
     }
+    relay::closed(view, cx);
     view.sync.sheet = None;
     window.focus(&view.focus, cx);
     cx.notify();
@@ -358,9 +369,12 @@ fn show_menu(
     .detach();
 }
 
+mod connect;
 mod in_window_menus;
 mod menus;
+pub mod relay;
 
+use connect::connect_sheet;
 pub use in_window_menus::close_menu;
 use in_window_menus::{
     ADVANCED_MENU, KIT_MENU, MORE_MENU, advanced_items, menu_button, more_items,
@@ -485,25 +499,7 @@ fn turn_on(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowView>) 
                     view.sync.failure = Some(problem);
                     reload_folder(view, cx);
                 }
-                _ => {
-                    view.sync.sheet = Some(SyncSheet::recovery_kit());
-                    ask(
-                        view,
-                        SyncAction::RecoveryKitPreview {
-                            width: PREVIEW_WIDTH,
-                        },
-                        cx,
-                        |view, answer, _| {
-                            if let (
-                                SyncAnswer::Image(image),
-                                Some(SyncSheet::RecoveryKit { preview, .. }),
-                            ) = (answer, view.sync.sheet.as_mut())
-                            {
-                                *preview = image;
-                            }
-                        },
-                    );
-                }
+                _ => show_recovery_kit(view, cx),
             }
         },
     );
@@ -589,6 +585,7 @@ pub fn run(
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
     match command {
+        _ if relay::run(view, command, window, cx) => {}
         "turnOn" | "menu:new" => turn_on(view, cx),
         "more" => show_menu(view, MORE_MENU, more_items(info.as_ref()), window, cx),
         "advanced" => show_menu(
@@ -1038,9 +1035,21 @@ pub fn label_of(info: &FolderInfo) -> String {
     label_of_on(PlatformProfile::current(), info)
 }
 
+fn place_of(info: &FolderInfo) -> String {
+    match crate::sync_api::relay_address(&info.path) {
+        Some(address) => crate::i18n::tf(
+            "Your Cloudflare relay at {address}",
+            &[("address", address)],
+        ),
+        None => label_of(info),
+    }
+}
+
 pub fn label_of_on(profile: PlatformProfile, info: &FolderInfo) -> String {
     if crate::sync_api::google_drive_account(&info.path).is_some() {
         "Google Drive".into()
+    } else if crate::sync_api::relay_address(&info.path).is_some() {
+        "your Cloudflare relay".into()
     } else {
         folder_label_on(profile.platform, &info.path, home().as_deref())
     }
@@ -1449,160 +1458,6 @@ pub fn numbered(index: usize) -> String {
     format!("{:>2} ", index + 1)
 }
 
-fn connect_sheet(
-    view: &SettingsWindowView,
-    qr: Option<Arc<Image>>,
-    words: Option<Vec<String>>,
-    feedback: Option<RecoveryFeedback>,
-) -> AnyElement {
-    let p = view.look.p;
-    let frame = SYNC_CODE_SIZE + SYNC_CODE_QUIET * 2.;
-    let shown = qr.is_some();
-    let code = div()
-        .debug_selector(|| "sync-code".into())
-        .flex_none()
-        .size(px(frame))
-        .rounded(px(radius::control()))
-        .border_1()
-        .border_color(p.group_border)
-        .bg(if shown {
-            crate::primitives::theme_bridge::hsla(ardia_theme::RgbaColor::WHITE)
-        } else {
-            p.group_fill
-        })
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(match qr {
-            Some(image) => gpui::img(image).size(px(SYNC_CODE_SIZE)).into_any_element(),
-            None => button(
-                view,
-                "sync-show-code",
-                "Show Code",
-                ButtonKind::Plain,
-                false,
-                cmd("showCode"),
-            ),
-        });
-    let note = div()
-        .flex_1()
-        .min_w_0()
-        .text_size(px(type_size::small()))
-        .line_height(px(line_height::body()))
-        .text_color(p.text_secondary)
-        .child(platform_copy::SYNC_QR_NOTE)
-        .children(feedback.map(|feedback| {
-            let notice = match feedback {
-                RecoveryFeedback::CodeHidden => Notice::new(
-                    "sync-connect-verification",
-                    NoticeTone::Info,
-                    "The code wasn’t shown. Check that device authentication is available, then try Show Code again.",
-                    &p,
-                ),
-                RecoveryFeedback::WordsHidden => Notice::new(
-                    "sync-connect-verification",
-                    NoticeTone::Info,
-                    "The words weren’t shown. Check that device authentication is available, then try Show Words again.",
-                    &p,
-                ),
-                RecoveryFeedback::Failed => Notice::new(
-                    "sync-connect-failed",
-                    NoticeTone::Error,
-                    "Couldn’t load your recovery information. Check that Sync is on and try again.",
-                    &p,
-                ),
-            };
-            div().mt(px(space::M)).child(notice)
-        }));
-    let grid = words.as_ref().map(|words| {
-        div()
-            .debug_selector(|| "sync-words".into())
-            .mt(px(space::XL))
-            .p(px(space::ML))
-            .rounded(px(radius::control()))
-            .bg(p.group_fill)
-            .flex()
-            .flex_wrap()
-            .children(words.iter().enumerate().map(|(i, word)| {
-                TextRole::Supporting
-                    .apply(div())
-                    .w(gpui::relative(0.25))
-                    .py(px(space::XS))
-                    .font_family(crate::look::mono_font())
-                    .flex()
-                    .child(
-                        div()
-                            .text_color(p.text_tertiary)
-                            .child(SharedString::from(numbered(i))),
-                    )
-                    .child(
-                        div()
-                            .text_color(p.text)
-                            .child(SharedString::from(word.clone())),
-                    )
-            }))
-    });
-    Dialog::sheet("sync-connect-sheet", SheetSize::L, &p)
-        .on_dismiss(view.emit.dismiss(command("close")))
-        .child(sheet_title(
-            "Connect Another Device",
-            Some(platform_copy::current_sync_connect_subtitle().into()),
-            None,
-            &p,
-        ))
-        .child(
-            div()
-                .mt(px(space::XL))
-                .flex()
-                .items_center()
-                .gap(px(space::XL))
-                .child(code)
-                .child(note),
-        )
-        .children(grid)
-        .child(dialog_actions(
-            Some(
-                div()
-                    .flex()
-                    .gap(px(space::M))
-                    .child(button(
-                        view,
-                        "sync-toggle-words",
-                        if words.is_some() {
-                            "Hide Words"
-                        } else {
-                            "Show Words"
-                        },
-                        ButtonKind::Plain,
-                        false,
-                        cmd("toggleWords"),
-                    ))
-                    .child(button(
-                        view,
-                        "sync-copy-words",
-                        "Copy Words",
-                        ButtonKind::Plain,
-                        !PlatformProfile::current()
-                            .capabilities
-                            .copies_recovery_words(),
-                        cmd("copyWords"),
-                    ))
-                    .into_any_element(),
-            ),
-            None,
-            [button(
-                view,
-                "sync-connect-done",
-                "Done",
-                ButtonKind::Primary,
-                false,
-                cmd("close"),
-            )],
-            &p,
-        ))
-        .into_any_element()
-}
-
 fn stop_sheet(view: &SettingsWindowView) -> AnyElement {
     let p = view.look.p;
     Dialog::sheet("sync-stop-sheet", SheetSize::S, &p)
@@ -1655,6 +1510,8 @@ fn delete_sheet(view: &SettingsWindowView, understood: bool, busy: bool) -> AnyE
             "Delete Sync Data?",
             Some(if view.sync_status.folder.as_deref().and_then(crate::sync_api::google_drive_account).is_some() {
                 "Remove the shared sync from Google Drive? This stops sync on all devices. Uploads that were already in progress can leave encrypted files in Drive. Your data on each device stays.".into()
+            } else if view.sync_status.folder.as_deref().and_then(crate::sync_api::relay_address).is_some() {
+                "Remove the shared sync from your Cloudflare relay? This stops sync on all devices. Your data on each device stays.".into()
             } else {
                 platform_copy::current_sync_delete_subtitle().into()
             }),
@@ -1720,6 +1577,7 @@ pub fn sheet(view: &SettingsWindowView, cx: &gpui::App) -> Option<AnyElement> {
             words,
             feedback,
         } => connect_sheet(view, qr, words, feedback),
+        SyncSheet::Relay { step, error } => relay::relay_sheet(view, step, error, cx),
         SyncSheet::Stop => stop_sheet(view),
         SyncSheet::DeleteData { understood, busy } => delete_sheet(view, understood, busy),
     })
@@ -2051,6 +1909,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
                 )],
             ));
         }
+        rows.push(relay::offer_row(view));
         out = out.child(crate::primitives::list::group(&p, lit(view, rows)));
         if let Some(failure) = view.sync.failure.clone() {
             out = out.child(caption(&p, failure, true));
@@ -2070,8 +1929,14 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
     let uses_drive = info
         .as_ref()
         .is_some_and(|i| crate::sync_api::google_drive_account(&i.path).is_some());
-    let folder_missing =
-        !uses_drive && offline && info.as_ref().is_some_and(|i| !i.exists) && !cloud_drive_off;
+    let uses_relay = info
+        .as_ref()
+        .is_some_and(|i| crate::sync_api::relay_address(&i.path).is_some());
+    let folder_missing = !uses_drive
+        && !uses_relay
+        && offline
+        && info.as_ref().is_some_and(|i| !i.exists)
+        && !cloud_drive_off;
     let first = if locked {
         button(
             view,
@@ -2135,12 +2000,12 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
         row(
             &p,
             None,
-            Some(if uses_drive {
+            Some(if uses_drive || uses_relay {
                 "Sync location".into()
             } else {
                 "Sync folder".into()
             }),
-            Some(info.as_ref().map_or_else(|| " ".to_owned(), label_of)),
+            Some(info.as_ref().map_or_else(|| " ".to_owned(), place_of)),
             if uses_drive && crate::sync_api::google_drive_offered() {
                 let choosing = view.sync.choosing_google_drive;
                 vec![button(
@@ -2155,8 +2020,10 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
                     choosing,
                     cmd("chooseGoogleDrive"),
                 )]
-            } else {
+            } else if uses_relay || locked {
                 Vec::new()
+            } else {
+                vec![relay::move_button(view, engine.state != SyncState::Updated)]
             },
         ),
         crate::settings::panes::what_syncs(view, synced.len(), all_tabs),
