@@ -7,6 +7,7 @@ mod cycle_crash;
 mod drive;
 mod folder_news;
 pub mod host;
+mod http_client;
 pub mod keys;
 pub mod links;
 pub mod local_files;
@@ -19,6 +20,7 @@ mod platform;
 pub mod policy;
 pub mod profile_sync;
 pub mod quit;
+mod relay;
 pub mod remote_tab;
 pub mod session_marks;
 mod setting_edits;
@@ -71,7 +73,7 @@ use std::time::{Duration, Instant};
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
     FolderInfo, FolderRecreateResult, PhraseProblem, SyncState, google_drive_account,
-    google_drive_location,
+    google_drive_location, is_remote, relay_address,
 };
 use ardia_state::sync_engine::Clock;
 use ardia_state::sync_engine::scope::{
@@ -95,6 +97,7 @@ use store::{CommitError, Durable, RealFs, StoreHandle};
 use vault::{ChainStatus, NewFolderError, Ubiquity, Vault};
 
 pub const CYCLE_MS: u64 = 15_000;
+pub const RELAYED_CYCLE_MS: u64 = 60_000;
 pub const AFTER_EDIT_MS: u64 = 3_000;
 const FOLDER_WATCH_DEBOUNCE_MS: u64 = 75;
 pub const QUIT_WAIT: Duration = Duration::from_secs(3);
@@ -156,6 +159,7 @@ pub struct SyncEngine {
     drive_sign_in: AtomicBool,
     quitting: Arc<AtomicBool>,
     folder_patience: Arc<FolderPatience>,
+    relay: relay::engine::Link,
     memory: Arc<Mutex<AdapterMemory>>,
     published: Mutex<summary::Published>,
     setting_edits: Mutex<SettingEdits>,
@@ -470,6 +474,7 @@ impl SyncEngine {
             folder_op: AtomicBool::new(false),
             drive_sign_in: AtomicBool::new(false),
             folder_patience: FolderPatience::new(quitting.clone()),
+            relay: Default::default(),
             quitting,
             memory: Arc::new(Mutex::new(AdapterMemory::default())),
             published: Mutex::new(summary::Published::default()),
@@ -561,6 +566,9 @@ impl SyncEngine {
                 drive_cleanup_pending: false,
             };
         }
+        if let Some(info) = path.and_then(|path| self.relay_info(path)) {
+            return info;
+        }
         let chosen = path.map(PathBuf::from).unwrap_or_else(|| default.clone());
         let icloud_drive_exists_here = self.policy().icloud_supported;
         let exists = vault::is_dir(&chosen);
@@ -624,6 +632,8 @@ impl SyncEngine {
     ) -> Vault {
         if let Some(account) = google_drive_account(folder) {
             Vault::google_drive(keys, self.drive_credentials(account))
+        } else if let Some(vault) = self.relayed(folder, &keys) {
+            vault
         } else {
             Vault::new(Path::new(folder), keys, self.ubiquity.clone())
         }
@@ -991,7 +1001,7 @@ impl SyncEngine {
         doc.enabled
             .then(|| doc.folder.clone())
             .flatten()
-            .filter(|f| !f.trim().is_empty() && google_drive_account(f).is_none())
+            .filter(|f| !f.trim().is_empty() && !is_remote(f))
     }
 
     pub fn note_folder_changed_paths(&self, paths: &[String]) {
@@ -1305,6 +1315,9 @@ impl SyncEngine {
                 self.publish_chain_gone(status, folder, consent, was_offline)
             }
             None => match problem {
+                TransportError::Unreadable(reason) if relay_address(folder).is_some() => {
+                    self.publish_status(SyncState::Offline, Some(reason), None)
+                }
                 TransportError::Unreadable(_) => self.publish_status(
                     SyncState::Offline,
                     Some("The sync folder can’t be read. Check that it’s still there and that Gaz can open it.".to_owned()),
@@ -1339,6 +1352,8 @@ impl SyncEngine {
                     } else {
                         drive::Problem::Unavailable.to_string()
                     }
+                } else if let Some(problem) = self.relay_problem(folder) {
+                    problem.to_string()
                 } else {
                     let info = self.folder_info(Some(folder));
                     ardia_state::sync_api::unavailable_folder_error(Some(&info), COMPUTER)
@@ -1504,6 +1519,11 @@ impl SyncEngine {
         if google_drive_account(folder).is_some() {
             return FolderRecreateResult::Failed(
                 "Set up a new Google Drive sync if the previous sync was deleted.".into(),
+            );
+        }
+        if relay_address(folder).is_some() {
+            return FolderRecreateResult::Failed(
+                "Set up your relay again if the previous sync was deleted.".into(),
             );
         }
         let info = self.folder_info(Some(folder));
@@ -2042,46 +2062,6 @@ impl SyncEngine {
         Ok(())
     }
 
-    fn set_up_in(&self, folder: &str, beside_data: bool) -> Result<(), TurnOnError> {
-        if !self.policy().folder_sync_supported && google_drive_account(folder).is_none() {
-            return Err(TurnOnError::Folder(SYNC_FOLDERS_UNSUPPORTED.to_owned()));
-        }
-        self.check_location(folder, beside_data)?;
-        let device = ardia_state::sync_engine::sync_core::new_file_id()
-            .map_err(|_| TurnOnError::Unavailable)?;
-        let entropy = ardia_state::sync_engine::sync_core::phrase::generate_entropy()
-            .map_err(|_| TurnOnError::Unavailable)?;
-        if !self.key_store.save(&entropy[..], &device) {
-            return Err(TurnOnError::Keychain(SECRET_STORE.to_owned()));
-        }
-        self.keys.set(Some(&entropy[..]));
-        let ready = if google_drive_account(folder).is_some() {
-            Ok(())
-        } else {
-            std::fs::create_dir_all(folder).map_err(|e| e.to_string())
-        };
-        let created = ready.and_then(|_| {
-            self.vault(folder)
-                .ok_or_else(|| "locked".to_owned())?
-                .create_chain()
-                .map_err(|e| e.to_string())
-        });
-        if let Err(problem) = created {
-            self.forget(&device);
-            return Err(TurnOnError::Folder(problem));
-        }
-        if let Err(problem) = self.begin(folder, &device, false) {
-            if let Some(vault) = self.vault(folder)
-                && let Err(left) = vault.delete_chain()
-            {
-                log::warn!("[sync] the new sync data couldn't be removed: {left}");
-            }
-            self.forget(&device);
-            return Err(TurnOnError::Folder(problem));
-        }
-        Ok(())
-    }
-
     pub fn enter_phrase(&self, folder: &str, text: &str) -> Result<(), PhraseProblem> {
         let locked = {
             let inner = self.inner.lock();
@@ -2105,7 +2085,11 @@ impl SyncEngine {
             &entropy[..],
         ));
         let probe = self.vault_with_keys(&folder, keys);
+        if let Some(answer) = Self::relay_accepts(&probe) {
+            answer?;
+        }
         let matches = match probe.drive_chain_exists() {
+            None if relay_address(&folder).is_some() => true,
             Some(Err(drive::Problem::MarkerNotVisible)) => false,
             Some(result) => result.map_err(|_| PhraseProblem::Unavailable)?,
             None => probe.local_chain_state().map_err(|_| {
@@ -2219,7 +2203,9 @@ impl SyncEngine {
                 (doc.folder.clone(), doc.types.clone())
             };
             let mut fresh = SyncDoc {
-                folder: if drive_account.is_none() {
+                folder: if drive_account.is_none()
+                    && !(delete_data && folder.as_deref().and_then(relay_address).is_some())
+                {
                     folder.clone()
                 } else {
                     None

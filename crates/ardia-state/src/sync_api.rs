@@ -37,6 +37,46 @@ pub fn google_drive_location(account: &str) -> String {
     format!("{GOOGLE_DRIVE_PREFIX}{account}")
 }
 
+const RELAY_PREFIX: &str = "ardia-relay:";
+
+pub fn relay_address(location: &str) -> Option<&str> {
+    let address = location.strip_prefix(RELAY_PREFIX)?;
+    relay_url(address).map(|_| address)
+}
+
+pub fn relay_location(address: &str) -> String {
+    format!("{RELAY_PREFIX}{address}")
+}
+
+pub fn relay_url(address: &str) -> Option<String> {
+    if let Some(port) = address.strip_prefix("127.0.0.1:") {
+        return port
+            .parse::<u16>()
+            .is_ok_and(|parsed| parsed > 0 && parsed.to_string() == port)
+            .then(|| format!("http://{address}"));
+    }
+    let is_label = |label: &str| {
+        (1..=63).contains(&label.len())
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    };
+    let labels: Vec<_> = address.split('.').collect();
+    (address.len() <= 253
+        && labels.len() >= 2
+        && labels.iter().copied().all(is_label)
+        && labels
+            .last()
+            .is_some_and(|last| last.bytes().any(|byte| byte.is_ascii_lowercase())))
+    .then(|| format!("https://{address}"))
+}
+
+pub fn is_remote(location: &str) -> bool {
+    google_drive_account(location).is_some() || relay_address(location).is_some()
+}
+
 pub const STALE_ICLOUD_DEFAULTS: [&str; 3] = [
     "Library/Mobile Documents/com~apple~CloudDocs/Gaz Sync",
     "Library/Mobile Documents/com~apple~CloudDocs/Ardia Sync",
@@ -534,6 +574,62 @@ pub fn joined_message(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relay_location_holds_only_a_plain_host() {
+        for (address, url) in [
+            (
+                "gaz-relay.someone.workers.dev",
+                "https://gaz-relay.someone.workers.dev",
+            ),
+            ("sync.example.com", "https://sync.example.com"),
+            ("127.0.0.1:8787", "http://127.0.0.1:8787"),
+        ] {
+            assert_eq!(relay_url(address).as_deref(), Some(url));
+            let location = relay_location(address);
+            assert_eq!(relay_address(&location), Some(address));
+            assert!(is_remote(&location));
+            assert_eq!(google_drive_account(&location), None);
+        }
+        let long = format!("{}.dev", "a.".repeat(130));
+        for address in [
+            "",
+            "localhost",
+            "Example.com",
+            "example.com/path",
+            "example.com:443",
+            "someone@example.com",
+            "example.com?a=b",
+            "example.com#a",
+            "-a.example.com",
+            "a-.example.com",
+            "a..example.com",
+            ".example.com",
+            "example.com.",
+            "exa mple.com",
+            "exämple.com",
+            "10.0.0.1",
+            "[::1]:80",
+            "127.0.0.1",
+            "127.0.0.1:0",
+            "127.0.0.1:08787",
+            "127.0.0.1:+80",
+            "127.0.0.1:99999",
+            "127.0.0.1:80@example.com",
+            long.as_str(),
+        ] {
+            assert_eq!(relay_url(address), None, "{address}");
+            assert_eq!(relay_address(&relay_location(address)), None, "{address}");
+        }
+        for folder in [
+            "/Users/me/Sync",
+            "C:\\Sync",
+            "gaz-relay.someone.workers.dev",
+            "",
+        ] {
+            assert!(!is_remote(folder), "{folder}");
+        }
+    }
 
     #[test]
     fn copy_matches_the_old_sync_sheets() {

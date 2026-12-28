@@ -86,7 +86,7 @@ async function body(request, most) {
   return bytes;
 }
 
-async function ids(request) {
+async function wants(request) {
   let value;
   try {
     value = JSON.parse(new TextDecoder().decode(await body(request, MAX_JSON)));
@@ -94,9 +94,9 @@ async function ids(request) {
     if (problem instanceof Refusal) throw problem;
     refuse(400, "bad-request");
   }
-  const list = value?.ids;
-  if (!Array.isArray(list) || list.length > MAX_IDS) refuse(400, "bad-request");
-  return [...new Set(list.map(tagged))];
+  const { ids, most = BATCH_BYTES } = value ?? {};
+  if (!Array.isArray(ids) || ids.length > MAX_IDS || !Number.isSafeInteger(most)) refuse(400, "bad-request");
+  return { ids: [...new Set(ids.map(tagged))], most: Math.min(most, BATCH_BYTES) };
 }
 
 const same = (left, right) => {
@@ -187,7 +187,9 @@ export class Relay {
       if (this.fact(`deleted:${tagged(chain)}`)) refuse(410, "chain-deleted");
       const current = this.fact("chain");
       if (current && current !== chain) refuse(409, "other-chain");
-      if (!current) this.remember("chain", chain);
+      if (current) return;
+      this.remember("chain", chain);
+      this.remember("epoch", crypto.randomUUID());
     });
     return json({ ok: true });
   }
@@ -211,8 +213,13 @@ export class Relay {
     this.live(chain);
     const after = whole(params.get("after") ?? "0", Number.MAX_SAFE_INTEGER);
     const seq = this.seq();
-    const listing = params.get("listing") === "1";
-    const reset = after > seq || (!listing && after > 0 && after < Number(this.fact("floor") ?? 0));
+    const floor = Number(this.fact("floor") ?? 0);
+    const listing = params.get("listing");
+    const epoch = this.fact("epoch");
+    const reset =
+      after > seq ||
+      (after > 0 && params.get("epoch") !== epoch) ||
+      (after > 0 && (listing === null ? after < floor : listing !== String(floor)));
     const from = reset ? 0 : after;
     const found = this.rows(
       `SELECT scope, id, seq, size, made, gone FROM files WHERE seq > ? ORDER BY seq LIMIT ${PAGE + 1}`,
@@ -223,6 +230,8 @@ export class Relay {
     const now = this.now();
     return json({
       seq: more ? page.at(-1).seq : seq,
+      epoch,
+      floor,
       more,
       reset,
       files: page.map((row) =>
@@ -267,14 +276,14 @@ export class Relay {
 
   async "POST read"(request, [chain, scope]) {
     tagged(scope);
-    const wanted = await ids(request);
+    const { ids: wanted, most } = await wants(request);
     this.live(chain);
     const parts = [];
     let size = 0;
     for (const id of wanted) {
       const [row] = this.rows("SELECT size FROM files WHERE scope = ? AND id = ? AND gone = 0", scope, id);
       if (!row) continue;
-      if (parts.length && size + row.size > BATCH_BYTES) break;
+      if (parts.length && size + row.size > most) break;
       const bytes = this.media(scope, id, row.size);
       if (!bytes) continue;
       const head = new Uint8Array(30);
@@ -288,7 +297,7 @@ export class Relay {
 
   async "POST remove"(request, [chain, scope]) {
     tagged(scope);
-    const wanted = await ids(request);
+    const { ids: wanted } = await wants(request);
     const removed = this.together(() => {
       this.live(chain);
       let seq = this.seq();

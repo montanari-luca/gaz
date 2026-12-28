@@ -6,11 +6,19 @@ import { CHAIN, SCOPE, host, tag } from "./host.mjs";
 const { MAX_FILE } = exported.Relay.limits;
 const bytes = (text) => new TextEncoder().encode(text);
 const file = (n) => `/v1/file/${CHAIN}/${SCOPE}/${tag(n)}`;
-const changes = (after, listing = "") => `/v1/changes/${CHAIN}?after=${after}${listing}`;
+const epochs = new WeakMap();
+const changes = async (relay, after, listing = "") => {
+  const reply = await relay.call("GET", `/v1/changes/${CHAIN}?after=${after}&epoch=${epochs.get(relay)}${listing}`);
+  if (reply.json.epoch) epochs.set(relay, reply.json.epoch);
+  delete reply.json.epoch;
+  if (reply.json.floor === 0) delete reply.json.floor;
+  return reply;
+};
 
 async function joined() {
   const relay = host();
   assert.equal((await relay.call("PUT", `/v1/chain/${CHAIN}`)).status, 200);
+  await changes(relay, 0);
   return relay;
 }
 
@@ -36,7 +44,7 @@ test("only the owner's token reaches stored data", async () => {
   for (const token of [null, "", "x".repeat(43), "t".repeat(42), "t".repeat(44)])
     for (const [method, path] of [
       ["GET", "/v1/state"],
-      ["GET", changes(0)],
+      ["GET", `/v1/changes/${CHAIN}?after=0`],
       ["PUT", file(1)],
       ["DELETE", `/v1/chain/${CHAIN}`],
       ["GET", "/v1/mail"],
@@ -54,7 +62,7 @@ test("a stored file is listed, read back and announced to every other device", a
   const [mine, other] = [relay.listen("a"), relay.listen("b")];
   assert.equal((await relay.call("PUT", file(1), { body: bytes("one"), device: "a" })).status, 200);
   relay.clock.now += 500;
-  const listed = (await relay.call("GET", changes(0))).json;
+  const listed = (await changes(relay, 0)).json;
   assert.deepEqual(listed, { seq: 1, more: false, reset: false, files: [[SCOPE, tag(1), 3, 500]] });
   const read = await relay.call("POST", `/v1/read/${CHAIN}/${SCOPE}`, { body: { ids: [tag(1), tag(2)] } });
   assert.deepEqual([...unpack(read.bytes)], [[tag(1), "one"]]);
@@ -66,7 +74,7 @@ test("a file never changes once written, and a repeated upload counts once", asy
   const relay = await joined();
   assert.equal((await relay.call("PUT", file(1), { body: bytes("one") })).status, 200);
   assert.equal((await relay.call("PUT", file(1), { body: bytes("one") })).status, 200);
-  assert.equal((await relay.call("GET", changes(0))).json.seq, 1);
+  assert.equal((await changes(relay, 0)).json.seq, 1);
   assert.equal((await relay.call("PUT", file(1), { body: bytes("two") })).json.error, "exists");
   await relay.call("POST", `/v1/remove/${CHAIN}/${SCOPE}`, { body: { ids: [tag(1)] } });
   assert.equal((await relay.call("PUT", file(1), { body: bytes("one") })).json.error, "exists");
@@ -78,7 +86,7 @@ test("removals reach a device that already knew the file", async () => {
   await relay.call("PUT", file(2), { body: bytes("two") });
   for (let round = 0; round < 2; round++)
     assert.equal((await relay.call("POST", `/v1/remove/${CHAIN}/${SCOPE}`, { body: { ids: [tag(1), tag(9)] } })).status, 200);
-  assert.deepEqual((await relay.call("GET", changes(2))).json, {
+  assert.deepEqual((await changes(relay, 2)).json, {
     seq: 3,
     more: false,
     reset: false,
@@ -104,14 +112,15 @@ test("every device ends with the same listing however far behind it was", async 
   });
   relay.place("chain").forget(5_000);
   const catchUp = async (after, known) => {
-    let listing = after === 0;
+    let [listing, floor] = [after === 0, 0];
     for (let turn = 0; ; turn++) {
       assert.ok(turn < 10, "the listing never ended");
-      const page = (await relay.call("GET", changes(after, listing ? "&listing=1" : ""))).json;
+      const page = (await changes(relay, after, listing ? `&listing=${floor}` : "")).json;
       if (page.reset) {
         known.clear();
         listing = true;
       }
+      floor = page.floor ?? 0;
       for (const [, id, size] of page.files) size === undefined ? known.delete(id) : known.add(id);
       after = page.seq;
       if (!page.more) return known;
@@ -134,11 +143,20 @@ test("a deleted chain is told apart from a missing one and never comes back", as
   assert.equal((await relay.call("PUT", `/v1/chain/${other}`)).json.error, "other-chain");
   await relay.call("PUT", file(1), { body: bytes("one") });
   assert.equal((await relay.call("DELETE", `/v1/chain/${CHAIN}`)).status, 200);
-  assert.equal((await relay.call("GET", changes(0))).json.error, "chain-deleted");
+  assert.equal((await changes(relay, 0)).json.error, "chain-deleted");
   assert.equal((await relay.call("PUT", file(2), { body: bytes("late") })).json.error, "chain-deleted");
   assert.equal((await relay.call("PUT", `/v1/chain/${CHAIN}`)).json.error, "chain-deleted");
   assert.equal((await relay.call("PUT", `/v1/chain/${other}`)).status, 200);
   assert.deepEqual((await relay.call("GET", `/v1/changes/${other}`)).json.files, []);
+});
+
+test("a rebuilt relay is never mistaken for the one a device knew", async () => {
+  const [old, rebuilt] = [await joined(), await joined()];
+  for (const relay of [old, rebuilt]) await relay.call("PUT", file(1), { body: bytes("one") });
+  assert.equal((await changes(old, 1)).json.reset, false);
+  epochs.set(rebuilt, epochs.get(old));
+  const page = (await changes(rebuilt, 1)).json;
+  assert.deepEqual([page.reset, page.files.length], [true, 1]);
 });
 
 test("bad names, empty files and oversized files are refused", async () => {
@@ -167,6 +185,8 @@ test("a large read is cut into batches that lose nothing", async () => {
     for (const id of unpack(packed).keys()) found.add(id);
   }
   assert.equal(asks, 3);
+  const slow = await relay.call("POST", `/v1/read/${CHAIN}/${SCOPE}`, { body: { ids: wanted, most: 1 } });
+  assert.equal(unpack(slow.bytes).size, 1);
 });
 
 test("a full store and a spent daily limit are named, and leave nothing half written", async () => {
@@ -181,7 +201,7 @@ test("a full store and a spent daily limit are named, and leave nothing half wri
     const reply = await relay.call("PUT", file(1), { body: bytes("one") });
     assert.deepEqual([reply.status, reply.json.error], [status, code]);
     storage.failWith = null;
-    assert.deepEqual((await relay.call("GET", changes(0))).json, { seq: 0, more: false, reset: false, files: [] });
+    assert.deepEqual((await changes(relay, 0)).json, { seq: 0, more: false, reset: false, files: [] });
   }
   relay.env.RELAY.get = () => ({
     fetch: async () => {

@@ -212,11 +212,7 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             })
             .is_some(),
         ),
-        SyncAction::RevealFolder(path)
-            if ardia_ui::sync_api::google_drive_account(&path).is_some() =>
-        {
-            SyncAnswer::Done
-        }
+        SyncAction::RevealFolder(path) if ardia_ui::sync_api::is_remote(&path) => SyncAnswer::Done,
         SyncAction::RevealFolder(path) => {
             platform::reveal(&path);
             SyncAnswer::Done

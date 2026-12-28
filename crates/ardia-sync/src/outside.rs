@@ -175,6 +175,9 @@ impl EngineOutside {
                 }
             };
         }
+        if let Some(address) = ardia_state::sync_api::relay_address(folder) {
+            return self.delete_relayed(address, folder, keys);
+        }
         let vault = Vault::new(Path::new(folder), keys, self.ubiquity.clone());
         let Some(in_use) = self.in_use(Path::new(folder), &vault.chain_path()) else {
             return EffectOutcome::Later;
@@ -191,6 +194,25 @@ impl EngineOutside {
             Ok(()) => EffectOutcome::Done,
             Err(problem) => {
                 log::warn!("[sync] deleting sync data failed: {problem}");
+                EffectOutcome::Later
+            }
+        }
+    }
+
+    fn delete_relayed(&self, address: &str, folder: &str, keys: Arc<SyncKeys>) -> EffectOutcome {
+        if self.active.lock().folder.as_deref() == Some(Path::new(folder)) {
+            let Some(active) = self.keys.keys() else {
+                return EffectOutcome::Later;
+            };
+            if active.chain_tag() == keys.chain_tag() {
+                return EffectOutcome::Done;
+            }
+        }
+        let vault = Vault::relayed(keys, crate::relay::Session::new(address));
+        match vault.delete_chain() {
+            Ok(()) => EffectOutcome::Done,
+            Err(problem) => {
+                log::warn!("[sync] deleting the relay's sync data is pending: {problem}");
                 EffectOutcome::Later
             }
         }

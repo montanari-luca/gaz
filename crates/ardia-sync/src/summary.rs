@@ -205,8 +205,7 @@ pub(super) fn oversized_by_kind(doc: &SyncDoc, scopes: &Scopes) -> BTreeMap<&'st
     if doc
         .folder
         .as_deref()
-        .and_then(ardia_state::sync_api::google_drive_account)
-        .is_none()
+        .is_none_or(|folder| !ardia_state::sync_api::is_remote(folder))
     {
         return BTreeMap::new();
     }

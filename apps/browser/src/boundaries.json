@@ -5,6 +5,7 @@
     "main-world": "a value returned from script evaluated in the page's main world, which the page can rewrite (Chromium evaluates there; WebKit uses an isolated world)",
     "sync": "a record from another device that holds the sync key",
     "sync-drive": "Google Drive metadata, sealed media, upload confirmations, OAuth replies and local OAuth redirects for sync",
+    "sync-relay": "answers and live messages from the person's own Cloudflare relay, and Cloudflare's API while setting it up",
     "other-app": "another app on this Mac, through an opened URL, an Apple Event, a notification, or an input event posted while it is in front",
     "plugin": "an approved plugin, within its manifest's permissions",
     "socket": "a same-user process on the control socket while cliControl is on (set by the Command Line plugin's switch in Settings > Plugins, or by Settings > Advanced > Let programs control Ardia where Command Line isn't installed)",
@@ -3347,7 +3348,7 @@
       "guard": "The download is bounded by its declared size and the transport cap. Each candidate must authenticate against the logical scope and file ID before merge.",
       "checks": [
         "crates/ardia-sync/src/drive.rs#fn download",
-        "crates/ardia-sync/src/vault/mod.rs#fn open_drive_copies"
+        "crates/ardia-sync/src/vault/drive.rs#fn open_drive_copies"
       ],
       "detected": false
     },
@@ -3370,6 +3371,38 @@
         "crates/ardia-sync/src/drive/oauth.rs#fn exchange",
         "crates/ardia-sync/src/drive/oauth.rs#fn read_account",
         "crates/ardia-sync/src/drive/oauth.rs#fn token"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:listing",
+      "source": "sync-relay",
+      "guard": "A page of changes is checked whole before any of it is used: names must be sync tags, sizes and ages in range, the position must move forward and the store must be the one known so far. A failed or odd answer is an error, never an empty listing.",
+      "checks": [
+        "crates/ardia-sync/src/relay/index.rs#fn checked",
+        "crates/ardia-sync/src/relay/index.rs#fn take",
+        "crates/ardia-sync/src/relay.rs#fn refusal"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:media",
+      "source": "sync-relay",
+      "guard": "A reply is capped, may hold only files that were asked for, in order, and each must authenticate against its scope and file ID before merge.",
+      "checks": [
+        "crates/ardia-sync/src/relay.rs#fn unpack",
+        "crates/ardia-sync/src/relay.rs#fn send",
+        "crates/ardia-sync/src/vault/relay.rs#fn read_relay_with"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:live",
+      "source": "sync-relay",
+      "guard": "A live message is at most 4 KB and can only make the next check come sooner. It carries no data that is used.",
+      "checks": [
+        "crates/ardia-sync/src/relay/live.rs#fn news",
+        "crates/ardia-sync/src/relay/engine.rs#fn hear_relay"
       ],
       "detected": false
     },

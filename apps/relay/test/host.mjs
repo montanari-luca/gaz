@@ -65,7 +65,7 @@ class Context {
   }
 }
 
-export function host() {
+export function host(token = TOKEN) {
   const clock = { now: 1_000_000 };
   const places = new Map();
   const contexts = new Map();
@@ -77,15 +77,16 @@ export function host() {
     return places.get(name);
   };
   const env = {
-    TOKEN_HASH: createHash("sha256").update(TOKEN).digest("hex"),
+    TOKEN_HASH: createHash("sha256").update(token).digest("hex"),
     RELAY: { idFromName: (name) => name, get: place },
   };
-  const call = async (method, path, { body, token = TOKEN, device, headers = {} } = {}) => {
+  const fetch = (request) => worker.fetch(request, env);
+  const call = async (method, path, { body, token: shown = token, device, headers = {} } = {}) => {
     const init = { method, headers: { ...headers } };
-    if (token) init.headers.authorization = `Bearer ${token}`;
+    if (shown) init.headers.authorization = `Bearer ${shown}`;
     if (device) init.headers["x-gaz-device"] = device;
     if (body !== undefined) init.body = body instanceof Uint8Array ? body : JSON.stringify(body);
-    const reply = await worker.fetch(new Request(`https://relay.test${path}`, init), env);
+    const reply = await fetch(new Request(`https://relay.test${path}`, init));
     const bytes = new Uint8Array(await reply.arrayBuffer());
     const typed = reply.headers.get("content-type") === "application/json";
     return { status: reply.status, bytes, json: typed ? JSON.parse(new TextDecoder().decode(bytes)) : null };
@@ -96,5 +97,5 @@ export function host() {
     contexts.get("chain").acceptWebSocket(socket, [device]);
     return socket;
   };
-  return { call, clock, env, listen, place, storage: (name) => (place(name), contexts.get(name).storage) };
+  return { call, clock, env, fetch, listen, place, storage: (name) => (place(name), contexts.get(name).storage) };
 }
