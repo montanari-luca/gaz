@@ -51,14 +51,14 @@ nonisolated enum ViewMapping {
     }
   }
 
-  static func spaces(view: SyncView?, health: SyncHealth, currentSpace: String?) -> SpacesState {
+  static func spaces(view: SyncView?, health: SyncHealth, onRelay: Bool = false, currentSpace: String?) -> SpacesState {
     let sync: SpacesSync =
       switch health {
       case .off, .pairingLost: .off
       case .connecting: .connecting
       case .ok: .on(attention: nil)
       case .offline: .on(attention: .offline)
-      case .folderProblem, .chainMissing: .on(attention: .folderMissing)
+      case .folderProblem, .chainMissing: .on(attention: onRelay ? .relayMissing : .folderMissing)
       case .needsReset: .on(attention: .conflict)
       }
     guard let view else { return SpacesState(sync: sync) }

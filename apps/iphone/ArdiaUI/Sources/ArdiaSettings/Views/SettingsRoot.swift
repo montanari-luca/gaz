@@ -165,6 +165,7 @@ struct SettingsPageView: View {
     case .sync: SyncPage(services: services, path: $path)
     case .syncConnect: SyncConnectPage(services: services, path: $path)
     case .syncWords: PhrasePage(services: services, path: $path)
+    case .syncRelay: SyncRelayPage(services: services, path: $path)
     case .defaultBrowser: DefaultBrowserPage(services: services)
     case .passwords: PasswordsPage(services: services)
     case .about: AboutPage(services: services)

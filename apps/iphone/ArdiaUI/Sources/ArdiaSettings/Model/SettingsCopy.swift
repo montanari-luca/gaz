@@ -20,6 +20,7 @@ nonisolated public enum SettingsCopy {
   public static func syncRow(_ sync: SyncSummary) -> StatusLine {
     switch sync.attention {
     case .folder: StatusLine(String(localized: "Choose Your Sync Folder Again"), isWarning: true)
+    case .relay: StatusLine(sync.statusText, isWarning: true)
     case .phrase: StatusLine(enterRecoveryPhrase, isWarning: true)
     case .reset: StatusLine(String(localized: "Out of Sync"), isWarning: true)
     case .stalled: StatusLine(sync.statusText, isWarning: true)
@@ -70,6 +71,11 @@ nonisolated public enum SettingsCopy {
   }
 
   public static let macHint = String(localized: "On your computer: Settings › General › Sync › Connect Another Device.")
+
+  public static func grouped(_ code: String) -> String {
+    guard code.count == 6 else { return code }
+    return code.prefix(3) + "\u{2009}" + code.suffix(3)
+  }
 
   public static func phraseCounter(_ status: PhraseStatus) -> String {
     status.wordCount > status.expectedWords ? String(localized: "too many words") : String(localized: "\(status.wordCount)/\(status.expectedWords) words")
