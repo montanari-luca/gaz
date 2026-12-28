@@ -12,7 +12,6 @@ registerHooks({
 const GROUPS = {
   telemetry: "../../telemetry/hexclave.deploy.ts",
   feedback: "../hexclave.deploy.ts",
-  site: "../../site/hexclave.deploy.ts",
   docs: "../../docs/hexclave.deploy.ts",
   dashboard: "../../dashboard/hexclave.deploy.ts",
 };
@@ -43,7 +42,7 @@ const store = Object.values(groups)
   .find(Boolean);
 
 test("reports are stored on a service that replays are not written to", () => {
-  const replayWriters = [envOf("site", "site").TELEMETRY_OBJECTS_HOST, envOf("dashboard", "dashboard").REPLAYS_HOST];
+  const replayWriters = [envOf("dashboard", "dashboard").REPLAYS_HOST];
   for (const replayHost of replayWriters) {
     assert.notEqual(feedbackEnv.OBJECTS_HOST, replayHost, `reports and replays share one store (${replayHost})`);
   }

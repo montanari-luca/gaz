@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { APP_INGEST_KEY, CLI_INGEST_KEY, SITE_INGEST_KEY } from "../lib/core.mjs";
 import { rateLimiter } from "../lib/http.mjs";
 import { ID_ALPHABET, ID_PATTERN, newId, normalizeId, randomId } from "../lib/ids.mjs";
 import { quietMentions, scrubForIssue, scrubText } from "../lib/scrub.mjs";
@@ -264,9 +262,4 @@ test("rateLimiter allows a burst per key, then refills over the window", () => {
   assert.equal(allow("b"), true);
   now = 1001;
   assert.equal(allow("a"), true);
-});
-
-test("nginx knows every ingest key", () => {
-  const nginx = readFileSync(new URL("../../site/nginx.conf", import.meta.url), "utf8");
-  for (const key of [APP_INGEST_KEY, CLI_INGEST_KEY, SITE_INGEST_KEY]) assert.ok(nginx.includes(`"${key}"`), key);
 });

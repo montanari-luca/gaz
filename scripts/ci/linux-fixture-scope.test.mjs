@@ -117,7 +117,6 @@ test("real pull requests: macOS and UI crate changes run a few modules, engine, 
   assert.deepEqual(scope(["scripts/linux/linux-port.md"], files, globs), ["engine/ardiacore-linux/tests/test_borderless_frame.py", "engine/ardiacore-linux/tests/test_window_corners.py"]);
   assert.deepEqual(scope(["spec/engine/build.md"], files, globs), ["engine/patches/build/tests/test_patch_docs.py"]);
   assert.deepEqual(scope(["spec/engine/build-windows.md"], files, globs), ["engine/patches/build/tests/test_patch_docs.py"]);
-  assert.deepEqual(scope(["infra/site/nginx.conf"], files, globs), ["engine/patches/build/tests/test_linux_distro_packages.py"]);
   assert.deepEqual(scope(["scripts/agent/engine-build"], files, globs), ["engine/patches/build/tests/test_speed_critical_gn_args.py"]);
   assert.equal(scope(["engine/ardiacore-linux/tests/support.py"], files, globs), null, "shared test helpers run every fixture");
   assert.equal(scope(["engine/ardiacore-desktop/tests/layout_sync_test.cc"], files, globs), null, "desktop test C++ sources run every fixture");

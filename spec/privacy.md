@@ -205,9 +205,6 @@ Pages, links and patterns: Ardia opens these only as pages you navigate to, or m
   stored without a scheme, and Ardia never contacts one by itself. The list's own refresh is the `services.helium.imput.net` row above.
 - Onboarding's suggested sites (bundled icons, nothing fetched): `app.slack.com`, `calendar.google.com`,
   `docs.google.com`, `linear.app`, `outlook.office.com`.
-- Sites shown in ardia.dev's web demo (`crates/ardia-web-demo/src/seed/sites.rs`), which isn't part of the app:
-  `www.instagram.com`, `excalidraw.com`, `caniuse.com`, `www.typescriptlang.org`, `tailwindcss.com`, `www.airbnb.com`,
-  `www.themoviedb.org`, `news.ycombinator.com`, `rust-lang.org`, `vite.dev`, `react.dev`.
 - Ardia's own addresses, baked into the prebuilt engine and never called by the app: `ardia.dev` for usage counts, reports,
   kill switches and updates (`engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_telemetry_policy.h`,
   `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_report_core.h`,

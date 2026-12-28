@@ -10,7 +10,6 @@ const space = {
   page: "XL", medium: "XXL", large: "XXXL", section: "HUGE",
 };
 const layout = ["content", "gutter", "section", "sectionHead", "sectionStack"];
-const layoutFluidWidth = 1280;
 const colors = ["formAccent", "destructive"];
 const modes = ["light", "dark"];
 const keys = Object.keys(space);
@@ -97,18 +96,10 @@ internal object SharedColors {
 ${lines(colors, n => `    val ${n} = adaptive(ardiaColor(${hex(palette[n].light)}), ardiaColor(${hex(palette[n].dark)}))`)}
 }
 `;
-  const fluid = ({ min, max }) => min === max ? `${max}px` : `clamp(${min}px, ${Number((max / layoutFluidWidth * 100).toFixed(3))}vw, ${max}px)`;
-  const css = `:root {
-${lines(keys, n => `  --ardia-space-${n}: ${spacing[n]}px;`)}
-${lines(layout, n => `  --ardia-layout-${kebab(n)}: ${fluid(tokens.layout[n])};`)}
-${lines(colors, n => lines(modes, m => `  --ardia-${kebab(n)}-${m}: ${palette[n][m]};`))}
-}
-`;
   return {
     "crates/ardia-theme/src/tokens/shared.rs": rust,
     "apps/iphone/ArdiaUI/Sources/ArdiaDesign/Tokens/Spacing.swift": swift,
     "apps/android/design/src/main/java/com/ardia/design/SharedTokens.kt": kotlin,
-    "apps/site/src/styles/design-tokens.css": css,
   };
 }
 

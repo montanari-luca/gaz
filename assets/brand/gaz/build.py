@@ -20,7 +20,6 @@ IOS = ROOT / "apps/iphone/App/Assets.xcassets"
 IOS_UI = ROOT / "apps/iphone/ArdiaUI/Sources"
 ANDROID_APP = ROOT / "apps/android/app/src/main/res"
 PHONE = ROOT / "packages/phone/android"
-SITE = ROOT / "apps/site"
 DOCS = ROOT / "apps/docs"
 DASHBOARD = ROOT / "apps/dashboard/public"
 LZ = Image.Resampling.LANCZOS
@@ -375,26 +374,20 @@ def wordmark(color):
 def web():
     face = tile("default")
     mark = logo()
-    save(face.resize((256, 256), LZ), SITE / "src/assets/app-icon.png")
-    (SITE / "src/assets/app-icon.svg").write_text(embedded(face.resize((512, 512), LZ), 1024))
-    save(mark, SITE / "src/assets/ardia-mark.png")
+    save(face.resize((256, 256), LZ), HERE / "app-icon.png")
+    save(mark, HERE / "mark.png")
     path = silhouette_path()
-    (SITE / "src/assets/ardia-mark.svg").write_text(
+    (HERE / "mark.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><path id="mark" d="{path}" fill="#1F2937"/></svg>\n'
     )
     small = mark.resize((64, 64), LZ)
-    for path in (SITE / "public/favicon.png", DOCS / "icon.png", DASHBOARD / "favicon.png"):
+    for path in (DOCS / "icon.png", DASHBOARD / "favicon.png"):
         save(small, path)
-    for path in (SITE / "public/favicon.ico", DOCS / "public/favicon.ico"):
-        mark.resize((256, 256), LZ).save(path, sizes=[(16, 16), (32, 32), (48, 48)])
+    mark.resize((256, 256), LZ).save(DOCS / "public/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     touch = square("default").resize((180, 180), LZ)
-    opaque(touch, SITE / "public/apple-touch-icon.png")
     opaque(touch, DOCS / "apple-icon.png")
     save(face.resize((128, 128), LZ), DASHBOARD / "app-icon.png")
     save(mark.resize((96, 96), LZ), DASHBOARD / "ardia-mark.png")
-    save(tile("default").resize((80, 80), LZ), SITE / "src/assets/winter-flat.png")
-    save(tile("midnight").resize((80, 80), LZ), SITE / "src/assets/midnight-flat.png")
-    save(mac_icon(face).resize((560, 560), LZ), SITE / "src/assets/features/ardia-winter.webp", lossless=False, quality=92)
     for ink, color in (("light", "#0F1926"), ("dark", "#F2F6FA")):
         (DOCS / f"public/logo-{ink}.svg").write_text(wordmark(color))
 

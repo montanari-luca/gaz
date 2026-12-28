@@ -118,33 +118,6 @@ class DebDependsTests(unittest.TestCase):
 
 
 class PkgbuildTests(unittest.TestCase):
-    def test_nginx_serves_signed_arch_databases_and_versioned_packages(self):
-        nginx = (REPO / 'infra/site/nginx.conf').read_text()
-        routes = re.findall(r'location ~ "\^/arch/(.+?)\$" \{(.*?)\n  \}', nginx, re.S)
-
-        def redirect(path):
-            for pattern, block in routes:
-                match = re.fullmatch(pattern.replace('(?<', '(?P<'), path)
-                if match:
-                    self.assertIn('add_header Cache-Control "no-store" always;', block)
-                    target = re.search(r'return 302 (\S+);', block)[1]
-                    return re.sub(r'\$(\w+)', lambda m: match[m[1]], target)
-
-        for channel, repo in [('stable', 'ardia'), ('nightly', 'ardia-nightly')]:
-            for suffix in ('', '.sig'):
-                for kind in ('db', 'files'):
-                    path = f'{channel}/x86_64/{repo}.{kind}{suffix}'
-                    self.assertEqual(redirect(path), f'https://raw.githubusercontent.com/ardia-browser/ardia/arch-repo/{path}')
-                for version in ('0.2.51', '0.2.51-nightly.12'):
-                    package = f'ardia-bin-{version.replace("-nightly", "nightly")}-1-x86_64.pkg.tar.zst{suffix}'
-                    target = f'https://github.com/ardia-browser/ardia/releases/download/v{version}/{package}'
-                    if channel == 'stable' and 'nightly' in version:
-                        target = None
-                    self.assertEqual(redirect(f'{channel}/x86_64/{package}'), target)
-        for path in ('nightly/x86_64/ardia.db', 'stable/x86_64/ardia-nightly.files', 'stable/aarch64/ardia.db',
-                     'stable/x86_64/ardia.db.extra', 'nightly/x86_64/ardia-bin-0.2.51nightly-1-x86_64.pkg.tar.zst'):
-            self.assertIsNone(redirect(path), path)
-
     def test_committed_srcinfo_matches_the_pkgbuild(self):
         result = run(ARCH / 'update-pkgbuild.sh', '--check')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -331,10 +304,6 @@ def packaging_version_pattern():
 
 
 class RpmRepositoryTests(unittest.TestCase):
-    SITE = REPO / 'apps/site/public/rpm'
-    NGINX = (REPO / 'infra/site/nginx.conf').read_text()
-    RELEASES = 'https://github.com/ardia-browser/ardia/releases'
-
     def repository(self, name):
         lines = (LINUX / 'rpm' / name).read_text().splitlines()
         self.assertEqual(lines[0], '[ardia]')
@@ -358,10 +327,6 @@ class RpmRepositoryTests(unittest.TestCase):
         repository = self.repository('ardia-zypper.repo')
         self.assertEqual((repository['autorefresh'], repository['pkg_gpgcheck'], repository['type']), ('1', '1', 'rpm-md'))
 
-    def test_the_site_serves_the_packaged_repository_files_and_the_committed_key(self):
-        for name in ('ardia.repo', 'ardia-zypper.repo', 'ardia.asc'):
-            self.assertEqual((self.SITE / name).read_bytes(), (LINUX / 'rpm' / name).read_bytes(), name)
-
     @unittest.skipUnless(shutil.which('gpg'), 'gpg')
     def test_every_committed_key_is_an_rsa_4096_signing_key_that_never_expires(self):
         with tempfile.TemporaryDirectory() as home:
@@ -373,55 +338,11 @@ class RpmRepositoryTests(unittest.TestCase):
             self.assertIn('s', key[11])
             self.assertEqual(key[6], '')
 
-    def location(self, pattern):
-        match = re.search(r'location ~ "\^' + re.escape(pattern) + r'(.+?)\$" \{(.*?)\n  \}', self.NGINX, re.S)
-        self.assertIsNotNone(match, pattern)
-        return match[1], match[2]
-
-    def test_nginx_redirects_the_repository_to_the_latest_stable_release(self):
-        names, body = self.location('/rpm/stable/repodata/')
-        names = re.compile(re.fullmatch(r'\(\?<rpm_repodata>(.+)\)', names)[1])
-        for name in ('repomd.xml', 'repomd.xml.asc', f'{DIGEST}-primary.xml.gz', f'{DIGEST}-filelists.xml.gz', f'{DIGEST}-other.xml.gz'):
-            self.assertTrue(names.fullmatch(name), name)
-        for name in ('', '../x', '.hidden', 'a/b', 'a\r\nSet-Cookie: x', 'a' * 129, 'a%2Fb'):
-            self.assertFalse(names.fullmatch(name), name)
-        self.assertIn(f'return 302 {self.RELEASES}/latest/download/ardia-rpm-repodata-$rpm_repodata;', body)
-        self.assertIn('add_header Cache-Control "no-store" always;', body)
-        exact = re.search(r'location = /rpm/stable/repodata/repomd\.xml \{(.*?)\n  \}', self.NGINX, re.S)
-        self.assertIsNotNone(exact)
-        self.assertIn(f'error_page 404 =302 {self.RELEASES}/latest/download/ardia-rpm-repodata-repomd.xml;', exact[1])
-        self.assertIn('mirror /_rpm_repo_check;', exact[1])
-        server = (LINUX / 'rpm/test-repo-server.py').read_text()
-        self.assertIn(f"NAME = re.compile(r'{names.pattern}')", server)
-
-    def test_nginx_sends_zypper_which_ignores_xml_base_to_the_release_of_the_package(self):
-        versions, body = self.location('/rpm/stable/Ardia-')
-        grammar = re.fullmatch(r'\(\?<rpm_version>(.+)\)-linux-x64\\\.rpm', versions)[1]
-        packaged = packaging_version_pattern()
-        self.assertEqual(f'^{grammar}$', packaged.pattern, 'nginx takes the versions package.py builds')
-        versions = re.compile(grammar)
-        for version in ('0.2.50', '0.2.50-nightly.3', '10.20.300-beta.12', '0.2.12345'):
-            self.assertTrue(versions.fullmatch(version), version)
-        for version in ('0.2', '0.2.50-Beta.1', '0.2.50-nightly', '../0.2.50', '0.2.50/x', '0.2.50\r\n'):
-            self.assertFalse(versions.fullmatch(version), version)
-        self.assertIn(f'return 302 {self.RELEASES}/download/v$rpm_version/Ardia-$rpm_version-linux-x64.rpm;', body)
-
     def test_every_rpm_repository_tool_takes_the_version_grammar_package_py_builds(self):
         grammar = packaging_version_pattern().pattern.removeprefix('^').removesuffix('$')
         for script in ('rpm/test-repo-server.py', 'rpm/repodata.py'):
             self.assertIn(f"VERSION = re.compile(r'{grammar}')", (LINUX / script).read_text(), script)
         self.assertIn(f'[[ "$version" =~ ^{grammar}$ ]]', (LINUX / 'rpm/sign-release.sh').read_text())
-
-    def test_the_repository_check_counts_only_the_client_kind(self):
-        check = re.search(r'location = /_rpm_repo_check \{(.*?)\n  \}', self.NGINX, re.S)[1]
-        self.assertIn('internal;', check)
-        self.assertIn('proxy_pass_request_headers off;', check)
-        body = json.loads(re.search(r"proxy_set_body '(.*)';", check)[1].replace('${dollar}', '$'))
-        attributes = {item['key']: item['value'] for item in body['resourceLogs'][0]['scopeLogs'][0]['logRecords'][0]['attributes']}
-        self.assertEqual(sorted(attributes), ['$lib', 'client', 'distinct_id', 'event', 'timestamp', 'uuid'])
-        self.assertEqual(attributes['client'], {'stringValue': '$rpm_repo_client'})
-        clients = re.search(r'map \$http_user_agent \$rpm_repo_client \{(.*?)\n\}', self.NGINX, re.S)[1]
-        self.assertEqual(sorted(line.split()[-1].rstrip(';') for line in clients.strip().splitlines()), ['dnf', 'other', 'packagekit', 'zypper'])
 
     @unittest.skipUnless(shutil.which('gpg'), 'gpg')
     def test_a_new_key_is_rsa_4096_and_its_private_half_is_private(self):

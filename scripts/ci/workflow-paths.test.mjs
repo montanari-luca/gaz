@@ -4833,9 +4833,8 @@ test("Checks keeps every root test and never downloads release movies on any sha
   const files = tracked();
   const tests = readRootTestGlobs().map(globToRegExp);
   const required = files.filter((file) => tests.some((pattern) => pattern.test(file)));
-  const videos = files.filter((file) => /^apps\/site\/public\/release-videos\/.*\.mp4$/.test(file));
-  assert.ok(required.length > 100 && videos.length > 0);
-  const probe = [...required, ...videos, "apps/videos/public/launch/daybreak.mp4", "apps/iphone/store/screenshots/phone/example.png"];
+  assert.ok(required.length > 100);
+  const probe = [...required, "apps/site/public/release-videos/release-0246.mp4", "apps/videos/public/launch/daybreak.mp4", "apps/iphone/store/screenshots/phone/example.png"];
   assert.deepEqual(selected("repo", probe), required);
 
   const checkCheckout = YAML.parse(workflow("checks.yml")).jobs.check.steps.find((step) => step.uses?.startsWith("actions/checkout@")).with;

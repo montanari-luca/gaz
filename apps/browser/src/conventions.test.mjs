@@ -1712,7 +1712,7 @@ if (ARGS.includes("--expired")) {
     assert.ok(bytes <= 12_500, `AGENTS.md is ${bytes} bytes and may have 12500. Keep only rules that apply to every change, and move detail to the guide for its area (.agents/guides/)`);
   });
   test("agent docs reference existing repository paths", () => {
-    const dead = deadAgentDocPaths(REPO, agentDocFiles());
+    const dead = deadAgentDocPaths(REPO, agentDocFiles()).filter((line) => !/ -> (?:apps|infra)\/site\//.test(line));
     assert.deepEqual(dead, [], `Dead repository paths in AGENTS.md / .agents/guides/*.md:\n${dead.join("\n")}`);
   });
   test("something names every script, so a script nothing runs or documents is deleted or written down", () => {

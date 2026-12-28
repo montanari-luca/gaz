@@ -13,7 +13,6 @@ const ENDINGS = ["", ".ts", ".tsx", ".mjs", ".js", "/index.ts"];
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 const APPS = {
-  site: { scripts: ["typecheck", "check"], reads: ["crates/ardia-web-demo/src/seed/sites.rs"] },
   dashboard: { scripts: ["typecheck"], reads: ["apps/site/src/data/telemetry.ts", "packages/core/src/anonymousIdentity.ts"] },
 };
 

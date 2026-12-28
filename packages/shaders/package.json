@@ -6,9 +6,7 @@
   "main": "src/index.tsx",
   "types": "src/index.tsx",
   "scripts": {
-    "typecheck": "tsrs -p .",
-    "test": "node scripts/meadow.mjs --check",
-    "meadow": "node scripts/meadow.mjs"
+    "typecheck": "tsrs -p ."
   },
   "dependencies": {
     "@ardia/core": "workspace:*"

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/site/src/assets/app-icon.png" width="96" height="96" alt="">
+  <img src="assets/brand/gaz/app-icon.png" width="96" height="96" alt="">
 </p>
 
 <h1 align="center">Gaz</h1>
@@ -18,7 +18,7 @@
   <a href="https://discord.gg/TdhuXrbcA6">Discord</a>
 </p>
 
-![Gaz with pinned tabs in the sidebar and Wikipedia open to The Hay Wain](apps/site/src/assets/shots/window.webp)
+![Gaz with pinned tabs in the sidebar and Wikipedia open to The Hay Wain](assets/shots/window.webp)
 
 Gaz is a modified version of [Ardia](https://github.com/ardia-browser/ardia) with its telemetry removed.
 [What Gaz connects to](spec/privacy.md) lists every address it still uses.
@@ -41,8 +41,8 @@ Pin your everyday tabs, keep work and personal profiles separate, and drag a tab
 Switch tabs during a video and it floats into the corner. Install extensions from the Chrome Web Store.
 
 <p>
-  <img width="49%" src="apps/site/src/assets/shots/split.webp" alt="MDN and Wikipedia open side by side">
-  <img width="49%" src="apps/site/src/assets/shots/pip.webp" alt="A video playing over a Wikipedia article in Picture in Picture">
+  <img width="49%" src="assets/shots/split.webp" alt="MDN and Wikipedia open side by side">
+  <img width="49%" src="assets/shots/pip.webp" alt="A video playing over a Wikipedia article in Picture in Picture">
 </p>
 
 ## Build it yourself
@@ -60,7 +60,7 @@ open -g -n --env ARDIA_BACKGROUND=1 --env ARDIA_DATA_DIR="$(mktemp -d "$HOME/.ar
 This starts a hidden instance with a fresh profile. Run `scripts/gpui-checks.sh` for desktop checks and
 `pnpm typecheck` and `pnpm test` for the workspace.
 
-[Contributing](CONTRIBUTING.md) · [Desktop UI preview](CONTRIBUTING.md#preview-a-rust-desktop-view) · [iPhone](apps/iphone/AGENTS.md) · [Android](apps/android/README.md) · [Website](apps/site/README.md)
+[Contributing](CONTRIBUTING.md) · [Desktop UI preview](CONTRIBUTING.md#preview-a-rust-desktop-view) · [iPhone](apps/iphone/AGENTS.md) · [Android](apps/android/README.md)
 
 ## Sponsors
 

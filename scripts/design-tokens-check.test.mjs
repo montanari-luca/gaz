@@ -10,26 +10,24 @@ import { generate, outputs, render, root, source } from "./generate-design-token
 const read = path => readFileSync(join(root, path), "utf8");
 const tokens = JSON.parse(read(source));
 
-test("the four committed token files match the canonical source byte for byte", () => {
+test("the three committed token files match the canonical source byte for byte", () => {
   check();
-  assert.deepEqual(Object.keys(outputs()).map(path => path.split(".").pop()), ["rs", "swift", "kt", "css"]);
+  assert.deepEqual(Object.keys(outputs()).map(path => path.split(".").pop()), ["rs", "swift", "kt"]);
 });
 
 test("each renderer preserves units, names, and the two color modes", () => {
   const changed = structuredClone(tokens);
   changed.spacing.page = 17;
   changed.colors.formAccent = { dark: "#00ABCD", light: "#FEE101" };
-  const [rust, swift, kotlin, css] = Object.values(render(changed));
+  const [rust, swift, kotlin] = Object.values(render(changed));
   assert.match(rust, /XL: f32 = 17\.0;/);
   assert.match(rust, /FORM_ACCENT_LIGHT: RgbaColor = RgbaColor::hex\(0xFEE101\);\npub const FORM_ACCENT_DARK: RgbaColor = RgbaColor::hex\(0x00ABCD\);/);
   assert.match(swift, /page: CGFloat = 17\n/);
   assert.ok(swift.includes("formAccent = SchemeColor(light: RGBA(hex: 0xFEE101), dark: RGBA(hex: 0x00ABCD))"));
   assert.match(kotlin, /page = 17\.dp\n/);
   assert.ok(kotlin.includes("formAccent = adaptive(ardiaColor(0xFEE101), ardiaColor(0x00ABCD))"));
-  assert.ok(css.includes("--ardia-space-page: 17px;"));
-  assert.ok(css.includes("--ardia-form-accent-light: #FEE101;\n  --ardia-form-accent-dark: #00ABCD;"));
   changed.spacing = Object.fromEntries(Object.entries(changed.spacing).reverse());
-  assert.deepEqual(Object.values(render(changed)), [rust, swift, kotlin, css]);
+  assert.deepEqual(Object.values(render(changed)), [rust, swift, kotlin]);
 });
 
 test("missing, ambiguous and unsafe values are rejected before generation", () => {
@@ -96,9 +94,6 @@ test("platform defaults consume the generated tokens", () => {
   const kotlin = read("packages/phone/android/ardia-design/src/main/java/com/ardia/design/Tokens.kt");
   assert.ok(kotlin.includes("val formAccent = SharedColors.formAccent"));
   assert.ok(kotlin.includes("val red = SharedColors.destructive"));
-  const css = read("apps/site/src/styles/global.css");
-  assert.ok(css.includes('@import "./design-tokens.css";'));
-  for (const name of ["content", "gutter", "section", "section-head", "section-stack"]) assert.ok(css.includes(`var(--ardia-layout-${name})`));
 });
 
 test("symlinked commands generate and detect drift in the repository containing the scripts", t => {
@@ -115,7 +110,7 @@ test("symlinked commands generate and detect drift in the repository containing 
   const run = name => spawnSync(process.execPath, [join(directory, name)], { encoding: "utf8" });
   const missing = run("design-tokens-check.mjs");
   assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /design-tokens.css/);
+  assert.match(missing.stderr, /SharedTokens\.kt/);
   assert.equal(run("generate-design-tokens.mjs").status, 0);
   check(directory);
   assert.equal(run("design-tokens-check.mjs").status, 0);

@@ -6,10 +6,11 @@ Every session loads this file, so it holds only rules that apply everywhere. Rea
 
 ## Gaz
 
-This repo is a private copy of `ardia-browser/ardia`. People see **Gaz**; code, the `ardia` command and these docs keep `ardia` for clean merges (`scripts/gaz/rebrand.json`).
+This is a private copy of `ardia-browser/ardia`. People see **Gaz**; code, commands and docs keep `ardia` for clean merges.
 
-- Pull Ardia's changes only with `scripts/agent/sync-upstream`, on a clean `main`. Land them with a merge commit: a squash or rebase brings the same conflicts back.
-- After every change to the Mac app, run `scripts/gaz/install-app`: it updates the user's copy in `/Applications`.
+- Pull Ardia's changes only with `scripts/agent/sync-upstream`, on a clean `main`. Land it as a merge commit: squash or rebase repeats the conflicts.
+- Never consider Ardia's website when pulling: the script skips it (`apps/site/README.md`).
+- After every Mac app change, run `scripts/gaz/install-app` to update the user's `/Applications` copy.
 
 ## The Owner's Golden Rules
 
@@ -93,7 +94,7 @@ These rules are for changes after 0.2.53-nightly.5. What that nightly already do
 | Hidden instances, `cua-driver`, filming, frame analysis, glass parity, launch vars (optional local verification) | `.agents/guides/verification.md` |
 | Multi-OS test lab on Apple Silicon Macs (macOS arm64/x86_64, Tart Linux X11/Wayland, Windows 11 ARM64 VM) | `.agents/guides/test-lab.md` |
 | Worktrees, opt-in push guard, stacked PRs, PR media, landing, second-opinion reviews | `.agents/guides/git-and-prs.md` |
-| Nightly/stable releases, perf gate, site deploys, symbolication | `.agents/guides/releasing.md` |
+| Nightly/stable releases, perf gate, symbolication | `.agents/guides/releasing.md` |
 | Product specs: Dia parity, config, control socket, CLI, plugins, privacy, known issues | `spec/` |
 | Native iPhone app (SwiftUI + Rust core via UniFFI): layout, build, decisions, gaps | `apps/iphone/AGENTS.md` |
 | Native Android app (Compose + Rust core via UniFFI): layout, build, architecture | `apps/android/README.md` |

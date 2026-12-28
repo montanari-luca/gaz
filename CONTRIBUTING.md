@@ -187,7 +187,6 @@ Where things live:
 | `packages/core` | Omnibox parsing and suggestions, pure TypeScript with tests |
 | `packages/core-rs`, `packages/sync` | Shared Rust cores, iCloud sync |
 | `engine/` | Our patches to Chromium and our Chrome-side code |
-| `apps/site` | ardia.dev (Astro) |
 | `infra/<service>` | Deploy setups, one folder per service |
 
 `.agents/guides/architecture.md` explains the architecture in depth. It's written for agents and is just as useful to people.

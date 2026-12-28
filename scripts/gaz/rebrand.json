@@ -2,7 +2,6 @@
   "from": "Ardia",
   "to": "Gaz",
   "text": [
-    "apps/site/public/demo/index.html",
     "extras/plugins/*/ext/manifest.json",
     "extras/plugins/*/plugin.json",
     "README.md",
@@ -20,9 +19,6 @@
     "apps/android/store/**/*.txt",
     "apps/docs/docs/**/*.md",
     "apps/docs/docs/**/*.mdx",
-    "apps/site/src/**/*.astro",
-    "apps/site/src/content/**/*.md",
-    "apps/site/src/**/*.json",
     "extras/raycast-ardia/package.json",
     "extras/raycast-ardia/README.md",
     "packages/phone/android/res*/**/*.xml",
@@ -43,8 +39,6 @@
     "packages/mobile-core/**/*.ts",
     "apps/iphone/**/*.swift",
     "apps/android/**/*.kt",
-    "apps/site/src/**/*.ts",
-    "apps/site/src/**/*.tsx",
     "extras/raycast-ardia/src/**/*.ts",
     "extras/raycast-ardia/src/**/*.tsx",
     "packages/sync/ios/**/*.swift"
@@ -252,9 +246,7 @@
     "scripts/gaz/**"
   ],
   "ours": [
-    "apps/docs/public/logo-*.svg",
-    "apps/site/src/assets/app-icon.svg",
-    "apps/site/src/assets/ardia-mark.svg"
+    "apps/docs/public/logo-*.svg"
   ],
   "keepLines": [
     "\\.replace\\(\"( a )?Gaz\", \"",

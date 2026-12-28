@@ -16,7 +16,7 @@ const note = (frontmatter) => {
 
 test("every release note's frontmatter reads", () => {
   for (const name of readdirSync(notesDir).filter((n) => /^\d.*\.md$/.test(n))) {
-    const { date, headline } = releaseNote(join(notesDir, name));
+    const { date, headline } = releaseNote(join(notesDir, name), { checkVideo: false });
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/, name);
     assert.ok(headline, name);
   }

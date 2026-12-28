@@ -22,9 +22,9 @@ cp "$ICON/Assets/sun-light.png" "$V/public/brand/sun.png"
 cp "$ICON/Assets/back-dark.png" "$V/public/brand/back-dark.png"
 cp "$ICON/Assets/front-dark.png" "$V/public/brand/front-dark.png"
 cp "$ICON/Assets/sun-dark.png" "$V/public/brand/sun-dark.png"
-cp "$R/apps/site/src/assets/ardia-mark.png" "$V/public/brand/mark.png"
-cp "$R/apps/site/src/assets/ardia-mark.svg" "$V/public/brand/mark.svg"
-cp "$R/apps/site/src/assets/shots/"*.webp "$V/public/shots/"
+cp "$R/assets/brand/gaz/mark.png" "$V/public/brand/mark.png"
+cp "$R/assets/brand/gaz/mark.svg" "$V/public/brand/mark.svg"
+cp "$R/assets/shots/"*.webp "$V/public/shots/"
 swift "$V/scripts/cursor.swift" "$V/public/brand" >/dev/null
 ffmpeg -nostdin -v error -y -i "$V/public/launch/daybreak.mp4" \
   -vf "select='eq(n,520)+eq(n,590)+eq(n,660)',crop=2172:1560:522:20" \
