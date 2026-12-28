@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { requirePackage } from "../lib/packages.cjs";
+import { rebrand } from "./rebrand.mjs";
+
+const YAML = requirePackage("yaml");
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const read = (path) => readFileSync(join(ROOT, path), "utf8");
+const WORKFLOW = ".github/workflows/windows.yml";
+const { on, jobs } = YAML.parse(read(WORKFLOW));
+
+const ran = (build, version, installer) => {
+  const outputs = { package_build: "true", arm64_build: "true", full: "true" };
+  const needs = {};
+  for (const [id, job] of Object.entries(jobs)) {
+    const js = job.if.replace(/^\$\{\{|\}\}$/g, "").replaceAll("!cancelled()", "true").replace(/\bneeds\.([\w-]+)/g, 'needs["$1"]');
+    const runs = new Function("needs", "inputs", "github", `return (${js});`)(needs, { build, version, installer }, { event_name: "workflow_dispatch" });
+    needs[id] = { result: runs ? "success" : "skipped", outputs };
+  }
+  return Object.keys(needs).filter((id) => needs[id].result === "success");
+};
+
+test("Windows builds use only GitHub's runners, also after a pull from Ardia", () => {
+  assert.doesNotMatch(read(WORKFLOW), /blacksmith/);
+  const theirs = "    runs-on: ${{ a && 'blacksmith-16vcpu-windows-2025' || 'ubuntu-24.04' }}\n    timeout-minutes: 45\n";
+  assert.equal(rebrand(WORKFLOW, theirs), "    runs-on: ${{ a && 'windows-latest' || 'ubuntu-24.04' }}\n    timeout-minutes: 300\n");
+});
+
+test("the Gaz installer runs after an x64 app build with a version, and no other packaging job runs with it", () => {
+  assert.equal(on.workflow_dispatch.inputs.installer.default, false);
+  assert.deepEqual(ran("x64-app", "1.2.3", true), ["identity", "gpui-x64-build", "gaz-x64-installer"]);
+  assert.deepEqual(ran("x64-app", "1.2.3", false), ["identity", "gpui-x64-build"]);
+  assert.deepEqual(ran("x64-app", "", true), ["identity", "gpui-x64-build"]);
+  assert.ok(jobs["gaz-x64-installer"].needs.includes("gpui-x64-build"), "it holds no runner while the app compiles");
+});
+
+test("the installer is made only from an app that opened, and turns on no update feed", () => {
+  const steps = jobs["gaz-x64-installer"].steps.map(({ run = "" }) => run);
+  const at = (script) => steps.findIndex((run) => run.includes(script));
+  assert.ok(at("smoke-gpui.ps1") >= 0 && at("smoke-gpui.ps1") < at("make-installer.ps1"));
+  assert.ok(at("make-installer.ps1") < at("installer-check.ps1"));
+  assert.doesNotMatch(read(WORKFLOW), /ARDIA_UPDATE_FEED|sign-update/);
+  assert.match(read("crates/ardia-app/src/updater/channel.rs"), /^pub const OWN_FEED: bool = false;$/m);
+});
+
+test("Windows shows the program as Gaz", () => {
+  const identity = read("scripts/windows/launcher-identity.ps1");
+  for (const key of ["FileDescription", "ProductName", "CompanyName"]) assert.match(identity, new RegExp(`^  ${key} = "Gaz"$`, "m"));
+});

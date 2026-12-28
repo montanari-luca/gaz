@@ -1,5 +1,19 @@
 # Ardia on Windows
 
+## Gaz's installer
+
+Gaz builds its own x64 installer on GitHub's Windows runners. Nothing is released, signed or updated automatically: a new
+version is a new installer. Start it on a pushed branch, with the version from `version.env`:
+
+```bash
+gh workflow run windows.yml --repo montanari-luca/gaz --ref <branch> -f build=x64-app -f installer=true -f version=<version>
+```
+
+The run's `Gaz-Setup-x64` artifact holds the installer and its SHA-256. Without a version the app is built unoptimized, so
+no installer is made. `scripts/gaz/rebrand.json` swaps Ardia's paid runners for GitHub's, with longer time limits because a
+private repository's runners have 2 cores, so a pull from Ardia doesn't conflict there. Most of Ardia's other workflows run
+on a timer or on every push to `main`: keep them disabled, or they use up the account's Actions allowance.
+
 Windows comes before Linux, and both share one codebase with the Mac: no fork. The Windows work lives on its
 branch (PR #1116) until the owner merges it. This file is
 the plan and the state of the port. The request is issue #351.

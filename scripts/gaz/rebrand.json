@@ -61,6 +61,10 @@
       "DisplayName -ne|ApplicationName -ne"
     ],
     [
+      "scripts/windows/launcher-identity.ps1",
+      "^  (Company(Short)?Name|FileDescription|Product(Short)?Name) = "
+    ],
+    [
       "extras/plugins/pdf-viewer/src/components/Overlays.tsx",
       "links you open in"
     ],
@@ -233,6 +237,62 @@
         ".agents/**",
         "CONTRIBUTING.md",
         "extras/raycast-ardia/**"
+      ]
+    },
+    {
+      "from": "'blacksmith-16vcpu-windows-2025'",
+      "to": "'windows-latest'",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "from": "'windows-latest' || 'ubuntu-24.04' }}\n    timeout-minutes: 45",
+      "to": "'windows-latest' || 'ubuntu-24.04' }}\n    timeout-minutes: 300",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "from": "timeout-minutes: 110",
+      "to": "timeout-minutes: 350",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "from": "timeout-minutes: 95",
+      "to": "timeout-minutes: 345",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "from": "WAIT_MINUTES: \"50\"",
+      "to": "WAIT_MINUTES: \"310\"",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "from": "\"windows.yml\": { \"gpui-x64-build\": \"blacksmith-16vcpu-windows-2025\", \"gpui-arm64-build\": \"blacksmith-16vcpu-windows-2025\" },",
+      "to": "\"windows.yml\": {},",
+      "files": [
+        "scripts/ci/runners.test.mjs"
+      ]
+    },
+    {
+      "from": "[\"gpui-x64-build\", \"package_build\", \"blacksmith-16vcpu-windows-2025\"]",
+      "to": "[\"gpui-x64-build\", \"package_build\", \"windows-latest\"]",
+      "files": [
+        "scripts/ci/workflow-paths.test.mjs"
+      ]
+    },
+    {
+      "from": "[\"gpui-arm64-build\", \"arm64_build\", \"blacksmith-16vcpu-windows-2025\"]",
+      "to": "[\"gpui-arm64-build\", \"arm64_build\", \"windows-latest\"]",
+      "files": [
+        "scripts/ci/workflow-paths.test.mjs"
       ]
     }
   ],

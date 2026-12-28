@@ -66,6 +66,10 @@ on:
         type: choice
         options: [everything, x64-app, arm64-app]
         default: everything
+      installer:
+        description: With x64-app and a version, also make and check the Gaz x64 installer once the app library is built
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       version:
@@ -344,8 +348,8 @@ jobs:
     name: Windows GPUI (x64 build)
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_x64_build != 'true' && (needs.identity.outputs.package_build != 'false' || inputs.version != '') && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
-    runs-on: ${{ needs.identity.outputs.package_build == 'true' && 'blacksmith-16vcpu-windows-2025' || 'ubuntu-24.04' }}
-    timeout-minutes: 45
+    runs-on: ${{ needs.identity.outputs.package_build == 'true' && 'windows-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 300
     permissions:
       actions: read
       contents: read
@@ -1073,7 +1077,7 @@ jobs:
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.build != 'x64-app' && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_x64 != 'true' && (needs.identity.outputs.package_build != 'false' || inputs.version != '') && (needs.identity.outputs.full == 'true' || inputs.version != '') && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
     runs-on: ${{ needs.identity.outputs.package_build == 'true' && 'windows-latest' || 'ubuntu-24.04' }}
-    timeout-minutes: 110
+    timeout-minutes: 350
     permissions:
       contents: read
     env:
@@ -1211,7 +1215,7 @@ jobs:
           BINS: windows-${{ env.SLUG }}-bins
           BUILD_FAILED: windows-${{ env.SLUG }}-build-failed-${{ github.run_attempt }}
           BUILT_SINCE: ${{ needs.identity.outputs.started }}
-          WAIT_MINUTES: "50"
+          WAIT_MINUTES: "310"
           LOOKS: "1"
         with:
           script: &await-windows-bins-script |
@@ -1375,7 +1379,7 @@ jobs:
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.build != 'x64-app' && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_x64_smoke != 'true' && needs.identity.outputs.package_build == 'true' && needs.identity.outputs.full == 'true' && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
     runs-on: windows-latest
-    timeout-minutes: 95
+    timeout-minutes: 345
     permissions:
       contents: read
     env:
@@ -1488,8 +1492,8 @@ jobs:
     name: Windows GPUI (arm64 build)
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.build != 'x64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_arm64_build != 'true' && (needs.identity.outputs.arm64_build != 'false' || inputs.version != '') && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
-    runs-on: ${{ needs.identity.outputs.arm64_build == 'true' && 'blacksmith-16vcpu-windows-2025' || 'ubuntu-24.04' }}
-    timeout-minutes: 45
+    runs-on: ${{ needs.identity.outputs.arm64_build == 'true' && 'windows-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 300
     permissions:
       actions: read
       contents: read
@@ -1663,7 +1667,7 @@ jobs:
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.build != 'x64-app' && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_arm64 != 'true' && (needs.identity.outputs.arm64_build != 'false' || inputs.version != '') && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
     runs-on: ${{ needs.identity.outputs.arm64_build == 'true' && 'windows-11-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 95
+    timeout-minutes: 345
     permissions:
       contents: read
     env:
@@ -1889,7 +1893,7 @@ jobs:
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.version == '' && inputs.build != 'x64-app' && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_x64_update != 'true' && needs.identity.outputs.package_build == 'true' && needs.identity.outputs.full == 'true' && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
     runs-on: windows-latest
-    timeout-minutes: 95
+    timeout-minutes: 345
     permissions:
       contents: read
     strategy:
@@ -1940,7 +1944,7 @@ jobs:
     needs: [gate, identity]
     if: ${{ !cancelled() && inputs.version == '' && inputs.build != 'x64-app' && inputs.build != 'arm64-app' && needs.identity.result == 'success' && needs.identity.outputs.reuse_arm64_update != 'true' && needs.identity.outputs.arm64_build == 'true' && needs.identity.outputs.full == 'true' && (needs.gate.result == 'skipped' || (needs.gate.result == 'success' && needs.gate.outputs.run == 'true')) }}
     runs-on: windows-11-arm
-    timeout-minutes: 95
+    timeout-minutes: 345
     permissions:
       contents: read
     strategy:
@@ -2054,3 +2058,84 @@ jobs:
       - *join-defender
       - *prepare-installer
       - *check-shipped-installer
+
+  gaz-x64-installer:
+    name: Gaz installer (x64)
+    needs: [identity, gpui-x64-build]
+    if: ${{ !cancelled() && inputs.installer && inputs.build == 'x64-app' && inputs.version != '' && needs.identity.result == 'success' && needs.gpui-x64-build.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      SLUG: x64
+      FULL: "true"
+      PACKAGE_BUILD: "true"
+      VERSION: ${{ needs.identity.outputs.version }}
+      BUILD: ${{ needs.identity.outputs.build }}
+    steps:
+      - *start-defender
+      - *x64-tools
+      - *x64-checkout
+      - *tune-windows
+      - *windows-ubo
+      - *windows-engine-cache
+      - *windows-inno-cache
+      - *x64-node
+      - *x64-setup-node
+      - *join-defender
+      - name: Fetch Windows engine, prepare Inno Setup and run script tests
+        id: prep
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FETCH_ENGINE: "true"
+        run: *windows-prep
+      - name: Precompile uBlock Origin
+        uses: ./.github/actions/ubo-seed
+        with:
+          out_dir: ${{ runner.temp }}/gpui-ubo
+          chrome: ${{ runner.temp }}/engine/chrome.exe
+          save: ${{ steps.ubo.outputs.cache_hit != 'true' }}
+      - name: Download the build's binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: *windows-bins-artifact
+      - *extract-x64-bins
+      - *assemble-x64
+      - name: Verify every DLL dependency
+        shell: pwsh
+        run: scripts/windows/dependency-check.ps1 -App "$env:RUNNER_TEMP/ArdiaGPUI"
+      - name: Open the app and check it
+        timeout-minutes: 30
+        shell: bash
+        run: *windows-smoke
+      - name: Make the installer
+        shell: pwsh
+        run: scripts/windows/make-installer.ps1 -Source "$env:RUNNER_TEMP/ArdiaGPUI" -Out "$env:RUNNER_TEMP/installer-gpui" -Cpu $env:SLUG -Version $env:VERSION
+      - name: Install and uninstall it
+        shell: pwsh
+        run: scripts/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer-gpui/Ardia-Setup-$env:SLUG.exe" -Shard 1
+      - name: Name it Gaz
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/gaz"
+          mv "$RUNNER_TEMP/installer-gpui/Ardia-Setup-$SLUG.exe" "$RUNNER_TEMP/gaz/Gaz-Setup-$SLUG.exe"
+          cd "$RUNNER_TEMP/gaz" && sha256sum "Gaz-Setup-$SLUG.exe" | tee "Gaz-Setup-$SLUG.exe.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Gaz-Setup-${{ env.SLUG }}
+          path: ${{ runner.temp }}/gaz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gaz-smoke-windows-${{ env.SLUG }}
+          path: |
+            ${{ runner.temp }}/smoke-gpui/*.log
+            ${{ runner.temp }}/smoke-gpui/smoke-gpui.md
+            ${{ runner.temp }}/peek-clicks/*.log
+            ${{ runner.temp }}/peek-clicks/peek-clicks.md
+          if-no-files-found: ignore
+          retention-days: 3

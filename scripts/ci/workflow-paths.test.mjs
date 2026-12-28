@@ -4492,7 +4492,7 @@ test("Windows skips installer compression only for unversioned runs", () => {
 test("linux.yml and windows.yml skip the package build of a regular pull request on a free runner and keep the job green", () => {
   for (const [name, jobs] of [
     ["linux.yml", [["gpui-x64", "package_build", "blacksmith-8vcpu-ubuntu-2404"], ["gpui-arm64", "package_build", "blacksmith-16vcpu-ubuntu-2404-arm"]]],
-    ["windows.yml", [["gpui-x64-build", "package_build", "blacksmith-16vcpu-windows-2025"], ["gpui-x64", "package_build", "windows-latest"], ["gpui-arm64-build", "arm64_build", "blacksmith-16vcpu-windows-2025"], ["gpui-arm64", "arm64_build", "windows-11-arm"]]],
+    ["windows.yml", [["gpui-x64-build", "package_build", "windows-latest"], ["gpui-x64", "package_build", "windows-latest"], ["gpui-arm64-build", "arm64_build", "windows-latest"], ["gpui-arm64", "arm64_build", "windows-11-arm"]]],
   ]) {
     const text = workflow(name);
     assert.match(text, /^      package_build: \$\{\{ steps\.depth\.outputs\.package_build \}\}$/m);
