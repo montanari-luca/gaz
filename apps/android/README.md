@@ -57,6 +57,8 @@ Use a disposable pairing to test this. Check the device list and pending changes
 - Pair by scanning a Mac code or entering a recovery phrase. Select a sync folder or configure Drive with
   `ARDIA_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID` for the development build. Register the exact package and
   signing certificate in the same Google project as the Mac client.
+- Sync through a relay is on the iPhone only so far. The Kotlin bindings have it (`RelayWire`, `SyncRelay`, `RelayJoin`); left
+  are a `RelayWire` over the app's HTTP client, a relay in `SyncLocation`, the join screens and the live connection.
 - Only a sync key that is gone or damaged asks people to set up sync again. A key or `pairing.json` that is there but
   can't be read is tried again each minute, with Connect still on screen in case the pairing never can be.
 - Lists of old sync devices are newest first and `SyncPairing.uniqueIds` keeps the first 16, so the oldest are forgotten.

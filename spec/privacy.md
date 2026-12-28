@@ -77,7 +77,11 @@ Gaz sends no usage counts, crash reports, freeze reports or daily "opened" count
 
 Folder sync makes no network request: it writes sealed files to a folder you pick and the folder's own service carries
 them (`packages/sync/sync.md`). Only Google Drive sync and relay sync, listed above, send anything themselves. The phone apps (`apps/iphone`,
-`apps/android`) are out of scope here, except for their site icons.
+`apps/android`) are out of scope here, except for their site icons and the relay.
+
+The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as
+a computer: sealed files, a live connection while the app is in front, no cookies and no redirects
+(`apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift`). Remove it with Stop Syncing in Settings › Sync.
 
 ### Site icons on phones
 
