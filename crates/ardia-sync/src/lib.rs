@@ -57,6 +57,8 @@ mod quit_folder_tests;
 #[cfg(test)]
 mod rebase_tests;
 #[cfg(test)]
+mod sending_tests;
+#[cfg(test)]
 mod settings_commit_tests;
 #[cfg(test)]
 mod skipped_profile_tests;
@@ -72,7 +74,7 @@ use std::time::{Duration, Instant};
 
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
-    FolderInfo, FolderRecreateResult, PhraseProblem, SyncState, google_drive_account,
+    FolderInfo, FolderRecreateResult, PhraseProblem, SendTo, SyncState, google_drive_account,
     google_drive_location, is_remote, relay_address,
 };
 use ardia_state::sync_engine::Clock;
@@ -2449,18 +2451,19 @@ impl SyncEngine {
     }
 
     pub fn send_tab(&self, tab: &ardia_state::TabId, device: &str) -> bool {
-        self.send_tab_if(tab, device, None, || true)
+        let to = SendTo::Device(device.to_owned());
+        !self.send_tab_if(tab, &to, None, || true).is_empty()
     }
 
     pub fn send_tab_if(
         &self,
         tab: &ardia_state::TabId,
-        device: &str,
+        to: &SendTo,
         checked_url: Option<&str>,
         still_wanted: impl FnOnce() -> bool,
-    ) -> bool {
+    ) -> Vec<String> {
         if self.stopping() || self.status().state == SyncState::Locked {
-            return false;
+            return Vec::new();
         }
         let queued = {
             let inner = self.inner.lock();
@@ -2469,11 +2472,11 @@ impl SyncEngine {
             let moved = checked_url
                 .is_some_and(|url| state.tab(tab.as_str()).is_none_or(|now| now.url != url));
             if moved || !still_wanted() {
-                return false;
+                return Vec::new();
             }
-            adapters::tabs::queue_send(&mut doc, &inner.scopes, &state, tab, device, now_ms())
+            adapters::tabs::queue_send(&mut doc, &inner.scopes, &state, tab, to, now_ms())
         };
-        if queued {
+        if !queued.is_empty() {
             self.save();
             self.schedule(Duration::ZERO);
         }

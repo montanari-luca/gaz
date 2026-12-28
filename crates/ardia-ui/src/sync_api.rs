@@ -65,7 +65,7 @@ pub enum SyncAction {
     OpenCloudSettings,
     SendTab {
         tab: TabId,
-        device: String,
+        to: SendTo,
     },
     OpenRemoteTab {
         window: ardia_state::WindowId,

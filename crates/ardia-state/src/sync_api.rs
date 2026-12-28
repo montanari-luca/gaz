@@ -218,6 +218,21 @@ pub struct SendTarget {
     pub os: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SendTo {
+    Device(String),
+    AllDevices,
+}
+
+impl SendTo {
+    pub fn takes(&self, device: &str) -> bool {
+        match self {
+            SendTo::Device(id) => id == device,
+            SendTo::AllDevices => true,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SyncEngineView {
     pub state: SyncState,

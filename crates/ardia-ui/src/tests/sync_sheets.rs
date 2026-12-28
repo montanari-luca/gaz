@@ -1061,8 +1061,19 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
     let one = send_tab_entry(&tab, std::slice::from_ref(&phone)).expect("one");
     assert_eq!(one.title(), Some("Send to Mantra’s iPhone"));
     let both = send_tab_entry(&tab, &[phone.clone(), mac]).expect("two");
-    assert!(
-        matches!(&both, MenuEntry::Submenu(sub) if sub.title.as_ref() == "Send to Device" && sub.children.len() == 2)
+    let MenuEntry::Submenu(sub) = &both else {
+        panic!("{both:?}");
+    };
+    assert_eq!(sub.title.as_ref(), "Send to Device");
+    let children: Vec<Option<&str>> = sub.children.iter().map(MenuEntry::title).collect();
+    assert_eq!(
+        children,
+        [
+            Some("Mantra’s iPhone"),
+            Some("Studio"),
+            None,
+            Some("All Devices")
+        ]
     );
     assert!(
         titles(&tab_or_selection_full(

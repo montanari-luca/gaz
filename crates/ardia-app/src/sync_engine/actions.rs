@@ -285,7 +285,9 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             platform::open_url(CLOUD_SETTINGS_URL);
             SyncAnswer::Done
         }
-        SyncAction::SendTab { tab, device } => SyncAnswer::Flag(engine.send_tab(&tab, &device)),
+        SyncAction::SendTab { tab, to } => {
+            SyncAnswer::Flag(!engine.send_tab_if(&tab, &to, None, || true).is_empty())
+        }
         SyncAction::AddSharedFolder { window } => {
             crate::shared_folders::add_shared_folder(context, &window)
         }

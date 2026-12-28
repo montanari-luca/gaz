@@ -653,10 +653,13 @@ It covers profiles that share another's data (tabs are each profile's own).
 
 ### Sent tabs
 
-A tab sent to another device (the tab menu's "Send to <device>" on a Mac; the iPhone sends from its own app).
+A tab sent to another device, or to all of them (the tab menu's "Send to <device>" and "Send to Device › All Devices"
+on a computer; the iPhone sends from its own app).
 - **Sending.** The tab's page and title go out as a `send:` record in its profile's scope, under a fresh lowercase UUID,
   addressed to one device. A Mac lists only the devices whose `dev:` record has `f` containing `"send"`, other than
-  itself: an iPhone always (it syncs every profile), a Mac only if it has written to that profile's scope. The send
+  itself: an iPhone always (it syncs every profile), a Mac only if it has written to that profile's scope. All Devices
+  writes one such record for each listed device, queued together, so a version before it receives its own like any other
+  send, and each device removes only its own. The send
   waits in `sync.json` (`sends`) until its batch is journalled, so it survives a quit before the next cycle.
 - **Receiving.** A record addressed to this Mac opens as a new background tab in the frontmost regular window showing
   its profile (a new window if none), never taking the current tab's place, with a toast ("Tab from iPhone", the
@@ -868,7 +871,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
   (`macbook.and.iphone`), a submenu per device (`iphone` for a phone, `laptopcomputer` or `desktopcomputer` for a
   Mac). Each lists "Recent Tabs"; picking one opens it in a new tab. The fallback name is "Unknown Device".
 - **Send to <device>** in a tab's menu sends it (see Sent tabs); with several devices it's **Send to Device**, a
-  submenu. Settings › General › Sync › Devices shows each device with its symbol.
+  submenu of them that ends with **All Devices**. Settings › General › Sync › Devices shows each device with its symbol.
 
 ## Cycle
 

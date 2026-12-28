@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use super::{CycleContext, DEVICE, DEVICE_TABS, SEND};
 use crate::summary;
 use crate::{Scopes, profile_scope};
-use ardia_state::sync_api::{DeviceKind, device_label, device_symbol};
+use ardia_state::sync_api::{DeviceKind, SendTo, device_label, device_symbol};
 
 pub use ardia_sync_protocol::tabs::{
     MAX_DEVICE_TABS, MAX_SENT_TITLE, MAX_SENT_URL, RECEIVED_KEPT_MS,
@@ -209,45 +209,51 @@ pub fn queue_send(
     scopes: &Scopes,
     state: &BrowserState,
     tab: &TabId,
-    device: &str,
+    to: &SendTo,
     now: i64,
-) -> bool {
+) -> Vec<String> {
     let Some(tab) = state.tab(tab.as_str()) else {
-        return false;
+        return Vec::new();
     };
     let Some(link) = doc.profiles.get(tab.profile_id.as_str()).cloned() else {
-        return false;
+        return Vec::new();
     };
     let Some(me) = doc.device_id.clone() else {
-        return false;
+        return Vec::new();
     };
-    if !sendable_url(&tab.url)
-        || !summary::send_targets(doc, scopes, &tab.profile_id, now)
-            .iter()
-            .any(|d| d.id == device)
-    {
-        return false;
+    if !sendable_url(&tab.url) {
+        return Vec::new();
+    }
+    let devices: Vec<String> = summary::send_targets(doc, scopes, &tab.profile_id, now)
+        .into_iter()
+        .map(|target| target.id)
+        .filter(|id| to.takes(id))
+        .collect();
+    if devices.is_empty() {
+        return devices;
     }
     let title = tab
         .custom_title
         .clone()
         .filter(|c| !c.is_empty())
         .unwrap_or_else(|| tab.title.clone());
-    let send = SendRecord {
-        u: tab.url.clone(),
-        t: title,
-        to: device.to_owned(),
-        from: me,
-        at: now,
-    };
     let scope = profile_scope(&link.sync_id);
     let (mut outgoing, received) = ledger_of(doc, &scope);
-    outgoing.insert(
-        format!("{SEND}{}", uuid::Uuid::new_v4().hyphenated()),
-        send.to_value(),
-    );
+    for device in &devices {
+        let send = SendRecord {
+            u: tab.url.clone(),
+            t: title.clone(),
+            to: device.clone(),
+            from: me.clone(),
+            at: now,
+        };
+        outgoing.insert(
+            format!("{SEND}{}", uuid::Uuid::new_v4().hyphenated()),
+            send.to_value(),
+        );
+    }
     store_ledger(doc, &scope, outgoing, received);
-    true
+    devices
 }
 
 pub fn record_open_tab_closes(doc: &mut SyncDoc, closes: &[(ProfileId, String)]) -> bool {

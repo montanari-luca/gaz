@@ -753,7 +753,14 @@ impl BrowserWindowView {
         {
             drop(self.host.sync_action(crate::sync_api::SyncAction::SendTab {
                 tab: TabId::new(tab),
-                device: device.to_owned(),
+                to: crate::sync_api::SendTo::Device(device.to_owned()),
+            }));
+            return;
+        }
+        if let Some(tab) = id.strip_prefix(crate::popovers::menu_items::SEND_TAB_EVERYWHERE) {
+            drop(self.host.sync_action(crate::sync_api::SyncAction::SendTab {
+                tab: TabId::new(tab),
+                to: crate::sync_api::SendTo::AllDevices,
             }));
             return;
         }

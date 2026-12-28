@@ -10,7 +10,7 @@ use ardia_state::ids::IdGen;
 use ardia_state::model::TabPin;
 use ardia_state::persistence::session::{LoadOptions, SessionData};
 use ardia_state::settings::SettingsPatch;
-use ardia_state::sync_api::{FolderRecreateResult, PhraseProblem, RemoteTab, SyncState};
+use ardia_state::sync_api::{FolderRecreateResult, PhraseProblem, RemoteTab, SendTo, SyncState};
 use ardia_state::sync_engine::sync_core::{SyncKeys, vault as core_vault};
 use ardia_state::windows::WindowKind;
 use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId, WindowId};
@@ -122,7 +122,7 @@ fn vault_at(folder: &Path, seed: u8) -> (Arc<SyncKeys>, Vault) {
     )
 }
 
-fn add_tab(m: &Mac, url: &str) -> TabId {
+pub(super) fn add_tab(m: &Mac, url: &str) -> TabId {
     let win = open_win(&m.store, &ProfileId::new("default"), Some(url));
     m.store.snapshot().windows[&win].tab_ids[0].clone()
 }
@@ -153,7 +153,7 @@ fn wait_until(cond: impl Fn() -> bool, msg: &str) {
     }
 }
 
-fn cycle(macs: &[&Mac]) {
+pub(super) fn cycle(macs: &[&Mac]) {
     for m in macs {
         m.engine.run_cycle_now(false, false);
     }
@@ -184,7 +184,7 @@ fn chain_of(m: &Mac, folder: &Path) -> PathBuf {
     folder.join(SyncKeys::new(&*entropy).chain_tag())
 }
 
-fn paired() -> (TempDir, Mac, Mac) {
+pub(super) fn paired() -> (TempDir, Mac, Mac) {
     let (an, bn) = ("Ann’s MacBook Pro", "Office Mac mini");
     let (folder, a, b) = (tmp(), mac(an), mac(bn));
     let path = pstr(folder.path());
@@ -1121,11 +1121,14 @@ fn a_send_checks_its_request_and_its_page_only_once_it_holds_the_document() {
     let (_f, a, b) = paired();
     let (e, b_id, url) = (&a.engine, b.dev_id(), "https://example.com/checked");
     let tab = add_tab(&a, url);
-    assert!(!e.send_tab_if(&tab, &b_id, Some("https://example.com/before"), || true));
+    let to = SendTo::Device(b_id.clone());
+    let nothing: Vec<String> = Vec::new();
+    let before = Some("https://example.com/before");
+    assert_eq!(e.send_tab_if(&tab, &to, before, || true), nothing);
 
     let wanted = Arc::new(AtomicBool::new(true));
     let held = e.doc.lock();
-    let (ec, asked, tid, dev) = (e.clone(), wanted.clone(), tab.clone(), b_id.clone());
+    let (ec, asked, tid, dev) = (e.clone(), wanted.clone(), tab.clone(), to.clone());
     let sending = thread::spawn(move || {
         ec.send_tab_if(&tid, &dev, Some(url), move || asked.load(Ordering::Acquire))
     });
@@ -1133,10 +1136,11 @@ fn a_send_checks_its_request_and_its_page_only_once_it_holds_the_document() {
     assert!(!sending.is_finished());
     wanted.store(false, Ordering::Release);
     drop(held);
-    assert!(!sending.join().unwrap());
+    assert_eq!(sending.join().unwrap(), nothing);
 
     let doc = e.doc.clone();
-    assert!(e.send_tab_if(&tab, &b_id, Some(url), || doc.try_lock().is_none()));
+    let sent = e.send_tab_if(&tab, &to, Some(url), || doc.try_lock().is_none());
+    assert_eq!(sent, vec![b_id]);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use ardia_ui::host_data::SyncStatus;
-use ardia_ui::sync_api::{DeviceKind, RemoteProfile, SyncAction, SyncAnswer, SyncState};
+use ardia_ui::sync_api::{DeviceKind, RemoteProfile, SendTo, SyncAction, SyncAnswer, SyncState};
 use serde_json::{Map, Value, json};
 
 use super::kit::{
@@ -357,21 +357,66 @@ fn devices(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError>
 
 fn send_tab(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
     let checked = sendable(c, &p);
-    let (tab, url, device) = or_done!(checked, done);
-    let device_id = device["id"].as_str().unwrap_or_default().to_owned();
-    let queued = ui_bridge::send_tab(c, tab, device_id, url, still_wanted(c, connection));
+    let (tab, url, sending) = or_done!(checked, done);
+    let queued = ui_bridge::send_tab(c, tab, sending.to(), url, still_wanted(c, connection));
     later(c, done, async move {
-        if !queued.await.unwrap_or(false) {
+        let queued = queued.await.unwrap_or_default();
+        if queued.is_empty() {
             return Err(didnt("the tab wasn't queued for the device."));
         }
-        Ok(json!({ "ok": true, "device": device }))
+        Ok(sending.answer(&queued))
     });
+}
+
+const EVERY_DEVICE: &str = "all";
+
+#[derive(Debug)]
+enum Sending {
+    One(Value),
+    Every(Vec<Value>),
+}
+
+fn id_of(device: &Value) -> &str {
+    device["id"].as_str().unwrap_or_default()
+}
+
+impl Sending {
+    fn chosen(targets: Vec<Value>, asked: Option<&Value>) -> Option<Sending> {
+        let named = targets.iter().find(|d| d.get("id") == asked).cloned();
+        match named {
+            Some(device) => Some(Sending::One(device)),
+            None if asked.and_then(Value::as_str) == Some(EVERY_DEVICE) && !targets.is_empty() => {
+                Some(Sending::Every(targets))
+            }
+            None => None,
+        }
+    }
+
+    fn to(&self) -> SendTo {
+        match self {
+            Sending::One(device) => SendTo::Device(id_of(device).to_owned()),
+            Sending::Every(_) => SendTo::AllDevices,
+        }
+    }
+
+    fn answer(&self, queued: &[String]) -> Value {
+        match self {
+            Sending::One(device) => json!({ "ok": true, "device": device }),
+            Sending::Every(devices) => {
+                let sent: Vec<&Value> = devices
+                    .iter()
+                    .filter(|d| queued.iter().any(|id| id == id_of(d)))
+                    .collect();
+                json!({ "ok": true, "devices": sent })
+            }
+        }
+    }
 }
 
 fn sendable(
     c: &AppCoordinator,
     p: &Value,
-) -> Result<(ardia_state::TabId, String, Value), ControlError> {
+) -> Result<(ardia_state::TabId, String, Sending), ControlError> {
     let s = writable(c, "sending a tab")?;
     let t = tab_of(&now(c), p.get("tab"))?;
     let lower = t.url.to_ascii_lowercase();
@@ -380,16 +425,14 @@ fn sendable(
             "Only http and https pages can be sent to another device.",
         ));
     }
-    let device = targets_of(&s, &t.profile_id)
-        .into_iter()
-        .find(|d| d.get("id") == p.get("device"));
-    let Some(device) = device else {
+    let sending = Sending::chosen(targets_of(&s, &t.profile_id), p.get("device"));
+    let Some(sending) = sending else {
         return Err(no_window(format!(
             "There's no device {} that takes tabs from this profile (sync.devices lists them).",
             super::kit::shown(p.get("device"))
         )));
     };
-    Ok((t.id.clone(), t.url.clone(), device))
+    Ok((t.id.clone(), t.url.clone(), sending))
 }
 const ADDING: &str = "adding a profile from your other devices";
 const REMOVING: &str = "removing a profile from sync";
@@ -622,11 +665,11 @@ pub const METHODS: &[SocketMethod] = &[
         schema::optional_profile()
     },
     method! {
-        "sync.sendTab", true, Later(send_tab) wait Some(ACKNOWLEDGED_ANSWER), "{ok, device}",
-        "Send a tab to another device, as the tab menu's Send to Device does",
+        "sync.sendTab", true, Later(send_tab) wait Some(ACKNOWLEDGED_ANSWER), "{ok, device} | {ok, devices}",
+        "Send a tab to another device, or to all of them, as the tab menu's Send to Device does",
         schema::obj(json!({
             "tab": schema::tab(),
-            "device": schema::id("A device id from sync.devices")
+            "device": schema::id("A device id from sync.devices, or \"all\" for every device it lists")
         }), &["tab", "device"])
     },
 ];
@@ -678,6 +721,41 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn all_means_every_listed_device_and_a_device_id_still_means_that_one() {
+        let phone = json!({ "id": "p1", "name": "iPhone", "kind": "phone" });
+        let mac = json!({ "id": "m1", "name": "Studio", "kind": "mac" });
+        let both = || vec![phone.clone(), mac.clone()];
+        let one = Sending::chosen(both(), Some(&json!("m1"))).expect("one");
+        assert_eq!(one.to(), SendTo::Device("m1".into()));
+        assert_eq!(
+            one.answer(&["m1".into()]),
+            json!({ "ok": true, "device": mac })
+        );
+        let every = Sending::chosen(both(), Some(&json!("all"))).expect("every");
+        assert_eq!(every.to(), SendTo::AllDevices);
+        assert_eq!(
+            every.answer(&["p1".into()]),
+            json!({ "ok": true, "devices": [phone] }),
+            "only what was queued is answered"
+        );
+        assert!(Sending::chosen(Vec::new(), Some(&json!("all"))).is_none());
+        for asked in [
+            None,
+            Some(json!("")),
+            Some(json!(["all"])),
+            Some(json!("ALL")),
+        ] {
+            assert!(
+                Sending::chosen(both(), asked.as_ref()).is_none(),
+                "{asked:?}"
+            );
+        }
+        let named = json!({ "id": "all", "name": "Odd", "kind": "mac" });
+        let odd = Sending::chosen(vec![phone.clone(), named], Some(&json!("all"))).expect("odd");
+        assert_eq!(odd.to(), SendTo::Device("all".into()));
     }
 
     #[test]
