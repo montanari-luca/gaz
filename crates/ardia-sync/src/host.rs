@@ -6,6 +6,7 @@ use std::time::Duration;
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
 use ardia_state::drops::DropNotice;
+use ardia_state::tab_commands::CommandNotice;
 use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId};
 use ardia_sync_protocol::place::Place;
 use serde_json::Value;
@@ -35,6 +36,7 @@ pub trait MainThread: Send + Sync {
     fn keep_place(&self, tab: &TabId, url: &str, place: &Place);
     fn list_received_file(&self, profile: &ProfileId, id: &str, file: &std::path::Path, size: u64);
     fn tell_of_drop(&self, profile: &ProfileId, notice: &DropNotice);
+    fn tell_of_command(&self, profile: &ProfileId, notice: &CommandNotice);
     fn call(
         &self,
         profile: &ProfileId,

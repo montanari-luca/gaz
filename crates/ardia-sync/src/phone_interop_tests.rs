@@ -12,10 +12,12 @@ use ardia_state::drops::{DROP, DropProblem};
 use ardia_state::history::{History, HistoryEntry};
 use ardia_state::schedule::PageToOpen;
 use ardia_state::sync_api::SendTo;
+use ardia_state::tab_commands::{COMMAND, Command, Verb};
 use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
 
 use super::adapters::tabs::{Place, SentPage};
+use super::commands::ledger::Waiting;
 use super::drops::ledger::{Ledger, Texts as _};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
 use super::relay::phone_tests::Wire;
@@ -28,6 +30,7 @@ const THIRD_PHONE: &str = "iphonecccccccccccccccccccc";
 const FOURTH_PHONE: &str = "iphonedddddddddddddddddddd";
 const FIFTH_PHONE: &str = "iphoneeeeeeeeeeeeeeeeeeeee";
 const SIXTH_PHONE: &str = "iphonegggggggggggggggggggg";
+const COMMANDED_PHONE: &str = "iphoneiiiiiiiiiiiiiiiiiiii";
 const SEVENTH_PHONE: &str = "iphonehhhhhhhhhhhhhhhhhhhh";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
@@ -437,6 +440,47 @@ fn a_phone_that_knows_nothing_of_scheduled_pages_keeps_them_and_opens_none() {
         .iter()
         .find(|d| d.id == FOURTH_PHONE);
     assert!(!target.unwrap().opens_schedules);
+}
+
+#[test]
+fn a_phone_is_never_asked_to_close_a_tab_and_keeps_requests_between_computers() {
+    let (folder, mac) = paired_mac();
+    let home = ProfileId::default_profile();
+    let mut phone = Phone::pair(&mac, folder.path(), COMMANDED_PHONE);
+    phone.cycle();
+    mac_cycles(&mac, 2);
+    let pages = [MAC_SENT.to_owned()];
+    let key = crate::commands::new_key();
+    let is_asked = mac
+        .engine
+        .send_command(&home, COMMANDED_PHONE, Verb::Close, &pages, key);
+    assert!(!is_asked);
+    let key = crate::commands::new_key();
+    {
+        let mut doc = mac.engine.doc.lock();
+        let scope = profile_scope(&doc.profiles[home.as_str()].sync_id);
+        let command = Command {
+            to: "ELSEWHERE".into(),
+            from: doc.device_id.clone().unwrap(),
+            at: now_ms(),
+            verb: Verb::Close,
+            pages: pages.to_vec(),
+            answer: None,
+        };
+        let mut waiting = Waiting::of(&doc, &scope);
+        waiting.ask(key.clone(), command);
+        waiting.store(&mut doc, &scope);
+    }
+    mac_cycles(&mac, 1);
+    for _ in 0..3 {
+        assert!(phone.cycle().received.is_empty());
+        mac_cycles(&mac, 1);
+    }
+    let inner = mac.engine.inner.lock();
+    let kept = inner.scopes.values();
+    let mut kept = kept.flat_map(|scope| scope.visible(COMMAND));
+    assert_eq!(kept.next().map(|(at, _)| at), Some(key));
+    assert_eq!(kept.count(), 0, "the phone deleted and added nothing");
 }
 
 #[test]

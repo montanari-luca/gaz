@@ -215,6 +215,7 @@ fn every_profile_adapter_keyed_by_this_computers_ids_waits_until_the_scope_joins
         SEND,
         ardia_state::schedule::SCHEDULE,
         ardia_state::drops::DROP,
+        ardia_state::tab_commands::COMMAND,
     ];
     let (folder, a) = (tmp(), mac("pc-a"));
     a.engine.turn_on(&pstr(folder.path())).unwrap();

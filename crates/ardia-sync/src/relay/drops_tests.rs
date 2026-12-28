@@ -61,6 +61,7 @@ impl MainThread for Desktop {
     fn tell_of_drop(&self, _: &ProfileId, notice: &DropNotice) {
         self.notices.lock().push(notice.clone());
     }
+    fn tell_of_command(&self, _: &ProfileId, _: &ardia_state::tab_commands::CommandNotice) {}
     fn call(&self, _: &ProfileId, name: &str, _: Value, sender: SyncSender<Option<Value>>) -> bool {
         if name != "ac_downloads_settings" {
             return false;

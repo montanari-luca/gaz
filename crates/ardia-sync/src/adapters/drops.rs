@@ -6,32 +6,35 @@ use ardia_state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Ext
 use ardia_state::sync_engine::{IndexMap, IndexSet};
 use serde_json::Value;
 
-use super::{CycleContext, DEVICE};
+use super::CycleContext;
 use crate::drops::SealedTexts;
 use crate::drops::ledger::{Ledger, Recent, Records, Texts as _, text_id};
 use crate::profile_scope;
 
-struct Chain<'a, 'b>(&'a ExtractContext<'b>);
+pub(super) struct Chain<'a, 'b> {
+    pub(super) cx: &'a ExtractContext<'b>,
+    pub(super) prefix: &'static str,
+}
 
 impl Records for Chain<'_, '_> {
     fn known(&self, key: &str) -> bool {
-        self.0.known(key)
+        self.cx.known(key)
     }
 
     fn queued(&self, key: &str) -> bool {
-        self.0.queued(key)
+        self.cx.queued(key)
     }
 
     fn base(&self, key: &str) -> Option<Value> {
-        self.0.base(key)
+        self.cx.base(key)
     }
 
     fn remote(&self, key: &str) -> Option<Value> {
-        self.0.remote(key).cloned()
+        self.cx.remote(key).cloned()
     }
 
     fn base_keys(&self) -> Vec<String> {
-        self.0.base_keys(DROP)
+        self.cx.base_keys(self.prefix)
     }
 }
 
@@ -53,12 +56,6 @@ impl DropsAdapter {
         }
     }
 
-    fn name_of(&self, device: &str) -> Option<String> {
-        let record = self.cx.app_records.get(&format!("{DEVICE}{device}"))?;
-        let name = record.v.get("n")?.as_str()?;
-        (!name.is_empty()).then(|| name.to_owned())
-    }
-
     fn change<R>(&self, change: impl FnOnce(&mut Ledger, &str) -> R) -> R {
         let mut doc = self.cx.doc.lock();
         let mut ledger = Ledger::of(&doc, &self.scope);
@@ -74,7 +71,7 @@ impl DropsAdapter {
             };
             let notice = DropNotice::Text {
                 key: recent.key.clone(),
-                from: self.name_of(&recent.from),
+                from: self.cx.name_of(&recent.from),
                 text: Arc::from(text),
             };
             let profile = self.profile.clone();
@@ -93,7 +90,8 @@ impl Adapter for DropsAdapter {
     fn extract(&mut self, cx: &ExtractContext) -> Option<Extraction> {
         let (keys, drops) = (self.cx.keys.clone()?, self.cx.drops.clone()?);
         let texts = drops.shelf.texts(&keys);
-        let settled = self.change(|ledger, me| ledger.settle(me, cx.now, &Chain(cx), &texts));
+        let records = Chain { cx, prefix: DROP };
+        let settled = self.change(|ledger, me| ledger.settle(me, cx.now, &records, &texts));
         self.tell(&settled.arrived, &texts);
         let ignored = settled.ignored;
         let (doc, scope) = (self.cx.doc.clone(), self.scope.clone());

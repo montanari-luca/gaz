@@ -7,10 +7,13 @@ use ardia_state::sync_api::{
     DeviceKind, RemoteProfile, RemoteTab, RemoteTabs, SendTarget, SharesWith, SyncEngineView,
     SyncState, SyncedDevice,
 };
+use ardia_state::sync_engine::scope::ScopeState;
+use ardia_state::tab_commands::TAKES_COMMANDS;
 use ardia_state::{BrowserState, ProfileId};
 use serde_json::Value;
 
 use super::EngineStatus;
+use super::adapters::tabs::USED_AT;
 use super::adapters::{DEVICE, DEVICE_TABS, PROFILE, RECEIVES_TABS, record_id};
 use super::links;
 use super::{APP_SCOPE, Scopes, profile_scope};
@@ -30,6 +33,13 @@ fn can(record: &Value, ability: &str) -> bool {
         .get("f")
         .and_then(Value::as_array)
         .is_some_and(|f| f.iter().any(|v| v.as_str() == Some(ability)))
+}
+
+pub(crate) fn device_can(app: &ScopeState, device: &str, ability: &str) -> bool {
+    let key = format!("{DEVICE}{device}");
+    app.visible(&key)
+        .get(&key)
+        .is_some_and(|record| can(record, ability))
 }
 
 pub fn receives_tabs(record: &Value) -> bool {
@@ -248,6 +258,7 @@ pub(super) fn oversized_by_kind(doc: &SyncDoc, scopes: &Scopes) -> BTreeMap<&'st
                 (Some("send"), _) => "sent tab",
                 (Some("sched"), _) => "scheduled page",
                 (Some("drop"), _) => "sent text or file",
+                (Some("cmd"), _) => "request to another device",
                 (Some("dev"), _) => "device",
                 (Some("ext"), _) => "extension",
                 (Some("pw" | "pws"), _) => "password",
@@ -390,6 +401,8 @@ fn summarize(
                         .and_then(Value::as_str)
                         .filter(|v| !v.is_empty())
                         .map(str::to_owned),
+                    used_at: value.get(USED_AT).and_then(Value::as_i64),
+                    takes_commands: record.is_some_and(|record| can(record, TAKES_COMMANDS)),
                     device_id: device,
                     tabs,
                 })
@@ -407,6 +420,9 @@ fn summarize(
             names.get(device).filter(|name| !name.is_empty()).cloned()
         });
         view.parcels.insert(profile.clone(), parcels);
+        let is_known = |device: &str| names.contains_key(device);
+        let commands = super::commands::ledger::to_do(scope, doc.device_id.as_ref(), is_known);
+        view.commands.insert(profile.clone(), commands);
         view.send_targets.insert(
             profile.clone(),
             send_targets_with(doc, scopes, &profile, now, &all_devices, &last_seen),

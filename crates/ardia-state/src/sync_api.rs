@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::drops::Parcels;
 use crate::schedule::ScheduledPage;
+use crate::tab_commands::TabCommand;
 use crate::{Millis, ProfileId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -160,6 +161,8 @@ pub struct RemoteTabs {
     pub kind: DeviceKind,
     pub tabs: Vec<RemoteTab>,
     pub os: Option<String>,
+    pub takes_commands: bool,
+    pub used_at: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -203,6 +206,7 @@ pub struct SyncEngineView {
     pub send_targets: BTreeMap<ProfileId, Vec<SendTarget>>,
     pub scheduled: BTreeMap<ProfileId, Vec<ScheduledPage>>,
     pub parcels: BTreeMap<ProfileId, Parcels>,
+    pub commands: BTreeMap<ProfileId, Vec<TabCommand>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

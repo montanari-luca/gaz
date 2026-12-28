@@ -92,6 +92,7 @@ impl MainThread for SlowEngine {
     fn keep_place(&self, _: &TabId, _: &str, _: &Place) {}
     fn list_received_file(&self, _: &ProfileId, _: &str, _: &std::path::Path, _: u64) {}
     fn tell_of_drop(&self, _: &ProfileId, _: &DropNotice) {}
+    fn tell_of_command(&self, _: &ProfileId, _: &ardia_state::tab_commands::CommandNotice) {}
     fn call(&self, _: &ProfileId, name: &str, _: Value, sender: SyncSender<Option<Value>>) -> bool {
         if !self.starts.load(Ordering::Acquire) {
             return false;

@@ -2,6 +2,7 @@ pub mod adapters;
 pub mod choices;
 #[cfg(any(windows, test))]
 mod cloud_folders;
+pub mod commands;
 pub mod commits;
 mod cycle_crash;
 mod drive;

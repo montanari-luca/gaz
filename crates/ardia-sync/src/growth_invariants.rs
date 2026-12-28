@@ -1743,6 +1743,7 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         "send:",
         "sched:",
         "drop:",
+        "cmd:",
         "pws:",
         "ext:",
     ]
@@ -1898,6 +1899,10 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         (
             "drop:00000000-0000-4000-8000-000000000099".into(),
             json!({ "x": "Text 99", "to": device, "from": "REMOTE", "at": now_ts }),
+        ),
+        (
+            "cmd:00000000-0000-4000-8000-000000000099".into(),
+            json!({ "do": "close", "p": ["https://cmd99.example.com/"], "to": device, "from": "REMOTE", "at": now_ts }),
         ),
         (
             password_key("https://pw99.example.com", "u99"),

@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 
 use ardia_state::drops::TAKES_DROPS;
 use ardia_state::schedule::OPENS_SCHEDULES;
+use ardia_state::tab_commands::TAKES_COMMANDS;
 
 use super::{
     CycleContext, DEVICE, PROFILE, PROFILE_OPEN_TABS, PROFILE_THEME, PROFILE_TOP_APPS,
@@ -135,7 +136,7 @@ impl DeviceAdapter {
         record.insert("k".into(), Value::String("mac".into()));
         record.insert(
             "f".into(),
-            json!([RECEIVES_TABS, OPENS_SCHEDULES, TAKES_DROPS]),
+            json!([RECEIVES_TABS, OPENS_SCHEDULES, TAKES_DROPS, TAKES_COMMANDS]),
         );
         if let Some(v) = &cx.details.version {
             record.insert("v".into(), Value::String(v.clone()));

@@ -167,7 +167,7 @@ fn a_device_says_what_it_takes_and_the_others_see_it() {
     let devices = inner.scopes[super::APP_SCOPE].visible(DEVICE);
     assert_eq!(devices.len(), 2);
     for record in devices.values() {
-        assert_eq!(record["f"], json!(["send", "sched", "drop"]));
+        assert_eq!(record["f"], json!(["send", "sched", "drop", "cmd"]));
     }
 }
 

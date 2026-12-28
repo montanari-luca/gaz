@@ -25,6 +25,7 @@ pub use sending::{SendRecord, SentPage, queue_send, send_record};
 use sending::{ledger_of, store_ledger};
 
 pub const SHOW_TAB_ACTION: &str = "showSyncedTab:";
+pub const USED_AT: &str = "a";
 
 pub struct DeviceTabsAdapter {
     cx: CycleContext,

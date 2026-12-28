@@ -1,5 +1,6 @@
 pub mod app;
 pub mod bookmarks;
+pub(crate) mod commands;
 pub mod data_engine;
 pub(crate) mod drops;
 pub mod extensions;
@@ -166,6 +167,12 @@ pub struct DeviceDetails {
 }
 
 impl CycleContext {
+    fn name_of(&self, device: &str) -> Option<String> {
+        let record = self.app_records.get(&format!("{DEVICE}{device}"))?;
+        let name = record.v.get("n")?.as_str()?;
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
     pub fn types_synced(&self, data_type: &str) -> bool {
         self.doc
             .lock()
@@ -611,6 +618,7 @@ fn profile_adapter_list(
     list.push(Box::new(tabs::SentTabsAdapter::new(cx, profile)));
     list.push(Box::new(schedules::SchedulesAdapter::new(cx, profile)));
     list.push(Box::new(drops::DropsAdapter::new(cx, profile)));
+    list.push(Box::new(commands::CommandsAdapter::new(cx, profile)));
     if cx.type_synced("passwords", profile) {
         list.push(passwords::adapter(cx, profile, force_passwords));
     }
