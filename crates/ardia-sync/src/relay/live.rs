@@ -1,5 +1,5 @@
 use std::io;
-use std::net::{Shutdown, TcpStream, ToSocketAddrs};
+use std::net::{Shutdown, TcpStream};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
@@ -201,7 +201,7 @@ fn dial(url: &Url) -> io::Result<TcpStream> {
         .port_or_known_default()
         .ok_or(io::ErrorKind::InvalidInput)?;
     let mut last = io::Error::from(io::ErrorKind::NotFound);
-    for address in (host, port).to_socket_addrs()? {
+    for address in crate::http_client::addresses(host, port)? {
         match TcpStream::connect_timeout(&address, CONNECT_WAIT) {
             Ok(tcp) => return Ok(tcp),
             Err(problem) => last = problem,
