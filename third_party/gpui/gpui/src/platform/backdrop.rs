@@ -71,6 +71,7 @@ pub struct BackdropLayerSpec {
     pub display_p3: bool,
     pub active_opacity: f32,
     pub inactive_opacity: f32,
+    pub see_through: bool,
 }
 
 impl Default for BackdropLayerSpec {
@@ -119,6 +120,7 @@ impl BackdropLayerSpec {
             display_p3: true,
             active_opacity: 1.,
             inactive_opacity: 1.,
+            see_through: false,
         }
     }
 
@@ -551,6 +553,7 @@ mod tests {
             serde_json::from_str(r#"{"grain_intensity":0.5,"appearance":"Light"}"#).unwrap();
         assert_eq!(partial.grain_intensity, 0.5);
         assert_eq!(partial.appearance, BackdropAppearance::Light);
+        assert!(!partial.see_through);
         assert_eq!(
             partial.gradient_stops,
             BackdropLayerSpec::default().gradient_stops

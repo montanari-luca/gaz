@@ -2772,6 +2772,7 @@ pub fn sidebar_material(spec: gpui::BackdropLayerSpec) -> gpui::BackdropLayerSpe
         bottom: clear,
         base_tint: clear,
         grain_intensity: 0.0,
+        see_through: false,
         ..spec
     }
 }

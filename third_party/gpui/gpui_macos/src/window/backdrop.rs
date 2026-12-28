@@ -38,7 +38,7 @@ const FILM_GRAIN_POINTS: f64 = 128.;
 const MAX_GRAIN_PIXELS: f64 = 4096.;
 const SIZABLE_LAYER: u32 = (1 << 1) | (1 << 4);
 const DARK_MATERIAL: isize = 29;
-const LIGHT_MATERIAL: isize = 13;
+const HUD_MATERIAL: isize = 13;
 const DARK_INACTIVE_FILL: Rgba = Rgba {
     r: 30. / 255.,
     g: 30. / 255.,
@@ -76,10 +76,10 @@ pub(super) fn effect_backing(effect: &NSVisualEffectView) -> Option<Rgba> {
     inactive_backing(effect.material().0, renders_dark(effect))
 }
 
-fn backdrop_material(appearance: BackdropAppearance) -> isize {
-    match appearance {
-        BackdropAppearance::Dark | BackdropAppearance::System => DARK_MATERIAL,
-        BackdropAppearance::Light => LIGHT_MATERIAL,
+fn backdrop_material(spec: &BackdropLayerSpec) -> isize {
+    match spec.appearance {
+        BackdropAppearance::Dark | BackdropAppearance::System if !spec.see_through => DARK_MATERIAL,
+        _ => HUD_MATERIAL,
     }
 }
 
@@ -99,6 +99,8 @@ pub(super) struct Backdrop {
     last_host_size: [f64; 2],
     overlay: Option<Overlay>,
     fullscreen: bool,
+    keeps_key: bool,
+    see_through: bool,
 }
 
 struct Overlay {
@@ -205,6 +207,8 @@ impl Backdrop {
             last_host_size: [bounds.size.width, bounds.size.height],
             overlay: None,
             fullscreen: false,
+            keeps_key: false,
+            see_through: false,
         }
     }
 
@@ -299,9 +303,11 @@ impl Backdrop {
         with_disabled_actions(|| {
             let changed = self.fullscreen != fullscreen;
             self.fullscreen = fullscreen;
+            self.see_through = spec.is_some_and(|spec| spec.see_through);
             for blur in &self.blurs {
                 configure_blur(blur, spec);
             }
+            self.sync_blur_state();
             if spec.is_none() && !fullscreen {
                 if let Some(overlay) = self.overlay.take() {
                     overlay.layers.view.removeFromSuperview();
@@ -344,8 +350,13 @@ impl Backdrop {
         }
     }
 
-    pub(super) fn set_keeps_key(&self, keeps_key: bool) {
-        let state = if keeps_key {
+    pub(super) fn set_keeps_key(&mut self, keeps_key: bool) {
+        self.keeps_key = keeps_key;
+        self.sync_blur_state();
+    }
+
+    fn sync_blur_state(&self) {
+        let state = if self.keeps_key || self.see_through {
             NSVisualEffectState::Active
         } else {
             NSVisualEffectState::FollowsWindowActiveState
@@ -377,7 +388,7 @@ impl Backdrop {
 fn configure_blur(blur: &NSVisualEffectView, spec: Option<&BackdropLayerSpec>) {
     let (material, emphasized, target_appearance) = match spec {
         Some(spec) => (
-            NSVisualEffectMaterial(backdrop_material(spec.appearance)),
+            NSVisualEffectMaterial(backdrop_material(spec)),
             true,
             appearance(Some(spec.appearance)),
         ),
@@ -934,8 +945,8 @@ mod tests {
         );
         assert_eq!(DARK_INACTIVE_FILL.a, 1.);
         assert_eq!(inactive_backing(DARK_MATERIAL, false), None);
-        assert_eq!(inactive_backing(LIGHT_MATERIAL, true), None);
-        assert_eq!(inactive_backing(LIGHT_MATERIAL, false), None);
+        assert_eq!(inactive_backing(HUD_MATERIAL, true), None);
+        assert_eq!(inactive_backing(HUD_MATERIAL, false), None);
         assert_eq!(
             inactive_backing(NSVisualEffectMaterial::Sidebar.0, true),
             None
@@ -1021,6 +1032,56 @@ mod tests {
             false,
         );
         assert!(backing_shown(&backdrop));
+        backdrop.remove();
+    }
+
+    #[test]
+    fn a_see_through_window_keeps_its_live_blur_while_inactive() {
+        let frame = NSRect::new(NSPoint::new(0., 0.), NSSize::new(320., 180.));
+        let host: Retained<NSView> =
+            unsafe { msg_send![msg_send![class!(NSView), alloc], initWithFrame: frame] };
+        let tinted = BackdropLayerSpec::treatment(BackdropAppearance::Dark, gpui::rgba(0xb25b6b5c));
+        let see_through = BackdropLayerSpec {
+            see_through: true,
+            ..tinted
+        };
+        let mut backdrop = Backdrop::new(&host);
+        let show = |backdrop: &mut Backdrop, spec: &BackdropLayerSpec, fullscreen| {
+            backdrop.update(
+                &host,
+                Some(spec),
+                &BackdropGradients::default(),
+                2.,
+                false,
+                fullscreen,
+            );
+        };
+
+        show(&mut backdrop, &see_through, false);
+        backdrop.set_keeps_key(false);
+        backdrop.set_key(false);
+        assert_eq!(backdrop.blurs[0].state(), NSVisualEffectState::Active);
+        assert_eq!(
+            backdrop.blurs[0].material(),
+            NSVisualEffectMaterial(HUD_MATERIAL)
+        );
+        assert!(!backing_is_opaque_and_shown(&backdrop));
+
+        show(&mut backdrop, &see_through, true);
+        assert!(backing_is_opaque_and_shown(&backdrop), "full screen");
+        show(&mut backdrop, &see_through, false);
+        assert!(!backing_is_opaque_and_shown(&backdrop));
+
+        show(&mut backdrop, &tinted, false);
+        assert_eq!(
+            backdrop.blurs[0].state(),
+            NSVisualEffectState::FollowsWindowActiveState
+        );
+        assert_eq!(
+            backdrop.blurs[0].material(),
+            NSVisualEffectMaterial(DARK_MATERIAL)
+        );
+        assert!(backing_is_opaque_and_shown(&backdrop));
         backdrop.remove();
     }
 

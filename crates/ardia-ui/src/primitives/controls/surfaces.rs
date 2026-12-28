@@ -2,9 +2,10 @@ use crate::scale::px;
 use ardia_theme::layout::panel;
 use ardia_theme::tokens::{ShadowLevel, concentric, radius, shadow};
 use gpui::{
-    AnyElement, BoxShadow, Context, Div, ElementId, FontWeight, Hsla, IntoElement, MouseButton,
-    ParentElement, Render, SharedString, Styled, VisualEffect, VisualEffectBlending,
-    VisualEffectState, Window, div, point, prelude::*, visual_effect,
+    AnyElement, BackdropAppearance, BoxShadow, Context, Div, ElementId, FontWeight, Hsla,
+    IntoElement, MouseButton, ParentElement, Render, SharedString, Styled, VisualEffect,
+    VisualEffectBlending, VisualEffectLayers, VisualEffectMaterial, VisualEffectState, Window, div,
+    point, prelude::*, visual_effect,
 };
 
 use super::BORDER_WIDTH;
@@ -87,6 +88,42 @@ pub(crate) fn theme_backdrop_layer(
         .absolute()
         .inset_0()
         .rounded(px(concentric(radius, border)))
+}
+
+pub(crate) const COMMAND_BAR_FROST_DARK: f32 = 0.72;
+pub(crate) const COMMAND_BAR_FROST_LIGHT: f32 = 0.6;
+
+fn command_bar_frost(radius: f32, p: &Palette) -> gpui::Stateful<VisualEffect> {
+    let (appearance, tint) = if p.dark {
+        (BackdropAppearance::Dark, COMMAND_BAR_FROST_DARK)
+    } else {
+        (BackdropAppearance::Light, COMMAND_BAR_FROST_LIGHT)
+    };
+    visual_effect(VisualEffectMaterial::HudWindow)
+        .id("command-bar-frost")
+        .blending(VisualEffectBlending::WithinWindow)
+        .state(VisualEffectState::Active)
+        .appearance(appearance)
+        .layers(VisualEffectLayers {
+            tint: Some(p.ntp_bar.opacity(tint).into()),
+            ..Default::default()
+        })
+        .absolute()
+        .inset_0()
+        .rounded(px(concentric(radius, crate::primitives::tokens::HAIRLINE)))
+}
+
+pub(crate) fn command_bar_shell(shell: Div, radius: f32, p: &Palette) -> Div {
+    let shell = shell
+        .rounded(px(radius))
+        .bg(p.ntp_bar)
+        .border(px(crate::primitives::tokens::HAIRLINE))
+        .border_color(p.ntp_bar_border);
+    if crate::look::see_through_allowed() {
+        shell.child(command_bar_frost(radius, p))
+    } else {
+        shell
+    }
 }
 
 pub fn popover_material(radius: f32, p: &Palette) -> [AnyElement; 1] {
@@ -225,8 +262,8 @@ impl Palette {
         self.role_panel(id, GlassRole::Sheet, radius, PanelHits::Occlude)
     }
 
-    pub(crate) fn passive_command_panel(&self, id: impl Into<ElementId>, radius: f32) -> PagePanel {
-        self.role_panel(id, GlassRole::Command, radius, PanelHits::PassThrough)
+    pub(crate) fn command_bar_panel(&self, id: impl Into<ElementId>, radius: f32) -> PagePanel {
+        self.role_panel(id, GlassRole::CommandBar, radius, PanelHits::PassThrough)
     }
 
     pub(crate) fn passive_control_panel(&self, id: impl Into<ElementId>, radius: f32) -> PagePanel {

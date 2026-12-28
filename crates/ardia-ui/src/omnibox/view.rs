@@ -35,7 +35,7 @@ use crate::omnibox::pulse::{
 };
 use crate::omnibox::{CommandPanel, PanelKey, PanelMsg, other_open_tabs};
 use crate::popovers::context_menu::{MenuEntry, MenuItem, entries_menu, sections};
-use crate::primitives::controls::{IconButton, PillButton, level_shadow};
+use crate::primitives::controls::{IconButton, PillButton, command_bar_shell, level_shadow};
 use crate::primitives::favicon::{favicon_of, render_favicon};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::text_input::{
@@ -687,16 +687,9 @@ pub fn surface_shadows(p: &crate::look::Palette, variant: Variant) -> Vec<gpui::
 
 fn surface(c: &Chrome, variant: Variant, radius: f32) -> gpui::Div {
     let p = c.p;
-    let base = div()
-        .rounded(px(radius))
-        .bg(p.ntp_bar)
-        .border(px(HAIRLINE))
-        .border_color(p.ntp_bar_border);
-    if variant.hero() {
-        base.p(px(HERO_INSET)).shadow(surface_shadows(p, variant))
-    } else {
-        base.shadow(surface_shadows(p, variant))
-    }
+    command_bar_shell(div(), radius, p)
+        .shadow(surface_shadows(p, variant))
+        .when(variant.hero(), |this| this.p(px(HERO_INSET)))
 }
 
 pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
@@ -781,8 +774,7 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let outline = pose.as_ref().map_or(radius, |pose| pose.radius);
     let inset = layout::panel_inset(c, variant.hero());
     let shell = if c.p.glass {
-        c.p.passive_command_panel("command-panel", outline)
-            .p(px(inset))
+        c.p.command_bar_panel("command-panel", outline).p(px(inset))
     } else {
         crate::content::web_slot::page_hole_shell(
             surface(c, variant, outline).id("command-panel"),

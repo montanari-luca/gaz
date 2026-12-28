@@ -1,6 +1,6 @@
 use super::*;
 use crate::primitives::glass::GlassRole;
-use ardia_theme::tokens::radius;
+use ardia_theme::tokens::{popover_width, radius};
 
 impl Gallery {
     pub(super) fn calibration(&self, look: &Look, window: &Window) -> Div {
@@ -19,6 +19,11 @@ impl Gallery {
         let samples = [
             (GlassRole::Control, "Control", "Reload"),
             (GlassRole::Popover, "Popover", "Bookmarks"),
+            (
+                GlassRole::CommandBar,
+                "Command bar",
+                "Search or enter address",
+            ),
             (GlassRole::Command, "Command", "Find in page"),
             (GlassRole::Sheet, "Sheet", "New folder"),
             (GlassRole::Sidebar, "Sidebar", "Open tabs"),
@@ -92,6 +97,20 @@ impl Gallery {
             }
             grid = grid.child(line);
         }
-        stack().child("Glass calibration").child(grid)
+        let frosted = crate::primitives::controls::command_bar_shell(
+            div().relative().w(px(popover_width::L)),
+            radius::PANEL,
+            p,
+        )
+        .child(
+            div()
+                .relative()
+                .p(px(space::L))
+                .child("Frosted command bar"),
+        );
+        stack()
+            .child("Glass calibration")
+            .child(grid)
+            .child(frosted)
     }
 }

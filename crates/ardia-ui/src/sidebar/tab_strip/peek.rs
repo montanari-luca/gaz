@@ -343,6 +343,7 @@ pub fn cover_page(
         band,
         backdrop_radius,
     )
+    .see_through(c.look)
     .keep_active(surface.keep_active)
     .painted(surface.painted);
     let over = div()

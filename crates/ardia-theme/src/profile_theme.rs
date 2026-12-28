@@ -817,6 +817,7 @@ pub struct WindowTreatment {
     pub gradient_opacity: f32,
     pub custom: Option<CustomBackdrop>,
     pub content_fill: RgbaColor,
+    pub see_through: bool,
 }
 
 impl WindowTreatment {
@@ -835,6 +836,7 @@ impl WindowTreatment {
             gradient_opacity: if dark { 0.5 } else { 0.75 },
             custom: None,
             content_fill: tokens::dia(dark).window_content_rebrand_tint,
+            see_through: false,
         }
     }
 
@@ -856,6 +858,7 @@ impl WindowTreatment {
             gradient_opacity: if dark { 0.5 } else { 0.75 },
             custom: Some(backdrop),
             content_fill: tokens::dia(dark).window_content_rebrand_tint,
+            see_through: false,
         }
     }
 

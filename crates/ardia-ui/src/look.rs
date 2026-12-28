@@ -14,6 +14,9 @@ use crate::primitives::theme_bridge::{backdrop_spec, backdrop_spec_sized, hsla};
 use crate::primitives::tokens::typography::PanelText;
 
 mod preview;
+mod see_through;
+
+pub use see_through::{note_blurs_behind_windows, see_through_allowed, window_ground};
 
 pub const UI_FONT: &str = ".SystemUIFont";
 
@@ -41,6 +44,7 @@ pub fn note_liquid_glass_available(available: bool) {
 
 pub fn note_window_glass(window: &gpui::Window) {
     note_liquid_glass_available(window.liquid_glass_available());
+    note_blurs_behind_windows(window.composites_visual_effects());
 }
 
 thread_local! {
@@ -62,6 +66,11 @@ impl DisplayOptions {
             cx.refresh_windows();
         }
     }
+}
+
+#[cfg(test)]
+pub fn display_options() -> DisplayOptions {
+    DISPLAY_OPTIONS.get()
 }
 
 pub fn system_increase_contrast() -> bool {
@@ -344,6 +353,7 @@ struct LookKey {
     incognito: bool,
     system_dark: bool,
     display: DisplayOptions,
+    blurs_behind: bool,
     base_palette: u64,
 }
 
@@ -357,6 +367,7 @@ impl LookKey {
                 .is_some_and(|w| w.profile_id.is_incognito()),
             system_dark: system_dark(appearance),
             display: DISPLAY_OPTIONS.get(),
+            blurs_behind: see_through::blurs_behind_windows(),
             base_palette: ardia_theme::theme_file::revision(),
         }
     }
@@ -372,6 +383,7 @@ impl LookKey {
             && self.incognito == other.incognito
             && self.system_dark == other.system_dark
             && self.display == other.display
+            && self.blurs_behind == other.blurs_behind
             && self.base_palette == other.base_palette
     }
 }
@@ -381,6 +393,7 @@ pub struct Look {
     key: LookKey,
     pub theme: Theme,
     pub treatment: WindowTreatment,
+    pub ground: WindowTreatment,
     pub p: Palette,
     pub dark: bool,
     pub glass: bool,
@@ -477,6 +490,7 @@ impl Look {
             incognito: false,
             system_dark: self.key.system_dark,
             display: self.key.display,
+            blurs_behind: self.key.blurs_behind,
             base_palette: ardia_theme::theme_file::revision(),
         };
         PROFILE_LOOKS.with(|cell| {
@@ -539,6 +553,7 @@ impl Look {
             key,
             high_contrast: theme.high_contrast_text,
             theme,
+            ground: window_ground(&treatment),
             treatment,
             p,
             dark,
@@ -594,15 +609,15 @@ impl Look {
     }
 
     pub fn backdrop(&self, active: bool) -> BackdropLayerSpec {
-        backdrop_spec(&self.treatment, active)
+        backdrop_spec(&self.ground, active)
     }
 
     pub fn backdrop_gradients(&self, size: [f32; 2]) -> gpui::BackdropGradients {
-        crate::primitives::theme_bridge::backdrop_gradients(&self.treatment, size)
+        crate::primitives::theme_bridge::backdrop_gradients(&self.ground, size)
     }
 
     pub fn backdrop_in(&self, active: bool, size: [f32; 2], focus: [f32; 2]) -> BackdropLayerSpec {
-        backdrop_spec_sized(&self.treatment, active, size, focus)
+        backdrop_spec_sized(&self.ground, active, size, focus)
     }
 
     pub fn system_dark(&self) -> bool {

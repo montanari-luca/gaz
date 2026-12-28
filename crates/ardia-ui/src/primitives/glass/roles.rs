@@ -5,6 +5,7 @@ pub enum GlassRole {
     Control,
     Popover,
     Command,
+    CommandBar,
     Sheet,
     Sidebar,
 }
@@ -14,11 +15,14 @@ pub(crate) fn sheet_shell(corner: f32, base: Hsla) -> gpui::Div {
 }
 
 impl GlassRole {
+    pub const FLOATING_SIDEBAR_TINT: f32 = 0.7;
+
     pub const fn opacity(self) -> f32 {
         match self {
             Self::Control => 0.40,
             Self::Popover => 0.65,
             Self::Command => 0.70,
+            Self::CommandBar => 0.50,
             Self::Sheet => 0.0,
             Self::Sidebar => 0.85,
         }
@@ -50,6 +54,7 @@ mod tests {
         for role in [
             GlassRole::Sheet,
             GlassRole::Control,
+            GlassRole::CommandBar,
             GlassRole::Popover,
             GlassRole::Command,
             GlassRole::Sidebar,

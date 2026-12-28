@@ -30,7 +30,7 @@ impl LiveTheme {
             profile: profile.clone(),
             owner,
             draft: Some(draft),
-            treatment: WindowTreatment::custom(custom, shown.dark),
+            treatment: crate::look::window_ground(&WindowTreatment::custom(custom, shown.dark)),
             shown,
         });
     }

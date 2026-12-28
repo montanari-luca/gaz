@@ -1,11 +1,12 @@
 use ardia_theme::WindowTreatment;
 use gpui::{
     App, BackdropAppearance, BackdropGradient, BackdropGradients, BorderStyle, Bounds, BoxShadow,
-    Div, GrainLayer, IntoElement, Pixels, RenderOnce, Styled, VisualEffectLayers,
-    VisualEffectMaterial, Window, div, prelude::*,
+    Div, GrainLayer, IntoElement, Pixels, RenderOnce, Styled, VisualEffectBlending,
+    VisualEffectLayers, VisualEffectMaterial, Window, div, prelude::*,
 };
 
 use crate::look::Look;
+use crate::primitives::glass::GlassRole;
 use crate::primitives::theme_bridge::{
     backdrop_gradients, backdrop_spec_sized, hsla, themed_fill, vibrancy_under,
 };
@@ -52,7 +53,17 @@ impl SidebarBackdrop {
 
     fn sidebar_tint(mut self, glass: bool) -> Self {
         if glass {
-            self.treatment.base_tint.a = crate::primitives::glass::GlassRole::Sidebar.opacity();
+            self.treatment.base_tint.a = GlassRole::Sidebar.opacity();
+        }
+        self
+    }
+
+    pub fn see_through(mut self, look: &Look) -> Self {
+        let ground = &look.surface().ground;
+        if ground.see_through {
+            self.treatment = ground.clone();
+            let alpha = &mut self.treatment.base_tint.a;
+            *alpha = alpha.max(GlassRole::FLOATING_SIDEBAR_TINT);
         }
         self
     }
@@ -79,11 +90,14 @@ impl RenderOnce for SidebarBackdrop {
             backdrop.material,
             id,
             radius,
-            self.keep_active,
+            self.keep_active || self.treatment.see_through,
             backdrop.appearance,
             backdrop.layers,
             fallback.under,
         )
+        .when(self.treatment.see_through, |panel| {
+            panel.blending(VisualEffectBlending::WithinWindow)
+        })
         .when(!self.continuous, |mut panel| {
             panel.style().border_style = Some(BorderStyle::Solid);
             panel
@@ -205,6 +219,7 @@ pub fn floating_card(
                 SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
                     .circular_corners()
                     .sidebar_tint(look.glass)
+                    .see_through(look)
                     .keep_active(keep_active)
                     .painted(painted),
             ),
@@ -262,7 +277,7 @@ pub fn peek_backdrop(
     } else {
         window_gradients
     };
-    let material = if treatment.dark {
+    let material = if treatment.dark && !treatment.see_through {
         DARK_BACKDROP_MATERIAL
     } else {
         LIGHT_BACKDROP_MATERIAL

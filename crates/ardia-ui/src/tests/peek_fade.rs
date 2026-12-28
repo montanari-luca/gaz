@@ -38,6 +38,7 @@ fn peek_at(browser: &Browser, cx: &mut TestAppContext, shown: f32) -> Material {
         let scene = window.rendered_scene();
         let attached: HashSet<_> = scene.attached_native_views().map(|view| view.id).collect();
         let composited = scene.composited_groups();
+        let flat = scene.flatten_groups();
         let glass = scene
             .visual_effect_regions
             .iter()
@@ -55,7 +56,7 @@ fn peek_at(browser: &Browser, cx: &mut TestAppContext, shown: f32) -> Material {
                         .filter(|view| !attached.contains(&view.id))
                         .map(|view| view.opacity * group.alpha)
                         .collect(),
-                    None => scene
+                    None => flat
                         .native_views
                         .iter()
                         .filter(|view| !attached.contains(&view.id) && view.order == region.order)
@@ -95,8 +96,7 @@ fn peek_at(browser: &Browser, cx: &mut TestAppContext, shown: f32) -> Material {
     })
 }
 
-#[gpui::test]
-fn the_hover_sidebar_fades_as_native_glass_and_rests_on_it(cx: &mut TestAppContext) {
+fn fades_as_native_glass(cx: &mut TestAppContext, one_layer: bool) {
     let browser = Browser::open(cx);
     browser.visual(cx).set_composites_visual_effects(true);
     browser.visual(cx).composite_mac_glass(true);
@@ -135,10 +135,17 @@ fn the_hover_sidebar_fades_as_native_glass_and_rests_on_it(cx: &mut TestAppConte
             opacity > 0.0 && opacity < 1.0 - 1e-4,
             "the panel at {shown} is fading: {frame:?}"
         );
-        assert!(
-            matches!(frame.composited.as_slice(), [group] if (group - opacity).abs() < 1e-3),
-            "the fading panel at {shown} composites its glass and rows as one layer: {frame:?}"
-        );
+        if one_layer {
+            assert!(
+                matches!(frame.composited.as_slice(), [group] if (group - opacity).abs() < 1e-3),
+                "the fading panel at {shown} composites its glass and rows as one layer: {frame:?}"
+            );
+        } else {
+            assert!(
+                frame.composited.is_empty(),
+                "a layer of its own would hide the page from the blur at {shown}: {frame:?}"
+            );
+        }
         assert!(
             (alpha - own * opacity).abs() < 1e-3,
             "the glass at {shown} fades with its panel: alpha {alpha}, own {own}, opacity {opacity}"
@@ -152,6 +159,23 @@ fn the_hover_sidebar_fades_as_native_glass_and_rests_on_it(cx: &mut TestAppConte
             "no frost is painted over the panel at {shown}: {frame:?}"
         );
     }
+}
+
+#[gpui::test]
+fn the_hover_sidebar_fades_as_native_glass_and_rests_on_it(cx: &mut TestAppContext) {
+    fades_as_native_glass(cx, false);
+}
+
+#[gpui::test]
+fn the_solid_hover_sidebar_fades_as_one_layer_and_rests_on_it(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        crate::look::DisplayOptions {
+            increase_contrast: false,
+            reduce_transparency: true,
+        }
+        .apply(cx)
+    });
+    fades_as_native_glass(cx, true);
 }
 
 fn pinned_glass_at(browser: &Browser, cx: &mut TestAppContext, shown: f32) -> Vec<f32> {

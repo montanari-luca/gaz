@@ -78,12 +78,14 @@ impl MacGlass for VisualTestContext {
     fn composite_mac_glass(&mut self, composites: bool) {
         self.set_composites_liquid_glass(composites);
         self.set_composites_visual_effects(true);
-        self.update(|window, _| {
+        crate::look::note_blurs_behind_windows(true);
+        self.update(|window, cx| {
             window.set_background_appearance(if composites {
                 gpui::WindowBackgroundAppearance::LiquidGlass
             } else {
                 crate::window::chrome_background()
             });
+            cx.set_global(crate::look::display_options());
         });
     }
 }

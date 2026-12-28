@@ -1,0 +1,179 @@
+use ardia_state::settings::SettingsPatch;
+use gpui::{Bounds, ScaledPixels, TestAppContext, VisualEffectBlending, VisualEffectMaterial};
+
+use super::stationary_dock::peek_out;
+use super::support::{Browser, InWindow, MacGlass, SteppedClock, settle};
+use crate::look::DisplayOptions;
+use crate::primitives::controls::{COMMAND_BAR_FROST_DARK, COMMAND_BAR_FROST_LIGHT};
+use crate::primitives::glass::GlassRole;
+
+fn reduce_transparency(cx: &mut TestAppContext, reduce: bool) {
+    cx.update(|cx| {
+        DisplayOptions {
+            increase_contrast: false,
+            reduce_transparency: reduce,
+        }
+        .apply(cx)
+    });
+}
+
+fn open_bar(cx: &mut TestAppContext, blurs: bool, style: &str, dark: bool) -> Browser {
+    let browser = Browser::open(cx);
+    if blurs {
+        browser.visual(cx).composite_mac_glass(true);
+        crate::look::note_liquid_glass_available(true);
+    }
+    browser.new_tab(cx, "https://news.example/story");
+    browser.patch(
+        cx,
+        SettingsPatch::new()
+            .set("interfaceStyle", style)
+            .set("appearance", if dark { "dark" } else { "light" }),
+    );
+    browser.keys(cx, "cmd-l");
+    settle(&browser, cx);
+    browser
+}
+
+#[derive(Debug, PartialEq)]
+struct BarSurface {
+    frost: Option<f32>,
+    glass: Option<f32>,
+}
+
+fn bar_surface(browser: &Browser, cx: &mut TestAppContext) -> BarSurface {
+    let bar = browser.drawn(cx, "command-panel");
+    cx.in_window(browser.handle.into(), |_, window, _| {
+        let bar = bar.scale(window.scale_factor());
+        let covers = |bounds: Bounds<ScaledPixels>| {
+            (bounds.size.width - bar.size.width).0.abs() <= 4.0
+                && (bounds.size.height - bar.size.height).0.abs() <= 4.0
+                && bounds.intersects(&bar)
+        };
+        let scene = window.rendered_scene();
+        BarSurface {
+            frost: scene
+                .visual_effect_regions
+                .iter()
+                .find(|region| covers(region.bounds))
+                .map(|region| {
+                    assert_eq!(region.material, VisualEffectMaterial::HudWindow);
+                    assert_eq!(region.blending, VisualEffectBlending::WithinWindow);
+                    region.layers.as_ref().unwrap().tint.unwrap().a
+                }),
+            glass: scene
+                .liquid_glass_regions
+                .iter()
+                .find(|region| covers(region.bounds))
+                .map(|region| region.tint.unwrap().a),
+        }
+    })
+}
+
+fn close(a: Option<f32>, b: f32) -> bool {
+    a.is_some_and(|a| (a - b).abs() < 0.01)
+}
+
+#[gpui::test]
+fn the_command_bar_lets_the_page_show_through_in_both_interface_styles(cx: &mut TestAppContext) {
+    for (dark, frost) in [
+        (true, COMMAND_BAR_FROST_DARK),
+        (false, COMMAND_BAR_FROST_LIGHT),
+    ] {
+        let browser = open_bar(cx, true, "classic", dark);
+        let shown = bar_surface(&browser, cx);
+        assert!(
+            close(shown.frost, frost) && shown.glass.is_none(),
+            "classic, dark {dark}: {shown:?}"
+        );
+        let browser = open_bar(cx, true, "glass", dark);
+        let shown = bar_surface(&browser, cx);
+        assert!(
+            close(shown.glass, GlassRole::CommandBar.opacity()) && shown.frost.is_none(),
+            "glass, dark {dark}: {shown:?}"
+        );
+    }
+}
+
+#[gpui::test]
+fn the_command_bar_is_solid_without_blur_or_with_reduce_transparency(cx: &mut TestAppContext) {
+    let solid = BarSurface {
+        frost: None,
+        glass: None,
+    };
+    let browser = open_bar(cx, false, "classic", true);
+    assert_eq!(bar_surface(&browser, cx), solid, "a window that can't blur");
+    reduce_transparency(cx, true);
+    for style in ["classic", "glass"] {
+        let browser = open_bar(cx, true, style, true);
+        assert_eq!(bar_surface(&browser, cx), solid, "{style}");
+    }
+    reduce_transparency(cx, false);
+}
+
+#[gpui::test]
+fn the_window_is_see_through_only_where_it_can_blur_what_is_behind_it(cx: &mut TestAppContext) {
+    let ground = |browser: &Browser, cx: &mut TestAppContext| {
+        browser.view(cx, |view| {
+            (view.look().treatment.clone(), view.look().ground.clone())
+        })
+    };
+    let browser = open_bar(cx, false, "glass", true);
+    let (treatment, shown) = ground(&browser, cx);
+    assert_eq!(shown, treatment, "Linux and Windows keep their look");
+    let browser = open_bar(cx, true, "classic", true);
+    let (treatment, shown) = ground(&browser, cx);
+    assert_eq!(shown, treatment.see_through());
+    reduce_transparency(cx, true);
+    browser.redraw(cx);
+    assert_eq!(ground(&browser, cx), (treatment.clone(), treatment.solid()));
+    reduce_transparency(cx, false);
+    browser.redraw(cx);
+    assert_eq!(ground(&browser, cx).1, treatment.see_through());
+}
+
+#[gpui::test]
+fn the_floating_sidebar_frosts_the_page_under_it_and_is_solid_with_reduce_transparency(
+    cx: &mut TestAppContext,
+) {
+    let _clock = SteppedClock::start();
+    for (style, reduce) in [
+        ("glass", false),
+        ("classic", false),
+        ("glass", true),
+        ("classic", true),
+    ] {
+        reduce_transparency(cx, reduce);
+        let browser = Browser::open(cx);
+        browser.visual(cx).composite_mac_glass(true);
+        crate::look::note_liquid_glass_available(true);
+        browser.new_tab(cx, "https://news.example/story");
+        browser.patch(cx, SettingsPatch::new().set("interfaceStyle", style));
+        peek_out(&browser, cx);
+        let panel = browser.drawn(cx, "peek-sidebar");
+        cx.in_window(browser.handle.into(), |_, window, _| {
+            let panel = panel.scale(window.scale_factor());
+            let scene = window.rendered_scene();
+            let region = scene
+                .visual_effect_regions
+                .iter()
+                .find(|region| {
+                    (region.bounds.size.width - panel.size.width).0.abs() <= 1.0
+                        && (region.bounds.size.height - panel.size.height).0.abs() <= 1.0
+                })
+                .expect("the floating sidebar's material");
+            let tint = region.layers.as_ref().unwrap().tint.unwrap().a;
+            if reduce {
+                assert_eq!(region.blending, VisualEffectBlending::BehindWindow);
+            } else {
+                assert_eq!(region.blending, VisualEffectBlending::WithinWindow);
+                assert_eq!(region.state, gpui::VisualEffectState::Active);
+                assert!(
+                    (GlassRole::FLOATING_SIDEBAR_TINT..1.0).contains(&tint),
+                    "{style} {tint}"
+                );
+            }
+        });
+    }
+    reduce_transparency(cx, false);
+}

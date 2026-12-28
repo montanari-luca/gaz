@@ -577,6 +577,7 @@ mod tests {
             gradient_opacity: 0.0,
             custom: None,
             content_fill: RgbaColor::gray(1.0),
+            see_through: false,
         };
         let crop = Rect::new(0.0, 0.0, 1200.0, 800.0);
         let key = |treatment: &WindowTreatment| {

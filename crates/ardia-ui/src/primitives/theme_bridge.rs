@@ -178,6 +178,7 @@ pub fn backdrop_spec_sized(
         display_p3,
         active_opacity: 1.0,
         inactive_opacity: 1.0,
+        see_through: treatment.see_through,
     }
 }
 
@@ -580,6 +581,7 @@ pub fn blend_backdrops(
         display_p3: to.display_p3,
         active_opacity: lerp(from.active_opacity, to.active_opacity, t),
         inactive_opacity: lerp(from.inactive_opacity, to.inactive_opacity, t),
+        see_through: settled.see_through,
     }
 }
 

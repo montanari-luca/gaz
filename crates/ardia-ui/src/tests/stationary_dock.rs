@@ -119,7 +119,7 @@ fn a_dock_toggled_back_mid_slide_turns_without_a_jump(cx: &mut TestAppContext) {
     browser.update(cx, |_, window, _| window.remove_window());
 }
 
-fn peek_out(browser: &Browser, cx: &mut TestAppContext) {
+pub(super) fn peek_out(browser: &Browser, cx: &mut TestAppContext) {
     browser.toggle_sidebar(cx);
     browser.update(cx, |view, _, _| view.snap_dock(0.0));
     browser.redraw(cx);
@@ -191,8 +191,11 @@ fn the_sidebar_blends_its_tint_without_exposing_page_content(cx: &mut TestAppCon
         crate::look::note_liquid_glass_available(true);
         browser.patch(cx, Patch::new().set("interfaceStyle", "glass"));
         peek_out(&browser, cx);
-        let docked = browser.view(cx, |view| view.look().treatment.base_tint.a);
-        let floating = crate::primitives::glass::GlassRole::Sidebar.opacity();
+        let docked = browser.view(cx, |view| {
+            assert!(view.look().ground.see_through);
+            view.look().ground.base_tint.a
+        });
+        let floating = crate::primitives::glass::GlassRole::FLOATING_SIDEBAR_TINT;
         browser.toggle_sidebar(cx);
         browser.redraw(cx);
         for _ in 0..18 {

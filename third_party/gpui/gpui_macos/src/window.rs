@@ -3857,7 +3857,7 @@ impl PlatformWindow for MacWindow {
         }
         key_appearance::set_keeps(window, keeps);
         let looks_key = backdrop_looks_key_window(window);
-        if let Some(backdrop) = &this.backdrop {
+        if let Some(backdrop) = &mut this.backdrop {
             backdrop.set_keeps_key(keeps);
             backdrop.set_key(looks_key);
         }
