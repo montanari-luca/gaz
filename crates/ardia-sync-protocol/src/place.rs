@@ -5,7 +5,7 @@ pub const MAX_LINE: usize = 120;
 const MAX_PIXELS: i64 = 100_000_000;
 const MAX_SECONDS: i64 = 1_000_000;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Place {
     pub scrolled: i64,
     pub room: i64,

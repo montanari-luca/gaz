@@ -29,6 +29,7 @@ mod action;
 mod bookmarks_edit;
 mod changes;
 mod closing;
+mod command_ops;
 mod container_ops;
 mod fast_path;
 mod folder_looks;
@@ -881,6 +882,7 @@ impl<'a> Tx<'a> {
                 Ok(())
             }
             Action::AnswerSchedule(answer) => self.answer_schedule(answer),
+            Action::AnswerCommand(answer) => self.answer_command(answer),
             Action::ForgetSyncRetired { profiles } => {
                 self.forget_sync_retired(&profiles);
                 Ok(())

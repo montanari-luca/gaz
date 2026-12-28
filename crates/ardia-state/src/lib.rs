@@ -71,6 +71,7 @@ pub mod sync;
 pub mod sync_api;
 pub use ardia_sync_merge as sync_engine;
 pub mod sync_writes;
+pub mod tab_commands;
 pub mod tab_map;
 pub mod tab_share;
 pub mod tab_snapshots;

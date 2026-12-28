@@ -455,6 +455,7 @@ pub enum Action {
         mark: String,
     },
     AnswerSchedule(crate::schedule::ScheduleAnswer),
+    AnswerCommand(crate::tab_commands::CommandAnswer),
     RememberFolderLooks {
         looks: Vec<(BookmarkId, FolderLook)>,
     },

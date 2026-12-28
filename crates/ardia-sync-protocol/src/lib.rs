@@ -8,6 +8,7 @@
     clippy::indexing_slicing
 )]
 
+pub mod commands;
 pub mod drops;
 pub mod history;
 pub mod local_files;

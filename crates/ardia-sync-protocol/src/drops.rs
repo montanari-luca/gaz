@@ -46,18 +46,20 @@ pub fn part_size(size: u64, part: u64) -> u64 {
         .min(PART_BYTES)
 }
 
+pub(crate) fn is_uuid(id: &str) -> bool {
+    id.len() == 36
+        && id.bytes().enumerate().all(|(at, byte)| {
+            if matches!(at, 8 | 13 | 18 | 23) {
+                byte == b'-'
+            } else {
+                matches!(byte, b'0'..=b'9' | b'a'..=b'f')
+            }
+        })
+}
+
 #[must_use]
 pub fn is_drop_key(key: &str) -> bool {
-    key.strip_prefix(DROP).is_some_and(|id| {
-        id.len() == 36
-            && id.bytes().enumerate().all(|(at, byte)| {
-                if matches!(at, 8 | 13 | 18 | 23) {
-                    byte == b'-'
-                } else {
-                    matches!(byte, b'0'..=b'9' | b'a'..=b'f')
-                }
-            })
-    })
+    key.strip_prefix(DROP).is_some_and(is_uuid)
 }
 
 #[must_use]
