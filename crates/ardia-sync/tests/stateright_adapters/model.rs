@@ -144,7 +144,13 @@ impl State {
                             .records
                             .get(&format!("tabs:{}", p.device))
                             .is_some_and(|r| {
-                                r.v == tabs::device_tabs_value(&p.browser, &profile(), p.device)
+                                let mut list = r.v.clone();
+                                let used = list.as_object_mut().and_then(|l| l.shift_remove("a"));
+                                let is_told = used.is_some_and(|at| at.is_i64());
+                                let has_tabs = list["tabs"][0].is_object();
+                                let open =
+                                    tabs::device_tabs_value(&p.browser, &profile(), p.device);
+                                is_told == has_tabs && list == open
                             }))
             })
     }

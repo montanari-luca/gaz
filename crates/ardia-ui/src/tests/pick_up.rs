@@ -176,7 +176,7 @@ fn the_new_tab_page_shows_the_card_only_while_it_is_offered(cx: &mut TestAppCont
     browser.keys(cx, "cmd-t");
     assert!(browser.bounds(cx, "ntp-pick-up").is_none());
     used_ago(&browser, 3);
-    browser.redraw(cx);
+    cx.run_until_parked();
     assert!(browser.bounds(cx, "ntp-pick-up").is_some());
     set(
         &browser,
@@ -184,4 +184,22 @@ fn the_new_tab_page_shows_the_card_only_while_it_is_offered(cx: &mut TestAppCont
     );
     browser.redraw(cx);
     assert!(browser.bounds(cx, "ntp-pick-up").is_none());
+}
+
+#[gpui::test]
+fn picking_the_card_goes_on_in_the_new_tab_and_asks_for_the_place(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let browser = Browser::open(cx);
+    used_ago(&browser, 3);
+    browser.keys(cx, "cmd-t");
+    let (tab, tabs) = (browser.active(), browser.state().tabs.len());
+    browser.click(cx, "ntp-pick-up");
+    let state = browser.state();
+    assert_eq!((browser.active(), state.tabs.len()), (tab.clone(), tabs));
+    assert_eq!(state.tabs[&tab].url, STORY);
+    let asked = browser.host.sync_actions();
+    assert!(
+        matches!(asked.as_slice(), [SyncAction::AskPlace { url, .. }] if url == STORY),
+        "{asked:?}"
+    );
 }
