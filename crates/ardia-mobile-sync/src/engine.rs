@@ -1,6 +1,7 @@
 mod actions;
 mod host;
 mod journal;
+mod moving;
 
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
@@ -11,7 +12,6 @@ use crate::host::ChainStatus;
 use crate::keys::{SyncKeys, is_tag};
 use crate::store::{LocalFile, LocalStore};
 use crate::vault::{Limits, Vault};
-use actions::saved;
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
 use ardia_sync_merge::{Millis, TransportError};
 use host::{EngineHost, SealedRead, read_fresh, read_sealed, write_sealed};
@@ -418,6 +418,7 @@ impl SyncEngine {
             return Err(SyncError::Cancelled);
         }
         self.load()?;
+        self.folder.start_a_check();
         let input = CycleInput {
             name: local.device_name.clone(),
             now: None,
@@ -520,23 +521,6 @@ impl SyncEngine {
                 }),
             SealedRead::Unreadable | SealedRead::Failed => CachedSnapshot::Unreadable,
         }
-    }
-
-    pub fn change_folder(
-        &mut self,
-        folder: Arc<dyn SyncFolder>,
-        folder_identity: &str,
-    ) -> Result<(), SyncError> {
-        self.check_live()?;
-        self.load()?;
-        let identity = folder_identity.to_owned();
-        let (result, _) = self
-            .with_host(|companion, host, now| companion.change_folder(Some(identity), host, now));
-        saved(result)?;
-        self.folder = folder;
-        folder_identity.clone_into(&mut self.folder_identity);
-        self.chain_seen.set(false);
-        Ok(())
     }
 
     pub fn forget_view(&mut self) {

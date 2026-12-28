@@ -27,7 +27,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
-const MAC: &str = "macaaaaaaaaaaaaaaaaaaaaaaa";
+pub(crate) const MAC: &str = "macaaaaaaaaaaaaaaaaaaaaaaa";
 
 fn hex(text: &str) -> Vec<u8> {
     (0..text.len())
@@ -36,13 +36,13 @@ fn hex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-fn entropy(seed: u8) -> Vec<u8> {
+pub(crate) fn entropy(seed: u8) -> Vec<u8> {
     (0..32)
         .map(|i| seed.wrapping_mul(31).wrapping_add(i))
         .collect()
 }
 
-fn counter_ids(prefix: char) -> IdSource {
+pub(crate) fn counter_ids(prefix: char) -> IdSource {
     let next = Arc::new(AtomicU64::new(0));
     Arc::new(move || {
         let mut n = next.fetch_add(1, Ordering::SeqCst) + 1;
@@ -59,14 +59,14 @@ fn counter_ids(prefix: char) -> IdSource {
     })
 }
 
-fn elapsed(now: i64) -> Clocks {
+pub(crate) fn elapsed(now: i64) -> Clocks {
     Clocks {
         wall: now,
         passed: now - START,
     }
 }
 
-fn options(now: i64, prefix: char) -> EngineOptions {
+pub(crate) fn options(now: i64, prefix: char) -> EngineOptions {
     EngineOptions {
         clocks: Arc::new(move || elapsed(now)),
         file_ids: counter_ids(prefix),
@@ -74,7 +74,7 @@ fn options(now: i64, prefix: char) -> EngineOptions {
     }
 }
 
-fn browsing(name: &str) -> LocalBrowsing {
+pub(crate) fn browsing(name: &str) -> LocalBrowsing {
     LocalBrowsing {
         device_name: name.into(),
         tabs: Some(vec![LocalTabRecord {

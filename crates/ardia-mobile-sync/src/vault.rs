@@ -83,6 +83,17 @@ impl Vault<'_> {
         let known: HashSet<&str> = known.iter().map(String::as_str).collect();
         let mut present: HashSet<String> = HashSet::new();
         let mut budget = self.limits.max_read_bytes;
+        self.folder.read_ahead(
+            &directory,
+            &entries
+                .iter()
+                .filter(|e| !e.directory && e.downloaded && e.size <= self.limits.max_file_bytes)
+                .filter_map(|e| match classify(&e.name) {
+                    Name::File(id) if !known.contains(id.as_str()) => Some(id),
+                    _ => None,
+                })
+                .collect::<Vec<_>>(),
+        );
         let listing = &mut out.listing;
         for entry in entries.iter().filter(|e| !e.directory) {
             match classify(&entry.name) {
@@ -138,6 +149,7 @@ impl Vault<'_> {
                             return Ok(out);
                         }
                         Err(FolderError::Missing) => {}
+                        Err(FolderError::NotYet) => listing.pending.push(id),
                         Err(_) => listing.damaged.push((id, age())),
                     }
                 }
@@ -191,20 +203,6 @@ impl Vault<'_> {
     }
 
     pub fn remove(&self, scope: &str, ids: &[String]) -> Result<(), FolderError> {
-        let directory = self.scope_path(scope);
-        let mut first = None;
-        for id in ids {
-            match self
-                .folder
-                .remove(&format!("{directory}/{}", file_name(id)))
-            {
-                Ok(()) | Err(FolderError::Missing) => {}
-                Err(e) => first = first.or(Some(e)),
-            }
-            self.folder
-                .remove(&format!("{directory}/.{id}.nns.icloud"))
-                .ok();
-        }
-        first.map_or(Ok(()), Err)
+        self.folder.remove_files(&self.scope_path(scope), ids)
     }
 }

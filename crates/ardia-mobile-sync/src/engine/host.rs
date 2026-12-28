@@ -73,6 +73,10 @@ impl Host for EngineHost<'_> {
         (self.clocks)().passed
     }
 
+    fn max_payload_bytes(&self) -> Option<usize> {
+        self.vault.folder.largest_payload()
+    }
+
     fn chain_status(&self) -> ChainStatus {
         let Ok(entries) = self.vault.folder.list("") else {
             self.timed_out.set(true);
@@ -82,7 +86,10 @@ impl Host for EngineHost<'_> {
             self.chain_seen.set(true);
             return ChainStatus::Ok;
         }
-        if self.chain_seen.get() || entries.iter().any(|e| e.name != ".DS_Store") {
+        if self.chain_seen.get()
+            || self.vault.folder.knows_when_it_is_empty()
+            || entries.iter().any(|e| e.name != ".DS_Store")
+        {
             ChainStatus::Missing
         } else {
             ChainStatus::Unavailable
