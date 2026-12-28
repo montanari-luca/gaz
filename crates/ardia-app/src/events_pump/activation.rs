@@ -70,6 +70,9 @@ impl AppCoordinator {
             }
             return;
         };
+        if self.pages_end_with_the_app() || self.engine_is_quitting() {
+            return;
+        }
         if let Some(from) = shown {
             let (judged, keep_click) = {
                 let mut bridge = self.bridge.lock();
@@ -178,6 +181,7 @@ fn focused_already(state: &BrowserState, window: &WindowId) -> bool {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::sync::atomic::Ordering;
 
     use ardia_engine::mock::MockCall;
     use ardia_engine::{BrowserEngine, EngineEvent, MockBrowserEngine, WindowCommand};
@@ -235,6 +239,41 @@ mod tests {
         app.pump();
         let state = app.store().snapshot();
         state.active_tab(window.as_str()).unwrap().id.clone()
+    }
+
+    #[test]
+    fn the_strip_an_engine_takes_down_while_quitting_leaves_the_front_tab_alone() {
+        let (world, [left, right]) = split_with_the_right_half_selected("quit-strip");
+        let (app, engine, window) = &world;
+        let shown = || {
+            let state = app.store().snapshot();
+            state.active_tab(window.as_str()).unwrap().id.clone()
+        };
+        let strip_selects = |tab: &TabId| {
+            engine.emit(EngineEvent::TabActivated {
+                window: app.engine_window(window).unwrap(),
+                tab: app.engine_tab(tab).unwrap(),
+            });
+            app.pump();
+        };
+        app.shutting_down.store(true, Ordering::Release);
+        strip_selects(&left);
+        assert_eq!(shown(), right);
+        app.shutting_down.store(false, Ordering::Release);
+        select(app, &left);
+        select(app, &right);
+        let later = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        app.set_clock(move || later);
+        strip_selects(&left);
+        assert_eq!(
+            shown(),
+            left,
+            "it still follows the strip while the app runs"
+        );
+        select(app, &right);
+        engine.begin_quitting();
+        strip_selects(&left);
+        assert_eq!(shown(), right);
     }
 
     #[test]

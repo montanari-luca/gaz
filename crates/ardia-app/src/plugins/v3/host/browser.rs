@@ -1,4 +1,5 @@
 mod beside;
+mod calls;
 mod documents;
 mod label;
 
@@ -14,6 +15,7 @@ use parking_lot::Mutex;
 use serde_json::{Value, json};
 
 use super::{PluginCtx, STOPPED, options_arg, settled, text_arg};
+use calls::{HeldPages, callable_methods};
 
 pub const TABS: &str = "ardia/tabs";
 pub const BROWSER: &str = "ardia/browser";
@@ -29,6 +31,9 @@ pub const CONTROL_METHODS: &[&str] = &[
     "tabs.duplicate",
     "tabs.snapshot",
     "tabs.waitSettled",
+    "tabs.hold",
+    "tabs.release",
+    "tabs.consoleDelta",
     "windows.get",
     "windows.focus",
     "spaces.list",
@@ -898,6 +903,7 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
     let call_ctx = Arc::clone(ctx);
     let methods_ctx = Arc::clone(ctx);
     let windows_ctx = Arc::clone(ctx);
+    let held = HeldPages::released_with(ctx);
     HostModule::new(BROWSER)
         .doc("Browser windows and Gaz's full control catalog for tabs, groups, splits, Spaces, bookmarks, history and settings.")
         .async_fn(
@@ -925,6 +931,7 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
                     Err(problem) => return responder.reject(problem),
                 };
                 call_ctx.audit.record("browser", &method);
+                held.note(&method, &params);
                 call_ctx.env.control(
                     &method,
                     params,
@@ -935,23 +942,11 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
         .sync_fn(
             "methods",
             Signature::new().returns(
-                "{ name: string; area: string; mutates: boolean; description: string; result: string }[]",
+                "{ name: string; area: string; mutates: boolean; description: string; params: object; result: string }[]",
             ),
             move |_| {
                 methods_ctx.audit.record("browser", "methods");
-                Ok(Value::Array(
-                    crate::control_ops::table::listed()
-                        .map(|method| {
-                            json!({
-                                "name": method.name,
-                                "area": method.area(),
-                                "mutates": method.mutates,
-                                "description": method.description,
-                                "result": method.result,
-                            })
-                        })
-                        .collect(),
-                ))
+                Ok(callable_methods())
             },
         )
         .sync_fn(
@@ -1005,6 +1000,23 @@ mod tests {
         "tabs.answerDialog",
         "offscreen",
     ];
+
+    #[test]
+    fn the_listed_methods_are_the_ones_a_plugin_can_call_with_their_params() {
+        let listed = callable_methods();
+        let rows = listed.as_array().unwrap();
+        for name in CONTROL_METHODS.iter().chain(PAGE_METHODS) {
+            let row = rows.iter().find(|row| row["name"] == *name);
+            assert!(
+                row.is_some_and(|row| row["params"]["type"] == "object"),
+                "{name}"
+            );
+        }
+        for row in rows {
+            assert_eq!(call_refusal(row["name"].as_str().unwrap()), None);
+        }
+        assert!(rows.iter().all(|row| row["name"] != "methods"));
+    }
 
     #[test]
     fn browser_call_allows_known_control_methods_and_rejects_unknown_ones() {

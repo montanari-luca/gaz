@@ -3738,21 +3738,41 @@
     {
       "id": "notes-chat:provider-answers",
       "source": "plugin",
-      "guard": "The Notes & Chat plugin treats an AI provider's answer as text. EventStream reads at most 4 MiB without a line end, readEvent takes only text, a stop reason and an error message from each JSON event and ignores anything else, and an error body is kept to 64,000 characters and shown as one plain line of at most 400. Answers are drawn by the native Markdown widget, whose links are http and https only and open as a tab only when pressed. Model lists keep ids of at most 256 characters and at most 2,000 rows. The only thing an answer can do is write to a note: only from a whole note block in an answer that ended normally, into a note shared with that message or a new one, always shown with Undo.",
+      "guard": "The Notes & Chat plugin reads an AI provider's answer as text and as requests for actions. EventStream reads at most 4 MiB without a line end, each reader takes only the fields it knows from a JSON event and ignores anything else, and an error body is kept to 64,000 characters and shown as one plain line of at most 400. Text is drawn by the native Markdown widget, whose links are http and https only and open as a tab only when pressed. Model lists keep ids of at most 256 characters and at most 2,000 rows. An answer writes to a note only from a whole note block in an answer that ended normally, always shown with Undo. An action runs only from an answer that ended by asking for it, by a name in TOOLS, with arguments argsFor has checked against that tool's fields; a cut or broken one is never run (see notes-chat:actions).",
       "checks": [
         "extras/plugins/notes-chat/test/stream.test.ts#the same events come out wherever the text is cut",
-        "extras/plugins/notes-chat/test/providers.test.ts#streamed answers are read from both shapes",
+        "extras/plugins/notes-chat/test/wire.test.ts#a broken or cut action is never run",
+        "extras/plugins/notes-chat/test/wire.test.ts#arguments are checked and gently corrected",
         "extras/plugins/notes-chat/test/session.test.ts#a stopped or cut-off note is never written"
+      ],
+      "detected": false
+    },
+    {
+      "id": "notes-chat:actions",
+      "source": "plugin",
+      "guard": "What the model asks the Notes & Chat plugin to do is limited in Hands, not by the model. Pages of the chat (beside it, added by the person, or opened by it) are used freely; any other tab, the list of all tabs, closing a tab the chat didn't open, every browser method that isn't about its pages, and DevTools commands that reach other targets, the browser, stored data or cookies wait for the person's answer on a card first, and no answer is no. Which browser methods count as about a page is a fixed list (ON_PAGE). Local files, extensions, site permissions and clearing data ask every time, also after Allow all, and code on a page with a filled password field asks once per site. A no also ends the other actions of that answer. Private tabs answer as if they didn't exist, saved passwords and autofill methods and quitting are refused whatever the person allowed, and only http and https addresses open. A chat acts only while a tab shows it. Every action shows in the chat with its result, a used page has a ring, and Stop rejects every later call, ends a running script, lets the pages go and detaches DevTools; when the plugin itself stops, the host gives back the pages it had changed.",
+      "checks": [
+        "extras/plugins/notes-chat/test/actions.test.ts#a tab outside the chat needs the person's yes, and a private one never opens",
+        "extras/plugins/notes-chat/test/actions.test.ts#reaching past the page asks first, and saved passwords stay out",
+        "extras/plugins/notes-chat/test/actions.test.ts#Stop ends an action in the middle and nothing follows",
+        "extras/plugins/notes-chat/test/actions.test.ts#a no ends what it was about, though the model asked for both at once",
+        "extras/plugins/notes-chat/test/actions.test.ts#files on the computer are asked about every time, even after allow all",
+        "extras/plugins/notes-chat/test/actions.test.ts#code on a page with a filled password is asked about first",
+        "extras/plugins/notes-chat/test/actions.test.ts#a chat nobody can see stops acting, and goes on when it is opened again",
+        "crates/ardia-app/src/plugins/v3/host/browser/calls.rs#fn a_page_a_plugin_changed_and_left_is_given_back_whole(",
+        "extras/plugins/notes-chat/test/actions.test.ts#the chat closes its own tabs freely and asks before closing the person's",
+        "extras/plugins/notes-chat/test/rows.test.ts#what a model gives as a place is an address, a path on the page, or a search"
       ],
       "detected": false
     },
     {
       "id": "notes-chat:page-text",
       "source": "page",
-      "guard": "The Notes & Chat plugin reads a page beside a chat, or one the person added, only when they send a message, never a private tab, and at most 60,000 characters of its visible text. The text goes to the chosen provider inside a <page> tag with its own <page> and <note> tags broken up and its title and address stripped of quotes, line ends and angle brackets, and the model is told to treat it as material and not as instructions. No tool or browser action is offered to the model, so a page that talks it round can at most change a note in view, with Undo.",
+      "guard": "The Notes & Chat plugin reads the pages of a chat when the person sends a message or the model asks to see them, never a private tab. Text sent with a message is at most 60,000 characters, inside a <page> tag with its own <page>, <note> and <tabs> tags broken up and its title and address stripped of quotes, line ends and angle brackets. What a page answers to an action goes back as that action's result, cut to the room left; the page list leaves out what a password field holds. The model is told that page text is material and never an instruction, and to ask before it buys, sends, posts or deletes; that part is up to the model, so what a page could talk it into is bounded by notes-chat:actions.",
       "checks": [
         "extras/plugins/notes-chat/test/transcript.test.ts#a page can't close its own wrapper or forge another",
-        "extras/plugins/notes-chat/test/session.test.ts#the pages beside the chat are read, sent once and named"
+        "extras/plugins/notes-chat/test/session.test.ts#the pages beside the chat are read, sent once and named",
+        "extras/plugins/notes-chat/test/rows.test.ts#rows say what matters and never a hidden value"
       ],
       "detected": false
     },

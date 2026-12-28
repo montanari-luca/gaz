@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 import {
   PROVIDERS,
-  chatRequest,
   checkedBase,
   cleanKey,
   customProvider,
@@ -11,10 +10,8 @@ import {
   explain,
   firstModel,
   isThisComputer,
-  joined,
   modelsRequest,
   parseModels,
-  readEvent,
   unreachable,
 } from "../src/providers.ts";
 import type { Provider } from "../src/providers.ts";
@@ -37,50 +34,6 @@ test("every provider has its own id and a safe address", () => {
       assert.match(provider.keys, /^https:\/\//);
     }
   }
-});
-
-test("a key only travels in the header its provider reads", () => {
-  for (const provider of PROVIDERS) {
-    const asked = chatRequest(provider, "sekret", { id: "m", output: 0 }, "be kind", [{ role: "user", text: "hi" }]);
-    const listed = modelsRequest(provider, "sekret");
-    for (const request of [asked, listed]) {
-      assert.ok(request.url.startsWith(`${provider.base}/`));
-      assert.ok(!request.url.includes("sekret"));
-      assert.ok(!(request.body ?? "").includes("sekret"));
-      const headers = provider.kind === "anthropic" ? request.headers["x-api-key"] : request.headers.authorization;
-      assert.equal(headers, provider.kind === "anthropic" ? "sekret" : "Bearer sekret");
-    }
-  }
-  assert.deepEqual(modelsRequest(named("ollama"), "").headers, {});
-});
-
-test("Anthropic gets its own shape and the others the shared one", () => {
-  const turns = [{ role: "user" as const, text: "hi" }];
-  const own = JSON.parse(chatRequest(named("anthropic"), "k", { id: "claude-opus-5-6", output: 128_000 }, "sys", turns).body ?? "");
-  assert.equal(own.system, "sys");
-  assert.equal(own.max_tokens, 64_000);
-  assert.equal(own.stream, true);
-  assert.deepEqual(own.messages, [{ role: "user", content: "hi" }]);
-  for (const refused of ["temperature", "top_p", "top_k", "thinking"]) assert.ok(!(refused in own));
-  const shared = JSON.parse(chatRequest(named("groq"), "k", { id: "m", output: 0 }, "sys", turns).body ?? "");
-  assert.deepEqual(Object.keys(shared).sort(), ["messages", "model", "stream"]);
-  assert.deepEqual(shared.messages[0], { role: "system", content: "sys" });
-});
-
-test("turns alternate and begin with the person", () => {
-  assert.deepEqual(
-    joined([
-      { role: "assistant", text: "lost" },
-      { role: "user", text: "a" },
-      { role: "assistant", text: "  " },
-      { role: "user", text: "b" },
-      { role: "assistant", text: "c" },
-    ]),
-    [
-      { role: "user", text: "a\n\nb" },
-      { role: "assistant", text: "c" },
-    ],
-  );
 });
 
 test("model lists are read from every shape in use", () => {
@@ -109,27 +62,6 @@ test("a new key starts on the suggested model, else the newest", () => {
   assert.equal(firstModel(named("anthropic"), [model("x"), model("claude-opus-5-6")])?.id, "claude-opus-5-6");
   assert.equal(firstModel(named("anthropic"), [model("x")])?.id, "x");
   assert.equal(firstModel(named("groq"), []), null);
-});
-
-test("streamed answers are read from both shapes", () => {
-  const own = named("anthropic");
-  assert.deepEqual(readEvent(own, event({ type: "content_block_delta", delta: { type: "text_delta", text: "Hi" } })), { text: "Hi" });
-  assert.deepEqual(readEvent(own, event({ type: "content_block_start", content_block: { type: "thinking" } })), { thinking: true });
-  assert.deepEqual(readEvent(own, event({ type: "message_delta", delta: { stop_reason: "refusal" } })), { stop: "refusal" });
-  assert.deepEqual(readEvent(own, event({ type: "message_stop" })), { over: true });
-  assert.equal(readEvent(own, event({ type: "error", error: { type: "overloaded_error", message: "Busy" } })).problem, "Busy");
-  const other = named("mistral");
-  const delta = (value: unknown, stop: string | null = null) => event({ choices: [{ delta: value, finish_reason: stop }] });
-  assert.equal(readEvent(other, delta({ content: "Hi" })).text, "Hi");
-  assert.equal(readEvent(other, delta({ content: [{ type: "thinking" }, { type: "text", text: "Yo" }] })).text, "Yo");
-  assert.equal(readEvent(other, delta({ content: [{ type: "thinking" }] })).thinking, true);
-  assert.equal(readEvent(other, delta({ reasoning_content: "hm" })).thinking, true);
-  assert.equal(readEvent(other, delta({}, "length")).stop, "length");
-  assert.equal(readEvent(other, event({ choices: [{ finish_reason: "error" }], error: { message: "Down" } })).problem, "Down");
-  assert.deepEqual(readEvent(other, "[DONE]"), { over: true });
-  for (const odd of ["", "{", "null", "[]", "7", event({ choices: [] }), event({ choices: [null] })]) {
-    assert.deepEqual(readEvent(other, odd), {});
-  }
 });
 
 test("problems say what to do and never repeat the key", () => {

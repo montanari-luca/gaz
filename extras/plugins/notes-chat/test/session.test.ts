@@ -13,7 +13,7 @@ await import("../src/main.ts");
 await ready;
 await settingsReady;
 
-const openai = PROVIDERS.find((provider) => provider.id === "openai")!;
+const groq = PROVIDERS.find((provider) => provider.id === "groq")!;
 const NOTE_PAGE = "ardia://plugin/notes-chat/";
 let reply: (ask: Ask) => Reply = () => ({ status: 200, chunks: words("Hi") });
 
@@ -31,7 +31,7 @@ beforeEach(async () => {
   host.opened.length = 0;
   host.pages.clear();
   reply = () => ({ status: 200, chunks: words("Hi") });
-  if (!isOn("openai")) assert.equal(await connect(openai, " sk-test \n"), "");
+  if (!isOn("groq")) assert.equal(await connect(groq, " sk-test \n"), "");
 });
 
 function chat() {
@@ -45,8 +45,8 @@ const settled = (session: { busy: boolean }) => until("the answer ends", () => !
 const sent = (at = -1) => JSON.parse(host.asks.filter((ask) => ask.stream).at(at)!.body!);
 
 test("a key is checked, kept in the password store and never in settings", async () => {
-  assert.equal(host.secrets.get("key-openai"), "sk-test");
-  assert.deepEqual(lastChoice(), { provider: "openai", id: "gpt-6.2-sol", name: "gpt-6.2-sol", output: 0 });
+  assert.equal(host.secrets.get("key-groq"), "sk-test");
+  assert.deepEqual(lastChoice(), { provider: "groq", id: "gpt-6-luna", name: "gpt-6-luna", output: 0 });
   assert.ok(!JSON.stringify([...host.storage.values(), ...host.files.values()]).includes("sk-test"));
 });
 
@@ -80,7 +80,7 @@ test("a custom server's key never outlives its address", async () => {
   const asked = host.asks.filter((ask) => ask.url.startsWith("https://two.example"));
   assert.ok(asked.length > 0 && asked.every((ask) => !ask.headers.authorization));
   assert.equal(await disconnect("custom"), "");
-  assert.deepEqual(turnedOn().map((provider) => provider.id), ["openai"]);
+  assert.deepEqual(turnedOn().map((provider) => provider.id), ["groq"]);
 });
 
 test("the pages beside the chat are read, sent once and named", async () => {
@@ -94,7 +94,7 @@ test("the pages beside the chat are read, sent once and named", async () => {
   assert.equal(session.messages.length, 2);
   assert.equal(session.messages[1].text, "Hi");
   assert.equal(session.entry.title, "Summarize this page");
-  const first = JSON.stringify(sent());
+  const first = JSON.stringify(sent().messages);
   assert.ok(first.includes("Tea is warm."));
   assert.ok(!first.includes("secret") && !first.includes("elsewhere"));
   await session.send("And again");
@@ -113,7 +113,7 @@ test("a page taken off the chat isn't read, and one added is", async () => {
   session.share("t4");
   await session.send("Hello");
   await settled(session);
-  const body = JSON.stringify(sent());
+  const body = JSON.stringify(sent().messages);
   assert.ok(!body.includes("Tea is warm.") && body.includes("elsewhere"));
 });
 
@@ -139,7 +139,7 @@ test("each failure leaves a clear message and the question can be retried", asyn
   const cases: [Reply, RegExp][] = [
     [{ status: 401, body: '{"error":{"message":"nope"}}' }, /didn't accept your key/],
     [{ status: 429, body: "" }, /limit/],
-    [{ status: 0, problem: "the server couldn't be reached" }, /Couldn't reach OpenAI/],
+    [{ status: 0, problem: "the server couldn't be reached" }, /Couldn't reach Groq/],
     [{ status: 200, chunks: events({ choices: [{ delta: { content: "Par" } }] }), problem: "reset" }, /connection dropped/],
     [{ status: 200, chunks: events({ error: { message: "Overloaded" } }) }, /Overloaded/],
     [{ status: 200, chunks: ['data: {"error":{"message":"Late"}}'] }, /Late/],
@@ -165,9 +165,10 @@ test("each failure leaves a clear message and the question can be retried", asyn
 test("stopping keeps what came and ignores what comes after", async () => {
   const session = chat();
   reply = () => ({ status: 200, chunks: words("Some ").slice(0, 1), hold: true });
-  await session.send("Hello");
+  const sending = session.send("Hello");
   await until("some text", () => session.messages.at(-1)?.text === "Some ");
   session.stop();
+  await sending;
   assert.equal(session.busy, false);
   assert.equal(host.closed.length, 1);
   host.chunk.ring({ id: host.closed[0], data: words("more")[0] });
@@ -281,4 +282,13 @@ test("the Add menu's commands open a page beside the tab", async () => {
   assert.deepEqual(host.opened[0].options, { windowId: "w7", split: "right" });
   assert.deepEqual(host.slots.at(-1).view, "src/note.tsx");
   await until("its tab is named", () => host.labels.some((label) => label.tab === "t99" && label.title === "Untitled Note" && label.icon === "symbol:note.text"));
+});
+
+test("a suggestion is sent without losing what was typed", async () => {
+  const session = chat();
+  session.draft = "half a thought";
+  await session.send("Summarize this page");
+  assert.equal(session.draft, "half a thought");
+  await session.send(session.draft);
+  assert.equal(session.draft, "");
 });

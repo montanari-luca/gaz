@@ -2,6 +2,8 @@ import type { ViewContext } from "ardia/ui";
 import { writeText } from "ardia/clipboard";
 import { open } from "ardia/tabs";
 import { Animated, Favicon, Icon, Markdown, ScrollView, TextInput } from "ardia/widgets";
+import { Actions, Asking, blocksOf } from "./actions";
+import type { Shown } from "./actions";
 import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
 import { Arrivals, Bar, Enter, EntryList, Gone, Loading, Press, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
@@ -39,6 +41,7 @@ const newState = (id: string) => ({
   top: 0,
   copied: -1,
   bright: true,
+  actions: { open: new Set<string>(), bright: true } as Shown,
 });
 type State = ReturnType<typeof newState>;
 
@@ -103,8 +106,12 @@ function Answered(props: { session: Session; state: State; message: Message; at:
   const running = last && session.busy;
   let writes = -1;
   const windowId = chatTab(session.entry.id)?.windowId;
+  const blocks = blocksOf(message.steps ?? [], message.text);
+  const words = blocks.flatMap((block) => (block.kind === "text" ? [block.text] : [])).join("\n\n");
+  const acting = message.steps?.[message.steps.length - 1]?.calls.some((call) => call.state === "running" && call.label);
+  const waiting = session.phase === "thinking" ? "Thinking…" : message.steps?.length ? "Working…" : "Waiting for the answer…";
   const copy = () => {
-    const text = partsOf(message.text)
+    const text = partsOf(words)
       .map((part) => part.text)
       .join("\n\n");
     writeText(text)
@@ -120,20 +127,22 @@ function Answered(props: { session: Session; state: State; message: Message; at:
   };
   return (
     <div class="flex flex-col gap-2 w-full min-w-0">
-      {partsOf(message.text).map((part, index) => {
-        if (part.kind === "text") {
-          return (
-            <Markdown
-              key={`part-${index}`}
-              source={part.text}
-              onLink={(url: string) => void open(url, { windowId }).catch(warn("a link wasn't opened"))}
-            />
-          );
+      {blocks.map((block) => {
+        if (block.kind === "calls") {
+          return <Actions key={block.key} id={`${at}-${block.key}`} calls={block.calls} shown={state.actions} tell={() => cx.notify()} />;
         }
-        if (part.whole) writes++;
-        return <Written key={`part-${index}`} session={session} message={message} at={part.whole ? writes : -1} title={part.title} whole={part.whole && !running} how={part.how} />;
+        const growing = running && block.key === "text-last";
+        return partsOf(block.text).map((part, index) => {
+          const key = `${block.key}-${index}`;
+          if (part.kind === "text") {
+            return <Markdown key={key} source={part.text} onLink={(url: string) => void open(url, { windowId }).catch(warn("a link wasn't opened"))} />;
+          }
+          if (part.whole) writes++;
+          return <Written key={key} session={session} message={message} at={part.whole ? writes : -1} title={part.title} whole={part.whole && !growing} how={part.how} />;
+        });
       })}
-      {running && !message.text ? (
+      {last && session.card ? <Asking card={session.card} /> : null}
+      {running && !message.text && !session.card && !acting ? (
         <Animated
           key="waiting"
           class="relative text-sm text-muted"
@@ -145,14 +154,14 @@ function Answered(props: { session: Session; state: State; message: Message; at:
             cx.notify();
           }}
         >
-          {session.thinking ? "Thinking…" : "Waiting for the answer…"}
+          {waiting}
         </Animated>
       ) : null}
       {message.problem ? <div class="px-3 py-2 rounded-lg bg-surface text-sm text-danger">{message.problem}</div> : null}
       {message.note ? <div class="text-xs text-muted">{message.note}</div> : null}
       {running ? null : (
         <div class="flex flex-row items-center gap-1 w-full min-w-0">
-          {message.text ? <Tap icon={state.copied === at ? "Check" : "Copy"} size={13} onClick={copy} /> : null}
+          {words ? <Tap icon={state.copied === at ? "Check" : "Copy"} size={13} onClick={copy} /> : null}
           {last ? <Tap icon="Reload" size={13} onClick={() => void session.retry()} /> : null}
           <div class="flex-1 min-w-0 text-xs text-muted truncate">{message.model ?? ""}</div>
         </div>

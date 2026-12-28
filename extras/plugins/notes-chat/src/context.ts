@@ -39,7 +39,7 @@ export function tabTitle(tab: Tab): string {
   return entry ? shownTitle(entry) : tab.title || tab.url;
 }
 
-async function pageText(tab: Tab): Promise<string> {
+export async function pageText(tab: Tab): Promise<string> {
   const { session } = await attach(tab.id);
   let timer = 0;
   try {

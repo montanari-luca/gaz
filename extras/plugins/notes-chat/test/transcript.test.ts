@@ -5,6 +5,7 @@ import {
   MAX_SOURCE,
   alreadyShared,
   clipped,
+  dropPictures,
   messagesFrom,
   partsOf,
   titleFrom,
@@ -122,4 +123,22 @@ test("a damaged file loses only what is damaged", () => {
   const saved = JSON.parse(JSON.stringify([good, null, 4, { role: "system", text: "x" }, { role: "user" }, { role: "user", text: "q", sources: [null, { kind: "page" }] }]));
   assert.deepEqual(messagesFrom(saved), [good, { role: "user", text: "q", sources: [] }]);
   for (const odd of [undefined, null, {}, "x"]) assert.deepEqual(messagesFrom(odd), []);
+});
+
+test("pictures are let go by number and by size, oldest first", () => {
+  const picture = (size: number) => ({ data: "x".repeat(size), type: "image/jpeg" });
+  const chat = (...sizes: number[]): any[] => [
+    { role: "assistant", text: "", steps: sizes.map((size, at) => ({ text: "", calls: [{ id: `c${at}`, name: "look", input: "{}", label: "", result: "", state: "done", picture: picture(size) }] })) },
+  ];
+  const left = (messages: any[]) => messages[0].steps.map((step: any) => Boolean(step.calls[0].picture));
+  const many = chat(1, 1, 1);
+  assert.equal(dropPictures(many, 3), false);
+  assert.equal(dropPictures(many, 2), true);
+  assert.deepEqual(left(many), [false, true, true]);
+  const large = chat(50, 50, 50);
+  assert.equal(dropPictures(large, 9, 120), true);
+  assert.deepEqual(left(large), [false, true, true]);
+  const huge = chat(10, 500);
+  assert.equal(dropPictures(huge, 9, 120), true);
+  assert.deepEqual(left(huge), [false, true]);
 });

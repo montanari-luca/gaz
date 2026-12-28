@@ -25,19 +25,26 @@ macro_rules! bundled_files {
 
 const FILES: &[(&str, &str)] = bundled_files![
     "plugin.json",
+    "src/actions.tsx",
     "src/ask.ts",
     "src/chat.tsx",
     "src/context.ts",
+    "src/hands.ts",
     "src/keys.tsx",
+    "src/labels.ts",
     "src/main.ts",
     "src/note.tsx",
     "src/parts.tsx",
     "src/providers.ts",
+    "src/rows.ts",
+    "src/scripts.ts",
     "src/session.ts",
     "src/settings.ts",
     "src/store.ts",
     "src/stream.ts",
+    "src/tools.ts",
     "src/transcript.ts",
+    "src/wire.ts",
 ];
 
 fn is_current(dir: &Path) -> bool {

@@ -30,11 +30,19 @@ export const host = {
   labels: [] as any[],
   failWrites: 0,
   failReads: 0,
+  failOpens: 0,
   answer: (_ask: Ask): Reply => ({ status: 200, body: "{}" }),
   chunk: new Bell(),
   end: new Bell(),
   fired: new Bell(),
   tabBell: new Bell(),
+  calls: [] as { method: string; params: any }[],
+  browser: (_method: string, _params: any): unknown => ({}),
+  cdp: null as null | ((tab: string, method: string, params: any) => unknown),
+  attached: [] as number[],
+  detached: [] as number[],
+  cdpEvent: new Bell(),
+  cdpGone: new Bell(),
   next: 1,
 };
 (globalThis as any).fakeHost = host;
@@ -103,10 +111,27 @@ const modules: Record<string, Record<string, unknown>> = {
       return true;
     },
   },
+  "ardia/browser": {
+    methods: async () => host.browser("methods", {}),
+    call: async (method: string, params: any = {}) => {
+      host.calls.push({ method, params });
+      await soon();
+      return host.browser(method, params);
+    },
+  },
   "ardia/cdp": {
-    attach: async (tab: string) => ({ session: Number(tab.slice(1)), targetId: "t" }),
-    detach: async () => true,
-    send: async (session: number) => {
+    attach: async (tab: string) => {
+      host.attached.push(Number(tab.slice(1)));
+      return { session: Number(tab.slice(1)), targetId: "t" };
+    },
+    detach: async (session: number) => {
+      host.detached.push(session);
+      return true;
+    },
+    event: host.cdpEvent,
+    detached: host.cdpGone,
+    send: async (session: number, method: string, params: any) => {
+      if (host.cdp) return host.cdp(`t${session}`, method, params);
       const text = host.pages.get(`t${session}`);
       if (text === undefined) throw new Error("the page is gone");
       return { result: { result: { type: "string", value: text } } };
@@ -129,6 +154,7 @@ const modules: Record<string, Record<string, unknown>> = {
       found.url = url;
     },
     open: async (url: string, options: unknown) => {
+      if (host.failOpens-- > 0) throw new Error("the window is closing");
       host.opened.push({ url, options });
       return "t99";
     },

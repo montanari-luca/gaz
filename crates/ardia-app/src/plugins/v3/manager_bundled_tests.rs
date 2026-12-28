@@ -256,3 +256,21 @@ fn a_later_launch_updates_the_plugin_and_keeps_it_on() {
     assert!(next.is_running(ID));
     next.shutdown();
 }
+
+#[test]
+fn every_browser_method_the_chat_calls_by_name_answers_a_plugin() {
+    let mut called = Vec::new();
+    for (_, text) in FILES {
+        for piece in text.split("call(\"").skip(1) {
+            called.push(piece.split('"').next().unwrap_or_default());
+        }
+    }
+    assert!(called.contains(&"tabs.hold") && called.contains(&"tabs.act"));
+    for method in called {
+        assert_eq!(
+            crate::plugins::v3::host::browser::call_refusal(method),
+            None,
+            "{method}"
+        );
+    }
+}

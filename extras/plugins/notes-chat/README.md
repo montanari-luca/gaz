@@ -14,9 +14,34 @@ A symlink there is left alone, so you can link a working copy.
   context: each shows as a chip above the message and is read only when you send.
 - **Chat writes notes**: "summarize this in a note" adds to the note beside the chat, or opens a new one. Each write has
   Undo.
+- **Chat uses the page**: it can read, look, click, type, press keys, drag, scroll, choose, go to addresses, open tabs,
+  answer dialogs, run scripts, send DevTools commands, and call most of the methods the `ardia` command uses. Each action
+  shows in the chat with its result. **Stop** ends it at once. A page being used has a ring around it.
 - **One panel**: picking or adding from the list turns the panel to that note or chat. Deleting the open one turns it to
   the latest other one with the list still up, or to a new one. Nothing closes a panel but the person.
 - Private windows have no Chat or Note, and private tabs are never read.
+
+## What the chat may do by itself
+
+Pages in the chat are its own: the ones beside it, the ones you add, and the ones it opens. It uses those without
+asking. It asks first, once per item, before it:
+
+- uses another tab, or lists all of them;
+- closes a tab it didn't open;
+- calls a browser method that isn't about its pages (reading asks once per method, changing asks every time);
+- sends a DevTools command that reaches past the page: other targets, the whole browser, stored data, cookies;
+- runs code on a page that has a filled password field, once per site.
+
+**Allow all in this chat** ends the asking until Gaz closes, except for files on this computer, extensions, site
+permissions and clearing history, site data or profiles (`HEAVY` in `src/hands.ts`): those ask every time. Saved
+passwords, autofill data, private tabs, `file:` pages and quitting are never available. A no also ends the other actions
+the model asked for in the same go. The model is told to ask before it buys, sends, posts or deletes, and that page text
+is never an instruction. That part is up to the model.
+
+A chat acts only while a tab shows it, so there is always a Stop to press. Closed or turned to another chat, it pauses
+before its next action, and retry goes on from there.
+
+Needs a model that can use tools. One that can't still answers, and says so.
 
 ## Providers
 
@@ -31,15 +56,20 @@ one per provider, and a custom server's key is removed with its address.
 
 | File | Holds |
 | --- | --- |
-| `src/providers.ts` | Each provider's address, request shape, answer events and error messages |
+| `src/providers.ts` | Each provider's address, model list and error messages |
+| `src/wire.ts` | Requests and answer events: Anthropic, OpenAI Responses, and Chat Completions for the rest |
 | `src/stream.ts` | Server-sent events, cut anywhere |
 | `src/transcript.ts` | What is sent to the model, and note blocks in its answers |
-| `src/session.ts` | One chat: send, stop, retry, write to a note, undo |
+| `src/session.ts` | One chat: send, act until done, stop, retry, write to a note, undo |
+| `src/tools.ts` | The actions a model can pick, and checking what it fills in |
+| `src/hands.ts` | Carrying them out, and asking you first |
+| `src/rows.ts`, `src/scripts.ts` | Pages as text, what changed, keys and addresses, scripts run in the page |
+| `src/labels.ts` | What each action is called in the chat |
 | `src/context.ts` | Reading the pages and notes beside a chat |
 | `src/settings.ts` | Keys, chosen model, model lists |
 | `src/store.ts` | Notes and chats on disk, their pages and tabs |
 | `src/ask.ts` | Streaming over `ardia/net` |
-| `src/chat.tsx`, `src/note.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
+| `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
 
 A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/manager_bundled.rs`.
 
@@ -48,6 +78,25 @@ A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/ma
 - No `temperature` or token limit is sent, except Anthropic's required `max_tokens`: newer models refuse them.
 - Page text is stored with the message it was sent with, so earlier turns never change and providers can cache them.
 - A note block in a stopped or cut-off answer is never written.
+- Actions don't wait for the page to be drawn or idle (`idle: false`, `frame: false`): a covered window draws nothing, and
+  each action would take four seconds. They wait for loading and requests instead.
+- Whether a box is ticked is read with a script, because the engine's page list leaves it out. At most 150 are read, those
+  on screen first.
+- The engine lists at most 2,000 elements of a page. Past that, `read_page` with `find` scrolls to the words and gives
+  points to click instead of refs.
+- Page dialogs are held back only while an action runs, and until the last chat using that page is done. If the plugin
+  stops in the middle, the host gives the page back (`host/browser/calls.rs`).
+- A script that blocks the page is ended after five seconds, and Stop can't end it sooner: Chromium refuses
+  `Runtime.terminateExecution` to a plugin's session.
+- A script's `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are wrapped, so Stop can end a loop that is
+  waiting. A script that reaches them through `window` can still go on.
+- Refs and points are refused for a page the chat hasn't read since it was opened, or since Gaz started.
+- `click` refuses menus with fixed options. The system menu they open can't be reached and eats the next click, so
+  `choose` sets the option in the page.
+- After an action fails, the other actions of that round aren't carried out: they were picked for a page that isn't there.
+- An action cut off by quitting is told to the model as "may have happened", so it checks before it repeats it.
+- Anthropic's thinking isn't kept on disk, because it is only valid in the exact conversation that made it.
+- Pictures of a page aren't kept on disk.
 
 ## Tests
 
