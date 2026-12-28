@@ -247,7 +247,7 @@ pub fn synced_devices_entry(
             entries.push(MenuEntry::Separator);
             let bring = MenuItem::new(
                 format!("syncedBring:{}", d.device_id),
-                "Bring All Tabs Here",
+                "Bring These Tabs Here",
             );
             let command = format!(
                 "{}{profile}:{}",

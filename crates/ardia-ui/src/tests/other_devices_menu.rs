@@ -45,7 +45,7 @@ fn a_device_that_takes_commands_can_be_asked_to_close_a_tab_or_hand_over_all(
 ) {
     let browser = Browser::open(cx);
     let offered = devices_tabs(&menu(&browser, &[studio(true)]));
-    assert!(offered.contains(&"Bring All Tabs Here".to_owned()));
+    assert!(offered.contains(&"Bring These Tabs Here".to_owned()));
     assert!(offered.contains(&"Close a Tab There".to_owned()));
     let older = devices_tabs(&menu(&browser, &[studio(false)]));
     assert_eq!(older, ["Recent Tabs", "A story"]);
@@ -78,7 +78,7 @@ fn the_entries_ask_for_exactly_the_tab_and_the_device_they_name(cx: &mut TestApp
     let menu = menu(&browser, &[studio(true)]);
     for path in [
         &["Your Studio Tabs", "Close a Tab There", "A story"][..],
-        &["Your Studio Tabs", "Bring All Tabs Here"][..],
+        &["Your Studio Tabs", "Bring These Tabs Here"][..],
     ] {
         let Some(MenuEntry::Item(item)) = find(&menu, path) else {
             panic!("{path:?}");
