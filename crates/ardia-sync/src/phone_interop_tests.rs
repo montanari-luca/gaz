@@ -2,9 +2,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ardia_mobile_sync::companion::View;
+use ardia_mobile_sync::keys::SyncKeys;
 use ardia_mobile_sync::{
     ChainStatus, CycleOutcome, EngineOptions, FsFolder, LocalBrowsing, LocalStore, LocalTabRecord,
-    LocalVisitRecord, MemoryStore, SyncEngine as PhoneEngine, SyncFolder,
+    LocalVisitRecord, MemoryStore, RelayFolder, SyncEngine as PhoneEngine, SyncFolder,
 };
 use ardia_state::actions::Action;
 use ardia_state::history::{History, HistoryEntry};
@@ -15,10 +16,14 @@ use ardia_state::{ProfileId, TabId};
 
 use super::adapters::tabs::{Place, SentPage};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
+use super::relay::phone_tests::Wire;
+use super::relay::tests::Host;
 
 const PHONE: &str = "iphoneaaaaaaaaaaaaaaaaaaaa";
 const OTHER_PHONE: &str = "iphonebbbbbbbbbbbbbbbbbbbb";
 const THIRD_PHONE: &str = "iphonecccccccccccccccccccc";
+const FIFTH_PHONE: &str = "iphonegggggggggggggggggggg";
+const SIXTH_PHONE: &str = "iphonehhhhhhhhhhhhhhhhhhhh";
 const FOURTH_PHONE: &str = "iphonedddddddddddddddddddd";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
@@ -82,7 +87,7 @@ fn mac_cycles(mac: &Node, n: usize) {
     }
 }
 
-fn phone_browsing() -> LocalBrowsing {
+pub(crate) fn phone_browsing() -> LocalBrowsing {
     let now = ardia_state::store::now_ms();
     LocalBrowsing {
         device_name: "Bea's iPhone".into(),
@@ -103,17 +108,22 @@ fn phone_browsing() -> LocalBrowsing {
 }
 
 struct Phone {
+    id: String,
     engine: PhoneEngine,
     entropy: Vec<u8>,
 }
 
 impl Phone {
     fn pair(mac: &Node, folder: &Path, device: &str) -> Phone {
+        Self::on(mac, |_| Arc::new(FsFolder::new(folder)), device)
+    }
+
+    fn on(mac: &Node, folder: impl Fn(&[u8]) -> Arc<dyn SyncFolder>, device: &str) -> Phone {
         let words = mac.engine.recovery_words().unwrap().join(" ");
         let entropy = ardia_mobile_sync::keys::entropy_of(&words).unwrap();
         let store: Arc<dyn LocalStore> = Arc::new(MemoryStore::new());
         PhoneEngine::prepare_fresh(store.as_ref(), device, &[]).unwrap();
-        let folder: Arc<dyn SyncFolder> = Arc::new(FsFolder::new(folder));
+        let folder = folder(entropy.as_slice());
         let engine = PhoneEngine::new(
             device,
             entropy.as_slice(),
@@ -124,6 +134,7 @@ impl Phone {
         )
         .unwrap();
         Phone {
+            id: device.to_owned(),
             engine,
             entropy: entropy.to_vec(),
         }
@@ -141,12 +152,37 @@ impl Phone {
     }
 }
 
-fn paired_mac() -> (tempfile::TempDir, Node) {
-    let folder = tempfile::tempdir().unwrap();
+fn ready_mac() -> Node {
     let mac = node("Ann's MacBook Pro");
     enable_all_types(&mac.engine);
     seed_mac(&mac);
     open_tab(&mac, MAC_TAB);
+    mac
+}
+
+fn mac_on_a_relay() -> (Host, Node) {
+    let mac = ready_mac();
+    let mut host = None;
+    mac.engine
+        .turn_on_relay(|hash| {
+            let started = host.insert(Host::accepting(hash));
+            Ok(started.address.clone())
+        })
+        .unwrap();
+    mac_cycles(&mac, 2);
+    (host.unwrap(), mac)
+}
+
+fn relay_at<'a>(host: &'a Host) -> impl Fn(&[u8]) -> Arc<dyn SyncFolder> + 'a {
+    |entropy| {
+        let keys = SyncKeys::from_secret(entropy).unwrap();
+        Arc::new(RelayFolder::new(&host.address, &keys, Arc::new(Wire)).unwrap())
+    }
+}
+
+fn paired_mac() -> (tempfile::TempDir, Node) {
+    let folder = tempfile::tempdir().unwrap();
+    let mac = ready_mac();
     mac.engine
         .turn_on(&folder.path().to_string_lossy())
         .unwrap();
@@ -161,15 +197,24 @@ fn sync_id_of(mac: &Node) -> String {
 #[test]
 fn the_phone_reads_what_the_macs_rust_sync_wrote() {
     let (folder, mac) = paired_mac();
-    let mut phone = Phone::pair(&mac, folder.path(), PHONE);
+    reads_all(&mac, Phone::pair(&mac, folder.path(), PHONE));
+}
+
+#[test]
+fn the_phone_reads_what_the_mac_wrote_through_a_relay() {
+    let (host, mac) = mac_on_a_relay();
+    reads_all(&mac, Phone::on(&mac, relay_at(&host), FIFTH_PHONE));
+}
+
+fn reads_all(mac: &Node, mut phone: Phone) {
     phone.cycle();
-    mac_cycles(&mac, 1);
-    let sent = open_tab(&mac, MAC_SENT);
+    mac_cycles(mac, 1);
+    let sent = open_tab(mac, MAC_SENT);
     assert!(
-        mac.engine.send_tab(&sent, PHONE),
+        mac.engine.send_tab(&sent, &phone.id),
         "the Mac offers the phone as a send target"
     );
-    mac_cycles(&mac, 1);
+    mac_cycles(mac, 1);
     let outcome = phone.cycle();
     assert!(
         outcome
@@ -192,7 +237,7 @@ fn the_phone_reads_what_the_macs_rust_sync_wrote() {
     let profile = view
         .profiles
         .iter()
-        .find(|p| p.sync_id == sync_id_of(&mac))
+        .find(|p| p.sync_id == sync_id_of(mac))
         .expect("prof: from the Mac");
     assert!(
         profile
@@ -241,15 +286,24 @@ fn the_phone_reads_what_the_macs_rust_sync_wrote() {
 #[test]
 fn the_macs_rust_sync_applies_what_the_phone_wrote() {
     let (folder, mac) = paired_mac();
-    let mut phone = Phone::pair(&mac, folder.path(), OTHER_PHONE);
+    applies_all(&mac, Phone::pair(&mac, folder.path(), OTHER_PHONE));
+}
+
+#[test]
+fn the_mac_applies_what_the_phone_wrote_through_a_relay() {
+    let (host, mac) = mac_on_a_relay();
+    applies_all(&mac, Phone::on(&mac, relay_at(&host), SIXTH_PHONE));
+}
+
+fn applies_all(mac: &Node, mut phone: Phone) {
     phone.cycle();
-    mac_cycles(&mac, 1);
+    mac_cycles(mac, 1);
     let view = phone.view();
     let me = mac.engine.published().device_id.unwrap();
     let profile = view
         .profiles
         .iter()
-        .find(|p| p.sync_id == sync_id_of(&mac))
+        .find(|p| p.sync_id == sync_id_of(mac))
         .unwrap()
         .clone();
     phone
@@ -286,11 +340,11 @@ fn the_macs_rust_sync_applies_what_the_phone_wrote() {
         .unwrap();
     phone.cycle();
     phone.cycle();
-    mac_cycles(&mac, 3);
+    mac_cycles(mac, 3);
 
     let published = mac.engine.published();
     assert!(
-        published.view.devices.iter().any(|d| d.id == OTHER_PHONE),
+        published.view.devices.iter().any(|d| d.id == phone.id),
         "dev: {:?}",
         published.view.devices
     );
@@ -298,7 +352,7 @@ fn the_macs_rust_sync_applies_what_the_phone_wrote() {
     assert!(
         remote
             .iter()
-            .any(|d| d.device_id == OTHER_PHONE && d.tabs.iter().any(|t| t.url == PHONE_TAB)),
+            .any(|d| d.device_id == phone.id && d.tabs.iter().any(|t| t.url == PHONE_TAB)),
         "tabs: {remote:?}"
     );
     let state = mac.store.snapshot();

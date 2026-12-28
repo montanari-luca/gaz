@@ -8,6 +8,8 @@ mod moving_tests;
 mod pairing;
 #[cfg(test)]
 mod pairing_tests;
+#[cfg(test)]
+pub(crate) mod phone_tests;
 pub mod setup;
 #[cfg(test)]
 mod setup_tests;
