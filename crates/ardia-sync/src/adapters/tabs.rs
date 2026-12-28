@@ -779,6 +779,40 @@ mod tests {
     }
 
     #[test]
+    fn a_page_read_in_front_is_told_every_five_minutes_and_not_once_its_window_is_left() {
+        use crate::adapters::tests_support::{MemoryTransport, run_cycle_with_clock};
+        use crate::host::InFront;
+        let (cx, profile, win) = mac_window(None, "https://long.example/");
+        let base = ardia_state::store::now_ms();
+        let folder = MemoryTransport::default();
+        let mut scope = ardia_state::sync_engine::ScopeState {
+            joined: true,
+            ..Default::default()
+        };
+        let mut sent_after = |seconds: i64| {
+            let now = base + seconds * 1000;
+            let tabs = DeviceTabsAdapter::new(&cx, &profile, false);
+            let list: Vec<Box<dyn Adapter>> = vec![Box::new(tabs)];
+            run_cycle_with_clock(&folder, "p:x", &mut scope, "mac-a", list, &move || now);
+            let ops = folder.all_ops().into_iter();
+            ops.filter(|(key, _)| key == "tabs:mac-a").count()
+        };
+        *cx.host.front.lock() = Some(InFront {
+            window: win,
+            idle: std::time::Duration::from_secs(5),
+        });
+        for minute in 0..60 {
+            let sent = i64::try_from(sent_after(minute * 60)).expect("a count");
+            assert!((sent - 1 - minute / 5).abs() <= 1, "{sent} at {minute}");
+        }
+        *cx.host.front.lock() = None;
+        let before = sent_after(3_600);
+        for minute in 61..120 {
+            assert_eq!(sent_after(minute * 60), before, "{minute}");
+        }
+    }
+
+    #[test]
     fn deliver_sent_tabs_preserves_batch_order_across_positions() {
         use ardia_state::settings::NewTabPosition;
         for (label, position, setup) in [

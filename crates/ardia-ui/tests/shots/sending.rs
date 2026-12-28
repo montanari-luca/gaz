@@ -6,7 +6,9 @@ use ardia_state::drops::{Contents, DropProblem, Parcel, Parcels, Stage};
 use ardia_state::windows::{TOAST_ACTION_MS, Toast, ToastKind, next_toast_id};
 use ardia_ui::host_data::SyncStatus;
 use ardia_ui::send_to_device::{Load, ask};
-use ardia_ui::sync_api::{DeviceKind, SendTarget, SyncAnswer, relay_location};
+use ardia_ui::sync_api::{
+    DeviceKind, RemoteTab, RemoteTabs, SendTarget, SyncAnswer, relay_location,
+};
 
 const MINUTE: i64 = 60_000;
 
@@ -208,4 +210,77 @@ pub(super) fn shoot_sending_to_a_device() {
         save(&mut bar, "bar");
     }
     let _ = std::fs::remove_dir_all(plan.parent().expect("its folder"));
+}
+
+fn used_elsewhere(shot: &mut Shot, title: &str) {
+    let profile = shot.host.store().snapshot().last_active_profile();
+    let studio = RemoteTabs {
+        device_id: "STUDIO".into(),
+        name: "Studio".into(),
+        kind: DeviceKind::Mac,
+        tabs: vec![RemoteTab {
+            url: "https://story.example/chapter-one".into(),
+            title: title.into(),
+        }],
+        used_at: Some(ardia_state::store::now_ms() - 3 * MINUTE),
+        takes_commands: true,
+        ..RemoteTabs::default()
+    };
+    let mut status = status(folder("/Users/me/Dropbox/Gaz Sync"));
+    status.engine.remote_tabs = [(profile, vec![studio])].into();
+    shot.host.set_sync_status(status);
+    shot.settle();
+}
+
+pub(super) fn shoot_continuing_from_a_device() {
+    const LONG: &str = "The best of times, the worst of times, and everything in between";
+    for appearance in ["light", "dark"] {
+        let save = |shot: &mut Shot, name: &str| {
+            shot.settle();
+            shot.save(&format!("pick-up-{name}-{appearance}"), 0, 2000)
+        };
+        let look = SettingsPatch::new().set("appearance", appearance);
+        let opened = |opens: &str| {
+            let patch = look.clone().set("newTabOpens", opens);
+            Shot::open(|host, _| {
+                host.dispatch(Action::UpdateSettings {
+                    patch,
+                    from_sync: false,
+                });
+            })
+        };
+        let mut bar = opened("commandBar");
+        used_elsewhere(&mut bar, "Chapter One");
+        key(&mut bar, "cmd-t");
+        save(&mut bar, "bar");
+
+        for (name, title) in [("card", "Chapter One"), ("card-long", LONG)] {
+            let mut page = opened("page");
+            used_elsewhere(&mut page, title);
+            key(&mut page, "cmd-t");
+            save(&mut page, name);
+        }
+        let mut both = opened("page");
+        both.host.stage(|staged| {
+            staged.ntp_extras = Some(ardia_state::ntp_extras::NtpExtras {
+                check_in: true,
+                ..Default::default()
+            });
+        });
+        used_elsewhere(&mut both, "Chapter One");
+        key(&mut both, "cmd-t");
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        save(&mut both, "card-below-check-in");
+
+        let mut told = opened("page");
+        let kept = "Studio Kept a Tab Open\nMay have unsaved changes";
+        notice(&mut told, ToastKind::Info, kept, None);
+        save(&mut told, "notice-kept");
+
+        let mut settings = Shot::settings(Pane::General, look.clone(), |host| {
+            host.set_sync_status(status(folder("/Users/me/Dropbox/Gaz Sync")));
+        });
+        reveal(&mut settings, "setting:general.continueFromDevices");
+        save(&mut settings, "settings");
+    }
 }

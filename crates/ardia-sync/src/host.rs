@@ -84,6 +84,8 @@ pub struct SyncHost {
     pub empty_outcome: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(test)]
     pub fail_on_call: Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(test)]
+    pub(crate) front: Arc<parking_lot::Mutex<Option<InFront>>>,
 }
 
 impl SyncHost {
@@ -105,6 +107,8 @@ impl SyncHost {
             empty_outcome: Arc::default(),
             #[cfg(test)]
             fail_on_call: Arc::default(),
+            #[cfg(test)]
+            front: Arc::default(),
         }
     }
 
@@ -122,6 +126,8 @@ impl SyncHost {
             empty_outcome: Arc::default(),
             #[cfg(test)]
             fail_on_call: Arc::default(),
+            #[cfg(test)]
+            front: Arc::default(),
         }
     }
 
@@ -165,6 +171,10 @@ impl SyncHost {
     }
 
     pub fn in_front(&self) -> Option<InFront> {
+        #[cfg(test)]
+        if let Some(front) = self.front.lock().clone() {
+            return Some(front);
+        }
         self.main.as_ref()?.upgrade()?.in_front()
     }
 
