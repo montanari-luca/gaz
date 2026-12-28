@@ -1518,19 +1518,6 @@ pub fn group_menu_with(
         "Customize",
         Some(Icon::Sliders),
         vec![
-            MenuItem::new(
-                "icon",
-                if g.icon.as_deref().is_some_and(|icon| !icon.is_empty()) {
-                    "Change Icon…"
-                } else {
-                    "Add Icon…"
-                },
-            )
-            .icon(Icon::Photo)
-            .msg(Msg::Command(SharedString::from(format!(
-                "changeTabIcon:group:{group}"
-            ))))
-            .entry(),
             MenuEntry::submenu(
                 "color",
                 "Color",
@@ -1568,6 +1555,19 @@ pub fn group_menu_with(
                 .icon(Icon::TextFormat)
                 .msg(Msg::Rename(Some(RenameTarget::Group(group.clone()))))
                 .entry(),
+            MenuItem::new(
+                "icon",
+                if g.icon.as_deref().is_some_and(|icon| !icon.is_empty()) {
+                    "Change Icon…"
+                } else {
+                    "Add Icon…"
+                },
+            )
+            .icon(Icon::Photo)
+            .msg(Msg::Command(SharedString::from(format!(
+                "changeTabIcon:group:{group}"
+            ))))
+            .entry(),
             copy_items(
                 &members,
                 ("Copy All Links", "Copy All Links as Markdown"),

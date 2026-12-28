@@ -2262,6 +2262,129 @@ fn text_input_widget_clears_when_submit_resets_controlled_value_while_focused(
     assert!(runtime.shutdown(SHELL_TIMEOUT));
 }
 
+const RETURN_SENDS: &str = r##"
+import { Markdown, TextInput } from "ardia/widgets";
+export default function Page(_props: any, cx: any) {
+  const [draft, setDraft] = cx.useState("");
+  const [sent, setSent] = cx.useState("");
+  const [link, setLink] = cx.useState("");
+  const [key, setKey] = cx.useState("");
+  if (sent) {
+    return (
+      <div class="flex flex-col size-full" onKeyDown={(event: any) => setKey(event.key)}>
+        <TextInput key="line" value="" />
+        <div class="h-6">{`sent=${JSON.stringify(sent)} link=${link} key=${key}`}</div>
+      </div>
+    );
+  }
+  return (
+    <div class="flex flex-col size-full">
+      <Markdown source="[A linked line of text](https://linked.example/tea)" onLink={(url: string) => setLink(url)} />
+      <TextInput
+        multiline
+        maxHeight={90}
+        returnSubmits
+        value={draft}
+        onChange={(value: string) => setDraft(value)}
+        onSubmit={(value: string) => setSent(value)}
+      />
+      <div class="h-6">{`sent=${JSON.stringify(sent)} link=${link}`}</div>
+    </div>
+  );
+}
+"##;
+
+#[gpui::test]
+fn return_sends_shift_return_breaks_the_line_and_markdown_links_are_pressed(
+    cx: &mut TestAppContext,
+) {
+    let opened = Opened::open(cx, |_| {});
+    let source = MemorySource::new();
+    source.insert("page.tsx", RETURN_SENDS);
+    let runtime =
+        ShellRuntime::spawn(RuntimeConfig::memory(source).widgets(Arc::new(ardia_widgets())))
+            .expect("the shell runtime starts");
+    let spec = MountSpec::new("page.tsx");
+    let shell = cx.update(|cx| cx.new(|cx| ShellView::manual(runtime.clone(), spec, cx)));
+    let root = cx.update(|cx| {
+        chrome_slots::register(
+            view_contribution(
+                "page",
+                SlotId::WindowRoot,
+                Composition::Replace,
+                shell.clone().into(),
+            ),
+            cx,
+        )
+    });
+    let shown = |cx: &mut TestAppContext| {
+        let deadline = Instant::now() + SHELL_TIMEOUT;
+        loop {
+            let tree = cx.update(|cx| {
+                shell.update(cx, |view, cx| {
+                    view.flush(SHELL_TIMEOUT, cx);
+                    assert!(view.failure().is_none(), "the view failed");
+                    view.snapshot().map(|snap| format!("{snap:?}"))
+                })
+            });
+            opened.settle(cx);
+            if let Some(tree) = tree {
+                return tree;
+            }
+            assert!(Instant::now() < deadline, "the view never rendered");
+        }
+    };
+    let press = |cx: &mut TestAppContext, at: gpui::Point<gpui::Pixels>| {
+        let (left, none) = (gpui::MouseButton::Left, gpui::Modifiers::none());
+        opened.visual(cx).simulate_mouse_down(at, left, none);
+        opened.visual(cx).simulate_mouse_up(at, left, none);
+    };
+    shown(cx);
+    let text = opened.drawn(cx, "shell-markdown");
+    press(
+        cx,
+        gpui::point(text.left() + px(20.0), text.top() + px(10.0)),
+    );
+    let tree = shown(cx);
+    assert!(tree.contains("link=https://linked.example/tea"), "{tree}");
+    let field = opened.drawn(cx, "shell-text-input");
+    assert!(field.size.height > px(24.0), "room for a line: {field:?}");
+    press(cx, field.center());
+    opened.visual(cx).simulate_input("one");
+    shown(cx);
+    opened.visual(cx).simulate_keystrokes("shift-enter");
+    let tree = shown(cx);
+    assert!(!tree.contains("one\\\\n"), "nothing was sent yet: {tree}");
+    opened.visual(cx).simulate_input("two");
+    shown(cx);
+    let taller = opened.drawn(cx, "shell-text-input").size.height;
+    assert!(taller > field.size.height + px(12.0), "it grows: {taller}");
+    for _ in 0..12 {
+        opened.visual(cx).simulate_keystrokes("shift-enter");
+        shown(cx);
+    }
+    let tallest = opened.drawn(cx, "shell-text-input").size.height;
+    assert!(
+        tallest > taller && tallest < px(120.0),
+        "it stops at maxHeight: {tallest}"
+    );
+    opened.visual(cx).simulate_keystrokes("enter");
+    let tree = shown(cx);
+    let sent = tree.split("sent=").nth(1).expect("the last line");
+    let sent = sent.split(" link=").next().expect("the sent text");
+    assert!(
+        sent.contains("one") && sent.contains("two") && sent.contains("\\n"),
+        "{sent} in {tree}"
+    );
+    let line = opened.drawn(cx, "shell-text-input");
+    press(cx, line.center());
+    opened.visual(cx).simulate_keystrokes("tab");
+    let tree = shown(cx);
+    assert!(tree.contains("key=tab"), "{tree}");
+    cx.update(|cx| assert!(root.dispose(cx)));
+    assert!(runtime.shutdown(SHELL_TIMEOUT));
+}
+
 fn replace_root(
     cx: &mut TestAppContext,
     owner: &'static str,

@@ -547,7 +547,7 @@ fn field_text(c: &Chrome, ink: &ToolbarInk, tab: &Tab, hovered: bool) -> AnyElem
     let title = if is_web_url(&tab.url) {
         ""
     } else {
-        tab.title.as_str()
+        tab.custom_title.as_deref().unwrap_or(tab.title.as_str())
     };
     let trail = url_trail(&tab.url, title, hovered, c.state.settings.show_full_url);
     div()
@@ -1973,6 +1973,19 @@ pub(super) fn lower_pane(
     (pane, band::paints_top_curve(c, tab))
 }
 
+fn with_add_button(c: &Chrome, bars: AnyElement) -> AnyElement {
+    let Some(add) = crate::popovers::add_pane::toolbar_button(c) else {
+        return bars;
+    };
+    div()
+        .id("toolbar-and-add")
+        .absolute()
+        .inset_0()
+        .child(bars)
+        .child(add)
+        .into_any_element()
+}
+
 pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElement {
     let feed = || {
         crate::content::toolbar_extensions::feed_from_host(
@@ -1990,7 +2003,7 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
             height,
             row.height,
             || {
-                pane_bar(
+                let bar = pane_bar(
                     c,
                     PaneBar {
                         tab: Some(active),
@@ -2002,11 +2015,15 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
                         focused: true,
                     },
                     &feed(),
-                )
+                );
+                with_add_button(c, bar)
             },
         );
     }
-    let feed = feed();
+    with_add_button(c, bars(c, card, &feed()))
+}
+
+fn bars(c: &Chrome, card: Rect, feed: &ToolbarFeed) -> AnyElement {
     let Some(active) = c.active else {
         return pane_bar(
             c,
@@ -2019,7 +2036,7 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
                 in_split: false,
                 focused: true,
             },
-            &feed,
+            feed,
         );
     };
     let Some(split) = c.state.split_of(active.id.as_str()) else {
@@ -2034,7 +2051,7 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
                 in_split: false,
                 focused: true,
             },
-            &feed,
+            feed,
         );
     };
     let page = c.layout.page();
@@ -2073,7 +2090,7 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
                             in_split: true,
                             focused: c.is_active(&id),
                         },
-                        &feed,
+                        feed,
                     ))
                 }),
         )

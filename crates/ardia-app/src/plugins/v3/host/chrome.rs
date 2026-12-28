@@ -342,7 +342,7 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
                 responder.resolve(Value::Null);
             },
         )
-        .event(COMMAND, "{ command: string }")
+        .event(COMMAND, "{ command: string; windowId?: string }")
 }
 
 fn sanitize_toast(title: &str, body: &str) -> (String, String) {

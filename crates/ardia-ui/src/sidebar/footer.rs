@@ -13,6 +13,7 @@ use gpui::{
 
 use crate::chrome_slots::SlotId;
 use crate::msg::{MenuTarget, Msg};
+use crate::popovers::add_pane;
 use crate::popovers::downloads::ButtonSpot;
 use crate::primitives::controls::EmptyDrag;
 use crate::reorder_row::trade_index;
@@ -24,8 +25,10 @@ use crate::sidebar::pager::with_pager;
 use crate::sidebar::update_button;
 use crate::window::chrome::Chrome;
 
+mod beside;
 mod row_fit;
 
+pub use beside::{keeps_its_cells_beside, room_for_dots};
 pub use row_fit::{fitted_cells, switcher_icons};
 
 pub const SWITCHER_ICON_CELL: f32 = 26.0;
@@ -371,7 +374,8 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         .collect();
     let pixel = 1.0 / crate::scale::current();
     let active = ids.iter().position(|id| *id == c.window.profile_id);
-    let room = dots_row_room(width, side_room);
+    let end_room = add_pane::footer_room(c);
+    let room = room_for_dots(width, side_room, end_room);
     let icons = switcher_icons(saved, active, room, pixel);
     let Some(widths) = fitted_cells(&icons, room, pixel) else {
         with_footer(&key, |s| s.reorder = None);
@@ -412,6 +416,7 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
     } else {
         0.0
     };
+    let right = dots_row_left_inset(width, row, end_room);
     let commit = {
         let emit = c.emit.clone();
         let key = key.clone();
@@ -619,6 +624,7 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         .flex_col()
         .items_center()
         .pl(px(left))
+        .pr(px(right))
         .child(
             div()
                 .mt(px(switcher_band_top()))
@@ -679,7 +685,11 @@ fn bottom_field_band(c: &Chrome) -> f32 {
 }
 
 fn dots_band(c: &Chrome) -> f32 {
-    if dots_shown(c) || (has_downloads(c) && downloads_in_footer(c)) || in_footer_update(c) {
+    if dots_shown(c)
+        || add_pane::in_footer(c)
+        || (has_downloads(c) && downloads_in_footer(c))
+        || in_footer_update(c)
+    {
         sidebar::FOOTER_HEIGHT
     } else {
         0.0
@@ -792,6 +802,7 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
                         }),
                 )
             })
+            .children(add_pane::footer_button(c))
             .into_any_element(),
     )
 }

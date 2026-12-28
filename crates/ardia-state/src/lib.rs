@@ -23,6 +23,7 @@ pub mod engines;
 pub mod extension_rules;
 pub mod folder_opening;
 pub mod group_carry;
+pub mod group_colors;
 pub mod group_names;
 pub mod group_panel;
 pub mod group_unload;

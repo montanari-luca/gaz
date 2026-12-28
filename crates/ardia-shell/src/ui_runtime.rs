@@ -454,6 +454,7 @@ const makeCx = (view) => ({
     return view.hooks[index];
   },
 });
+const ANSWERED_DRAWINGS = 16;
 const flatten = (root, view) => {
   const out = [];
   const stack = [root];
@@ -500,7 +501,7 @@ const ui = Object.freeze({
     if (typeof target !== "function") throw new TypeError("ardia/ui: " + spec + " has no view export named " + exportName);
     const props = jsonParse(propsJson);
     const gen = Number.isFinite(generationBase) && generationBase > 0 ? generationBase : 0;
-    const view = { id, hooks: [], hook: 0, handlers: [], gen, props, cx: null, render: null, hasAsyncError: false, asyncError: null, pendingAnswer: false, subs: new Set() };
+    const view = { id, hooks: [], hook: 0, handlers: [], drawn: new Map(), gen, props, cx: null, render: null, hasAsyncError: false, asyncError: null, pendingAnswer: false, subs: new Set() };
     view.cx = makeCx(view);
     views.set(id, view);
     if (target.prototype && typeof target.prototype.render === "function") {
@@ -529,6 +530,8 @@ const ui = Object.freeze({
     view.hook = 0;
     view.pendingAnswer = false;
     view.gen++;
+    view.drawn.set(view.gen, view.handlers);
+    view.drawn.delete(view.gen - ANSWERED_DRAWINGS);
     const previous = current;
     current = view;
     try {
@@ -541,8 +544,7 @@ const ui = Object.freeze({
   },
   dispatch(id, gen, handler, payloadJson) {
     const view = views.get(id);
-    if (!view || view.gen !== gen) return false;
-    const callback = view.handlers[handler];
+    const callback = view?.drawn.get(gen)?.[handler];
     if (!callback) return false;
     const previous = current;
     current = view;

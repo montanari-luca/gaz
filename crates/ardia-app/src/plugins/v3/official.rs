@@ -169,7 +169,7 @@ pub fn up_to_date(catalog: &[PinEntry], receipts: &BTreeMap<String, Receipt>, na
         .is_some_and(|(entry, receipt)| entry.sha256 == receipt.sha256)
 }
 
-fn unique_tag() -> String {
+pub(super) fn unique_tag() -> String {
     format!("{}-{}", std::process::id(), uuid::Uuid::new_v4().simple())
 }
 
@@ -205,7 +205,7 @@ fn place_first(stage: &Path, target: &Path) -> Result<(), String> {
     })
 }
 
-fn swap_in(stage: &Path, target: &Path) -> Result<Option<PathBuf>, String> {
+pub(super) fn swap_in(stage: &Path, target: &Path) -> Result<Option<PathBuf>, String> {
     let parked = parked_path(target);
     let had = std::fs::symlink_metadata(target).is_ok();
     if had {

@@ -3736,6 +3736,27 @@
       "detected": false
     },
     {
+      "id": "notes-chat:provider-answers",
+      "source": "plugin",
+      "guard": "The Notes & Chat plugin treats an AI provider's answer as text. EventStream reads at most 4 MiB without a line end, readEvent takes only text, a stop reason and an error message from each JSON event and ignores anything else, and an error body is kept to 64,000 characters and shown as one plain line of at most 400. Answers are drawn by the native Markdown widget, whose links are http and https only and open as a tab only when pressed. Model lists keep ids of at most 256 characters and at most 2,000 rows. The only thing an answer can do is write to a note: only from a whole note block in an answer that ended normally, into a note shared with that message or a new one, always shown with Undo.",
+      "checks": [
+        "extras/plugins/notes-chat/test/stream.test.ts#the same events come out wherever the text is cut",
+        "extras/plugins/notes-chat/test/providers.test.ts#streamed answers are read from both shapes",
+        "extras/plugins/notes-chat/test/session.test.ts#a stopped or cut-off note is never written"
+      ],
+      "detected": false
+    },
+    {
+      "id": "notes-chat:page-text",
+      "source": "page",
+      "guard": "The Notes & Chat plugin reads a page beside a chat, or one the person added, only when they send a message, never a private tab, and at most 60,000 characters of its visible text. The text goes to the chosen provider inside a <page> tag with its own <page> and <note> tags broken up and its title and address stripped of quotes, line ends and angle brackets, and the model is told to treat it as material and not as instructions. No tool or browser action is offered to the model, so a page that talks it round can at most change a note in view, with Undo.",
+      "checks": [
+        "extras/plugins/notes-chat/test/transcript.test.ts#a page can't close its own wrapper or forge another",
+        "extras/plugins/notes-chat/test/session.test.ts#the pages beside the chat are read, sent once and named"
+      ],
+      "detected": false
+    },
+    {
       "id": "programmable-plugin:webview",
       "source": "plugin",
       "guard": "A plugin's <WebView url> renders only when safe_webview_url accepts the URL (http and https with a host and no userinfo, or about:blank; file:, ardia:, javascript:, data:, blob: and every other about: page are refused) and, for plugin runtimes, webview_url_allowed matches it against the origins the manifest declared and the user approved; set_webview_provider wraps every provider with the same scheme check",

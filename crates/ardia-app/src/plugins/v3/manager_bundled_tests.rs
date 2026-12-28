@@ -1,0 +1,258 @@
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use ardia_state::windows::WindowKind;
+use ardia_state::{BrowserStore, ProfileId, WindowId};
+use ardia_ui::host::CompanionPage;
+use parking_lot::Mutex;
+use serde_json::json;
+
+use super::{FILES, ID, is_current, leftovers, place};
+use crate::plugins::v3::manager::{Manager, ManagerConfig};
+use crate::plugins::v3::test_support::{StoreEnv, open_tab, open_window, profile_store};
+use crate::plugins::v3::ui::{UiOp, UiSink};
+
+const WAIT: Duration = Duration::from_secs(30);
+
+fn source() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../extras/plugins")
+        .join(ID)
+}
+
+fn files_under(root: &Path, inside: &str, found: &mut BTreeSet<String>) {
+    for entry in std::fs::read_dir(root.join(inside)).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().into_string().unwrap();
+        let path = if inside.is_empty() {
+            name
+        } else {
+            format!("{inside}/{name}")
+        };
+        if entry.file_type().unwrap().is_dir() {
+            files_under(root, &path, found);
+        } else if !path.starts_with('.') {
+            found.insert(path);
+        }
+    }
+}
+
+fn names(root: &Path) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    files_under(root, "", &mut found);
+    found
+}
+
+fn carried() -> BTreeSet<String> {
+    FILES.iter().map(|(name, _)| (*name).to_owned()).collect()
+}
+
+#[test]
+fn the_app_carries_every_file_the_plugin_runs() {
+    let mut written = names(&source());
+    written.retain(|name| name != "README.md" && !name.starts_with("test/"));
+    assert_eq!(written, carried());
+}
+
+#[test]
+fn placing_it_writes_every_file_and_repairs_a_changed_copy() {
+    let root = tempfile::tempdir().unwrap();
+    let target = root.path().join(ID);
+    place(root.path()).unwrap();
+    assert!(is_current(&target));
+    assert_eq!(names(&target), carried());
+
+    std::fs::write(target.join("src/main.ts"), "changed").unwrap();
+    std::fs::write(target.join("src/old.ts"), "from an older version").unwrap();
+    assert!(!is_current(&target));
+    place(root.path()).unwrap();
+    assert!(is_current(&target));
+    assert_eq!(names(&target), carried());
+
+    std::fs::create_dir_all(root.path().join(format!(".{ID}.staging-1/src"))).unwrap();
+    std::fs::create_dir_all(root.path().join(format!(".{ID}.previous-2"))).unwrap();
+    std::fs::create_dir_all(root.path().join(".another.previous-2")).unwrap();
+    place(root.path()).unwrap();
+    assert!(leftovers(root.path()).is_empty());
+    assert!(root.path().join(".another.previous-2").is_dir());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_linked_folder_someone_works_in_is_left_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    std::fs::write(work.path().join("plugin.json"), "{}").unwrap();
+    std::os::unix::fs::symlink(work.path(), root.path().join(ID)).unwrap();
+    place(root.path()).unwrap();
+    assert_eq!(
+        names(work.path()),
+        BTreeSet::from(["plugin.json".to_owned()])
+    );
+    assert!(root.path().join(ID).is_symlink());
+}
+
+#[derive(Default)]
+struct Mounts {
+    next: AtomicU64,
+    keys: Mutex<Vec<String>>,
+}
+
+impl UiSink for Mounts {
+    fn send(&self, op: UiOp) {
+        if let UiOp::Slot(mount, reply) = op {
+            self.keys.lock().extend(mount.key.clone());
+            if let Some(reply) = reply {
+                reply.resolve(json!(self.next.fetch_add(1, Ordering::Relaxed)));
+            }
+        }
+    }
+}
+
+struct Bench {
+    store: Arc<BrowserStore>,
+    window: WindowId,
+    mounts: Arc<Mounts>,
+    toasts: Arc<Mutex<Vec<String>>>,
+    manager: Arc<Manager>,
+    data: tempfile::TempDir,
+    config: tempfile::TempDir,
+}
+
+impl Bench {
+    fn manager(&self) -> Arc<Manager> {
+        started(
+            &self.data,
+            &self.config,
+            &self.store,
+            &self.mounts,
+            &self.toasts,
+        )
+    }
+
+    fn urls(&self) -> Vec<String> {
+        let state = self.store.snapshot();
+        state.tabs.values().map(|tab| tab.url.to_string()).collect()
+    }
+
+    fn wait_for(&self, what: &str, done: impl Fn() -> bool) {
+        let end = Instant::now() + WAIT;
+        while !done() {
+            assert!(
+                Instant::now() < end,
+                "{what}: {:?} {:?}",
+                self.urls(),
+                self.mounts.keys.lock()
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+fn started(
+    data: &tempfile::TempDir,
+    config: &tempfile::TempDir,
+    store: &Arc<BrowserStore>,
+    mounts: &Arc<Mounts>,
+    toasts: &Arc<Mutex<Vec<String>>>,
+) -> Arc<Manager> {
+    Manager::new(
+        ManagerConfig::isolated(data.path(), config.path(), true),
+        Arc::new(StoreEnv {
+            store: Arc::clone(store),
+            toasts: Arc::clone(toasts),
+        }),
+        Arc::clone(mounts) as Arc<dyn UiSink>,
+    )
+}
+
+fn bench() -> Bench {
+    let profile = ProfileId::new("p");
+    let store = Arc::new(profile_store("companion", &profile));
+    let window = open_window(&store, WindowKind::Main, Some(profile));
+    open_tab(&store, window.clone(), "https://tea.example/");
+    let (data, config) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let mounts = Arc::new(Mounts::default());
+    let toasts = Arc::default();
+    Bench {
+        manager: started(&data, &config, &store, &mounts, &toasts),
+        store,
+        window,
+        mounts,
+        toasts,
+        data,
+        config,
+    }
+}
+
+fn beside(bench: &Bench, page: &str) -> bool {
+    let url = format!("ardia://plugin/{ID}/{page}");
+    let state = bench.store.snapshot();
+    state.tabs.values().any(|tab| {
+        tab.url.as_str() == url
+            && state
+                .split_of(tab.id.as_str())
+                .is_some_and(|split| split.pane_count() > 1)
+    })
+}
+
+#[test]
+fn picking_note_or_chat_sets_the_plugin_up_and_opens_the_page_beside_the_tab() {
+    let bench = bench();
+    assert!(!bench.manager.is_running(ID));
+    assert!(!bench.data.path().join("Plugins").join(ID).exists());
+
+    bench
+        .manager
+        .bring_companion(&bench.window, CompanionPage::Note)
+        .unwrap();
+    bench.wait_for("a note opens", || beside(&bench, "note-1"));
+    bench
+        .manager
+        .bring_companion(&bench.window, CompanionPage::Chat)
+        .unwrap();
+    bench.wait_for("a chat opens", || beside(&bench, "chat-2"));
+    assert_eq!(
+        *bench.mounts.keys.lock(),
+        [format!("{ID}/note-1"), format!("{ID}/chat-2")]
+    );
+    bench.wait_for("both tabs are named", || {
+        let state = bench.store.snapshot();
+        ["Untitled Note", "New Chat"].iter().all(|name| {
+            state
+                .tabs
+                .values()
+                .any(|tab| tab.custom_title.as_deref() == Some(*name) && tab.custom_icon.is_some())
+        })
+    });
+    assert!(bench.manager.is_running(ID));
+    assert!(bench.toasts.lock().is_empty(), "{:?}", bench.toasts.lock());
+    bench.manager.shutdown();
+}
+
+#[test]
+fn a_later_launch_updates_the_plugin_and_keeps_it_on() {
+    let bench = bench();
+    bench
+        .manager
+        .bring_companion(&bench.window, CompanionPage::Note)
+        .unwrap();
+    bench.wait_for("a note opens", || beside(&bench, "note-1"));
+    bench.manager.shutdown();
+
+    let placed = bench.data.path().join("Plugins").join(ID);
+    let older = std::fs::read_to_string(placed.join("src/main.ts")).unwrap() + "\n";
+    std::fs::write(placed.join("src/main.ts"), older).unwrap();
+    bench.mounts.keys.lock().clear();
+    let next = bench.manager();
+    next.start();
+    bench.wait_for("the open note is set up again", || {
+        bench.mounts.keys.lock().contains(&format!("{ID}/note-1"))
+    });
+    assert!(is_current(&placed));
+    assert!(next.is_running(ID));
+    next.shutdown();
+}

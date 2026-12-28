@@ -26,6 +26,7 @@ on:
       - "apps/browser/official-plugins.json"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
+      - "extras/plugins/notes-chat/**"
       - "engine/chromium/src/chrome/browser/ardia/**"
       - "engine/ardiacore/src/ardia/core/**"
       - "engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js"
@@ -494,6 +495,7 @@ jobs:
             /engine/ardiacore/src/ardia/core/**/*.cc
             /engine/ardiacore/src/ardia/core/**/*.mm
             /engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js
+            /extras/plugins/notes-chat/
             /scripts/windows/update-verify.ps1
             /scripts/windows/vc-runtime.ps1
             /scripts/windows/pe-imports.ps1

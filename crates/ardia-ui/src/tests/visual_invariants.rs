@@ -678,9 +678,10 @@ fn profile_icons_stay_put_when_only_one_profile_has_downloads(cx: &mut TestAppCo
     browser.act(cx, Action::ClearDownloads { window: None });
     let centered = cells(cx);
     assert!(centered[0].left() < original[0].left());
-    assert_eq!(
-        centered[0].left() + centered[5].right(),
-        browser.drawn(cx, "sidebar").center().x * 2.0
+    let beside = browser.drawn(cx, "add-pane").left() - centered[5].right();
+    assert!(
+        beside >= px(0.0) && beside < px(12.0),
+        "the row is as close to the middle as the Add button lets it be: {beside:?}"
     );
 }
 

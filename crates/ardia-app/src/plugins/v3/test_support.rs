@@ -36,6 +36,7 @@ impl ManagerConfig {
 
 pub struct StoreEnv {
     pub store: Arc<BrowserStore>,
+    pub toasts: Arc<Mutex<Vec<String>>>,
 }
 
 impl V3Env for StoreEnv {
@@ -68,7 +69,9 @@ impl V3Env for StoreEnv {
 
     fn changed(&self) {}
 
-    fn toast(&self, _title: &str, _message: &str) {}
+    fn toast(&self, title: &str, _message: &str) {
+        self.toasts.lock().push(title.to_owned());
+    }
 }
 
 #[derive(Default)]

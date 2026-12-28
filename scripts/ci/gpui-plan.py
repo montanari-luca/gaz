@@ -57,6 +57,7 @@ GPUI_INPUTS = (
     "engine/ardiacore-linux/src/ardia/linux/ac_linux_page_status.cc",
     "engine/patches/build/env.sh", "apps/browser/official-plugins.json",
     "packages/core/src/tlds.ts", "packages/core/src/bangList.json",
+    "extras/plugins/notes-chat/*",
     "extras/plugins/opencode-sidechat/plugin.json", "extras/plugins/zen-tiling-shell/plugin.json",
     ".github/workflows/gpui.yml",
 )

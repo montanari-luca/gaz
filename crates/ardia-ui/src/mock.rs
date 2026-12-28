@@ -90,6 +90,7 @@ pub enum HostCall {
     TurnPluginOff(String),
     TurnPluginOn(String),
     RefreshSitePanel(TabId),
+    OpenCompanion(WindowId, crate::host::CompanionPage),
     Replace {
         tab: TabId,
         query: String,
@@ -1908,6 +1909,9 @@ impl UiHost for MockUiHost {
             HostCommand::Page(tab, command) => self.record(HostCall::PageCommand { tab, command }),
             HostCommand::JumpToSelection(tab) => self.record(HostCall::JumpToSelection(tab)),
             HostCommand::RefreshSitePanel(tab) => self.record(HostCall::RefreshSitePanel(tab)),
+            HostCommand::OpenCompanion(window, page) => {
+                self.record(HostCall::OpenCompanion(window, page));
+            }
             HostCommand::SiteAnswer(tab, answer) => self.record(HostCall::SiteAnswer(tab, answer)),
             HostCommand::ToggleReader(tab) => self.record(HostCall::ToggleReader(tab)),
             HostCommand::ClearSiteData(_)

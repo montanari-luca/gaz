@@ -12,6 +12,8 @@ use super::updates::CHANGED_WHILE_UPDATING;
 use crate::plugins::folders::PinEntry;
 use crate::plugins::official::{CANCELLED, Download, Limits};
 
+#[path = "manager_bundled.rs"]
+mod bundled;
 #[path = "manager_restore.rs"]
 mod restore;
 

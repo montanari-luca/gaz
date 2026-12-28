@@ -19,6 +19,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "add-pane-menu": {
+      "title": "Add button for split panes",
+      "core": "ardia-ui",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-windowing-and-splits",
+      "android": "desktop-only:desktop-windowing-and-splits"
+    },
     "agent-tab-fork": {
       "title": "Agent background tab fork (tabs.clone)",
       "core": "ardia-state",
@@ -156,6 +165,15 @@
       "linux": "implemented",
       "iphone": "implemented",
       "android": "implemented"
+    },
+    "notes-and-chat": {
+      "title": "Notes and AI chat beside a page (opt-in plugin, your own API keys)",
+      "core": "ardia-app",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-windowing-and-splits",
+      "android": "desktop-only:desktop-windowing-and-splits"
     },
     "omnibox": {
       "title": "Omnibox URL safety, ranking, and inline completion",

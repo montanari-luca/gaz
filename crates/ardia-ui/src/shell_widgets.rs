@@ -10,13 +10,12 @@ use ardia_shell::{
 };
 use ardia_state::docks::DockEdge;
 use gpui::{
-    AnyElement, App, Bounds, Entity, FontWeight, Hsla, MouseButton, PathBuilder, Pixels, Point,
-    SharedString, Subscription, Window, div, point, prelude::*, px, size,
+    AnyElement, App, Bounds, Entity, Hsla, MouseButton, PathBuilder, Pixels, Point, SharedString,
+    Subscription, Window, div, point, prelude::*, px, size,
 };
 use serde_json::json;
 
 use crate::chrome_slots::{SlotId, native_slot};
-use crate::plugins::markdown::{Block, Span, parse_markdown};
 use crate::primitives::controls::{ButtonKind, PushButton, field_metrics};
 use crate::primitives::icons::{Icon, icon, symbol_icon};
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
@@ -24,16 +23,21 @@ use crate::primitives::tokens::{SheetSize, space};
 use crate::primitives::virtual_list::{self, VirtualItem};
 use crate::sidebar::motion_clock;
 use ardia_theme::tokens::{concentric, radius};
+pub use markdown::MarkdownWidget;
+#[cfg(test)]
+pub(crate) use markdown::markdown_heading_size;
 pub use thumbnail::TabViewportWidget;
 
 mod card_faces;
 mod group_faces;
+mod markdown;
 mod tab_faces;
 mod thumbnail;
 
 pub const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
 pub const MAX_LIST_ITEMS: usize = 100_000;
 pub const MAX_INPUT_BYTES: usize = 64 * 1024;
+pub const MAX_MULTILINE_BYTES: usize = 256 * 1024;
 
 pub const MAX_WEBVIEW_URL_BYTES: usize = 8 * 1024;
 pub const MAX_WEBVIEW_ORIGINS: usize = 64;
@@ -331,22 +335,53 @@ struct ShellInput {
     _events: Subscription,
 }
 
+const FOCUS_TOKENS_KEPT: usize = 256;
+
+thread_local! {
+    static FOCUS_TOKENS: std::cell::RefCell<std::collections::VecDeque<String>> =
+        const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
+fn first_sight(token: &str) -> bool {
+    FOCUS_TOKENS.with(|seen| {
+        let mut seen = seen.borrow_mut();
+        if seen.iter().any(|known| known == token) {
+            return false;
+        }
+        if seen.len() == FOCUS_TOKENS_KEPT {
+            seen.pop_front();
+        }
+        seen.push_back(token.to_owned());
+        true
+    })
+}
+
 impl ShellInput {
-    fn new(placeholder: SharedString, cx: &mut Context<Self>) -> Self {
+    fn new(placeholder: SharedString, multiline: bool, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| {
-            let mut input = TextInput::new(placeholder.clone(), cx);
+            let input = TextInput::new(placeholder.clone(), cx);
+            let mut input = if multiline {
+                input.multiline().max_len(MAX_MULTILINE_BYTES)
+            } else {
+                input.tab_to_next()
+            };
             input.set_verbatim_placeholder(true);
             input
         });
+        let most = if multiline {
+            MAX_MULTILINE_BYTES
+        } else {
+            MAX_INPUT_BYTES
+        };
         let events = cx.subscribe(
             &input,
-            |shell: &mut ShellInput, input, event: &InputEvent, cx| {
+            move |shell: &mut ShellInput, input, event: &InputEvent, cx| {
                 let name = match event {
                     InputEvent::Changed { .. } => "change",
                     InputEvent::Submit(_) => "submit",
                     _ => return,
                 };
-                let text = clip(input.read(cx).text(), MAX_INPUT_BYTES);
+                let text = clip(input.read(cx).text(), most);
                 if let Some(seq) = shell
                     .emitter
                     .as_ref()
@@ -381,7 +416,7 @@ pub struct TextInputWidget;
 
 impl NativeWidget for TextInputWidget {
     fn props_type(&self) -> &str {
-        "{ value?: string; placeholder?: string }"
+        "{ value?: string; placeholder?: string; multiline?: boolean; maxHeight?: number; returnSubmits?: boolean; secure?: boolean; plain?: boolean; size?: number; weight?: \"normal\" | \"semibold\"; label?: string; focusToken?: string }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
@@ -389,19 +424,47 @@ impl NativeWidget for TextInputWidget {
     }
 
     fn doc(&self) -> Option<&str> {
-        Some("Gaz's native single-line text field with IME, undo and selection.")
+        Some(
+            "Gaz's native text field with IME, undo and selection. multiline wraps, grows to maxHeight and scrolls; returnSubmits sends on Return and breaks the line on Shift-Return; secure hides the text; plain drops the border; a focusToken it hasn't seen before focuses it once.",
+        )
     }
 
     fn render(&self, cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
         let placeholder =
             SharedString::from(clip(cx.prop_str("placeholder").unwrap_or(""), 512).to_owned());
+        let flag = |name| cx.prop_bool(name).unwrap_or(false);
+        let (multiline, secure, plain) = (flag("multiline"), flag("secure"), flag("plain"));
+        let return_submits = flag("returnSubmits");
+        let most_height = finite(cx.prop_f64("maxHeight"), 16.0, 100_000.0, 100_000.0);
+        let most = if multiline {
+            MAX_MULTILINE_BYTES
+        } else {
+            MAX_INPUT_BYTES
+        };
         let value = cx
             .prop_str("value")
-            .map(|value| clip(value, MAX_INPUT_BYTES).to_owned());
+            .map(|value| clip(value, most).to_owned());
+        let label = cx
+            .prop_str("label")
+            .map(|label| clip(label, 512).to_owned());
+        let font_size = finite(
+            cx.prop_f64("size"),
+            9.0,
+            48.0,
+            crate::primitives::tokens::type_size::body(),
+        );
+        let weight = match cx.prop_str("weight") {
+            Some("semibold") => gpui::FontWeight::SEMIBOLD,
+            _ => gpui::FontWeight::NORMAL,
+        };
+        let focus = cx
+            .prop_str("focusToken")
+            .filter(|token| !token.is_empty() && token.len() <= 256)
+            .is_some_and(first_sight);
         let state = {
             let placeholder = placeholder.clone();
             window.use_keyed_state(cx.id.clone(), app, move |_, cx| {
-                ShellInput::new(placeholder, cx)
+                ShellInput::new(placeholder, multiline, cx)
             })
         };
         let emitter = cx.emitter.clone();
@@ -422,6 +485,14 @@ impl NativeWidget for TextInputWidget {
             if stale {
                 input.set_placeholder(placeholder.clone(), icx);
             }
+            if let Some(label) = label {
+                input.set_label(label);
+            }
+            input.set_secure(secure, icx);
+            input.set_return_submits(return_submits);
+            if multiline {
+                input.set_grows(most_height);
+            }
             input.set_style(
                 InputStyle {
                     text: color(&cx, "foreground"),
@@ -431,7 +502,8 @@ impl NativeWidget for TextInputWidget {
                         .palette
                         .get("selection")
                         .unwrap_or_else(|| color(&cx, "surface-hover")),
-                    ..InputStyle::default()
+                    font_size,
+                    weight,
                 },
                 icx,
             );
@@ -439,20 +511,24 @@ impl NativeWidget for TextInputWidget {
                 input.set_text(value, false, icx);
             }
         });
-        styled(
-            div()
-                .debug_selector(|| "shell-text-input".to_owned())
-                .flex()
-                .items_center()
-                .h(px(field_metrics::TEXT_HEIGHT))
-                .px(px(space::M))
-                .rounded(px(concentric(radius::field(), space::XXS)))
-                .border_1()
-                .border_color(color(&cx, "border")),
-            cx.style,
-        )
-        .child(input)
-        .into_any_element()
+        if focus {
+            crate::primitives::text_input::focus_input(&input, window, app);
+        }
+        let field = div()
+            .debug_selector(|| "shell-text-input".to_owned())
+            .flex()
+            .when(!multiline, |field| {
+                field.items_center().h(px(field_metrics::TEXT_HEIGHT))
+            })
+            .when(!plain, |field| {
+                field
+                    .px(px(space::M))
+                    .when(multiline, |field| field.py(px(space::S)))
+                    .rounded(px(concentric(radius::field(), space::XXS)))
+                    .border_1()
+                    .border_color(color(&cx, "border"))
+            });
+        styled(field, cx.style).child(input).into_any_element()
     }
 }
 
@@ -553,114 +629,6 @@ impl NativeWidget for VirtualListWidget {
             cx.style,
         )
         .child(list)
-        .into_any_element()
-    }
-}
-
-pub struct MarkdownWidget;
-
-fn spans_text(spans: &[Span]) -> SharedString {
-    let mut out = String::new();
-    for span in spans {
-        out.push_str(&span.text);
-    }
-    SharedString::from(out)
-}
-
-pub(crate) fn markdown_heading_size(level: u8) -> f32 {
-    use crate::primitives::tokens::type_size;
-    match level {
-        1 => type_size::display(),
-        2 => type_size::large(),
-        3 => type_size::title(),
-        _ => type_size::body(),
-    }
-}
-
-fn block(block: &Block, text: Hsla, muted: Hsla, code: Hsla, depth: usize) -> AnyElement {
-    match block {
-        Block::Heading { level, spans } => div()
-            .text_size(px(markdown_heading_size(*level)))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(text)
-            .child(spans_text(spans))
-            .into_any_element(),
-        Block::Paragraph(spans) => div()
-            .text_size(px(crate::primitives::tokens::type_size::body()))
-            .text_color(text)
-            .child(spans_text(spans))
-            .into_any_element(),
-        Block::Code { text: body, .. } => div()
-            .p(px(space::M))
-            .rounded(px(concentric(radius::control(), 2.0)))
-            .bg(code)
-            .text_size(px(crate::primitives::tokens::type_size::small()))
-            .font_family(crate::look::mono_font())
-            .text_color(text)
-            .child(SharedString::from(body.clone()))
-            .into_any_element(),
-        Block::List { ordered, items } => div()
-            .flex()
-            .flex_col()
-            .gap(px(space::XXS))
-            .children(items.iter().enumerate().map(|(index, item)| {
-                let marker = if *ordered {
-                    format!("{}.", index + 1)
-                } else {
-                    item.marker.clone()
-                };
-                div()
-                    .flex()
-                    .gap(px(space::S))
-                    .pl(px(12.0 * item.depth as f32))
-                    .text_size(px(crate::primitives::tokens::type_size::body()))
-                    .text_color(text)
-                    .child(div().text_color(muted).child(SharedString::from(marker)))
-                    .child(spans_text(&item.spans))
-            }))
-            .into_any_element(),
-        Block::Quote(blocks) if depth < 4 => div()
-            .pl(px(space::ML))
-            .border_l_2()
-            .border_color(muted)
-            .flex()
-            .flex_col()
-            .gap(px(space::S))
-            .children(
-                blocks
-                    .iter()
-                    .map(|inner| self::block(inner, text, muted, code, depth + 1)),
-            )
-            .into_any_element(),
-        Block::Quote(_) => div().into_any_element(),
-        Block::Rule => div().h(px(1.0)).bg(muted).into_any_element(),
-    }
-}
-
-impl NativeWidget for MarkdownWidget {
-    fn props_type(&self) -> &str {
-        "{ source: string }"
-    }
-
-    fn doc(&self) -> Option<&str> {
-        Some("Renders markdown with Gaz's markdown parser.")
-    }
-
-    fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
-        let source = clip(cx.prop_str("source").unwrap_or(""), MAX_MARKDOWN_BYTES);
-        let text = color(&cx, "foreground");
-        let muted = color(&cx, "muted");
-        let code = color(&cx, "surface-hover");
-        let blocks = parse_markdown(source);
-        styled(
-            div()
-                .debug_selector(|| "shell-markdown".to_owned())
-                .flex()
-                .flex_col()
-                .gap(px(space::M)),
-            cx.style,
-        )
-        .children(blocks.iter().map(|item| block(item, text, muted, code, 0)))
         .into_any_element()
     }
 }

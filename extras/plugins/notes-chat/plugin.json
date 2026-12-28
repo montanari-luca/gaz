@@ -1,0 +1,25 @@
+{
+  "manifest": 3,
+  "id": "notes-chat",
+  "name": "Notes & Chat",
+  "version": "1.0.0",
+  "description": "Notes and AI chat that open beside your pages. Chat uses your own API key, or a model running on this computer.",
+  "main": "src/main.ts",
+  "capabilities": {
+    "chrome": true,
+    "uiOverrides": true,
+    "tabs": true,
+    "cdp": true,
+    "net": true,
+    "secrets": true,
+    "storage": true,
+    "shortcuts": true,
+    "clipboard": true
+  },
+  "contributes": {
+    "commands": [
+      { "id": "notes-chat.new-note", "title": "New Note" },
+      { "id": "notes-chat.new-chat", "title": "New Chat" }
+    ]
+  }
+}

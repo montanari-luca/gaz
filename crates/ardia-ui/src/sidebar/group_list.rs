@@ -668,14 +668,21 @@ fn header(c: &Chrome, group: &Arc<TabGroup>, state: HeaderState) -> AnyElement {
         .on_drag_move(crate::sidebar::drag::link_left_rows(c))
         .on_drop(crate::sidebar::drag::folder_link_drop(c, &group.id))
         .when(into_now, |this| this.bg(p.tab_pressed))
-        .child(folder_or_icon_ajar(
-            c,
-            group.id.as_str(),
-            group.icon.as_deref(),
-            group.color,
-            !collapsed || into_now,
-            collapsed && holds_a_shown_tab,
-        ))
+        .child({
+            let mark = folder_or_icon_ajar(
+                c,
+                group.id.as_str(),
+                group.icon.as_deref(),
+                group.color,
+                !collapsed || into_now,
+                collapsed && holds_a_shown_tab,
+            );
+            if renaming {
+                icon_button(c, &group.id, mark)
+            } else {
+                mark
+            }
+        })
         .child(if renaming {
             div()
                 .flex_1()
@@ -693,6 +700,24 @@ fn header(c: &Chrome, group: &Arc<TabGroup>, state: HeaderState) -> AnyElement {
             .into_any_element()
         })
         .child(hover_slot(c, group, renaming))
+        .into_any_element()
+}
+
+fn icon_button(c: &Chrome, group: &GroupId, mark: AnyElement) -> AnyElement {
+    let emit = c.emit.clone();
+    let open = SharedString::from(format!("changeTabIcon:group:{group}"));
+    div()
+        .id("group-icon-button")
+        .debug_selector(|| "group-icon-button".into())
+        .flex_none()
+        .rounded(px(crate::primitives::tokens::radius::control()))
+        .cursor_pointer()
+        .hover(|this| this.opacity(opacity::STRONG))
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            cx.stop_propagation();
+            emit.send(Msg::Command(open.clone()), window, cx);
+        })
+        .child(mark)
         .into_any_element()
 }
 

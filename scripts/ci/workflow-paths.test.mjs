@@ -3012,7 +3012,7 @@ test("GPUI Linux shards keep runtime source scans, harness manifests and fixture
     "crates/ardia-sync/src/store/fixtures/foreign-deviceless/sync-journal-1.nns", "crates/ardia-mobile-sync/tests/vectors/crypto.json",
     "third_party/gpui/gpui/examples/image/exif-orientation-rotate-180.jpg", "third_party/gpui/gpui_linux/src/linux/test-fonts.conf",
     "third_party/gpui/gpui/resources/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf", "third_party/gpui/gpui/resources/fonts/lilex/Lilex-Regular.ttf",
-    "extras/plugins/kitchen-sink/plugin.json", "extras/plugins/opencode-sidechat/plugin.json", "extras/plugins/zen-tiling-shell/src/main.ts",
+    "extras/plugins/kitchen-sink/plugin.json", "extras/plugins/notes-chat/src/main.ts", "extras/plugins/opencode-sidechat/plugin.json", "extras/plugins/zen-tiling-shell/src/main.ts",
     "packages/ardiacore/ios/page_script.js", "packages/import/fixtures/csv/chrome-passwords.csv",
     "packages/sync/tests/fixtures/windows-interop/mac.json", "packages/sync/tests/fixtures/sync-vectors/expected.json",
   ];

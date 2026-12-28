@@ -117,11 +117,11 @@ a lost file never undoes your Off.
 | `ardia/worker` | `start(module)`, `post`, `terminate`; event `message`. Workers run with a 512 MB heap, 10 s turn budget, and 16 MB messages, and can import `ardia/worker/self`, `ardia/storage`, `ardia/process`, `ardia/fs`, `ardia/net`, `ardia/secrets`, `ardia/clipboard`, `ardia/tabs`, `ardia/browser`, `ardia/state`, and `ardia/engine` (each gated by the plugin's declared capabilities; `ardia/cdp`, `ardia/theme`, `ardia/shortcuts`, and `ardia/chrome` run on the main plugin VM). |
 | `ardia/state` | `snapshot({ include })`, `windowLayout(windowId?)`, `eventsSince(cursor?, { limit, types })`, `latestCursor()`, `apiVersion()`; events `changed`, `historyDeleted`, `profileDeleted`. Exposes full browser state (windows, tabs, groups, folders, splits, profiles, settings, bookmarks, history, downloads, closed tabs) filtered by the Private Windows grant, plus a durable host-maintained event journal (`<data>/PluginsV3/event-journal.jsonl`, non-private windows only) for catch-up across plugin restarts, crashes, hot reloads, and Safe Mode. Clearing a profile's history or deleting a profile purges prior `navigation` entries for that profile from the journal. |
 | `ardia/engine` | `call(service, args, { profile })`, `profiles()`. Calls any Chromium or WebKit engine service in a loaded regular profile when the Engine Services grant is on, except `ac_profile_data_delete`, which is refused: `profiles.delete` asks the person and deletes a profile. Services that handle secrets, such as revealing or exporting passwords, are refused too: see `SECRET_SERVICES` and `DESKTOP_SECRET_SERVICES` in `crates/ardia-engine/src/services.rs`. |
-| `ardia/tabs` | `contentType`, `saveDocument`, `active`, `list`, `layout`, `open`, `activate`, `close`, `navigate`, `restoreLayout` (see › Saving and restoring a tab layout); events `activeChanged`, `opened`, `updated`, `closed`, with full tab metadata (pin kind, home URL, group, split, order, favicon, audio, mute, discard, back/forward, unread count). |
+| `ardia/tabs` | `contentType`, `saveDocument`, `active`, `list`, `layout`, `open`, `activate`, `close`, `navigate`, `restoreLayout` (see › Saving and restoring a tab layout); events `activeChanged`, `opened`, `updated`, `closed`, with full tab metadata (pin kind, home URL, group, split, order, favicon, audio, mute, discard, back/forward, unread count). `open(url, { split: "right" })` opens beside the active tab (`left`, `right`, `top` or `bottom`), and with `background: true` leaves the focus where it was. `label(tabId, { title, icon })` gives a tab a name of its own and an emoji or `symbol:` icon; null puts either back. |
 | `ardia/browser` | `call(method, params)` across Ardia's control catalog, `methods()`, `windows()`. Page-reading/driving methods (`tabs.snapshot`, `tabs.pageDelta`, `tabs.networkDelta`, `tabs.act`, `tabs.waitSettled`, `tabs.hitTest`, `tabs.click`, `tabs.screenshot`, `tabs.diagnostics`, `tabs.input`, `tabs.setInterceptors`, `tabs.getInterceptors`, `tabs.answerDialog`, `offscreen`) require `cdp`, `extensions.*` requires `extensions`, `downloads.open`/`downloads.reveal` require `process`, and `files.*`, `passwords.*`, `autofill.*`, `permissions.*`, `sites.set`/`sites.reset`, `downloads.setSettings`/`downloads.keep`, `devtools.*` (use `ardia/cdp`), and `test.*` are excluded. |
-| `ardia/cdp` | `attach(tabId)`, `send`, `detach`; events `event`, `detached`. |
+| `ardia/cdp` | `attach(tabId)`, `send`, `detach`; events `event`, `detached`. `send` gives the whole DevTools reply: `{ result }`, or `{ error }` when the page refuses. |
 | `ardia/theme` | `current`, `isDark`; event `changed`. |
-| `ardia/shortcuts` | `register(command, keys, { when })`, `unregister`; event `fired`. Chords must start with Cmd, Ctrl, Alt or a function key. In a browser window they also run while a web page has focus on macOS, Windows and native Wayland; on Linux X11 a focused page keeps them (#8681). |
+| `ardia/shortcuts` | `register(command, keys, { when })`, `unregister`; event `fired` with `{ command, windowId? }`: `windowId` is the window it was picked in, when known. Chords must start with Cmd, Ctrl, Alt or a function key. In a browser window they also run while a web page has focus on macOS, Windows and native Wayland; on Linux X11 a focused page keeps them (#8681). |
 | `ardia/chrome` | `slots`, `registerSlot`, `registerDock`, `unregister`, `commands`, `notify`; event `command`. |
 
 ## Watching a folder
@@ -347,6 +347,14 @@ sidebar drops. OS menus and system gestures remain under platform control.
 - Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
   `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Modal`, `Animated`,
   `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
+- `TextInput` takes `value`, `placeholder`, `label`, `multiline` (wraps, grows and scrolls), `maxHeight`, `returnSubmits`
+  (with `multiline`: Return sends, Shift-Return breaks the line), `secure`, `plain` (no border), `size`, `weight`
+  and `focusToken` (a token it hasn't seen before focuses it once); events `change` and `submit`. Tab in a one-line
+  field goes on to the view's `onKeyDown`.
+- An event from one of a view's last 16 drawings still reaches the handler it was drawn with, so a quick press counts
+  when the view redraws under it. Older ones, and those from before a reload, are dropped.
+- `Markdown` draws bold, italic, code and links; links are pressable when the view listens for `link`, which carries
+  the address.
 - `PinnedTile`, `TabRow`, and `StripTab` draw a tab exactly as the sidebar's pinned grid, the
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the
@@ -492,6 +500,7 @@ that window's own tabs.
 
 ## Reference plugins
 
+`extras/plugins/notes-chat`, which the app carries and turns on from the Add menu,
 `extras/plugins/opencode-sidechat`, `extras/plugins/kitchen-sink` and
 `extras/plugins/zen-tiling-shell`, which replaces `window.root` with a tiling shell of two to four
 live `TabViewport` panes and an embedded `NativeSlot`. Each window keeps its own panes; selecting a

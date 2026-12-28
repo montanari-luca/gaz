@@ -59,7 +59,7 @@ impl Tx<'_> {
             Vec::new(),
             self.now,
         );
-        group.name = name.trim().to_owned();
+        crate::group_colors::start(&mut group, name, &self.s.groups);
         let order = self
             .s
             .windows

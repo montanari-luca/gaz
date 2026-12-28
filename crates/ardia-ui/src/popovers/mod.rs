@@ -1,3 +1,4 @@
+pub mod add_pane;
 pub mod cast;
 pub mod closing;
 pub mod context_menu;

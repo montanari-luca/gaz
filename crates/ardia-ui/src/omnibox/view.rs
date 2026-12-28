@@ -157,7 +157,7 @@ pub fn url_anchor(c: &Chrome) -> UrlAnchor {
     );
     let mut plan = crate::content::toolbar::plan(
         row,
-        (card.w - corner_room).max(0.0),
+        (card.w - corner_room - crate::popovers::add_pane::toolbar_room(c, card.w)).max(0.0),
         c.layout.frame.radius,
         sidebar_toggle,
         casting,

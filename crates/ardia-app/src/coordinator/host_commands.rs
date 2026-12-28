@@ -125,6 +125,7 @@ impl AppCoordinator {
                 }
             }
             HostCommand::Download(id, command) => self.download_command(id, command),
+            HostCommand::OpenCompanion(window, page) => self.open_companion(&window, page),
             HostCommand::OpenDownload(path) => drop(self.open_download_file(&path)),
             HostCommand::ToggleOpenWhenDone(id) => self.toggle_opening_when_done(id),
             HostCommand::RevealPath(path) => {

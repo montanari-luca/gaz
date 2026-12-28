@@ -224,11 +224,11 @@ impl Manager {
         {
             let _turn = self.folders().replace();
             let _serial = self.lifecycle.lock();
-            super::official::interrupted::repair(&self.config.data_dir, &self.official_root());
+            self.repair_installed();
         }
         let started = Instant::now();
         self.start_journal_watch();
-        self.discover();
+        self.discover_at_launch();
         self.recover_parked();
         telemetry::took(Timing::Discovery, started.elapsed());
         #[cfg(test)]
@@ -368,7 +368,7 @@ impl Manager {
                     None => {
                         telemetry::note(Event::Discovered);
                         let awaiting = found.manifest.is_ok() && book.get(&found.id).is_none();
-                        if awaiting {
+                        if awaiting && self.asks_for_access(&found) {
                             telemetry::note(Event::AwaitingReview);
                             fresh.push(
                                 found

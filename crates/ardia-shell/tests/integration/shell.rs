@@ -83,14 +83,47 @@ fn tsx_function_components_hooks_and_relative_imports(app: &mut TestAppContext) 
     let id = view_id(&view, &mut cx);
     assert!(runtime.dispatch(id, snapshot.generation, handler, &json!({ "x": 1, "y": 2 })));
     wait_for_text(&view, &mut cx, "n=42");
-    let stale = runtime.dispatch(id, snapshot.generation, handler, &json!({}));
-    assert!(stale, "the message is accepted");
+    assert!(runtime.dispatch(id, snapshot.generation, handler, &json!({})));
+    wait_for_text(&view, &mut cx, "n=43");
+    for expected in 44..=58 {
+        let snapshot = crate::common::snapshot(&view, &mut cx).unwrap();
+        assert!(runtime.dispatch(id, snapshot.generation, handler, &json!({})));
+        wait_for_text(&view, &mut cx, &format!("n={expected}"));
+    }
+    assert!(
+        runtime.dispatch(id, snapshot.generation, handler, &json!({})),
+        "the message is accepted"
+    );
     settle(&view, &mut cx);
     assert_eq!(
         view_texts(&view, &mut cx),
-        vec!["n=42", "inc"],
-        "stale generations are ignored"
+        vec!["n=58", "inc"],
+        "a drawing long gone no longer answers"
     );
+}
+
+#[gpui::test]
+fn a_press_counts_when_the_view_redraws_before_the_release(app: &mut TestAppContext) {
+    let source = r#"
+import { div, text } from "ardia/ui";
+export default function App(props, cx) {
+  const [downs, setDowns] = cx.useState(0);
+  const [clicks, setClicks] = cx.useState(0);
+  return div().class("size-full")
+    .onMouseDown(() => setDowns((n) => n + 1))
+    .onClick(() => setClicks((n) => n + 1))
+    .child(text(`${downs} down, ${clicks} clicked`));
+}
+"#;
+    let runtime = spawn(config(&[("main.js", source)]));
+    let (view, mut cx) = open(app, &runtime, MountSpec::new("main.js"));
+    let first = snapshot(&view, &mut cx).unwrap();
+    let handlers = first.nodes[0].handlers;
+    let id = view_id(&view, &mut cx);
+    for handler in [handlers.mouse_down.unwrap(), handlers.click.unwrap()] {
+        assert!(runtime.dispatch(id, first.generation, handler, &json!({})));
+    }
+    wait_for_text(&view, &mut cx, "1 down, 1 clicked");
 }
 
 #[gpui::test]

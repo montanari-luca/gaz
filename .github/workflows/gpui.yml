@@ -76,6 +76,7 @@ on:
       - "apps/browser/official-plugins.json"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
+      - "extras/plugins/notes-chat/**"
       - "extras/plugins/opencode-sidechat/plugin.json"
       - "extras/plugins/zen-tiling-shell/plugin.json"
       - ".github/workflows/gpui.yml"
@@ -822,6 +823,7 @@ jobs:
             /third_party/gpui/gpui/resources/fonts/
             /third_party/gpui/gpui_linux/src/linux/test-fonts.conf
             /extras/plugins/kitchen-sink/
+            /extras/plugins/notes-chat/
             /extras/plugins/opencode-sidechat/
             /extras/plugins/zen-tiling-shell/
             /packages/ardiacore/ios/page_script.js
@@ -1795,6 +1797,7 @@ jobs:
             /packages/core/src/bangList.json
             /apps/browser/official-plugins.json
             /extras/plugins/kitchen-sink/
+            /extras/plugins/notes-chat/
             /extras/plugins/opencode-sidechat/
             /extras/plugins/zen-tiling-shell/
             /packages/ardiacore/ios/page_script.js

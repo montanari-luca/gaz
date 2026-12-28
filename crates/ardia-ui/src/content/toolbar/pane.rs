@@ -134,6 +134,7 @@ pub fn toolbar_width(
             c.layout.card.w,
         );
         let leading = (c.layout.toolbar_lights_inset() - left).max(0.0);
+        let room = room + crate::popovers::add_pane::toolbar_room(c, left + width);
         (width.min(c.layout.card.w - room - left) - leading).max(0.0)
     } else {
         width

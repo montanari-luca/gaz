@@ -10,7 +10,7 @@ use crate::primitives::text_editing::{
     SmartPasteMemory, Substitutions, TextMenuContext, TextServices, TextState, UndoHistory,
     menu_ids, word_pieces,
 };
-use crate::primitives::tokens::{line_height, type_size};
+use crate::primitives::tokens::type_size;
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use ardia_theme::FieldSurface;
@@ -19,17 +19,19 @@ use gpui::{
     ElementInputHandler, Entity, EntityInputHandler, EventEmitter, ExternalItems, FocusHandle,
     Focusable, FontWeight, GlobalElementId, Hsla, InspectorElementId, IntoElement, KeyBinding,
     LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Point,
-    Render, Role, ScrollEvent, ShapedLine, SharedString, Style, TextAlign, TextRun, UTF16Selection,
+    Render, Role, ScrollEvent, ShapedLine, SharedString, TextAlign, TextRun, UTF16Selection,
     UnderlineStyle, Window, WrappedLine, accesskit, actions, div, fill, hsla, point, prelude::*,
-    relative, size,
+    size,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
 pub use super::text_input_event::{Edit, InputEvent, SubmitKind};
 mod limits;
+mod lines;
 mod replacements;
 mod selection_drag;
 mod stands_for;
+use lines::{Lines, ReturnKey};
 
 actions!(
     ardia_input,
@@ -471,7 +473,8 @@ pub struct TextInput {
 #[derive(Default)]
 struct TextInputOptions {
     secure: bool,
-    multiline: bool,
+    lines: Lines,
+    return_key: ReturnKey,
     verbatim_placeholder: bool,
     folds_pasted_lines: bool,
     passes_idle_history: bool,
@@ -1410,7 +1413,7 @@ impl TextInput {
     }
 
     pub fn multiline(mut self) -> Self {
-        self.options.multiline = true;
+        self.options.lines = Lines::Fill;
         self
     }
 
@@ -1420,7 +1423,7 @@ impl TextInput {
     }
 
     fn wraps(&self) -> bool {
-        self.options.multiline && !self.options.secure
+        self.options.lines != Lines::One && !self.options.secure
     }
 
     fn normalized<'a>(&self, text: &'a str) -> Cow<'a, str> {
@@ -2378,7 +2381,12 @@ impl TextInput {
             held.push(kind);
             return;
         }
-        if kind != SubmitKind::Alternate && self.wraps() {
+        let breaks_line = match kind {
+            SubmitKind::Alternate => false,
+            SubmitKind::Plain => self.options.return_key == ReturnKey::BreaksLine,
+            SubmitKind::Shift => true,
+        };
+        if breaks_line && self.wraps() {
             self.insert_newline(cx);
             return;
         }
@@ -2833,7 +2841,7 @@ impl TextInput {
             }),
         };
         let line_height = if self.wraps() {
-            px(line_height::PROSE_BODY)
+            px(self.row_height())
         } else {
             bounds.size.height
         };
@@ -3293,7 +3301,7 @@ impl EntityInputHandler for TextInput {
                 bounds.top() - self.viewport.y,
             );
             let Some(wrapped) = self.wrapped_text() else {
-                let height = px(line_height::PROSE_BODY);
+                let height = px(self.row_height());
                 return Some(Bounds::new(origin, size(px(0.), height)));
             };
             let start = wrapped.position_for_index(range.start);
@@ -3494,7 +3502,7 @@ impl Render for TextInput {
         };
         let wraps = self.wraps();
         let line_height = if wraps {
-            line_height::PROSE_BODY
+            self.row_height()
         } else {
             (self.style.font_size * 1.3).round()
         };
@@ -3553,7 +3561,11 @@ impl Render for TextInput {
             displayed,
             input: cx.entity(),
             line_height: px(line_height),
-            fills_height: wraps,
+            lines: if wraps {
+                self.options.lines
+            } else {
+                Lines::One
+            },
         })
     }
 }
@@ -3637,7 +3649,7 @@ struct InputLine {
     displayed: SharedString,
     input: Entity<TextInput>,
     line_height: Pixels,
-    fills_height: bool,
+    lines: Lines,
 }
 
 struct InputPaint {
@@ -3911,14 +3923,7 @@ impl Element for InputLine {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        let mut style = Style::default();
-        style.size.width = relative(1.).into();
-        style.size.height = if self.fills_height {
-            relative(1.).into()
-        } else {
-            self.line_height.into()
-        };
-        (window.request_layout(style, [], cx), ())
+        (self.layout(window, cx), ())
     }
 
     fn prepaint(

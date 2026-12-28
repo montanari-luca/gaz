@@ -27,6 +27,10 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::time::Instant;
 
+const GIVEN_COLORS: [&str; 8] = [
+    "Blue", "Red", "Yellow", "Green", "Pink", "Purple", "Cyan", "Orange",
+];
+
 fn canonical(s: &BrowserState) -> String {
     let mut key = format!(
         "{:?}",
@@ -108,6 +112,8 @@ fn canonical(s: &BrowserState) -> String {
                 &part[token.len()..]
             )
             .unwrap();
+        } else if GIVEN_COLORS.contains(&token) {
+            result.push_str(&part[token.len()..]);
         } else {
             result.push_str(part);
         }

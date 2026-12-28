@@ -7,7 +7,10 @@ use crate::window::browser_window::BrowserWindowView;
 pub fn closes_on_leaving_key(popover: &Popover) -> bool {
     match popover {
         Popover::SiteControls | Popover::Zoom | Popover::Downloads | Popover::BlockedPopups => true,
-        Popover::Custom(name) => name == crate::site::render::HIDDEN_ELEMENTS_POPOVER,
+        Popover::Custom(name) => {
+            name == crate::site::render::HIDDEN_ELEMENTS_POPOVER
+                || crate::popovers::add_pane::is_add_pane(popover)
+        }
         _ => false,
     }
 }

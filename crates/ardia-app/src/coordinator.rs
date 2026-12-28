@@ -22,6 +22,7 @@ use crate::maps::ProfileOwner;
 
 mod bridge;
 mod closing;
+mod companion;
 mod control_socket;
 mod dispatch;
 mod effects;

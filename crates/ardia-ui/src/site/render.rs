@@ -21,6 +21,8 @@ use crate::site::{PAGE_MARGIN, PageAnchor, SiteUi};
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
+use crate::popovers::add_pane::{self, ADD_PANE_POPOVER};
+
 pub const HIDDEN_ELEMENTS_POPOVER: &str = "hiddenElements";
 
 pub fn page_anchor(c: &Chrome, page: Rect, sidebar_toggle: bool) -> PageAnchor {
@@ -188,7 +190,8 @@ fn popover_place(
 
 pub(crate) fn toolbar_button_anchor(c: &Chrome, popover: &Popover) -> Option<Rect> {
     let (tab, kind, anchor) = c.ui.toolbar_popover.as_ref()?;
-    (!c.layout.sidebar_shows_address() && kind == popover && c.is_active(tab))
+    let in_toolbar = !c.layout.sidebar_shows_address() || add_pane::is_add_pane(popover);
+    (in_toolbar && kind == popover && c.is_active(tab))
         .then(|| logical_anchor(anchor.bounds(c.window.id.as_str(), tab)))
 }
 
@@ -248,6 +251,7 @@ pub fn panel_width(popover: &Popover) -> f32 {
         Popover::SiteControls => SITE_PANEL_WIDTH,
         Popover::Zoom => ZOOM_WIDTH,
         Popover::BlockedPopups => BLOCKED_POPUPS_WIDTH,
+        _ if add_pane::is_add_pane(popover) => add_pane::WIDTH,
         _ => HIDDEN_ELEMENTS_WIDTH,
     }
 }
@@ -326,6 +330,8 @@ pub fn popover_layer(
         }
         _ => None,
     };
+    let mut upward = false;
+    let mut corner = corner;
     let element = match popover {
         Popover::SiteControls => {
             if open && ui.note_panel_open(&tab.id) {
@@ -357,10 +363,16 @@ pub fn popover_layer(
             let data = c.host.site_panel(&tab.id);
             hidden_elements_panel(c, tab, &data, at(HIDDEN_ELEMENTS_WIDTH))
         }
+        _ if add_pane::is_add_pane(popover) => {
+            let placed = add_pane::placed(c, &tab.id, toolbar_anchor);
+            upward = placed.upward;
+            corner = Some((placed.corner.0, placed.corner.1, placed.from_right));
+            placed.element
+        }
         _ => return None,
     };
     let element = match corner {
-        Some((x, y, from_right)) => panel_pose(c, element, (x, y), from_right, exit),
+        Some((x, y, from_right)) => panel_pose(c, element, (x, y), (from_right, upward), exit),
         None => element,
     };
     let element = if open {
@@ -380,7 +392,7 @@ pub fn popover_layer(
 pub fn fades_when_closed(popover: &Popover) -> bool {
     match popover {
         Popover::SiteControls | Popover::Zoom => true,
-        Popover::Custom(name) => name == HIDDEN_ELEMENTS_POPOVER,
+        Popover::Custom(name) => [HIDDEN_ELEMENTS_POPOVER, ADD_PANE_POPOVER].contains(&&**name),
         _ => false,
     }
 }
@@ -389,7 +401,7 @@ fn panel_pose(
     c: &Chrome,
     element: AnyElement,
     corner: (f32, f32),
-    from_right: bool,
+    (from_right, upward): (bool, bool),
     progress: f32,
 ) -> AnyElement {
     let origin_x = if from_right {
@@ -398,7 +410,7 @@ fn panel_pose(
         crate::primitives::appear::OriginX::Left
     };
     let pose = crate::primitives::appear::pose(
-        crate::primitives::appear::Rise::popover(origin_x, false),
+        crate::primitives::appear::Rise::popover(origin_x, upward),
         progress,
         None,
     );
@@ -421,7 +433,7 @@ pub fn closes_on_outside_press(popover: &Popover, zoom_bubble: bool) -> bool {
     match popover {
         Popover::SiteControls | Popover::BlockedPopups => true,
         Popover::Zoom => !zoom_bubble,
-        Popover::Custom(name) => name == HIDDEN_ELEMENTS_POPOVER,
+        Popover::Custom(name) => [HIDDEN_ELEMENTS_POPOVER, ADD_PANE_POPOVER].contains(&&**name),
         _ => false,
     }
 }

@@ -12,10 +12,12 @@ use gpui::{AnyWindowHandle, App, ExternalWindowHandle, Image, Window};
 
 pub use crate::onboarding::OnboardingRecord;
 use crate::pages::reader::ReaderStatus;
+pub use companion::CompanionPage;
 pub use dispatched_new_tab::DispatchedNewTab;
 pub use extension_command::ExtensionCommand;
 pub use window_corner::WindowCorner;
 
+mod companion;
 mod dispatched_new_tab;
 mod extension_command;
 mod window_corner;
@@ -167,6 +169,7 @@ pub enum CaptureCommand {
 
 pub enum HostCommand {
     SleepTabsFromMenu(Vec<TabId>),
+    OpenCompanion(WindowId, CompanionPage),
     Navigate(WindowId, TabId, String),
     GoBack(TabId),
     GoForward(TabId),

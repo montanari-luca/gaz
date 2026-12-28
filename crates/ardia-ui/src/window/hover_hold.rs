@@ -151,7 +151,12 @@ impl ToolbarPopoverTrigger {
             tracks_open_popover: matches!(
                 c.window.chrome.popover,
                 Some(Popover::SiteControls | Popover::BlockedPopups | Popover::Zoom)
-            ),
+            ) || c
+                .window
+                .chrome
+                .popover
+                .as_ref()
+                .is_some_and(crate::popovers::add_pane::is_add_pane),
         }
     }
 

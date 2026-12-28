@@ -199,6 +199,7 @@ fn the_group_menu_matches_the_old_sections(cx: &mut TestAppContext) {
         [
             "New Tab in Group",
             "Rename…",
+            "Add Icon…",
             "Copy All Links",
             "Duplicate Group",
             "-",
@@ -214,7 +215,7 @@ fn the_group_menu_matches_the_old_sections(cx: &mut TestAppContext) {
     );
     assert_eq!(
         submenu_titles(&entries, &["Customize"]),
-        ["Add Icon…", "Color", "-", "New Nested Group"]
+        ["Color", "-", "New Nested Group"]
     );
     assert_eq!(
         submenu_titles(&entries, &["Customize", "Color"])[..4],

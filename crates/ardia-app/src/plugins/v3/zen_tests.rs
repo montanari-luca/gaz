@@ -41,6 +41,7 @@ impl World {
             .expect("a window");
         let env = Arc::new(StoreEnv {
             store: Arc::clone(host.store()),
+            toasts: Arc::default(),
         });
         let sink = Arc::new(Recorded::default());
         let data = tempfile::tempdir().unwrap();

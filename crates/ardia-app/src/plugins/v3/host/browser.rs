@@ -1,4 +1,6 @@
+mod beside;
 mod documents;
+mod label;
 
 use crate::plugins::v3::host::state::window_visible;
 use std::collections::HashMap;
@@ -637,7 +639,7 @@ pub fn tabs_module(ctx: &Arc<PluginCtx>) -> HostModule {
                 .param("url", "string")
                 .opt_param(
                     "options",
-                    "{ background?: boolean; windowId?: string; profile?: string; index?: number; after?: string; pin?: \"tile\" | \"row\" | boolean; opensSplit?: boolean }",
+                    "{ background?: boolean; windowId?: string; profile?: string; index?: number; after?: string; pin?: \"tile\" | \"row\" | boolean; opensSplit?: boolean; split?: \"left\" | \"right\" | \"top\" | \"bottom\" }",
                 )
                 .returns("string | null"),
             move |args, responder| {
@@ -674,7 +676,11 @@ pub fn tabs_module(ctx: &Arc<PluginCtx>) -> HostModule {
                         .get("opensSplit")
                         .and_then(Value::as_bool)
                         .unwrap_or(false);
+                    let split = beside::side(options.get("split"))?;
                     ctx.audit.record("tabs", &format!("open {url}"));
+                    if let Some(side) = split {
+                        return beside::open(ctx, &state, window, side, url, options.get("background"));
+                    }
                     let tab = ctx.env.dispatch(Action::NewTab {
                         window,
                         tab: NewTab {
@@ -784,6 +790,7 @@ pub fn tabs_module(ctx: &Arc<PluginCtx>) -> HostModule {
         .event("opened", TAB_INFO)
         .event("updated", TAB_INFO)
         .event("closed", "{ id: string }")
+        .async_fn("label", label::signature(), label::job(ctx))
 }
 
 #[cfg(test)]

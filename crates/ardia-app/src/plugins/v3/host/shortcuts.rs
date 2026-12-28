@@ -62,5 +62,5 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
                 Err(problem) => responder.reject(problem),
             },
         )
-        .event(FIRED, "{ command: string }")
+        .event(FIRED, "{ command: string; windowId?: string }")
 }
