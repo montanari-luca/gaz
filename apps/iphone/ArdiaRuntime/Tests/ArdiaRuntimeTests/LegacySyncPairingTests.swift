@@ -59,7 +59,7 @@ struct LegacySyncPairingTests {
     #expect(pairing.folderName == "Gaz Sync")
     #expect(pairing.ghosts == [Self.retiringId])
     #expect(pairing.folderIdentity == LegacySyncPairing.expoIdentity(scope: picked, subfolder: "Gaz Sync"))
-    #expect(pairing.folderIdentity.hasSuffix("/Ardia%20Sync/"))
+    #expect(pairing.folderIdentity.hasSuffix("/Gaz%20Sync/"))
     #expect(try SyncPairingStore(directory: sync).load() == pairing)
     #expect(try migrate { _ throws(KeychainProblem) in Data(count: 32) } == .nothing)
   }
