@@ -10,3 +10,12 @@ On Windows the poll tells the worker when to stop waiting. The final probe decid
 A single Windows choice can follow several opens. Dividing accepted by opened therefore gives a different measure from the share of people who switched.
 
 The Linux probe identifies the installed browser by desktop ID. Distinguishing multiple copies is tracked in #18112 and Flatpak support in #3643.
+
+## PDFs
+
+The app for PDFs is a separate choice from the browser, with its own Settings row, onboarding checkbox, cached status and pending request.
+
+- macOS shows its own question for each, so a yes to the browser is followed by the one about PDFs when another app opens them.
+- Linux changes the app without a question, so only the PDF row or checkbox does it, through `xdg-mime`. "Set Gaz as Default" leaves PDFs alone there.
+- Windows has one Default Apps page for both. The person picks `.pdf` on it, and onboarding opens it once.
+- The seven-day trial leaves PDFs alone.

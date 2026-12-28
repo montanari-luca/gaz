@@ -6,8 +6,9 @@ use std::time::{Duration, Instant};
 pub(crate) mod windows_login;
 
 pub use crate::platform::system_probe::{
-    app_version, is_default_browser, login_item, login_item_supported, make_default_browser,
-    set_open_at_login, settings_can_change_system,
+    ASKS_ABOUT_PDFS_AFTER_THE_BROWSER, app_version, is_default_browser, is_pdf_app, login_item,
+    login_item_supported, make_default_browser, make_pdf_app, set_open_at_login,
+    settings_can_change_system,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -285,6 +286,20 @@ pub fn reprobe_default_browser() -> bool {
 
 pub(crate) fn reprobe_default_browser_status() -> Option<bool> {
     DEFAULT_BROWSER.reprobe(default_browser_status)
+}
+
+static PDF_APP: ProbeCache<Option<bool>> = ProbeCache::new(DEFAULT_BROWSER_FRESH_FOR);
+
+fn pdf_app_status() -> Option<bool> {
+    settings_can_change_system().then(is_pdf_app).flatten()
+}
+
+pub fn cached_pdf_app(on_change: impl FnOnce() + Send + 'static) -> Option<bool> {
+    PDF_APP.peek(pdf_app_status, on_change).flatten()
+}
+
+pub(crate) fn reprobe_pdf_app_status() -> Option<bool> {
+    PDF_APP.reprobe(pdf_app_status)
 }
 
 #[cfg(test)]

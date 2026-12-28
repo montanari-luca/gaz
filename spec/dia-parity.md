@@ -724,7 +724,7 @@ Chrome's password manager and autofill fill pages themselves; our Settings panes
 ## 24. System integration
 | Feature | Dia | Ardia | Gap |
 |---|---|---|---|
-| Default browser (http/https, HTML/PDF docs) + "try for a week" | ✓ | ✅ | Set as Default (Settings, onboarding); the week's check-in card on the NTP |
+| Default browser (http/https, HTML/PDF docs) + "try for a week" | ✓ | ✅ | Set as Default (Settings, onboarding), and a separate PDF choice in both; the week's check-in card on the NTP |
 | Launch at login, Add to Dock | ✓ | ✅ | |
 | Dock menu (new window per profile) | ✓ | ✅ | + New Incognito Window |
 | Notifications (web + app) | ✓ | ✅ | web notifications and meeting alerts via UserNotifications |

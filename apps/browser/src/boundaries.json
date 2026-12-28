@@ -4263,9 +4263,10 @@
     {
       "id": "native:default-browser-settings",
       "source": "native",
-      "guard": "Settings checks eligibility on a worker before probing or changing the default. Linux and Windows skip isolated instances. Linux requires a desktop entry and an executable xdg-settings outside Flatpak. Windows bounds registry strings to 64 KiB, checks both URL associations and matches the registered command to the current executable. Only a fixed Default Apps URI is opened.",
+      "guard": "Settings checks eligibility on a worker before probing or changing the default. Linux and Windows skip isolated instances. Linux requires a desktop entry and an executable xdg-settings outside Flatpak. Windows bounds registry strings to 64 KiB, checks both URL associations and matches the registered command to the current executable. Only a fixed Default Apps URI is opened. PDFs follow the same checks and never change in a background or scratch instance: macOS is asked for com.adobe.pdf only, Linux also requires an executable xdg-mime and passes it a fixed MIME type with the app's own desktop ID, and Windows compares the .pdf choice with ArdiaPDF.",
       "checks": [
         "crates/ardia-app/src/system_probe/linux.rs#browser_installed",
+        "crates/ardia-app/src/system_probe/linux.rs#takes_pdfs",
         "crates/ardia-app/src/system_probe/windows.rs#query_string",
         "crates/ardia-app/src/system_probe/windows_login.rs#windows_browser_registered",
         "crates/ardia-app/src/system_setup/windows.rs#open_default_apps"

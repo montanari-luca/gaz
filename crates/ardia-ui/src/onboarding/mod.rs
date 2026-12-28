@@ -1,6 +1,7 @@
 use crate::primitives::controls::flow_buttons;
 mod chosen_engine;
 pub mod copy;
+mod default_section;
 mod entry;
 pub mod flow;
 pub mod intro_window;
@@ -916,6 +917,7 @@ impl OnboardingWindowView {
                 && self
                     .probed_system
                     .is_none_or(|probed| probed.dock_available && !probed.in_dock),
+            pdfs: self.takes_pdfs().then_some(true),
         });
         if !wants_default {
             Vec::new()

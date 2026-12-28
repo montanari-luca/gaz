@@ -3518,7 +3518,7 @@ fn page_plan(
             flush(&mut pending, &mut out, &mut after_header);
             section = Some(heading);
             if !browser
-                && row.id != "general.defaultBrowser"
+                && !matches!(row.id, "general.defaultBrowser" | "general.pdfFiles")
                 && !draws_own_header(row)
                 && page.is_none_or(|target| target.title() != row.section)
             {

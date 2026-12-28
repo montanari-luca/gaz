@@ -1,4 +1,5 @@
 mod command_bar;
+mod default_apps;
 mod link_options;
 mod little_ardia;
 
@@ -166,6 +167,7 @@ pub enum When {
     RecentTabs,
     NeverCleansUp,
     NotDefaultBrowser,
+    NotPdfApp,
     LoginItems,
     SharedDownloads,
     SeparateDownloads,
@@ -194,6 +196,7 @@ pub enum When {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct System {
     pub default_browser: Option<bool>,
+    pub pdf_app: Option<bool>,
     pub login_items: bool,
     pub calendar_source: bool,
     pub calendar: bool,
@@ -261,6 +264,7 @@ impl Row {
             When::GlassAvailable | When::Glass => crate::look::liquid_glass_available(),
             When::WebKitOffered | When::AutomaticEngine | When::WebKitInUse => system.webkit,
             When::NotDefaultBrowser => system.default_browser.is_some(),
+            When::NotPdfApp => system.pdf_app.is_some(),
             When::LoginItems => system.login_items,
             When::CalendarSource | When::Calendar => system.calendar_source,
             When::AppIcons => system.app_icons,
@@ -360,6 +364,7 @@ impl Row {
             When::RecentTabs => settings.tab_switcher_order == TabSwitcherOrder::Recent,
             When::NeverCleansUp => settings.clean_up_inactive_tabs_after_minutes.is_none(),
             When::NotDefaultBrowser => system.default_browser == Some(false),
+            When::NotPdfApp => system.pdf_app == Some(false),
             When::SharedDownloads => !settings.separate_download_folders,
             When::KeptSites => settings.memory_saver || settings.busy_tab_warnings,
             When::MemorySaver => settings.memory_saver,
@@ -660,6 +665,7 @@ pub const ROWS: &[Row] = &[
         .says("Make Gaz your default browser.")
         .keys("default set as default links")
         .when(When::NotDefaultBrowser, ""),
+    default_apps::PDFS,
     row("general.language", General, "Language", "Language", Popup("language", LANGUAGES))
         .says("Used for Gaz's menus, settings and sidebar.")
         .keys("language locale interface translate translation chinese simplified english system 语言 中文 简体 英文"),
@@ -1715,6 +1721,7 @@ mod tests {
     fn mac_system() -> System {
         System {
             default_browser: Some(false),
+            pdf_app: Some(false),
             login_items: true,
             calendar_source: true,
             calendar: true,
@@ -1918,6 +1925,24 @@ mod tests {
             assert!(!browser.available_in(&system));
             assert!(!browser.shown_in(&settings, &system));
             assert!(!found_by_title(browser, &settings, &system));
+        }
+    }
+
+    #[test]
+    fn pdf_files_are_offered_only_while_another_app_opens_them() {
+        let settings = Settings::default();
+        let pdfs = row("general.pdfFiles");
+        for mut system in [mac_system(), linux_system(), windows_system()] {
+            for browser in [None, Some(false), Some(true)] {
+                system.default_browser = browser;
+                for (pdf_app, offered) in [(None, false), (Some(false), true), (Some(true), false)]
+                {
+                    system.pdf_app = pdf_app;
+                    assert_eq!(pdfs.available_in(&system), pdf_app.is_some());
+                    assert_eq!(pdfs.shown_in(&settings, &system), offered);
+                    assert_eq!(found_by_title(pdfs, &settings, &system), offered);
+                }
+            }
         }
     }
 

@@ -266,6 +266,7 @@ pub enum HostCall {
     },
     SaveOnboarding(crate::host::OnboardingRecord),
     OnboardingSystem(crate::host::OnboardingSystemChoice),
+    MakePdfApp,
     Sharing(bool),
     ProfileSynced(ProfileId, bool),
     ProfileTabsSynced(ProfileId, bool),
@@ -1406,8 +1407,7 @@ impl UiHost for MockUiHost {
         _window_id: &WindowId,
         tab_id: &TabId,
     ) -> Option<Arc<gpui::Image>> {
-        let recorded = self.recorded.lock();
-        recorded.staged.frozen_tab_pictures.get(tab_id).cloned()
+        self.staged().frozen_tab_pictures.get(tab_id).cloned()
     }
 
     fn tab_picture(&self, tab_id: &TabId) -> Option<Arc<gpui::RenderImage>> {
@@ -2912,6 +2912,10 @@ impl UiHost for MockUiHost {
 
     fn save_onboarding(&self, record: crate::host::OnboardingRecord) {
         self.save_onboarding_impl(record);
+    }
+
+    fn make_pdf_app(&self) {
+        self.record(HostCall::MakePdfApp);
     }
 
     fn apply_onboarding_system(&self, choice: crate::host::OnboardingSystemChoice) {

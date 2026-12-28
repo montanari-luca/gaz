@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { app, read } from "../lib/gpui-source.mjs";
+import { app, production, read } from "../lib/gpui-source.mjs";
 
 test("every desktop system can offer Ardia as the app for PDF files (#18296)", () => {
   const plist = read("crates/ardia-app/resources/Info.plist");
@@ -24,4 +24,15 @@ test("every desktop system can offer Ardia as the app for PDF files (#18296)", (
     const command = opens[2].replaceAll('"', '""');
     assert.ok(installer.includes(`Subkey: "Software\\Classes\\${progId}\\shell\\open\\command"; ValueType: string; ValueName: ""; ValueData: "${command}"`), `${progId} opens Ardia`);
   }
+});
+
+test("every desktop system can also ask to become the app for PDF files, for the type it registers", () => {
+  const source = (path) => production(read(`${app}/${path}`));
+  const mac = source("system_probe/macos.rs");
+  assert.match(mac, /typeWithIdentifier\(&NSString::from_str\("com\.adobe\.pdf"\)\)/, "macOS: the type");
+  assert.match(mac, /toOpenContentType: &\*pdf/, "macOS: the request");
+  assert.match(source("system_setup/linux.rs"), /"default", id, PDFS/, "Linux: the request");
+  assert.match(source("system_setup/linux.rs"), /const PDFS: &str = "application\/pdf";/, "Linux: the type");
+  assert.match(source("system_setup/windows.rs"), /current_choice\("\.pdf"\)/, "Windows: the type");
+  assert.match(source("system_setup/mod.rs"), /const WINDOWS_PDF_PROG_ID: &str = "ArdiaPDF";/, "Windows: the installer's class");
 });

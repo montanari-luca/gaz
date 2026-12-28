@@ -15,11 +15,13 @@ use crate::pages::reader::ReaderStatus;
 pub use companion::CompanionPage;
 pub use dispatched_new_tab::DispatchedNewTab;
 pub use extension_command::ExtensionCommand;
+pub use onboarding_choice::OnboardingSystemChoice;
 pub use window_corner::WindowCorner;
 
 mod companion;
 mod dispatched_new_tab;
 mod extension_command;
+mod onboarding_choice;
 mod window_corner;
 
 pub type PipTabs = smallvec::SmallVec<[TabId; 1]>;
@@ -1255,6 +1257,12 @@ pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static 
 
     fn make_default_browser(&self) {}
 
+    fn pdf_app(&self) -> Option<bool> {
+        None
+    }
+
+    fn make_pdf_app(&self) {}
+
     fn open_at_login(&self) -> Option<LoginItemState> {
         None
     }
@@ -1526,14 +1534,7 @@ pub struct OnboardingSystem {
     pub in_dock: bool,
     pub dock_available: bool,
     pub login_enabled: bool,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct OnboardingSystemChoice {
-    pub set_default: bool,
-    pub trial: bool,
-    pub login: Option<bool>,
-    pub dock: bool,
+    pub pdfs: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

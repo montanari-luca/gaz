@@ -4,6 +4,9 @@ use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{class, msg_send};
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSString, NSURL};
+use objc2_uniform_type_identifiers::UTType;
+
+pub const ASKS_ABOUT_PDFS_AFTER_THE_BROWSER: bool = true;
 
 pub fn settings_can_change_system() -> bool {
     true
@@ -89,6 +92,37 @@ pub fn make_default_browser(done: impl FnOnce(bool) + Send + 'static) {
     let scheme = NSString::from_str("http");
     let _: () = unsafe {
         msg_send![&*workspace, setDefaultApplicationAtURL: &*app, toOpenURLsWithScheme: &*scheme, completionHandler: &*then_https]
+    };
+}
+
+fn pdf_type() -> Option<Retained<UTType>> {
+    UTType::typeWithIdentifier(&NSString::from_str("com.adobe.pdf"))
+}
+
+pub fn is_pdf_app() -> Option<bool> {
+    let app = standardized_path(&*bundle_url()?)?;
+    let handler = NSWorkspace::sharedWorkspace().URLForApplicationToOpenContentType(&*pdf_type()?);
+    Some(handler.and_then(|handler| standardized_path(&handler)) == Some(app))
+}
+
+pub fn make_pdf_app(done: impl FnOnce(bool) + Send + 'static) {
+    let done = move || done(crate::system_probe::reprobe_pdf_app_status() == Some(true));
+    let (Some(app), Some(pdf)) = (bundle_url(), pdf_type()) else {
+        return done();
+    };
+    let done = parking_lot::Mutex::new(Some(done));
+    let carried = crate::counted::carried();
+    let finished: block2::RcBlock<dyn Fn(*mut AnyObject)> =
+        block2::RcBlock::new(move |_: *mut AnyObject| {
+            let _counting = carried.enter();
+            let done = done.lock().take();
+            if let Some(done) = done {
+                done();
+            }
+        });
+    let workspace = NSWorkspace::sharedWorkspace();
+    let _: () = unsafe {
+        msg_send![&*workspace, setDefaultApplicationAtURL: &*app, toOpenContentType: &*pdf, completionHandler: &*finished]
     };
 }
 

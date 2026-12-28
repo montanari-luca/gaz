@@ -405,6 +405,7 @@ pub struct Extras {
     pub color: Option<String>,
     pub pins: Option<Vec<String>>,
     pub set_default: Option<bool>,
+    pub pdfs: Option<bool>,
     pub trial: Option<bool>,
     pub dock: Option<bool>,
     pub login: Option<bool>,

@@ -1020,6 +1020,7 @@ impl SettingsWindowView {
         let official = self.host.official_plugins();
         self.system = rows::System {
             default_browser: self.host.default_browser(),
+            pdf_app: self.host.pdf_app(),
             login_items: self.login.is_some(),
             app_icons: self.host.app_icon_count() >= 2,
             calendar_source: self.host.offers_calendar(),
@@ -1861,6 +1862,11 @@ impl SettingsWindowView {
             }
             "settings:makeDefaultBrowser" => {
                 self.host.make_default_browser();
+                self.refresh_system(cx);
+                cx.notify();
+            }
+            "settings:makePdfApp" => {
+                self.host.make_pdf_app();
                 self.refresh_system(cx);
                 cx.notify();
             }

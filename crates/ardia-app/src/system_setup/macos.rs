@@ -148,6 +148,15 @@ pub mod mac {
             self.is_default_browser()
         }
 
+        fn is_pdf_app(&self) -> Option<bool> {
+            crate::system_probe::is_pdf_app()
+        }
+
+        fn set_pdf_app(&self, _after_browser: bool) -> bool {
+            crate::system_probe::make_pdf_app(|_| {});
+            self.is_pdf_app() == Some(true)
+        }
+
         fn in_dock(&self) -> Option<bool> {
             let tiles = dock_tiles()?;
             let count: usize = unsafe { msg_send![&*tiles, count] };

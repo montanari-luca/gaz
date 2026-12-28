@@ -1,4 +1,4 @@
-use crate::system_setup::DefaultRequest;
+use crate::system_setup::{DefaultRequest, SystemCalls};
 pub use desktop::DesktopSystem as PlatformSystem;
 
 pub(crate) fn confirmed_default(_calls: &PlatformSystem) -> bool {
@@ -13,6 +13,18 @@ pub(crate) fn set_default_from_settings() -> DefaultRequest {
     }
 }
 
+pub(crate) fn set_pdf_app_from_settings() -> DefaultRequest {
+    if desktop::set_pdf_app() {
+        DefaultRequest::Started(None)
+    } else {
+        DefaultRequest::Failed
+    }
+}
+
+pub(crate) fn is_pdf_app() -> Option<bool> {
+    PlatformSystem.is_pdf_app()
+}
+
 pub mod desktop {
     use std::process::Command;
     use std::time::{Duration, Instant};
@@ -25,6 +37,7 @@ pub mod desktop {
 
     const XDG_SETTINGS_WAIT: Duration = Duration::from_secs(10);
     const ANSWER_LIMIT: usize = 1 << 20;
+    const PDFS: &str = "application/pdf";
     const WEB_SCHEMES: [&str; 2] = ["x-scheme-handler/http", "x-scheme-handler/https"];
 
     pub fn xdg_settings_command(args: &[&str], current_desktop: &str) -> Command {
@@ -46,9 +59,9 @@ pub mod desktop {
         ask(xdg_settings_command(args, &current_desktop()))
     }
 
-    fn desktop_link_handler(scheme: &str) -> Option<Vec<u8>> {
+    fn desktop_link_handler(kind: &str) -> Option<Vec<u8>> {
         let mut command = Command::new("xdg-mime");
-        command.args(["query", "default", scheme]);
+        command.args(["query", "default", kind]);
         ask(command)
     }
 
@@ -101,6 +114,20 @@ pub mod desktop {
         set
     }
 
+    pub fn pdf_app_command(id: &str) -> Command {
+        let mut command = Command::new("xdg-mime");
+        command.args(["default", id, PDFS]);
+        command
+    }
+
+    pub(super) fn set_pdf_app() -> bool {
+        let set = run(pdf_app_command(&own_id()), false, out_of_time()).is_some();
+        if !set {
+            log::warn!("[system] xdg-mime couldn't make Gaz the app for PDFs");
+        }
+        set
+    }
+
     pub struct DesktopSystem;
 
     impl SystemCalls for DesktopSystem {
@@ -115,6 +142,17 @@ pub mod desktop {
 
         fn set_default_browser(&self) -> bool {
             set_default() && self.is_default_browser()
+        }
+
+        fn is_pdf_app(&self) -> Option<bool> {
+            crate::platform::system_probe::takes_pdfs().then(|| {
+                desktop_link_handler(PDFS)
+                    .is_some_and(|out| String::from_utf8_lossy(&out).trim() == own_id())
+            })
+        }
+
+        fn set_pdf_app(&self, _after_browser: bool) -> bool {
+            set_pdf_app() && self.is_pdf_app() == Some(true)
         }
 
         fn in_dock(&self) -> Option<bool> {
@@ -157,6 +195,16 @@ pub(crate) mod tests {
         assert_eq!(removed("Hyprland"), ["BROWSER", "XDG_CURRENT_DESKTOP"]);
         assert!(removed("ubuntu:GNOME").is_empty());
         assert!(removed("").is_empty());
+    }
+
+    #[test]
+    fn only_the_pdf_type_is_given_to_the_installed_browser() {
+        let command = desktop::pdf_app_command("ardia.desktop");
+        assert_eq!(command.get_program(), "xdg-mime");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["default", "ardia.desktop", "application/pdf"]
+        );
     }
 
     pub(crate) struct Holder(libc::pid_t);

@@ -11,6 +11,7 @@ use super::screens::{
     ctrl_tab_answer, ctrl_tab_patch, pinned_hosts, preselected_sites, tidy_label,
 };
 
+mod pdfs;
 mod pins;
 mod system_probe;
 

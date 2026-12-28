@@ -8,7 +8,8 @@ use crate::platform::linux_login::{
 use crate::system_probe::{LoginItem, is_login_item_isolated};
 
 pub use crate::platform::browser_settings::{
-    app_version, is_default_browser, make_default_browser,
+    ASKS_ABOUT_PDFS_AFTER_THE_BROWSER, app_version, is_default_browser, is_pdf_app,
+    make_default_browser, make_pdf_app,
 };
 
 pub fn settings_can_change_system() -> bool {
@@ -16,6 +17,21 @@ pub fn settings_can_change_system() -> bool {
 }
 
 fn browser_installed() -> bool {
+    entry_installed() && on_path("xdg-settings")
+}
+
+pub(crate) fn takes_pdfs() -> bool {
+    !is_flatpak() && entry_installed() && on_path("xdg-mime")
+}
+
+fn on_path(tool: &str) -> bool {
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path)
+            .any(|dir| crate::platform::linux_login::is_executable_file(&dir.join(tool)))
+    })
+}
+
+fn entry_installed() -> bool {
     let home = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .filter(|dir| dir.is_absolute())
@@ -27,11 +43,6 @@ fn browser_installed() -> bool {
     home.into_iter()
         .chain(std::env::split_paths(&dirs))
         .any(|dir| dir.is_absolute() && dir.join(&entry).is_file())
-        && std::env::var_os("PATH").is_some_and(|path| {
-            std::env::split_paths(&path).any(|dir| {
-                crate::platform::linux_login::is_executable_file(&dir.join("xdg-settings"))
-            })
-        })
 }
 
 pub fn login_item_supported() -> bool {

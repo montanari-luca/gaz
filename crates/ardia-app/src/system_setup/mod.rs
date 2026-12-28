@@ -11,11 +11,14 @@ pub struct Applied {
     pub became_default: bool,
     pub login: Option<bool>,
     pub added_to_dock: bool,
+    pub opens_pdfs: bool,
 }
 
 pub trait SystemCalls {
     fn is_default_browser(&self) -> bool;
     fn set_default_browser(&self) -> bool;
+    fn is_pdf_app(&self) -> Option<bool>;
+    fn set_pdf_app(&self, after_browser: bool) -> bool;
     fn in_dock(&self) -> Option<bool>;
     fn add_to_dock(&self) -> bool;
     fn login_status(&self) -> LoginStatus;
@@ -37,6 +40,7 @@ pub fn probe(calls: &dyn SystemCalls) -> OnboardingSystem {
         in_dock: dock.unwrap_or(false),
         dock_available: dock.is_some(),
         login_enabled: calls.login_status() == LoginStatus::Enabled,
+        pdfs: calls.is_pdf_app(),
     }
 }
 
@@ -53,8 +57,12 @@ pub fn apply(
         return Applied::default();
     }
     let mut applied = Applied::default();
-    if choice.set_default && !before.is_default {
+    let asks_for_browser = choice.set_default && !before.is_default;
+    if asks_for_browser {
         applied.became_default = calls.set_default_browser();
+    }
+    if choice.pdfs == Some(true) && before.pdfs == Some(false) {
+        applied.opens_pdfs = calls.set_pdf_app(asks_for_browser);
     }
     if let Some(on) = choice.login
         && on != before.login_enabled
@@ -130,12 +138,25 @@ pub fn says_yes(output: &[u8]) -> bool {
 }
 
 pub const WINDOWS_PROG_ID: &str = "ArdiaHTM";
+pub const WINDOWS_PDF_PROG_ID: &str = "ArdiaPDF";
 pub const WINDOWS_DEFAULT_APPS: &str = "ms-settings:defaultapps?registeredAppUser=Ardia";
 
 pub fn is_windows_default(http: Option<&str>, https: Option<&str>) -> bool {
     [http, https]
         .iter()
         .all(|choice| choice.is_some_and(|id| id.eq_ignore_ascii_case(WINDOWS_PROG_ID)))
+}
+
+pub fn is_windows_pdf_app(choice: Option<&str>) -> bool {
+    choice.is_some_and(|id| id.eq_ignore_ascii_case(WINDOWS_PDF_PROG_ID))
+}
+
+pub fn windows_choice_key(of: &str, leaf: &str) -> String {
+    if of.starts_with('.') {
+        format!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\{of}\\{leaf}")
+    } else {
+        format!("Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\{of}\\{leaf}")
+    }
 }
 
 pub fn confirm_default_while(
@@ -189,6 +210,7 @@ mod tests {
         default: bool,
         dock: Option<bool>,
         login: bool,
+        pdfs: Option<bool>,
         calls: RefCell<Vec<&'static str>>,
     }
 
@@ -198,6 +220,17 @@ mod tests {
         }
         fn set_default_browser(&self) -> bool {
             self.calls.borrow_mut().push("default");
+            true
+        }
+        fn is_pdf_app(&self) -> Option<bool> {
+            self.pdfs
+        }
+        fn set_pdf_app(&self, after_browser: bool) -> bool {
+            self.calls.borrow_mut().push(if after_browser {
+                "pdfs after browser"
+            } else {
+                "pdfs"
+            });
             true
         }
         fn in_dock(&self) -> Option<bool> {
@@ -337,6 +370,7 @@ mod tests {
             default: true,
             dock: Some(false),
             login: true,
+            pdfs: Some(false),
             ..Fake::default()
         };
         assert_eq!(
@@ -345,17 +379,20 @@ mod tests {
                 is_default: true,
                 in_dock: false,
                 dock_available: true,
-                login_enabled: true
+                login_enabled: true,
+                pdfs: Some(false),
             }
         );
         let unknown = Fake::default();
         assert!(!probe(&unknown).dock_available);
+        assert_eq!(probe(&unknown).pdfs, None);
     }
 
     #[test]
     fn apply_only_changes_what_was_asked_and_what_is_missing() {
         let fake = Fake {
             dock: Some(false),
+            pdfs: Some(false),
             ..Fake::default()
         };
         let before = probe(&fake);
@@ -364,6 +401,7 @@ mod tests {
             trial: false,
             login: Some(true),
             dock: true,
+            pdfs: Some(true),
         };
         let applied = apply(&fake, choice, before, true);
         assert_eq!(
@@ -371,14 +409,19 @@ mod tests {
             Applied {
                 became_default: true,
                 login: Some(true),
-                added_to_dock: true
+                added_to_dock: true,
+                opens_pdfs: true,
             }
         );
-        assert_eq!(*fake.calls.borrow(), vec!["default", "login on", "dock"]);
+        assert_eq!(
+            *fake.calls.borrow(),
+            vec!["default", "pdfs after browser", "login on", "dock"]
+        );
         let already = Fake {
             default: true,
             dock: Some(true),
             login: true,
+            pdfs: Some(true),
             ..Fake::default()
         };
         let applied = apply(&already, choice, probe(&already), true);
@@ -398,6 +441,7 @@ mod tests {
             trial: false,
             login: None,
             dock: false,
+            pdfs: None,
         };
         assert_eq!(apply(&fake, untouched, before, true), Applied::default());
         assert!(fake.calls.borrow().is_empty());
@@ -417,9 +461,64 @@ mod tests {
     }
 
     #[test]
+    fn pdfs_change_apps_only_when_asked_and_whatever_the_browser_is() {
+        for default in [false, true] {
+            for set_default in [false, true] {
+                for pdfs in [None, Some(false), Some(true)] {
+                    for wanted in [None, Some(false), Some(true)] {
+                        let fake = Fake {
+                            default,
+                            pdfs,
+                            ..Fake::default()
+                        };
+                        let choice = OnboardingSystemChoice {
+                            set_default,
+                            pdfs: wanted,
+                            ..OnboardingSystemChoice::default()
+                        };
+                        let applied = apply(&fake, choice, probe(&fake), true);
+                        let browser = set_default && !default;
+                        let takes = wanted == Some(true) && pdfs == Some(false);
+                        assert_eq!(applied.became_default, browser);
+                        assert_eq!(applied.opens_pdfs, takes);
+                        let mut calls = Vec::new();
+                        if browser {
+                            calls.push("default");
+                        }
+                        if takes {
+                            calls.push(if browser {
+                                "pdfs after browser"
+                            } else {
+                                "pdfs"
+                            });
+                        }
+                        assert_eq!(*fake.calls.borrow(), calls);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn windows_keeps_the_pdf_choice_with_file_types_and_links_with_schemes() {
+        assert!(is_windows_pdf_app(Some("ardiapdf")));
+        assert!(!is_windows_pdf_app(Some("ArdiaHTM")));
+        assert!(!is_windows_pdf_app(None));
+        assert_eq!(
+            windows_choice_key(".pdf", "UserChoice"),
+            r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice"
+        );
+        assert_eq!(
+            windows_choice_key("https", "UserChoice"),
+            r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice"
+        );
+    }
+
+    #[test]
     fn background_and_scratch_instances_never_touch_the_system() {
         let fake = Fake {
             dock: Some(false),
+            pdfs: Some(false),
             ..Fake::default()
         };
         let choice = OnboardingSystemChoice {
@@ -427,6 +526,7 @@ mod tests {
             trial: true,
             login: Some(true),
             dock: true,
+            pdfs: Some(true),
         };
         assert_eq!(
             apply(&fake, choice, probe(&fake), false),

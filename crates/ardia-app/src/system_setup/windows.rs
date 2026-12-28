@@ -20,31 +20,55 @@ pub(crate) fn set_default_from_settings() -> DefaultRequest {
     }
 }
 
+pub(crate) fn set_pdf_app_from_settings() -> DefaultRequest {
+    if desktop::open_default_apps() {
+        DefaultRequest::Started(Some(|waiting| {
+            confirm_default_while(
+                || is_pdf_app() == Some(true),
+                waiting,
+                std::thread::park_timeout,
+            )
+        }))
+    } else {
+        DefaultRequest::Failed
+    }
+}
+
+pub(crate) fn is_pdf_app() -> Option<bool> {
+    PlatformSystem.is_pdf_app()
+}
+
 pub mod desktop {
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     use windows_sys::Win32::UI::Shell::{
-        ASSOCF_IS_PROTOCOL, ASSOCSTR_PROGID, AssocQueryStringW, ShellExecuteW,
+        ASSOCF_IS_PROTOCOL, ASSOCF_NONE, ASSOCSTR_PROGID, AssocQueryStringW, ShellExecuteW,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
     use crate::system_setup::{
-        LoginStatus, SystemCalls, WINDOWS_DEFAULT_APPS, is_windows_default, windows_choice,
+        LoginStatus, SystemCalls, WINDOWS_DEFAULT_APPS, is_windows_default, is_windows_pdf_app,
+        windows_choice, windows_choice_key,
     };
 
     fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    fn shell_choice(scheme: &str) -> Option<String> {
-        let scheme = wide(scheme);
+    fn shell_choice(of: &str) -> Option<String> {
+        let kind = if of.starts_with('.') {
+            ASSOCF_NONE
+        } else {
+            ASSOCF_IS_PROTOCOL
+        };
+        let of = wide(of);
         let mut buffer = [0u16; 256];
         let mut length = buffer.len() as u32;
         let answered = unsafe {
             AssocQueryStringW(
-                ASSOCF_IS_PROTOCOL,
+                kind,
                 ASSOCSTR_PROGID,
-                scheme.as_ptr(),
+                of.as_ptr(),
                 std::ptr::null(),
                 buffer.as_mut_ptr(),
                 &mut length,
@@ -60,14 +84,12 @@ pub mod desktop {
             .filter(|id| !id.is_empty())
     }
 
-    fn current_choice(scheme: &str) -> Option<String> {
-        windows_choice(shell_choice(scheme), |key| user_choice(scheme, key))
+    fn current_choice(of: &str) -> Option<String> {
+        windows_choice(shell_choice(of), |key| user_choice(of, key))
     }
 
-    fn user_choice(scheme: &str, leaf: &str) -> Option<String> {
-        let key = wide(&format!(
-            "Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\{scheme}\\{leaf}"
-        ));
+    fn user_choice(of: &str, leaf: &str) -> Option<String> {
+        let key = wide(&windows_choice_key(of, leaf));
         let name = wide("ProgId");
         let mut buffer = [0u16; 256];
         let mut bytes = (buffer.len() * 2) as u32;
@@ -123,6 +145,17 @@ pub mod desktop {
         fn set_default_browser(&self) -> bool {
             open_default_apps();
             self.is_default_browser()
+        }
+
+        fn is_pdf_app(&self) -> Option<bool> {
+            Some(is_windows_pdf_app(current_choice(".pdf").as_deref()))
+        }
+
+        fn set_pdf_app(&self, after_browser: bool) -> bool {
+            if !after_browser {
+                open_default_apps();
+            }
+            self.is_pdf_app() == Some(true)
         }
 
         fn in_dock(&self) -> Option<bool> {

@@ -24,6 +24,7 @@ mod bridge;
 mod closing;
 mod companion;
 mod control_socket;
+mod default_apps;
 mod dispatch;
 mod effects;
 mod engine_removals;

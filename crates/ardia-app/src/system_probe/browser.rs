@@ -9,8 +9,17 @@ pub fn app_version() -> Option<String> {
     None
 }
 
+pub const ASKS_ABOUT_PDFS_AFTER_THE_BROWSER: bool = false;
+
 pub fn is_default_browser() -> bool {
     !cfg!(test) && PlatformSystem.is_default_browser()
+}
+
+pub fn is_pdf_app() -> Option<bool> {
+    if cfg!(test) {
+        return Some(false);
+    }
+    crate::system_setup::is_pdf_app()
 }
 
 #[derive(Default)]
@@ -106,17 +115,53 @@ fn make_default_browser_with(
     done: impl FnOnce(bool) + Send + 'static,
     request: impl FnMut() -> DefaultRequest + Send + 'static,
 ) {
-    start_prompt(done, move |mut prompt, finish| {
+    static STATE: PerScope<Arc<Mutex<State>>> = PerScope::new();
+    ask(
+        &STATE,
+        done,
+        request,
+        || ardia_telemetry::counts::count("default_browser_prompts_opened"),
+        crate::system_probe::reprobe_default_browser_status,
+    );
+}
+
+pub fn make_pdf_app(done: impl FnOnce(bool) + Send + 'static) {
+    make_pdf_app_with(done, || {
+        if cfg!(test) {
+            return DefaultRequest::Failed;
+        }
+        crate::system_setup::set_pdf_app_from_settings()
+    });
+}
+
+fn make_pdf_app_with(
+    done: impl FnOnce(bool) + Send + 'static,
+    request: impl FnMut() -> DefaultRequest + Send + 'static,
+) {
+    static STATE: PerScope<Arc<Mutex<State>>> = PerScope::new();
+    ask(
+        &STATE,
+        done,
+        request,
+        || {},
+        crate::system_probe::reprobe_pdf_app_status,
+    );
+}
+
+fn ask(
+    state: &'static PerScope<Arc<Mutex<State>>>,
+    done: impl FnOnce(bool) + Send + 'static,
+    request: impl FnMut() -> DefaultRequest + Send + 'static,
+    opened: fn(),
+    probe: fn() -> Option<bool>,
+) {
+    start_prompt(state, done, move |mut prompt, finish| {
         crate::counted::thread_under(
             "ardia-default-browser",
             crate::counted::token(),
             move || {
                 let accepted = if crate::system_probe::settings_can_change_system() {
-                    prompt.choose(
-                        request,
-                        || ardia_telemetry::counts::count("default_browser_prompts_opened"),
-                        crate::system_probe::reprobe_default_browser_status,
-                    )
+                    prompt.choose(request, opened, probe)
                 } else {
                     false
                 };
@@ -128,11 +173,11 @@ fn make_default_browser_with(
 }
 
 fn start_prompt(
+    state: &'static PerScope<Arc<Mutex<State>>>,
     done: impl FnOnce(bool) + Send + 'static,
     start: impl FnOnce(Prompt, Box<dyn FnOnce(bool) + Send>) -> std::io::Result<()>,
 ) {
-    static STATE: PerScope<Arc<Mutex<State>>> = PerScope::new();
-    let Some(prompt) = STATE.with(|state| Prompt::request(state)) else {
+    let Some(prompt) = state.with(|state| Prompt::request(state)) else {
         return;
     };
     let completion = Arc::new(Mutex::new(Some(done)));
@@ -144,7 +189,7 @@ fn start_prompt(
     };
     let started = start(prompt, Box::new(finish.clone()));
     if let Err(problem) = started {
-        log::warn!("[system] Gaz wasn't made the default browser: {problem}");
+        log::warn!("[system] Gaz couldn't ask to become a default app: {problem}");
         finish(false);
     }
 }
@@ -182,15 +227,32 @@ fn settings_is_offered_the_default_browser_and_login_item_on_linux_and_windows()
     assert_eq!(cached_default_browser(|| {}), expected);
     assert!(!reprobe_default_browser());
     assert_eq!(cached_default_browser(|| {}), expected);
+    assert_eq!(reprobe_pdf_app_status(), expected);
+    assert_eq!(cached_pdf_app(|| {}), expected);
     let (wrote, writes) = std::sync::mpsc::channel();
     let (done, finished) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel::<()>();
     make_default_browser_with(
         move |accepted| done.send(accepted).unwrap(),
         move || {
             wrote.send(()).unwrap();
+            let _ = released.recv();
             DefaultRequest::Failed
         },
     );
+    let (asked, asks) = std::sync::mpsc::channel();
+    let (answer, answered) = std::sync::mpsc::channel();
+    make_pdf_app_with(
+        move |accepted| answer.send(accepted).unwrap(),
+        move || {
+            asked.send(()).unwrap();
+            DefaultRequest::Failed
+        },
+    );
+    let heard = answered.recv();
+    assert_eq!(heard, Ok(false), "{case}: PDFs wait for the browser");
+    assert_eq!(asks.into_iter().count(), usize::from(offered));
+    drop(release);
     assert!(!finished.recv().unwrap());
     assert_eq!(writes.into_iter().count(), usize::from(offered));
     let probed = reprobe_login_item();
@@ -427,10 +489,12 @@ fn check_retries(clicks: u8, confirmed: bool, status: Option<bool>) {
 
 #[test]
 fn a_failed_worker_start_completes_once_and_releases_the_next_click() {
+    static STATE: PerScope<Arc<Mutex<State>>> = PerScope::new();
     let _scope = crate::control_scope::ControlScope::isolated();
     for _ in 0..2 {
         let (done, result) = std::sync::mpsc::channel();
         start_prompt(
+            &STATE,
             move |accepted| done.send(accepted).unwrap(),
             |_, _| Err(std::io::Error::other("worker unavailable")),
         );

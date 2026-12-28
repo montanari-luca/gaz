@@ -11,7 +11,8 @@ use windows_sys::Win32::System::Registry::{
 };
 
 pub use crate::platform::browser_settings::{
-    app_version, is_default_browser, make_default_browser,
+    ASKS_ABOUT_PDFS_AFTER_THE_BROWSER, app_version, is_default_browser, is_pdf_app,
+    make_default_browser, make_pdf_app,
 };
 
 const WINDOWS_RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";

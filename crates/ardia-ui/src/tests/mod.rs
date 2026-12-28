@@ -156,6 +156,7 @@ mod settings_app_icon_preview;
 mod settings_card_press;
 mod settings_chinese;
 mod settings_containers;
+mod settings_default_apps;
 mod settings_destinations;
 mod settings_engines;
 mod settings_extensions;

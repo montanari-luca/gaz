@@ -572,40 +572,19 @@ impl UiHost for AppCoordinator {
     }
 
     fn default_browser(&self) -> Option<bool> {
-        let coordinator = self.weak();
-        crate::system_probe::cached_default_browser(move || {
-            if let Some(coordinator) = coordinator.upgrade() {
-                coordinator.post(|coordinator| {
-                    coordinator
-                        .signal
-                        .emit(ardia_ui::host_data::HostTopics::SYNC);
-                });
-            }
-        })
+        self.default_browser_in_settings()
     }
 
     fn make_default_browser(&self) {
-        let consent = ardia_telemetry::counts::consent_in_scope();
-        if !self.config.background {
-            let coordinator = self.weak();
-            crate::system_probe::make_default_browser(move |accepted| {
-                if accepted {
-                    ardia_telemetry::counts::add_for(
-                        consent.as_ref(),
-                        "default_browser_prompts_accepted",
-                        1,
-                    );
-                }
-                if let Some(coordinator) = coordinator.upgrade() {
-                    coordinator.post(|coordinator| {
-                        coordinator
-                            .signal
-                            .emit(ardia_ui::host_data::HostTopics::SYNC);
-                    });
-                }
-            });
-        }
-        self.signal.emit(ardia_ui::host_data::HostTopics::SYNC);
+        self.make_default_browser_from_settings();
+    }
+
+    fn pdf_app(&self) -> Option<bool> {
+        self.pdf_app_in_settings()
+    }
+
+    fn make_pdf_app(&self) {
+        self.make_pdf_app_from_settings();
     }
 
     fn open_at_login(&self) -> Option<ardia_ui::LoginItemState> {
