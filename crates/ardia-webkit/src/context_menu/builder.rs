@@ -65,6 +65,13 @@ impl Builder<'_> {
         self.push(item(title, Act::Command(MenuCommand::Share(share))));
     }
 
+    fn send(&mut self, title: &str, text: &str) {
+        if self.target.sending == Sending::ToDevices {
+            let command = MenuCommand::SendToDevice(text.to_owned());
+            self.push(item(title, Act::Command(command)));
+        }
+    }
+
     fn link_items(&mut self) {
         let page = self.target.opener_page();
         let page = page.as_deref();
@@ -87,6 +94,7 @@ impl Builder<'_> {
         let save = self.take("DownloadLinkedFile", Some("Save Link As…"));
         self.add(save);
         self.push(copy_address("Copy Link Address", link));
+        self.send("Send Link to Device…", link.as_deref().unwrap_or_default());
         self.share(ShareKind::Link);
     }
 
@@ -201,6 +209,7 @@ impl Builder<'_> {
                 engine: self.target.search_engine_id.clone(),
             },
         ));
+        self.send("Send to Device…", &self.target.selection);
         self.push(item("Print…", Act::Page(PageAction::Print)));
         self.share(ShareKind::Text);
     }
