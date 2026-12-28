@@ -33,6 +33,8 @@ mod host_window_tests;
 pub(crate) mod hosted_desktop;
 #[path = "../ipc/platform/linux.rs"]
 pub(crate) mod ipc_launch;
+#[path = "../last_input/linux.rs"]
+pub(crate) mod last_input;
 #[cfg(test)]
 #[path = "../plugins/legacy_install/legacy_install_tests.rs"]
 mod legacy_install_tests;

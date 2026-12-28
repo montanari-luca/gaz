@@ -2749,5 +2749,8 @@
  "They stay open there too": "它们也会继续在那里打开",
  "{device} Closed a Tab Here": "{device} 关闭了这里的一个标签页",
  "{device} Closed {count} Tabs Here": "{device} 关闭了这里的 {count} 个标签页",
- "Find them in Recently Closed": "可在“最近关闭”中找到"
+ "Find them in Recently Closed": "可在“最近关闭”中找到",
+ "Continue from {device}": "从 {device} 继续",
+ "Continue from your other devices": "从其他设备继续",
+ "Offers the page you just used on another device, and tells your devices when you last used this one.": "提供你刚在其他设备上使用的页面，并告知你的设备你上次使用此设备的时间。"
 }

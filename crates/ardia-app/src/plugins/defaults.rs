@@ -90,6 +90,7 @@ pub const CONFIG_SETTING_KEYS: &[&str] = &[
     "fadeUnloadedTabs",
     "strikeSleepingTabs",
     "warnBeforeClosingTabGroup",
+    "continueFromDevices",
     "batterySaverWhen",
     "memorySaver",
     "memorySaverMode",

@@ -474,6 +474,8 @@ pub(crate) mod sync_folder_watch;
 #[cfg(test)]
 #[path = "../config_theme/macos_tests.rs"]
 mod config_theme_tests;
+#[path = "../last_input/macos.rs"]
+pub(crate) mod last_input;
 
 #[cfg(test)]
 #[path = "../shared_folders/bindings/round_tests/macos.rs"]

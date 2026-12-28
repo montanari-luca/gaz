@@ -1,10 +1,12 @@
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use ardia_state::actions::{Action, NewTab};
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Extraction};
 use ardia_state::sync_engine::title_rest::TitleRest;
 use ardia_state::sync_engine::{IndexMap, IndexSet};
+use ardia_state::tabs::Tab;
 use ardia_state::windows::{Toast, ToastKind, WindowKind};
 use ardia_state::{BrowserState, ProfileId, TabId, WindowId};
 use serde_json::{Value, json};
@@ -20,12 +22,12 @@ pub use ardia_sync_protocol::tabs::{
     SEND_LIFETIME_MS as SEND_KEPT_MS, is_web_url, sendable_url,
 };
 
+mod last_use;
 mod sending;
 pub use sending::{SendRecord, SentPage, queue_send, send_record};
 use sending::{ledger_of, store_ledger};
 
 pub const SHOW_TAB_ACTION: &str = "showSyncedTab:";
-pub const USED_AT: &str = "a";
 
 pub struct DeviceTabsAdapter {
     cx: CycleContext,
@@ -54,8 +56,8 @@ fn with_title_rest<T>(
     f(cx.memory.lock().slot::<TitleRest>(&slot))
 }
 
-pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) -> Value {
-    let mut open: Vec<&std::sync::Arc<ardia_state::tabs::Tab>> = state
+fn listed_tabs<'a>(state: &'a BrowserState, profile: &ProfileId) -> Vec<&'a Arc<Tab>> {
+    let mut open: Vec<&Arc<Tab>> = state
         .tabs
         .values()
         .filter(|t| {
@@ -71,9 +73,13 @@ pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) 
         })
         .collect();
     open.sort_by_key(|t| std::cmp::Reverse(t.last_active_at));
-    let tabs: Vec<Value> = open
+    open.truncate(MAX_DEVICE_TABS);
+    open
+}
+
+pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) -> Value {
+    let tabs: Vec<Value> = listed_tabs(state, profile)
         .into_iter()
-        .take(MAX_DEVICE_TABS)
         .map(|t| json!({ "u": t.url, "t": t.custom_title.clone().filter(|c| !c.is_empty()).unwrap_or_else(|| t.title.clone()) }))
         .collect();
     json!({ "n": name, "tabs": tabs })
@@ -88,8 +94,9 @@ impl Adapter for DeviceTabsAdapter {
         if self.retired {
             return None;
         }
-        self.cx.view.profile_view(&self.profile)?;
-        let waits = with_title_rest(&self.cx, &self.profile, |titles| titles.waits());
+        let state = self.cx.view.profile_view(&self.profile)?;
+        let waits = with_title_rest(&self.cx, &self.profile, |titles| titles.waits())
+            || last_use::is_in_front(&self.cx, &state, &self.profile);
         (!waits).then(|| self.cx.view.state_token())
     }
 
@@ -104,6 +111,14 @@ impl Adapter for DeviceTabsAdapter {
         let sends = with_title_rest(&self.cx, &self.profile, |titles| {
             titles.hold(&mut list, told.as_ref(), now)
         });
+        last_use::tell(
+            &self.cx,
+            &state,
+            &self.profile,
+            &mut list,
+            told.as_ref(),
+            now,
+        );
         let values = IndexMap::from_iter([(mine.clone(), list)]);
         let (cycle, profile, published) = (self.cx.clone(), self.profile.clone(), mine.clone());
         Some(

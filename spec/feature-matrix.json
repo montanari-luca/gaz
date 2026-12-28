@@ -566,6 +566,13 @@
       "iphone": "desktop-only:desktop-sidebar-and-toolbar-layout",
       "android": "desktop-only:desktop-sidebar-and-toolbar-layout"
     },
+    "continueFromDevices": {
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:phones-take-sent-sites-only",
+      "android": "desktop-only:phones-take-sent-sites-only"
+    },
     "copyUrlHintsShown": {
       "macos": "implemented",
       "windows": "implemented",

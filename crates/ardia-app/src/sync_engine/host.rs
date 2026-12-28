@@ -66,6 +66,12 @@ impl MainThread for AppCoordinator {
         self.hear_of_command(profile, notice);
     }
 
+    fn in_front(&self) -> Option<InFront> {
+        let window = self.platform_focus_window()?;
+        let idle = crate::platform::last_input::since_last_input()?;
+        Some(InFront { window, idle })
+    }
+
     fn call(
         &self,
         profile: &ProfileId,

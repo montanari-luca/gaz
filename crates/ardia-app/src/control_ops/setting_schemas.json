@@ -1099,6 +1099,15 @@
   "synced": true
  },
  {
+  "key": "continueFromDevices",
+  "schema": {
+   "type": "boolean"
+  },
+  "default": true,
+  "writable": true,
+  "synced": true
+ },
+ {
   "key": "batterySaverWhen",
   "schema": {
    "type": "string",

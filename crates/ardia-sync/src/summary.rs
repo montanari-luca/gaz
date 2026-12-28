@@ -7,13 +7,13 @@ use ardia_state::sync_api::{
     DeviceKind, RemoteProfile, RemoteTab, RemoteTabs, SendTarget, SharesWith, SyncEngineView,
     SyncState, SyncedDevice,
 };
+use ardia_state::sync_engine::last_use::used_at;
 use ardia_state::sync_engine::scope::ScopeState;
 use ardia_state::tab_commands::TAKES_COMMANDS;
 use ardia_state::{BrowserState, ProfileId};
 use serde_json::Value;
 
 use super::EngineStatus;
-use super::adapters::tabs::USED_AT;
 use super::adapters::{DEVICE, DEVICE_TABS, PROFILE, RECEIVES_TABS, record_id};
 use super::links;
 use super::{APP_SCOPE, Scopes, profile_scope};
@@ -401,7 +401,7 @@ fn summarize(
                         .and_then(Value::as_str)
                         .filter(|v| !v.is_empty())
                         .map(str::to_owned),
-                    used_at: value.get(USED_AT).and_then(Value::as_i64),
+                    used_at: used_at(value),
                     takes_commands: record.is_some_and(|record| can(record, TAKES_COMMANDS)),
                     device_id: device,
                     tabs,

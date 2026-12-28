@@ -7,7 +7,7 @@ use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
 use ardia_state::drops::DropNotice;
 use ardia_state::tab_commands::CommandNotice;
-use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId};
+use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId, WindowId};
 use ardia_sync_protocol::place::Place;
 use serde_json::Value;
 
@@ -23,6 +23,12 @@ pub fn device_name() -> String {
 
 pub type MainJob = Box<dyn FnOnce(&dyn MainThread) + Send>;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InFront {
+    pub window: WindowId,
+    pub idle: Duration,
+}
+
 pub trait MainThread: Send + Sync {
     fn is_shutting_down(&self) -> bool;
     fn on_main_thread(&self) -> bool;
@@ -37,6 +43,9 @@ pub trait MainThread: Send + Sync {
     fn list_received_file(&self, profile: &ProfileId, id: &str, file: &std::path::Path, size: u64);
     fn tell_of_drop(&self, profile: &ProfileId, notice: &DropNotice);
     fn tell_of_command(&self, profile: &ProfileId, notice: &CommandNotice);
+    fn in_front(&self) -> Option<InFront> {
+        None
+    }
     fn call(
         &self,
         profile: &ProfileId,
@@ -153,6 +162,10 @@ impl SyncHost {
             .as_ref()
             .and_then(Weak::upgrade)
             .is_none_or(|app| app.bookmarks_read(engine))
+    }
+
+    pub fn in_front(&self) -> Option<InFront> {
+        self.main.as_ref()?.upgrade()?.in_front()
     }
 
     pub fn has_main(&self) -> bool {
