@@ -436,7 +436,7 @@ jobs:
         timeout-minutes: 6
         if: env.PACKAGE_BUILD == 'true'
         with: &windows-build-checkout
-          persist-credentials: false
+          persist-credentials: true
           fetch-depth: 1
           filter: blob:none
           sparse-checkout-cone-mode: false

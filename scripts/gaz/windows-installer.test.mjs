@@ -29,6 +29,16 @@ test("Windows builds use only GitHub's runners, also after a pull from Ardia", (
   assert.equal(rebrand(WORKFLOW, theirs), "    runs-on: ${{ a && 'windows-latest' || 'ubuntu-24.04' }}\n    timeout-minutes: 300\n");
 });
 
+test("a build job that fetches more sources after its checkout can sign in to this private repository", () => {
+  const fetching = Object.keys(jobs).filter((id) => jobs[id].steps.some(({ run = "" }) => run.includes("sparse-checkout")));
+  assert.deepEqual(fetching, ["gpui-x64-build", "gpui-arm64-build"]);
+  for (const id of fetching) {
+    const { with: options } = jobs[id].steps.find(({ uses = "" }) => uses.startsWith("actions/checkout@"));
+    assert.equal(options["persist-credentials"], true, id);
+    assert.equal(jobs[id].permissions.contents, "read", id);
+  }
+});
+
 test("the Gaz installer runs after an x64 app build with a version, and no other packaging job runs with it", () => {
   assert.equal(on.workflow_dispatch.inputs.installer.default, false);
   assert.deepEqual(ran("x64-app", "1.2.3", true), ["identity", "gpui-x64-build", "gaz-x64-installer"]);

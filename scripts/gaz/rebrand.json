@@ -294,6 +294,13 @@
       "files": [
         "scripts/ci/workflow-paths.test.mjs"
       ]
+    },
+    {
+      "from": "with: &windows-build-checkout\n          persist-credentials: false",
+      "to": "with: &windows-build-checkout\n          persist-credentials: true",
+      "files": [
+        ".github/workflows/windows.yml"
+      ]
     }
   ],
   "keep": [
