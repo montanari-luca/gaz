@@ -5,6 +5,8 @@ use ardia_sync::adapters::tabs::{Place, SentPage};
 use ardia_ui::sync_api::SendTo;
 
 use super::actions::ActionContext;
+use super::ui_bridge::on_sync_thread;
+use crate::coordinator::AppCoordinator;
 use crate::kept_place::READ_DEADLINE;
 
 fn place_of(context: &ActionContext, tab: &TabId) -> Option<Place> {
@@ -44,4 +46,18 @@ pub fn send_tab(
     context
         .engine()
         .send_page_if(&page, to, still_in, still_wanted)
+}
+
+pub fn queue_tab(
+    coordinator: &AppCoordinator,
+    tab: TabId,
+    to: SendTo,
+    checked_url: String,
+    still_wanted: impl FnOnce() -> bool + Send + 'static,
+) -> futures::channel::oneshot::Receiver<Vec<String>> {
+    let app = coordinator.weak();
+    on_sync_thread(coordinator, Vec::new(), move |engine| {
+        let context = ActionContext::new(engine.clone(), app);
+        send_tab(&context, &tab, &to, Some(&checked_url), still_wanted)
+    })
 }

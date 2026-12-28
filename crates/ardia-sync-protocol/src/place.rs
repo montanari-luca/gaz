@@ -43,8 +43,7 @@ impl Place {
             line: fields
                 .get("s")
                 .and_then(Value::as_str)
-                .map(short)
-                .unwrap_or_default(),
+                .map_or_else(String::new, short),
             seconds: whole(fields.get("m"), MAX_SECONDS),
         };
         (place.scrolled > 0 || place.seconds > 0).then_some(place)
@@ -68,6 +67,7 @@ impl Place {
 }
 
 #[cfg(test)]
+#[allow(clippy::expect_used)]
 mod tests {
     use super::*;
     use serde_json::json;

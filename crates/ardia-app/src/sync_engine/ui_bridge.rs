@@ -6,7 +6,7 @@ pub use ardia_sync::choices::{ChoiceAck, SyncChoice};
 use ardia_sync::choices::{WriteChoices, write_choices_each};
 use ardia_sync::quit::Stop;
 use ardia_ui::host_data::{HostTopics, SyncDevice, SyncFolderState, SyncStatus, SyncedProfile};
-use ardia_ui::sync_api::{SendTo, SyncAction, SyncAnswer, SyncReply};
+use ardia_ui::sync_api::{SyncAction, SyncAnswer, SyncReply};
 
 use super::SyncEngine;
 use crate::coordinator::AppCoordinator;
@@ -671,20 +671,6 @@ pub fn add_remote_profile(
     })
 }
 
-pub fn send_tab(
-    coordinator: &AppCoordinator,
-    tab: ardia_state::TabId,
-    to: SendTo,
-    checked_url: String,
-    still_wanted: impl FnOnce() -> bool + Send + 'static,
-) -> futures::channel::oneshot::Receiver<Vec<String>> {
-    let app = coordinator.weak();
-    on_sync_thread(coordinator, Vec::new(), move |engine| {
-        let context = super::actions::ActionContext::new(engine.clone(), app);
-        super::sending::send_tab(&context, &tab, &to, Some(&checked_url), still_wanted)
-    })
-}
-
 pub fn remove_remote_profile(
     coordinator: &AppCoordinator,
     sync_id: String,
@@ -695,7 +681,7 @@ pub fn remove_remote_profile(
     })
 }
 
-fn on_sync_thread<T: Send + 'static>(
+pub(super) fn on_sync_thread<T: Send + 'static>(
     coordinator: &AppCoordinator,
     unavailable: T,
     work: impl FnOnce(&Arc<SyncEngine>) -> T + Send + 'static,

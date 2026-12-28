@@ -747,21 +747,7 @@ impl BrowserWindowView {
             drop(self.host.sync_action(action));
             return;
         }
-        if let Some((tab, device)) = id
-            .strip_prefix(crate::popovers::menu_items::SEND_TAB)
-            .and_then(|rest| rest.split_once(':'))
-        {
-            drop(self.host.sync_action(crate::sync_api::SyncAction::SendTab {
-                tab: TabId::new(tab),
-                to: crate::sync_api::SendTo::Device(device.to_owned()),
-            }));
-            return;
-        }
-        if let Some(tab) = id.strip_prefix(crate::popovers::menu_items::SEND_TAB_EVERYWHERE) {
-            drop(self.host.sync_action(crate::sync_api::SyncAction::SendTab {
-                tab: TabId::new(tab),
-                to: crate::sync_api::SendTo::AllDevices,
-            }));
+        if self.run_send_tab(id) {
             return;
         }
         if id == crate::sidebar::tab_switcher::KEY_ID {

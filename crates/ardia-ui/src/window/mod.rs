@@ -49,6 +49,7 @@ pub mod profile_pager;
 pub mod retiring_page;
 pub(crate) mod root_wake;
 pub mod saved_frame;
+mod send_tab;
 pub mod sidebar_peek;
 pub mod sidebar_press_away;
 pub mod slide_frames;
