@@ -15,14 +15,14 @@ use crate::control_areas::Rig;
 
 const STORY: &str = "https://story.example/chapter";
 
-struct Other {
-    engine: Arc<SyncEngine>,
+pub(crate) struct Other {
+    pub(crate) engine: Arc<SyncEngine>,
     store: Arc<BrowserStore>,
     _data: tempfile::TempDir,
 }
 
 impl Other {
-    fn joining(rig: &Rig, folder: &str, name: &str) -> Other {
+    pub(crate) fn joining(rig: &Rig, folder: &str, name: &str) -> Other {
         let data = tempfile::tempdir().expect("data");
         let store = Arc::new(fresh_store(name));
         let engine = SyncEngine::with_parts(
@@ -90,7 +90,7 @@ fn places_of(rig: &mut Rig, url: &str) -> Vec<Value> {
         .collect()
 }
 
-fn open(rig: &mut Rig, kind: WindowKind, url: &str) -> String {
+pub(crate) fn open(rig: &mut Rig, kind: WindowKind, url: &str) -> String {
     let window = rig
         .app
         .dispatch_action(Action::OpenWindow {

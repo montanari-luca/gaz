@@ -50,6 +50,14 @@ impl MainThread for AppCoordinator {
         self.keep_place_in(tab, url, place);
     }
 
+    fn list_received_file(&self, profile: &ProfileId, id: &str, file: &std::path::Path, size: u64) {
+        self.list_received(profile, id, file, size);
+    }
+
+    fn tell_of_drop(&self, profile: &ProfileId, notice: &ardia_state::drops::DropNotice) {
+        self.say_of_drop(profile, notice);
+    }
+
     fn call(
         &self,
         profile: &ProfileId,

@@ -207,6 +207,7 @@ mod quote_link;
 #[cfg(test)]
 mod race_lab;
 pub mod reader;
+mod received_drops;
 pub mod reconcile;
 pub mod recorder;
 mod relaunch;

@@ -39,6 +39,7 @@ mod restore_tags;
 mod route_shortcut_parity;
 mod scheduled_opening;
 mod selection_search;
+mod sent_texts;
 mod shared_tab_hand_over;
 mod shutdown_exit;
 mod state_invariants;

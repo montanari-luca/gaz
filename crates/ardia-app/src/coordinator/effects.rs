@@ -65,6 +65,10 @@ pub enum ShellEffect {
         window: Option<WindowId>,
     },
     PluginPageMenu(TabId),
+    SendToDevice {
+        window: WindowId,
+        text: String,
+    },
     InstallMenu,
     Copy(String),
     CopyDiagnostics(String),
