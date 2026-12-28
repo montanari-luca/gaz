@@ -855,6 +855,7 @@ jobs:
             /scripts/lib/launchEnv.mjs
             /scripts/lib/pid.mjs
             /scripts/verify-packaged-features.mjs
+            /crates/ardia-app/src/updater/channel.rs
             /scripts/windows/*.ps1
             /scripts/windows/app-symbols.mjs
             /scripts/windows/installer/

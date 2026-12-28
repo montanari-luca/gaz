@@ -53,6 +53,10 @@ test("the installer is made only from an app that opened, and turns on no update
   assert.ok(at("smoke-gpui.ps1") >= 0 && at("smoke-gpui.ps1") < at("make-installer.ps1"));
   assert.ok(at("make-installer.ps1") < at("installer-check.ps1"));
   assert.doesNotMatch(read(WORKFLOW), /ARDIA_UPDATE_FEED|sign-update/);
+  const { with: options } = jobs["gaz-x64-installer"].steps.find(({ uses = "" }) => uses.startsWith("actions/checkout@"));
+  for (const [, path] of read("scripts/verify-packaged-features.mjs").matchAll(/new URL\("\.\.\/([^"]+)"/g)) {
+    assert.ok(options["sparse-checkout"].split("\n").includes(`/${path}`), `the feature check reads ${path}`);
+  }
   assert.match(read("crates/ardia-app/src/updater/channel.rs"), /^pub const OWN_FEED: bool = false;$/m);
 });
 
