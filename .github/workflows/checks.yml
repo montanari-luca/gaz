@@ -18,6 +18,7 @@ on:
       - "apps/cli/**"
       - "apps/docs/**"
       - "apps/vault/**"
+      - "apps/relay/**"
       - "apps/iphone/**"
       - "apps/android/**"
       - "apps/bot/**"
@@ -145,6 +146,7 @@ jobs:
             /packages/ardiacore/tests/*.test.mjs
             /apps/site/src/**/*.test.ts
             /apps/docs/scripts/*.test.mjs
+            /apps/relay/test/*.test.mjs
             /apps/browser/src/boundaries.test.mjs
           sparse-checkout-cone-mode: false
       - id: green
@@ -221,6 +223,7 @@ jobs:
                 "apps/cli/**",
                 "apps/docs/**",
                 "apps/vault/**",
+                "apps/relay/**",
                 "apps/iphone/**",
                 "apps/android/**",
                 "apps/bot/**",
