@@ -194,7 +194,7 @@ impl Lane<'_> {
                 .get(&file.blob, part)
                 .map_err(|problem| match trouble(problem) {
                     Trouble::ForGood(_) => Trouble::ForNow(DropProblem::Unreachable),
-                    trouble => trouble,
+                    later @ Trouble::ForNow(_) => later,
                 })?
                 .ok_or(Trouble::ForGood(DropProblem::Lost))?;
             let bytes = open_part(self.keys, file, part, &sealed)

@@ -377,7 +377,6 @@ impl Shelf {
             match placed? {
                 Placed::Here => {
                     super::steps::point();
-                    let _ = File::open(folder).and_then(|folder| folder.sync_all());
                     return Ok(Some(place));
                 }
                 Placed::NameTaken => {}

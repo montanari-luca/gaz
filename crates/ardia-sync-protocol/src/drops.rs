@@ -200,6 +200,7 @@ pub fn name_on_disk(name: &str, copy: usize) -> String {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -277,7 +278,9 @@ mod tests {
             assert!(!is_read(&value), "without {missing}");
         }
         let mut both = whole.clone();
-        both["x"] = json!("text");
+        both.as_object_mut()
+            .unwrap()
+            .insert("x".into(), json!("text"));
         assert!(!is_read(&both));
         let text = |text: &str| record(Dropped::Text(text.into())).to_value();
         assert!(is_read(&text(&"x".repeat(MAX_TEXT_BYTES))));

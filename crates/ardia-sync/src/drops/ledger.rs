@@ -421,7 +421,7 @@ impl Ledger {
                         false
                     } else {
                         if !self.taking.contains_key(&key) {
-                            waiting.push((key.clone(), record));
+                            waiting.push((key, record));
                             continue;
                         }
                         true

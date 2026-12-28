@@ -219,11 +219,9 @@ fn every_step(run: impl Fn(usize) -> bool + Sync) -> usize {
     };
     std::thread::scope(|threads| {
         let runs = &runs;
-        let tasks: Vec<_> = (0..TASKS)
-            .map(|first| threads.spawn(move || runs(first)))
-            .collect();
-        let ends = tasks.into_iter().map(|task| task.join().unwrap());
-        ends.min().unwrap()
+        let tasks: [_; TASKS] = std::array::from_fn(|first| threads.spawn(move || runs(first)));
+        let ends = tasks.map(|task| task.join().unwrap());
+        ends.into_iter().min().unwrap()
     })
 }
 
