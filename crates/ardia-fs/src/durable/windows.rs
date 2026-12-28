@@ -50,7 +50,7 @@ pub(super) fn verbatim(absolute: &[u16]) -> Vec<u16> {
     wide
 }
 
-fn wide(path: &Path) -> io::Result<Vec<u16>> {
+pub(crate) fn wide(path: &Path) -> io::Result<Vec<u16>> {
     let absolute = std::path::absolute(path)?;
     Ok(verbatim(
         &absolute.as_os_str().encode_wide().collect::<Vec<u16>>(),
