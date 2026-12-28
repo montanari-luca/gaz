@@ -19,7 +19,13 @@ fn cannot_be_exclusive(error: &io::Error) -> bool {
 }
 
 pub fn place_new(from: &Path, to: &Path) -> io::Result<Placed> {
-    place_with(from, to, rename_new)
+    let placed = place_with(from, to, rename_new)?;
+    if placed == Placed::Here
+        && let Some(folder) = to.parent()
+    {
+        let _ = crate::durable::sync_folder(folder);
+    }
+    Ok(placed)
 }
 
 fn place_with(

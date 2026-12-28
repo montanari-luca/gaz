@@ -276,7 +276,7 @@ fn refused(target: &Path, kind: Refused) -> io::Result<()> {
     }
 }
 
-fn sync_folder(folder: &Path) -> io::Result<()> {
+pub(crate) fn sync_folder(folder: &Path) -> io::Result<()> {
     #[cfg(test)]
     SYNCED_FOLDERS
         .lock()

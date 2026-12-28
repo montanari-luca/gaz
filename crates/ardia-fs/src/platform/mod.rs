@@ -1,5 +1,6 @@
+#[cfg_attr(unix, path = "../arrival/unix.rs")]
 #[cfg_attr(windows, path = "../arrival/windows.rs")]
-#[cfg_attr(not(windows), path = "../arrival/other.rs")]
+#[cfg_attr(not(any(unix, windows)), path = "../arrival/unsupported.rs")]
 pub(crate) mod arrival;
 #[cfg(unix)]
 #[path = "../atomic/platform/mod.rs"]
