@@ -1099,8 +1099,7 @@ impl SyncEngine {
                 now_ms(),
             )
         };
-        self.drops
-            .dress(&mut snapshot.view, self.keys.keys().as_deref());
+        self.show_drops(&mut snapshot.view);
         #[cfg(test)]
         if let Some(built) = built {
             built();
@@ -1628,7 +1627,7 @@ impl SyncEngine {
             removed_profile_keys: Arc::new(links::removed_record_keys(&doc, &inner.scopes, &state)),
             removed_device_keys: Arc::new(links::removed_device_keys(&doc, &inner.scopes)),
             keys: self.keys.keys(),
-            drops: self.drops.clone(),
+            drops: Some(self.drops.clone()),
             host: self.host.clone(),
             view,
             doc: inner.doc.clone(),
@@ -1906,10 +1905,7 @@ impl SyncEngine {
                 }
                 if !self.host.state().profiles.contains_key(&profile) {
                     doc.profiles.shift_remove(&profile_id);
-                    if let Some(Value::Object(sends)) = doc.extra.get_mut("sends") {
-                        sends.shift_remove(&scope);
-                    }
-                    drops::ledger::Ledger::forget_scope(&mut doc, &scope);
+                    drops::forget_sends(&mut doc, &scope);
                     drop(doc);
                     inner.scopes.shift_remove(&scope);
                 }
@@ -2261,8 +2257,7 @@ impl SyncEngine {
             let error = format!(
                 "Sync was turned off, but the disk hasn't confirmed it yet, so its key is kept until it does: {problem}"
             );
-            self.memory.lock().clear();
-            self.drops.clear();
+            self.forget_what_is_running();
             drop(claimed.take());
             self.settle_settings_without_sync();
             self.publish_status(SyncState::Off, Some(error.clone()), None);
@@ -2278,8 +2273,7 @@ impl SyncEngine {
             self.schedule(Duration::from_millis(AFTER_EDIT_MS));
             return Err(error);
         }
-        self.memory.lock().clear();
-        self.drops.clear();
+        self.forget_what_is_running();
         {
             let mut schedule = self.schedule.lock();
             schedule.forget_wakes();

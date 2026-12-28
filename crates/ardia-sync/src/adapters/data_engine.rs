@@ -256,7 +256,7 @@ pub mod fake {
             removed_profile_keys: Arc::new(Default::default()),
             removed_device_keys: Arc::new(Default::default()),
             keys: Some(Arc::new(keys)),
-            drops: Arc::new(crate::drops::Drops::new(&std::env::temp_dir())),
+            drops: None,
         };
         install(&cx, engine.clone());
         (cx, engine)

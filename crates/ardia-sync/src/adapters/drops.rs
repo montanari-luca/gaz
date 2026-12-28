@@ -91,8 +91,8 @@ impl Adapter for DropsAdapter {
     }
 
     fn extract(&mut self, cx: &ExtractContext) -> Option<Extraction> {
-        let keys = self.cx.keys.clone()?;
-        let texts = self.cx.drops.shelf.texts(&keys);
+        let (keys, drops) = (self.cx.keys.clone()?, self.cx.drops.clone()?);
+        let texts = drops.shelf.texts(&keys);
         let settled = self.change(|ledger, me| ledger.settle(me, cx.now, &Chain(cx), &texts));
         self.tell(&settled.arrived, &texts);
         let ignored = settled.ignored;
@@ -117,10 +117,10 @@ impl Adapter for DropsAdapter {
         changed: &IndexSet<String>,
         records: &ApplyRecords,
     ) -> bool {
-        let Some(keys) = self.cx.keys.clone() else {
+        let (Some(keys), Some(drops)) = (self.cx.keys.clone(), self.cx.drops.clone()) else {
             return false;
         };
-        let texts = self.cx.drops.shelf.texts(&keys);
+        let texts = drops.shelf.texts(&keys);
         let news = changed
             .iter()
             .filter_map(|key| Some((key.as_str(), visible.get(key)?)));

@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -81,6 +82,17 @@ impl DropProblem {
             DropProblem::NotNow => "Sync isn’t ready yet. Try again in a moment.",
         }
     }
+}
+
+pub fn file_to_send(file: &Path) -> Result<u64, DropProblem> {
+    let meta = std::fs::metadata(file).map_err(|_| DropProblem::Unreadable)?;
+    if !meta.is_file() {
+        return Err(DropProblem::NotAFile);
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(DropProblem::TooLarge);
+    }
+    Ok(meta.len())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -156,7 +156,7 @@ pub struct CycleContext {
     pub removed_profile_keys: Arc<std::collections::HashSet<String>>,
     pub removed_device_keys: Arc<std::collections::HashSet<String>>,
     pub keys: Option<Arc<ardia_state::sync_engine::sync_core::SyncKeys>>,
-    pub(crate) drops: Arc<crate::drops::Drops>,
+    pub drops: Option<Arc<crate::drops::Drops>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

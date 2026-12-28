@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use ardia_state::ProfileId;
 use ardia_state::drops::{
-    Contents, DropFile, DropNotice, DropProblem, MAX_FILE_BYTES, MOST_DEVICES, Parcel, Parcels,
-    Stage, as_a_file,
+    Contents, DropFile, DropNotice, DropProblem, MOST_DEVICES, Parcel, Parcels, Stage, as_a_file,
+    file_to_send,
 };
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{SendTo, SyncEngineView, SyncState, relay_address};
@@ -58,7 +58,7 @@ struct Turn {
     is_wanted: bool,
 }
 
-pub(crate) struct Drops {
+pub struct Drops {
     pub(crate) shelf: Shelf,
     moving: Mutex<HashMap<String, Moving>>,
     sending: Mutex<Turn>,
@@ -316,7 +316,23 @@ impl Desk for EngineDesk<'_> {
     }
 }
 
+pub(crate) fn forget_sends(doc: &mut SyncDoc, scope: &str) {
+    if let Some(Value::Object(sends)) = doc.extra.get_mut("sends") {
+        sends.shift_remove(scope);
+    }
+    Ledger::forget_scope(doc, scope);
+}
+
 impl SyncEngine {
+    pub(crate) fn show_drops(&self, view: &mut SyncEngineView) {
+        self.drops.dress(view, self.keys.keys().as_deref());
+    }
+
+    pub(crate) fn forget_what_is_running(&self) {
+        self.memory.lock().clear();
+        self.drops.clear();
+    }
+
     pub(crate) fn tell_of_drop(&self, profile: &ProfileId, notice: DropNotice) {
         let profile = profile.clone();
         self.host
@@ -407,13 +423,7 @@ impl SyncEngine {
         file: &Path,
         to: &SendTo,
     ) -> Result<(), DropProblem> {
-        let meta = std::fs::metadata(file).map_err(|_| DropProblem::Unreadable)?;
-        if !meta.is_file() {
-            return Err(DropProblem::NotAFile);
-        }
-        if meta.len() > MAX_FILE_BYTES {
-            return Err(DropProblem::TooLarge);
-        }
+        file_to_send(file)?;
         self.send_bytes(profile, to, |shelf, blob, keys| {
             shelf.stage(file, blob, keys)
         })

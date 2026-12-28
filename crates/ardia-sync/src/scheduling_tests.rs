@@ -159,15 +159,15 @@ fn a_page_long_past_is_deleted_and_one_this_version_cannot_read_is_left_alone() 
 }
 
 #[test]
-fn a_device_says_that_it_opens_scheduled_pages_and_the_others_see_it() {
+fn a_device_says_what_it_takes_and_the_others_see_it() {
     let (_folder, a, b) = paired();
     let targets = &a.engine.published().view.send_targets[&home()];
-    assert!(targets.len() == 1 && targets[0].opens_schedules);
+    assert!(targets.len() == 1 && targets[0].opens_schedules && targets[0].takes_drops);
     let inner = b.engine.inner.lock();
     let devices = inner.scopes[super::APP_SCOPE].visible(DEVICE);
     assert_eq!(devices.len(), 2);
     for record in devices.values() {
-        assert_eq!(record["f"], json!(["send", "sched"]));
+        assert_eq!(record["f"], json!(["send", "sched", "drop"]));
     }
 }
 

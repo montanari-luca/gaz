@@ -401,7 +401,13 @@ fn a_phone_that_knows_nothing_of_sent_texts_keeps_them_and_is_not_offered() {
         let mut doc = mac.engine.doc.lock();
         let scope = profile_scope(&doc.profiles[home.as_str()].sync_id);
         let keys = mac.engine.keys.keys().unwrap();
-        assert!(mac.engine.drops.shelf.texts(&keys).keep("milk", "Bring milk"));
+        assert!(
+            mac.engine
+                .drops
+                .shelf
+                .texts(&keys)
+                .keep("milk", "Bring milk")
+        );
         let mut ledger = Ledger::of(&doc, &scope);
         ledger.queue_text("milk", &["ELSEWHERE".into()], now_ms());
         ledger.store(&mut doc, &scope);
