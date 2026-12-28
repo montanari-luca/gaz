@@ -82,9 +82,9 @@ impl Held {
 }
 
 fn parcels<'a>(status: &'a SyncStatus, profile: &ProfileId) -> Option<&'a Parcels> {
-    let is_on =
+    let is_running =
         status.enabled && status.device_id.is_some() && status.engine.state != SyncState::Locked;
-    status.engine.parcels.get(profile).filter(|_| is_on)
+    status.engine.parcels.get(profile).filter(|_| is_running)
 }
 
 fn targets<'a>(
