@@ -2,9 +2,7 @@ use gpui::{
     AnyElement, Context, Entity, ParentElement, SharedString, Styled, Window, div, prelude::*,
 };
 
-use super::{
-    PhraseChange, SyncSheet, SyncUi, ask, button, cmd, command, open, refresh, row, sheet_title,
-};
+use super::{SyncSheet, SyncUi, ask, button, cmd, command, open, refresh, row, sheet_title};
 use crate::host::Confirmation;
 use crate::primitives::controls::{ButtonKind, Notice, NoticeTone, text_field};
 use crate::primitives::sheets::{Dialog, dialog_actions};
@@ -13,7 +11,7 @@ use crate::primitives::tokens::typography::TextRole;
 use crate::primitives::tokens::{SheetSize, space};
 use crate::scale::px;
 use crate::settings::SettingsWindowView;
-use crate::sync_api::{FolderInfo, PhraseText, SyncAction, SyncAnswer, relay_sign_in_offered};
+use crate::sync_api::{PhraseText, SyncAction, SyncAnswer, relay_sign_in_offered};
 
 pub const SET_UP: &str = "Set Up with Cloudflare…";
 pub const MOVE: &str = "Move to Cloudflare…";
@@ -224,19 +222,7 @@ fn join(view: &mut SettingsWindowView, window: &mut Window, cx: &mut Context<Set
         return;
     };
     closed(view, cx);
-    let sheet = SyncSheet::Phrase {
-        folder: Some(FolderInfo {
-            path: location,
-            exists: true,
-            writable: true,
-            has_sync_data: true,
-            ..FolderInfo::default()
-        }),
-        change: PhraseChange::None,
-        busy: false,
-        error: None,
-    };
-    open(view, sheet, window, cx);
+    super::join::ask_at(view, location, window, cx);
 }
 
 pub(super) fn offer_row(view: &SettingsWindowView) -> AnyElement {
@@ -326,7 +312,7 @@ pub(super) fn relay_sheet(
         let detail = if moving {
             "It holds a different sync. Start over to replace it, or cancel and keep syncing the way you do now."
         } else {
-            "Another device set it up. Connect with its recovery phrase, or start over with a new, empty relay."
+            "Another device set it up. Connect and approve this one there, or start over with a new, empty relay."
         };
         let connect = (!moving).then(|| {
             button(

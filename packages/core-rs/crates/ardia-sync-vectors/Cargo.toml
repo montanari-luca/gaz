@@ -7,7 +7,7 @@ publish.workspace = true
 
 [dev-dependencies]
 ardia-crypto = { workspace = true, features = ["rustcrypto", "ed25519"] }
-ardia-sync-core = { workspace = true, features = ["rustcrypto"] }
+ardia-sync-core = { workspace = true, features = ["rustcrypto", "pairing"] }
 base64.workspace = true
 serde_json.workspace = true
 zeroize.workspace = true

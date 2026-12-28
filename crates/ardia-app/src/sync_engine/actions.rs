@@ -31,6 +31,13 @@ fn disclose<T>(
     reveal(words)
 }
 
+fn done(outcome: Result<(), String>) -> SyncAnswer {
+    match outcome {
+        Ok(()) => SyncAnswer::Done,
+        Err(problem) => SyncAnswer::Failed(problem),
+    }
+}
+
 fn kit_date() -> String {
     recovery_kit::created_date(ardia_state::store::now_ms())
 }
@@ -137,6 +144,23 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             engine.forget_relay_login();
             SyncAnswer::Done
         }
+        SyncAction::JoinRequests => match engine.join_requests() {
+            Ok(requests) => SyncAnswer::Requests(requests),
+            Err(problem) => SyncAnswer::Failed(problem),
+        },
+        SyncAction::AnswerJoin { id, approve: false } => done(engine.decline_join(&id)),
+        SyncAction::AnswerJoin { id, approve: true } => {
+            match disclose(context, |words| Some(engine.approve_join(&id, &words))) {
+                Some(approved) => done(approved),
+                None => SyncAnswer::Flag(false),
+            }
+        }
+        SyncAction::AskToJoin { location } => done(engine.ask_to_join(&location)),
+        SyncAction::JoinProgress => SyncAnswer::Joining(engine.join_progress()),
+        SyncAction::StopJoining => {
+            engine.stop_joining();
+            SyncAnswer::Done
+        }
         SyncAction::FolderInfo(path) => SyncAnswer::Folder(engine.folder_answer(path)),
         SyncAction::AddRemoteProfile(sync_id) => {
             SyncAnswer::Flag(engine.add_remote_profile(&sync_id).is_some())
@@ -147,9 +171,26 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         SyncAction::RemoveDevice(id) => SyncAnswer::Flag(engine.remove_device(&id)),
         SyncAction::RecoveryWords => SyncAnswer::Words(disclose(context, Some)),
         SyncAction::RecoveryQrCode => {
+            let on_relay = engine
+                .published()
+                .folder
+                .is_some_and(|folder| ardia_ui::sync_api::relay_address(&folder).is_some());
             let code = disclose(context, |words| {
-                recovery_kit::qr_png(&words, recovery_kit::QR_SCALE)
+                if !on_relay {
+                    return recovery_kit::qr_png(&words, recovery_kit::QR_SCALE).map(Ok);
+                }
+                match engine.relay_invite(&words) {
+                    Ok(invite) => {
+                        recovery_kit::qr_png(std::slice::from_ref(&*invite), recovery_kit::QR_SCALE)
+                            .map(Ok)
+                    }
+                    Err(problem) => Some(Err(problem)),
+                }
             });
+            let code = match code.transpose() {
+                Ok(code) => code,
+                Err(problem) => return SyncAnswer::Failed(problem),
+            };
             ardia_telemetry::counts::count(if code.is_some() {
                 "sync_codes_shown"
             } else {

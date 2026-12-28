@@ -373,11 +373,15 @@ export class Relay {
     const now = this.now();
     this.together(() => {
       this.sql.exec("DELETE FROM mail WHERE until <= ?", now);
+      const [known] = this.rows("SELECT bytes FROM mail WHERE id = ? AND step = ?", id, step);
+      if (known) {
+        if (!same(known.bytes, bytes)) refuse(409, "exists");
+        return;
+      }
       const [{ asks, kept }] = this.rows("SELECT COALESCE(SUM(step = 'ask'), 0) AS asks, COUNT(*) AS kept FROM mail");
       if (kept >= MAX_MAIL_KEPT || (step === "ask" && asks >= MAX_ASKS)) refuse(429, "busy");
       const [first] = this.rows("SELECT until FROM mail WHERE id = ? ORDER BY until LIMIT 1", id);
       if (step !== "ask" && step !== "gift" && !first) refuse(404, "expired");
-      if (this.rows("SELECT 1 FROM mail WHERE id = ? AND step = ?", id, step).length) refuse(409, "exists");
       this.sql.exec(
         "INSERT INTO mail (id, step, until, bytes) VALUES (?, ?, ?, ?)",
         id,
@@ -401,7 +405,10 @@ export class Relay {
 
   "GET mail"() {
     return json({
-      asks: this.rows("SELECT id FROM mail WHERE step = 'ask' AND until > ?", this.now()).map((row) => row.id),
+      asks: this.rows(
+        "SELECT id FROM mail WHERE step = 'ask' AND until > ? AND id NOT IN (SELECT id FROM mail WHERE step = 'grant')",
+        this.now(),
+      ).map((row) => row.id),
     });
   }
 
@@ -411,7 +418,7 @@ export class Relay {
     return this.together(() => {
       const [row] = this.rows("SELECT bytes FROM mail WHERE id = ? AND step = ? AND until > ?", id, step, this.now());
       if (!row) refuse(404, "none");
-      if (step === "gift" || step === "grant") this.sql.exec("DELETE FROM mail WHERE id = ?", id);
+      if (step === "gift") this.sql.exec("DELETE FROM mail WHERE id = ?", id);
       return binary(row.bytes);
     });
   }

@@ -281,6 +281,25 @@ relay's address to the old folder (scope `moved`). Every device, the mover inclu
 this same chain, and uploads everything it has, so no device's edits depend on another's. Nothing is undone after the note
 is written: another device may already have followed it. The old folder's files are left in place.
 
+### Connecting a device through the relay
+
+Both ways pass sealed letters through the relay's `mail`, which keeps them for five minutes. The relay never sees the
+recovery phrase or a key, and the format is pinned by the tests in
+`packages/core-rs/crates/ardia-sync-core/src/pairing.rs`.
+
+- **Scan.** The code holds the relay's address and a random secret, never the phrase. The phrase waits in a letter sealed
+  with a key made from that secret, and the relay hands it out once. Such a code is read only by the scanner inside Gaz,
+  never from a link: a link could make a device join someone else's sync.
+- **Compare a code.** The new device sends a fresh X25519 key. The other one commits to its own key and nonce before it sees
+  the new device's nonce, so neither the relay nor anyone between can steer the six digits both then show. The phrase is
+  sealed to the shared key only after the person approves. A device that is told no gets nothing.
+
+Every step can be repeated: the same letter sent twice succeeds, a different one in its place is refused. A second computer
+that sees the same request loses that race and stays out of it. A lost connection only delays a step. The model test in
+`crates/ardia-sync/src/relay/pairing_tests.rs` runs every order of six steps with and without lost replies.
+
+Requests are looked for only while Connect Another Device is open, and closing the window on either side ends its part.
+
 ## Merge
 
 Each scope holds a replica: `key → { h: HLC, v: value | null, o: [device, seq] }`.

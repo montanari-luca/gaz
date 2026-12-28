@@ -18,6 +18,7 @@ test("a new device pairs step by step, and each side can only send its own steps
   assert.equal((await door("ask", "key")).status, 200);
   assert.deepEqual(watching.sent.at(-1), { seq: 0, mail: id });
   assert.equal((await door("ask", "other")).json.error, "exists");
+  assert.equal((await door("ask", "key")).status, 200, "the same letter again is no conflict");
   for (const step of ["commit", "reveal", "grant", "gift"]) assert.equal((await door(step, "x")).status, 403);
   for (const step of ["ask", "nonce"]) assert.equal((await mail(step, "x")).status, 403);
   assert.deepEqual((await relay.call("GET", "/v1/mail")).json, { asks: [id] });
@@ -29,7 +30,7 @@ test("a new device pairs step by step, and each side can only send its own steps
   await mail("reveal", "r");
   await mail("grant", "sealed");
   assert.equal(text(await relay.call("GET", `/v1/door/${id}/grant`, outside)), "sealed");
-  assert.equal((await relay.call("GET", `/v1/door/${id}/grant`, outside)).json.error, "none");
+  assert.equal(text(await relay.call("GET", `/v1/door/${id}/grant`, outside)), "sealed", "a lost reply can be asked for again");
   assert.deepEqual((await relay.call("GET", "/v1/mail")).json, { asks: [] });
 });
 

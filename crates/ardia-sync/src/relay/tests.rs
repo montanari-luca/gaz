@@ -14,9 +14,9 @@ use crate::vault::{ChainStatus, Vault};
 
 const PATIENCE: Duration = Duration::from_secs(30);
 
-struct Host {
+pub(super) struct Host {
     process: Child,
-    address: String,
+    pub(super) address: String,
 }
 
 impl Host {
@@ -327,7 +327,7 @@ fn a_listening_device_hears_what_others_write_and_when_the_relay_goes_away() {
     );
 }
 
-fn on_relay(name: &str) -> (Mac, Host) {
+pub(super) fn on_relay(name: &str) -> (Mac, Host) {
     let device = mac(name);
     let mut host = None;
     device

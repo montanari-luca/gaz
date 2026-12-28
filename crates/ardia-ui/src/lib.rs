@@ -45,6 +45,7 @@ pub mod store_link;
 pub mod swipe_pager;
 pub mod switch_tab;
 pub mod sync_api;
+pub mod sync_join;
 pub mod theme_editor;
 pub mod updater_types;
 pub mod window;

@@ -9,8 +9,9 @@ use crate::settings::SettingsWindowView;
 use crate::settings::sync_sheets::SyncSheet;
 use crate::settings::sync_sheets::relay::RelayStep;
 use crate::sync_api::{
-    FolderInfo, SyncAction, SyncAnswer, SyncState, relay_location, relay_sign_in_offered,
+    FolderInfo, Joining, SyncAction, SyncAnswer, SyncState, relay_location, relay_sign_in_offered,
 };
+use crate::sync_join::POLL;
 
 const ADDRESS: &str = "gaz-relay.someone.workers.dev";
 
@@ -119,12 +120,23 @@ fn a_relay_that_is_already_there_can_be_joined(cx: &mut TestAppContext) {
         assert!(shown(cx, handle, part), "{part}");
     }
     run(cx, handle, "relayJoin");
+    assert_eq!(sheet(cx, handle), Some("join"));
+    assert!(shown(cx, handle, "sync-join-waiting"));
+    assert!(!shown(cx, handle, "sync-join-name"), "the relay is known");
+    for wanted in [
+        |action: &SyncAction| matches!(action, SyncAction::ForgetRelayLogin),
+        |action: &SyncAction| matches!(action, SyncAction::AskToJoin { .. }),
+    ] {
+        assert!(host.sync_actions().iter().any(wanted));
+    }
+    host.queue_sync_answer(SyncAnswer::Joining(Joining::Over("Too late.".into())));
+    cx.executor().advance_clock(POLL);
+    cx.run_until_parked();
+    assert!(shown(cx, handle, "sync-join-error"));
+    run(cx, handle, "joinAgain");
+    assert!(shown(cx, handle, "sync-join-waiting"));
+    run(cx, handle, "joinPhrase");
     assert_eq!(sheet(cx, handle), Some("phrase"));
-    assert!(
-        host.sync_actions()
-            .iter()
-            .any(|action| matches!(action, SyncAction::ForgetRelayLogin))
-    );
     let input = handle
         .read_view(cx, |view, _| view.sync.phrase_input.clone())
         .unwrap();

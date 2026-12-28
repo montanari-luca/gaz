@@ -420,6 +420,7 @@ pub fn main() {
             settings::shoot_the_theme_editor_hex_field_in_settings,
         ),
         ("sync-relay", sync::shoot_the_relay_setup),
+        ("sync-pairing", sync::shoot_connecting_a_device),
         ("settings-plugins", plugins::shoot_the_plugins_settings),
         ("control-pill", plugins::shoot_the_control_pill),
         ("tab-containers", containers::shoot_tab_containers),

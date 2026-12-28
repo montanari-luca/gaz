@@ -3430,6 +3430,29 @@
       "detected": false
     },
     {
+      "id": "desktop-sync-relay:join-requests",
+      "source": "sync-relay",
+      "guard": "A list of requests is capped at eight well-formed names and each letter at 16 KB. A device's name is stripped of hidden characters and cut short before it is shown, and a request can be approved only after its number is agreed: the recovery phrase is then sealed to that device alone, once the owner has confirmed it is them.",
+      "checks": [
+        "crates/ardia-sync/src/relay/pairing.rs#fn asks",
+        "crates/ardia-sync/src/relay/pairing.rs#fn approve",
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn clean_name",
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn answered"
+      ],
+      "detected": false
+    },
+    {
+      "id": "desktop-sync-relay:own-request",
+      "source": "sync-relay",
+      "guard": "The other device is bound to its key and nonce before this device shows its own, so a relay in the middle makes the two numbers differ. A grant is used only if it opens with the agreed key and holds a recovery phrase; anything else ends the request.",
+      "checks": [
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn revealed",
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn settle",
+        "crates/ardia-sync/src/relay/pairing.rs#fn phrase_in"
+      ],
+      "detected": false
+    },
+    {
       "id": "desktop-sync-relay:move-note",
       "source": "sync",
       "guard": "A note that sync moved is followed only if it opens with the sync key, names a well-formed relay address and that relay already holds this same sync. At most a few addresses are tried in a cycle.",

@@ -36,6 +36,16 @@ pub enum SyncAction {
     },
     OpenRelayTokenPage,
     ForgetRelayLogin,
+    JoinRequests,
+    AnswerJoin {
+        id: String,
+        approve: bool,
+    },
+    AskToJoin {
+        location: String,
+    },
+    JoinProgress,
+    StopJoining,
     FolderInfo(Option<String>),
     AddRemoteProfile(String),
     RemoveRemoteProfile(String),
@@ -91,6 +101,8 @@ pub enum SyncAnswer {
     Flag(bool),
     Recreated(FolderRecreateResult),
     RelayFound(String),
+    Requests(Vec<JoinRequest>),
+    Joining(Joining),
 }
 
 pub type SyncReply = futures::channel::oneshot::Receiver<SyncAnswer>;

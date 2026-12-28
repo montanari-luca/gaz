@@ -15,6 +15,7 @@ pub(crate) struct Link {
     session: parking_lot::Mutex<Option<Arc<Session>>>,
     live: Live,
     pub(super) desk: parking_lot::Mutex<super::setup::Desk>,
+    pub(super) pairing: parking_lot::Mutex<super::pairing::Pairing>,
 }
 
 impl Link {

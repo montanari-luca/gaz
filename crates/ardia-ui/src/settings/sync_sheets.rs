@@ -26,7 +26,7 @@ use crate::primitives::tokens::{SheetSize, line_height, radius, space, type_size
 use crate::settings::SettingsWindowView;
 use crate::sync_api::{
     FolderInfo, PhraseText, RemoteProfile, SyncAction, SyncAnswer, SyncState, SyncedDevice, WORDS,
-    device_detail, joined_message, looking_for_profiles, phrase_problem_text, phrase_word_count,
+    device_detail, looking_for_profiles, phrase_problem_text, phrase_word_count,
     remote_profile_description,
 };
 
@@ -73,11 +73,12 @@ pub enum PhraseChange {
     ChooseThenReenter,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum RecoveryFeedback {
     CodeHidden,
     WordsHidden,
     Failed,
+    Problem(String),
 }
 
 #[derive(Clone, Debug)]
@@ -103,6 +104,9 @@ pub enum SyncSheet {
         step: relay::RelayStep,
         error: Option<String>,
     },
+    Join {
+        typed: bool,
+    },
     Stop,
     DeleteData {
         understood: bool,
@@ -126,6 +130,7 @@ impl SyncSheet {
             SyncSheet::Joined => "joined",
             SyncSheet::Connect { .. } => "connect",
             SyncSheet::Relay { .. } => "relay",
+            SyncSheet::Join { .. } => "join",
             SyncSheet::Stop => "stop",
             SyncSheet::DeleteData { .. } => "deleteData",
         }
@@ -147,6 +152,7 @@ pub struct SyncUi {
     tick: Option<gpui::Task<()>>,
     phrase_watch: Option<gpui::Subscription>,
     pub relay: relay::RelayUi,
+    pub join: join::JoinUi,
 }
 
 impl SyncUi {
@@ -160,6 +166,7 @@ impl SyncUi {
         cx: &mut Context<SettingsWindowView>,
     ) {
         relay::set_style(self, &style, cx);
+        join::set_style(self, &style, cx);
         if let Some(input) = &self.phrase_input {
             input.update(cx, |input, cx| input.set_style(style, cx));
         }
@@ -238,6 +245,7 @@ fn open(
 ) {
     let phrase = matches!(sheet, SyncSheet::Phrase { .. });
     let kit = matches!(sheet, SyncSheet::RecoveryKit { .. });
+    join::left(view, cx);
     view.sync.sheet_generation = view.sync.sheet_generation.wrapping_add(1);
     view.sync.sheet = Some(sheet);
     if phrase {
@@ -316,6 +324,7 @@ pub fn close(
         return;
     }
     relay::closed(view, cx);
+    join::left(view, cx);
     view.sync.sheet = None;
     window.focus(&view.focus, cx);
     cx.notify();
@@ -369,8 +378,10 @@ fn show_menu(
     .detach();
 }
 
+mod arrival;
 mod connect;
 mod in_window_menus;
+pub mod join;
 mod menus;
 pub mod relay;
 
@@ -549,7 +560,13 @@ fn request_recovery(
 ) {
     let generation = view.sync.sheet_generation;
     let show_code = matches!(action, SyncAction::RecoveryQrCode);
-    ask(view, action, cx, move |view, answer, _| {
+    let is_invite = show_code && join::own_relay(view).is_some();
+    ask(view, action, cx, move |view, answer, cx| {
+        if let SyncAnswer::Image(Some(code)) = &answer
+            && is_invite
+        {
+            join::hide_later(Arc::downgrade(code), cx);
+        }
         if view.sync.sheet_generation == generation
             && let Some(SyncSheet::Connect {
                 qr,
@@ -565,6 +582,9 @@ fn request_recovery(
                 SyncAnswer::Words(found) if !show_code => {
                     *words = found;
                     words.is_none().then_some(RecoveryFeedback::WordsHidden)
+                }
+                SyncAnswer::Failed(problem) if is_invite => {
+                    Some(RecoveryFeedback::Problem(problem))
                 }
                 _ => Some(RecoveryFeedback::Failed),
             };
@@ -586,6 +606,7 @@ pub fn run(
     let locked = status.engine.state == SyncState::Locked;
     match command {
         _ if relay::run(view, command, window, cx) => {}
+        _ if join::run(view, command, window, cx) => {}
         "turnOn" | "menu:new" => turn_on(view, cx),
         "more" => show_menu(view, MORE_MENU, more_items(info.as_ref()), window, cx),
         "advanced" => show_menu(
@@ -643,16 +664,15 @@ pub fn run(
             }
         }
         "menu:stop" | "stop" => open(view, SyncSheet::Stop, window, cx),
-        "connect" => open(
-            view,
-            SyncSheet::Connect {
+        "connect" => {
+            let sheet = SyncSheet::Connect {
                 qr: None,
                 words: None,
                 feedback: None,
-            },
-            window,
-            cx,
-        ),
+            };
+            open(view, sheet, window, cx);
+            join::watch_requests(view, cx);
+        }
         "openICloud" => ask(view, SyncAction::OpenCloudSettings, cx, |_, _, _| {}),
         "recreate" => recreate(view, window, cx),
         "close" => close(view, window, cx),
@@ -972,11 +992,10 @@ fn submit_phrase(view: &mut SettingsWindowView, cx: &mut Context<SettingsWindowV
                     if let Some(input) = view.sync.phrase_input.clone() {
                         input.update(cx, |input, cx| input.set_text("", false, cx));
                     }
-                    view.sync.sheet = if joining {
-                        Some(SyncSheet::Joined)
-                    } else {
-                        None
-                    };
+                    view.sync.sheet = None;
+                    if joining {
+                        arrival::show(view, cx);
+                    }
                     view.sync.seen = None;
                     refresh(view, cx);
                 }
@@ -1391,69 +1410,6 @@ pub fn remote_profile_row(view: &SettingsWindowView, profile: &RemoteProfile) ->
     )
 }
 
-fn joined_sheet(view: &SettingsWindowView) -> AnyElement {
-    let p = view.look.p;
-    let engine = &view.sync_status.engine;
-    let remote = &engine.remote_profiles;
-    let error = (engine.state == SyncState::Stalled)
-        .then(|| engine.error.clone())
-        .flatten();
-    let addable = remote.iter().filter(|r| !r.waiting).count();
-    let subtitle = joined_message(
-        remote.len(),
-        view.sync_status.joining,
-        engine.pending,
-        error.as_deref(),
-        COMPUTER,
-        true,
-    );
-    let mut buttons = vec![button(
-        view,
-        "sync-joined-done",
-        "Done",
-        if addable > 1 {
-            ButtonKind::Plain
-        } else {
-            ButtonKind::Primary
-        },
-        false,
-        cmd("close"),
-    )];
-    if addable > 1 {
-        buttons.push(button(
-            view,
-            "sync-joined-add-all",
-            "Add All",
-            ButtonKind::Primary,
-            false,
-            cmd("addAll"),
-        ));
-    }
-    Dialog::sheet("sync-joined-sheet", SheetSize::L, &p)
-        .on_dismiss(view.emit.dismiss(command("close")))
-        .child(sheet_title(
-            format!("This {COMPUTER_TITLE} Is Syncing"),
-            Some(subtitle.into()),
-            None,
-            &p,
-        ))
-        .when(!remote.is_empty(), |this| {
-            this.child(
-                div()
-                    .mt(px(space::XL))
-                    .child(crate::primitives::list::group(
-                        &p,
-                        remote
-                            .iter()
-                            .map(|r| remote_profile_row(view, r))
-                            .collect::<Vec<_>>(),
-                    )),
-            )
-        })
-        .child(dialog_actions(None, None, buttons, &p))
-        .into_any_element()
-}
-
 pub fn numbered(index: usize) -> String {
     format!("{:>2} ", index + 1)
 }
@@ -1571,13 +1527,14 @@ pub fn sheet(view: &SettingsWindowView, cx: &gpui::App) -> Option<AnyElement> {
             busy,
             error,
         } => phrase_sheet(view, folder, change, busy, error, cx),
-        SyncSheet::Joined => joined_sheet(view),
+        SyncSheet::Joined => arrival::joined_sheet(view),
         SyncSheet::Connect {
             qr,
             words,
             feedback,
         } => connect_sheet(view, qr, words, feedback),
         SyncSheet::Relay { step, error } => relay::relay_sheet(view, step, error, cx),
+        SyncSheet::Join { typed } => join::join_sheet(view, typed, cx),
         SyncSheet::Stop => stop_sheet(view),
         SyncSheet::DeleteData { understood, busy } => delete_sheet(view, understood, busy),
     })
@@ -1910,6 +1867,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
             ));
         }
         rows.push(relay::offer_row(view));
+        rows.push(join::offer_row(view));
         out = out.child(crate::primitives::list::group(&p, lit(view, rows)));
         if let Some(failure) = view.sync.failure.clone() {
             out = out.child(caption(&p, failure, true));

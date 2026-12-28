@@ -6,6 +6,9 @@ mod live;
 mod moving;
 #[cfg(test)]
 mod moving_tests;
+mod pairing;
+#[cfg(test)]
+mod pairing_tests;
 pub mod setup;
 #[cfg(test)]
 mod setup_tests;
@@ -295,15 +298,7 @@ impl Relay {
     }
 
     fn endpoint(&self, path: &[&str]) -> Result<Url, Problem> {
-        let mut url = relay_url(&self.session.address)
-            .and_then(|url| Url::parse(&url).ok())
-            .ok_or(Problem::Gone)?;
-        url.path_segments_mut()
-            .map_err(|()| Problem::Gone)?
-            .clear()
-            .push("v1")
-            .extend(path);
-        Ok(url)
+        endpoint(&self.session.address, path)
     }
 
     fn settle(
@@ -338,10 +333,7 @@ impl Relay {
         if status.is_success() {
             return Ok(reply);
         }
-        let code = serde_json::from_slice::<Value>(&reply)
-            .ok()
-            .and_then(|reply| Some(reply.get("error")?.as_str()?.to_owned()));
-        let problem = refusal(status, code.as_deref());
+        let problem = refusal(status, error_code(&reply).as_deref());
         self.session.pause(problem);
         Err(problem)
     }
@@ -354,7 +346,7 @@ impl Relay {
         cap: usize,
         wait: Duration,
     ) -> Result<(StatusCode, Vec<u8>), Problem> {
-        let (runtime, client) = crate::http_client::HTTP
+        let (_, client) = crate::http_client::HTTP
             .as_ref()
             .ok_or(Problem::Unavailable)?;
         let mut request = client
@@ -365,23 +357,50 @@ impl Relay {
         if let Some(body) = body {
             request = request.body(body);
         }
-        runtime.block_on(async move {
-            let mut answer = request.send().await.map_err(|_| Problem::Unavailable)?;
-            let status = answer.status();
-            let mut reply = Vec::new();
-            while let Some(chunk) = answer.chunk().await.map_err(|_| Problem::Unavailable)? {
-                if reply.len() + chunk.len() > cap {
-                    return if status.is_success() {
-                        Err(Problem::Invalid)
-                    } else {
-                        Ok((status, Vec::new()))
-                    };
-                }
-                reply.extend_from_slice(&chunk);
-            }
-            Ok((status, reply))
-        })
+        exchange(request, cap)
     }
+}
+
+fn endpoint(address: &str, path: &[&str]) -> Result<Url, Problem> {
+    let mut url = relay_url(address)
+        .and_then(|url| Url::parse(&url).ok())
+        .ok_or(Problem::Gone)?;
+    url.path_segments_mut()
+        .map_err(|()| Problem::Gone)?
+        .clear()
+        .push("v1")
+        .extend(path);
+    Ok(url)
+}
+
+fn exchange(
+    request: reqwest::RequestBuilder,
+    cap: usize,
+) -> Result<(StatusCode, Vec<u8>), Problem> {
+    let (runtime, _) = crate::http_client::HTTP
+        .as_ref()
+        .ok_or(Problem::Unavailable)?;
+    runtime.block_on(async move {
+        let mut answer = request.send().await.map_err(|_| Problem::Unavailable)?;
+        let status = answer.status();
+        let mut reply = Vec::new();
+        while let Some(chunk) = answer.chunk().await.map_err(|_| Problem::Unavailable)? {
+            if reply.len() + chunk.len() > cap {
+                return if status.is_success() {
+                    Err(Problem::Invalid)
+                } else {
+                    Ok((status, Vec::new()))
+                };
+            }
+            reply.extend_from_slice(&chunk);
+        }
+        Ok((status, reply))
+    })
+}
+
+fn error_code(reply: &[u8]) -> Option<String> {
+    let reply: Value = serde_json::from_slice(reply).ok()?;
+    Some(reply.get("error")?.as_str()?.to_owned())
 }
 
 fn refusal(status: StatusCode, code: Option<&str>) -> Problem {
