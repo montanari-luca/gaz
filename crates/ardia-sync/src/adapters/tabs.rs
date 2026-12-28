@@ -14,6 +14,8 @@ use crate::summary;
 use crate::{Scopes, profile_scope};
 use ardia_state::sync_api::{DeviceKind, SendTo, device_label, device_symbol};
 
+use ardia_sync_protocol::place::PLACE;
+pub use ardia_sync_protocol::place::Place;
 pub use ardia_sync_protocol::tabs::{
     MAX_DEVICE_TABS, MAX_SENT_TITLE, MAX_SENT_URL, RECEIVED_KEPT_MS,
     SEND_LIFETIME_MS as SEND_KEPT_MS, is_web_url, sendable_url,
@@ -27,11 +29,42 @@ pub struct SendRecord {
     pub to: String,
     pub from: String,
     pub at: i64,
+    pub place: Option<Place>,
 }
 
 impl SendRecord {
     pub fn to_value(&self) -> Value {
-        json!({ "u": self.u, "t": self.t, "to": self.to, "from": self.from, "at": self.at })
+        let mut value =
+            json!({ "u": self.u, "t": self.t, "to": self.to, "from": self.from, "at": self.at });
+        if let Some(place) = &self.place {
+            value[PLACE] = place.to_value();
+        }
+        value
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SentPage {
+    pub profile: ProfileId,
+    pub url: String,
+    pub title: String,
+    pub place: Option<Place>,
+}
+
+impl SentPage {
+    pub fn of(state: &BrowserState, tab: &TabId) -> Option<SentPage> {
+        let tab = state.tab(tab.as_str())?;
+        let title = tab
+            .custom_title
+            .clone()
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| tab.title.clone());
+        Some(SentPage {
+            profile: tab.profile_id.clone(),
+            url: tab.url.clone(),
+            title,
+            place: None,
+        })
     }
 }
 
@@ -57,7 +90,15 @@ pub fn send_record(value: Option<&Value>) -> Option<SendRecord> {
         .and_then(Value::as_f64)
         .filter(|n| n.is_finite())
         .map_or(0, |n| n as i64);
-    Some(SendRecord { u, t, to, from, at })
+    let place = Place::from_value(v.get(PLACE));
+    Some(SendRecord {
+        u,
+        t,
+        to,
+        from,
+        at,
+        place,
+    })
 }
 
 trait PipeUtf16 {
@@ -207,24 +248,20 @@ fn store_ledger(
 pub fn queue_send(
     doc: &mut SyncDoc,
     scopes: &Scopes,
-    state: &BrowserState,
-    tab: &TabId,
+    page: &SentPage,
     to: &SendTo,
     now: i64,
 ) -> Vec<String> {
-    let Some(tab) = state.tab(tab.as_str()) else {
-        return Vec::new();
-    };
-    let Some(link) = doc.profiles.get(tab.profile_id.as_str()).cloned() else {
+    let Some(link) = doc.profiles.get(page.profile.as_str()).cloned() else {
         return Vec::new();
     };
     let Some(me) = doc.device_id.clone() else {
         return Vec::new();
     };
-    if !sendable_url(&tab.url) {
+    if !sendable_url(&page.url) {
         return Vec::new();
     }
-    let devices: Vec<String> = summary::send_targets(doc, scopes, &tab.profile_id, now)
+    let devices: Vec<String> = summary::send_targets(doc, scopes, &page.profile, now)
         .into_iter()
         .map(|target| target.id)
         .filter(|id| to.takes(id))
@@ -232,20 +269,16 @@ pub fn queue_send(
     if devices.is_empty() {
         return devices;
     }
-    let title = tab
-        .custom_title
-        .clone()
-        .filter(|c| !c.is_empty())
-        .unwrap_or_else(|| tab.title.clone());
     let scope = profile_scope(&link.sync_id);
     let (mut outgoing, received) = ledger_of(doc, &scope);
     for device in &devices {
         let send = SendRecord {
-            u: tab.url.clone(),
-            t: title.clone(),
+            u: page.url.clone(),
+            t: page.title.clone(),
             to: device.clone(),
             from: me.clone(),
             at: now,
+            place: page.place.clone(),
         };
         outgoing.insert(
             format!("{SEND}{}", uuid::Uuid::new_v4().hyphenated()),
@@ -652,6 +685,9 @@ pub fn deliver_sent_tabs(
         match outcome {
             Ok(Some((window, tab))) => {
                 delivered.push(key.clone());
+                if let Some(place) = &send.place {
+                    cx.host.keep_place(&tab, &send.u, place);
+                }
                 opened_by_window
                     .entry(window.clone())
                     .or_default()
@@ -738,6 +774,7 @@ mod tests {
             to: "A".into(),
             from: "B".into(),
             at: 1,
+            place: None,
         };
         assert_eq!(send_record(Some(&send.to_value())), Some(send.clone()));
         assert_eq!(
@@ -769,6 +806,7 @@ mod tests {
             to: to.into(),
             from: "phone".into(),
             at,
+            place: None,
         }
     }
 

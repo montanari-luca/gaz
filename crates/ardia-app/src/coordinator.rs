@@ -190,6 +190,7 @@ pub struct AppCoordinator {
     pub(crate) reconcile_runs: AtomicU64,
     pub(crate) windows_waiting_to_show: AtomicBool,
     pub(crate) held_windows: crate::held_windows::HeldWindows,
+    pub(crate) kept_places: Mutex<std::collections::HashMap<TabId, crate::kept_place::Kept>>,
     pub(crate) closed_window_owed: AtomicBool,
     launch_tail: Mutex<Vec<crate::counted::Counted<Job>>>,
     until_window_visible: Mutex<Option<Vec<crate::counted::Counted<Job>>>>,
@@ -281,6 +282,7 @@ impl AppCoordinator {
                 })
             }),
             me: me.clone(),
+            kept_places: Mutex::default(),
             held_windows: crate::held_windows::at_launch(config.launch_window, &store.snapshot()),
             closed_window_owed: AtomicBool::new(
                 config.launch_window == Some(crate::launch_open::LaunchWindow::Private)

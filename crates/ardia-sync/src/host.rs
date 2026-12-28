@@ -5,7 +5,8 @@ use std::time::Duration;
 
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
-use ardia_state::{BrowserState, BrowserStore, ProfileId};
+use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId};
+use ardia_sync_protocol::place::Place;
 use serde_json::Value;
 
 use super::COMPUTER_TITLE;
@@ -30,6 +31,7 @@ pub trait MainThread: Send + Sync {
     fn history_ready(&self, profile: &ProfileId) -> bool;
     fn bookmarks_read(&self, engine: &str) -> bool;
     fn data_dir(&self) -> Option<std::path::PathBuf>;
+    fn keep_place(&self, tab: &TabId, url: &str, place: &Place);
     fn call(
         &self,
         profile: &ProfileId,
@@ -205,6 +207,11 @@ impl SyncHost {
         if let Some(coordinator) = self.main.as_ref().and_then(Weak::upgrade) {
             coordinator.post(Box::new(job));
         }
+    }
+
+    pub fn keep_place(&self, tab: &TabId, url: &str, place: &Place) {
+        let (tab, url, place) = (tab.clone(), url.to_owned(), place.clone());
+        self.post(move |coordinator| coordinator.keep_place(&tab, &url, &place));
     }
 
     pub fn post_action(&self, action: Action) {

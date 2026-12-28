@@ -10,4 +10,5 @@
 pub mod history;
 pub mod local_files;
 pub mod logins;
+pub mod place;
 pub mod tabs;

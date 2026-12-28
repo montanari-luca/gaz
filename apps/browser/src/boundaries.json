@@ -2492,10 +2492,12 @@
     {
       "id": "rust-sync-adapter:ardia-sync/src/adapters/tabs.rs#SentTabsAdapter",
       "source": "sync",
-      "guard": "Port of sync-adapter:sentTabsAdapter.ts#sentTabsAdapter: send records decoded with send_record; sendable_url opens only http or https with a parsed host and no leading space or BOM (JavaScript's \\s set), at most 8192 UTF-16 units",
+      "guard": "Port of sync-adapter:sentTabsAdapter.ts#sentTabsAdapter: send records decoded with send_record; sendable_url opens only http or https with a parsed host and no leading space or BOM (JavaScript's \\s set), at most 8192 UTF-16 units. A place (pl) is read with Place::from_value, which clamps its numbers and keeps at most 120 UTF-16 units of its line; it reaches a page only as JSON inside restore.js, and only a page of the sent address's origin",
       "checks": [
         "crates/ardia-sync/src/adapters/tabs.rs#impl Adapter for SentTabsAdapter",
         "crates/ardia-sync-protocol/src/tabs.rs#pub fn sendable_url",
+        "crates/ardia-sync-protocol/src/place.rs#what_another_device_wrote_is_bounded_before_use",
+        "crates/ardia-app/src/kept_place/tests.rs#another_site_never_sees_the_line_and_a_closed_tab_forgets_it",
         "crates/ardia-sync/src/remote_tab.rs#sendable_url",
         "crates/ardia-sync/src/tests.rs#a_sent_tab_or_a_recent_device_tab_opens_only_an_http_or_https_page"
       ]

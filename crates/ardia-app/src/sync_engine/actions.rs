@@ -5,6 +5,7 @@ use ardia_sync::relay::setup::{Existing, RelaySetup};
 use ardia_ui::sync_api::{SyncAction, SyncAnswer};
 
 use super::host::SyncHost;
+use super::sending::send_tab;
 use super::{SyncEngine, owner_check, recovery_kit};
 
 pub const PANEL_WAIT: Duration = Duration::from_secs(3600);
@@ -66,6 +67,10 @@ impl ActionContext {
             engine,
             app,
         }
+    }
+
+    pub fn engine(&self) -> &Arc<SyncEngine> {
+        &self.engine
     }
 
     pub fn host(&self) -> &SyncHost {
@@ -286,7 +291,7 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             SyncAnswer::Done
         }
         SyncAction::SendTab { tab, to } => {
-            SyncAnswer::Flag(!engine.send_tab_if(&tab, &to, None, || true).is_empty())
+            SyncAnswer::Flag(!send_tab(context, &tab, &to, None, || true).is_empty())
         }
         SyncAction::AddSharedFolder { window } => {
             crate::shared_folders::add_shared_folder(context, &window)

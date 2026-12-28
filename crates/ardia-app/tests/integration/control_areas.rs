@@ -127,7 +127,11 @@ impl Rig {
         reply["result"].clone()
     }
 
-    fn until<T>(&mut self, what: &str, mut ready: impl FnMut(&mut Self) -> Option<T>) -> T {
+    pub(crate) fn until<T>(
+        &mut self,
+        what: &str,
+        mut ready: impl FnMut(&mut Self) -> Option<T>,
+    ) -> T {
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             self.app.pump();

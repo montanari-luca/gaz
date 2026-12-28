@@ -7,4 +7,5 @@ pub mod keys;
 #[cfg(test)]
 mod pinned_tests;
 pub mod recovery_kit;
+mod sending;
 pub mod ui_bridge;

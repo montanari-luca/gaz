@@ -7,7 +7,8 @@ use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
 use ardia_state::history::{History, HistoryEntry};
 use ardia_state::sync_engine::IndexMap;
-use ardia_state::{BrowserStore, ProfileId};
+use ardia_state::{BrowserStore, ProfileId, TabId};
+use ardia_sync_protocol::place::Place;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
@@ -87,6 +88,7 @@ impl MainThread for SlowEngine {
     fn data_dir(&self) -> Option<std::path::PathBuf> {
         Some(self.data.path().into())
     }
+    fn keep_place(&self, _: &TabId, _: &str, _: &Place) {}
     fn call(&self, _: &ProfileId, name: &str, _: Value, sender: SyncSender<Option<Value>>) -> bool {
         if !self.starts.load(Ordering::Acquire) {
             return false;

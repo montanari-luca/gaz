@@ -6,7 +6,8 @@ use std::time::{Duration, Instant};
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
 use ardia_state::settings::SettingsPatch;
-use ardia_state::{BrowserStore, ProfileId};
+use ardia_state::{BrowserStore, ProfileId, TabId};
+use ardia_sync_protocol::place::Place;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
@@ -68,6 +69,8 @@ impl MainThread for MainQueue {
     fn data_dir(&self) -> Option<std::path::PathBuf> {
         None
     }
+
+    fn keep_place(&self, _: &TabId, _: &str, _: &Place) {}
 
     fn call(&self, _: &ProfileId, _: &str, _: Value, _: mpsc::SyncSender<Option<Value>>) -> bool {
         false

@@ -843,6 +843,7 @@ dependencies = [
 name = "ardia-sync-protocol"
 version = "0.3.0"
 dependencies = [
+ "serde_json",
  "url",
 ]
 

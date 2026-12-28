@@ -8,13 +8,16 @@ use ardia_mobile_sync::{
 };
 use ardia_state::actions::Action;
 use ardia_state::history::{History, HistoryEntry};
+use ardia_state::sync_api::SendTo;
 use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
 
+use super::adapters::tabs::{Place, SentPage};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
 
 const PHONE: &str = "iphoneaaaaaaaaaaaaaaaaaaaa";
 const OTHER_PHONE: &str = "iphonebbbbbbbbbbbbbbbbbbbb";
+const THIRD_PHONE: &str = "iphonecccccccccccccccccccc";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
 const MAC_HISTORY: &str = "https://mac-history.example/";
@@ -322,4 +325,29 @@ fn the_macs_rust_sync_applies_what_the_phone_wrote() {
         "pws: {:?}",
         logins.iter().map(|(o, u, _)| (o, u)).collect::<Vec<_>>()
     );
+}
+
+#[test]
+fn a_phone_that_knows_nothing_of_places_still_takes_the_page() {
+    let (folder, mac) = paired_mac();
+    let mut phone = Phone::pair(&mac, folder.path(), THIRD_PHONE);
+    phone.cycle();
+    mac_cycles(&mac, 1);
+    let tab = open_tab(&mac, MAC_SENT);
+    let page = SentPage {
+        place: Some(Place {
+            scrolled: 900,
+            room: 4_000,
+            line: "Call me Ishmael. Some years ago".into(),
+            seconds: 61,
+        }),
+        ..SentPage::of(&mac.store.snapshot(), &tab).unwrap()
+    };
+    let to = SendTo::Device(THIRD_PHONE.into());
+    let queued = mac.engine.send_page_if(&page, &to, None, || true);
+    assert_eq!(queued, vec![THIRD_PHONE.to_owned()]);
+    mac_cycles(&mac, 1);
+    let outcome = phone.cycle();
+    let received: Vec<&str> = outcome.received.iter().map(|r| r.url.as_str()).collect();
+    assert_eq!(received, [MAC_SENT]);
 }

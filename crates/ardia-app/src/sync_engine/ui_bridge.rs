@@ -678,8 +678,10 @@ pub fn send_tab(
     checked_url: String,
     still_wanted: impl FnOnce() -> bool + Send + 'static,
 ) -> futures::channel::oneshot::Receiver<Vec<String>> {
+    let app = coordinator.weak();
     on_sync_thread(coordinator, Vec::new(), move |engine| {
-        engine.send_tab_if(&tab, &to, Some(&checked_url), still_wanted)
+        let context = super::actions::ActionContext::new(engine.clone(), app);
+        super::sending::send_tab(&context, &tab, &to, Some(&checked_url), still_wanted)
     })
 }
 

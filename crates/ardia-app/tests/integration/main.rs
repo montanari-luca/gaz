@@ -65,6 +65,8 @@ mod challenge;
 #[cfg(unix)]
 mod control_areas;
 #[cfg(unix)]
+mod control_sending;
+#[cfg(unix)]
 mod socket_methods;
 #[cfg(unix)]
 mod sync_init;

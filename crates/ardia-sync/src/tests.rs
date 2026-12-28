@@ -18,6 +18,7 @@ use serde_json::Value;
 use tempfile::{TempDir, tempdir};
 
 use super::adapters::DeviceDetails;
+use super::adapters::tabs::SentPage;
 use super::keys::{FileKeyStore, KeyStore};
 use super::store::{Durable, RealFs};
 use super::vault::{PlainFolders, Ubiquity, Vault};
@@ -1123,14 +1124,25 @@ fn a_send_checks_its_request_and_its_page_only_once_it_holds_the_document() {
     let tab = add_tab(&a, url);
     let to = SendTo::Device(b_id.clone());
     let nothing: Vec<String> = Vec::new();
-    let before = Some("https://example.com/before");
-    assert_eq!(e.send_tab_if(&tab, &to, before, || true), nothing);
+    let page = SentPage::of(&a.store.snapshot(), &tab).unwrap();
+    let before = SentPage {
+        url: "https://example.com/before".into(),
+        ..page.clone()
+    };
+    assert_eq!(
+        e.send_page_if(&before, &to, Some(&tab), || true),
+        nothing,
+        "the tab has moved on from the page that was checked"
+    );
 
     let wanted = Arc::new(AtomicBool::new(true));
     let held = e.doc.lock();
     let (ec, asked, tid, dev) = (e.clone(), wanted.clone(), tab.clone(), to.clone());
+    let checked = page.clone();
     let sending = thread::spawn(move || {
-        ec.send_tab_if(&tid, &dev, Some(url), move || asked.load(Ordering::Acquire))
+        ec.send_page_if(&checked, &dev, Some(&tid), move || {
+            asked.load(Ordering::Acquire)
+        })
     });
     wait_until(|| e.inner.try_lock().is_none(), "send lock");
     assert!(!sending.is_finished());
@@ -1139,7 +1151,7 @@ fn a_send_checks_its_request_and_its_page_only_once_it_holds_the_document() {
     assert_eq!(sending.join().unwrap(), nothing);
 
     let doc = e.doc.clone();
-    let sent = e.send_tab_if(&tab, &to, Some(url), || doc.try_lock().is_none());
+    let sent = e.send_page_if(&page, &to, Some(&tab), || doc.try_lock().is_none());
     assert_eq!(sent, vec![b_id]);
 }
 

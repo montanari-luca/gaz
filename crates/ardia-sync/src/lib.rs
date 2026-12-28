@@ -2452,14 +2452,31 @@ impl SyncEngine {
 
     pub fn send_tab(&self, tab: &ardia_state::TabId, device: &str) -> bool {
         let to = SendTo::Device(device.to_owned());
-        !self.send_tab_if(tab, &to, None, || true).is_empty()
+        adapters::tabs::SentPage::of(&self.host.state(), tab)
+            .is_some_and(|page| !self.send_page_if(&page, &to, None, || true).is_empty())
     }
 
-    pub fn send_tab_if(
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn sends_seen(&self) -> Option<Vec<Value>> {
+        let inner = self.inner.try_lock()?;
+        let doc = inner.doc.lock();
+        let waiting = doc.extra.get("sends").and_then(Value::as_object);
+        let waiting = waiting.into_iter().flat_map(|scopes| scopes.values());
+        let waiting = waiting.filter_map(|ledger| ledger["outgoing"].as_object());
+        let written = inner.scopes.values();
+        let seen = written
+            .flat_map(|scope| scope.visible(adapters::SEND))
+            .map(|(_, send)| send)
+            .chain(waiting.flat_map(|outgoing| outgoing.values().cloned()))
+            .collect();
+        Some(seen)
+    }
+
+    pub fn send_page_if(
         &self,
-        tab: &ardia_state::TabId,
+        page: &adapters::tabs::SentPage,
         to: &SendTo,
-        checked_url: Option<&str>,
+        still_in: Option<&ardia_state::TabId>,
         still_wanted: impl FnOnce() -> bool,
     ) -> Vec<String> {
         if self.stopping() || self.status().state == SyncState::Locked {
@@ -2469,12 +2486,15 @@ impl SyncEngine {
             let inner = self.inner.lock();
             let mut doc = inner.doc.lock();
             let state = self.host.state();
-            let moved = checked_url
-                .is_some_and(|url| state.tab(tab.as_str()).is_none_or(|now| now.url != url));
+            let moved = still_in.is_some_and(|tab| {
+                state
+                    .tab(tab.as_str())
+                    .is_none_or(|now| now.url != page.url)
+            });
             if moved || !still_wanted() {
                 return Vec::new();
             }
-            adapters::tabs::queue_send(&mut doc, &inner.scopes, &state, tab, to, now_ms())
+            adapters::tabs::queue_send(&mut doc, &inner.scopes, page, to, now_ms())
         };
         if !queued.is_empty() {
             self.save();

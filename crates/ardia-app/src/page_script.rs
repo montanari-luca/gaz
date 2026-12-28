@@ -462,6 +462,7 @@ const x = 1;"#
             crate::scripting::execute_body("1 + 1"),
             unsaved,
         ];
+        let places = crate::kept_place::shipped_scripts();
         for script in [
             crate::site::SELECTION_FOR_FIND_SCRIPT,
             crate::coordinator::PAGE_DRAW_STATE_SCRIPT,
@@ -469,7 +470,7 @@ const x = 1;"#
             crate::webkit::tabs::HAS_OPENER,
         ]
         .into_iter()
-        .chain(built.iter().map(String::as_str))
+        .chain(built.iter().chain(&places).map(String::as_str))
         {
             assert!(super::posts_its_result(script), "{script}");
             assert!(super::posts_only_strings(script), "{script}");

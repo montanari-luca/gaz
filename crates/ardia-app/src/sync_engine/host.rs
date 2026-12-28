@@ -1,7 +1,8 @@
 use crate::coordinator::AppCoordinator;
 use ardia_engine::{SecretValue, Services};
 use ardia_state::actions::Outcome;
-use ardia_state::{Action, ActionError, BrowserStore, ProfileId};
+use ardia_state::{Action, ActionError, BrowserStore, ProfileId, TabId};
+use ardia_sync::adapters::tabs::Place;
 pub use ardia_sync::host::*;
 use serde_json::Value;
 
@@ -43,6 +44,10 @@ impl MainThread for AppCoordinator {
 
     fn data_dir(&self) -> Option<std::path::PathBuf> {
         self.data_dir()
+    }
+
+    fn keep_place(&self, tab: &TabId, url: &str, place: &Place) {
+        self.keep_place_in(tab, url, place);
     }
 
     fn call(
