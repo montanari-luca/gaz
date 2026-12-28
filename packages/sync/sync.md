@@ -298,7 +298,9 @@ Every step can be repeated: the same letter sent twice succeeds, a different one
 that sees the same request loses that race and stays out of it. A lost connection only delays a step. The model test in
 `crates/ardia-sync/src/relay/pairing_tests.rs` runs every order of six steps with and without lost replies.
 
-Requests are looked for only while Connect Another Device is open, and closing the window on either side ends its part.
+Requests are looked for only while Connect Another Device is open, and closing the window on either side ends its part. The
+first setup offers the same two ways in. After a device joins there, setup asks nothing whose answer syncs (layout, tabs,
+look, search, pins, links from other apps): an answer on the new device would replace what the others already have.
 
 ## Merge
 

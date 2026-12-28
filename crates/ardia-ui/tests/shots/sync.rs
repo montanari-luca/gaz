@@ -209,3 +209,74 @@ pub(super) fn shoot_connecting_a_device() {
         save(&mut off, "joined");
     }
 }
+
+fn first_setup(appearance: &str) -> Shot {
+    let mut cx = headless();
+    let host = MockUiHost::fresh();
+    host.open_window(WindowKind::Main, Some("https://example.com/docs/start"))
+        .expect("a window");
+    host.dispatch(Action::UpdateSettings {
+        patch: SettingsPatch::new().set("appearance", appearance),
+        from_sync: false,
+    });
+    host.set_sync_status(SyncStatus {
+        loaded: true,
+        ..SyncStatus::default()
+    });
+    let shared: Arc<dyn UiHost> = host.clone();
+    let handle = cx
+        .update(|cx| ardia_ui::open_onboarding_window(shared, cx))
+        .expect("the setup opens");
+    let mut shot = Shot::of(cx, host, WindowId::new("onboarding"), handle);
+    shot.settle();
+    choose(&mut shot, "onboarding-intro-skip");
+    for _ in 0..4 {
+        shot.settle();
+    }
+    choose(&mut shot, "onboarding-skip");
+    for _ in 0..4 {
+        shot.settle();
+    }
+    shot
+}
+
+pub(super) fn shoot_sync_in_the_first_setup() {
+    let relay = folder(&relay_location("gaz-relay.someone.workers.dev"));
+    for appearance in ["light", "dark"] {
+        let save = |shot: &mut Shot, name: &str| {
+            shot.settle();
+            shot.save(&format!("sync-first-run-{name}-{appearance}"), 0, 2000)
+        };
+        let mut set_up = first_setup(appearance);
+        save(&mut set_up, "offer");
+        choose(&mut set_up, "onboarding-sync-set-up");
+        save(&mut set_up, "picked");
+        choose(&mut set_up, "onboarding-next");
+        save(&mut set_up, "token");
+        type_text(&mut set_up, "cftoken");
+        set_up
+            .host
+            .queue_sync_answer(SyncAnswer::Failed(REFUSED.to_owned()));
+        choose(&mut set_up, "onboarding-next");
+        save(&mut set_up, "failed");
+        choose(&mut set_up, "onboarding-next");
+        save(&mut set_up, "kit");
+
+        let mut join = first_setup(appearance);
+        choose(&mut join, "onboarding-sync-connect");
+        choose(&mut join, "onboarding-next");
+        type_text(&mut join, "someone");
+        save(&mut join, "name");
+        choose(&mut join, "onboarding-next");
+        save(&mut join, "waiting");
+        poll(
+            &mut join,
+            SyncAnswer::Joining(Joining::Code("482913".into())),
+        );
+        save(&mut join, "code");
+        let status = joined(&join.host, &relay);
+        join.host.set_sync_status(status);
+        poll(&mut join, SyncAnswer::Joining(Joining::Joined));
+        save(&mut join, "joined");
+    }
+}

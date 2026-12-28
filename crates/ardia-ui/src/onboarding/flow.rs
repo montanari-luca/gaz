@@ -3,57 +3,12 @@ use ardia_state::model::TabLayout;
 use ardia_state::settings::Settings;
 use serde_json::{Map, Value, json};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Step {
-    Intro,
-    Source,
-    Layout,
-    Tabs,
-    Look,
-    SearchPrivacy,
-    Pins,
-    Home,
-    Plugins,
-    Outro,
-}
-
-impl Step {
-    pub const ALL: [Step; 10] = [
-        Step::Intro,
-        Step::Source,
-        Step::Layout,
-        Step::Tabs,
-        Step::Look,
-        Step::SearchPrivacy,
-        Step::Pins,
-        Step::Home,
-        Step::Plugins,
-        Step::Outro,
-    ];
-
-    pub const fn key(self) -> &'static str {
-        match self {
-            Step::Intro => "intro",
-            Step::Source => "source",
-            Step::Layout => "layout",
-            Step::Tabs => "tabs",
-            Step::Look => "look",
-            Step::SearchPrivacy => "searchPrivacy",
-            Step::Pins => "pins",
-            Step::Home => "home",
-            Step::Plugins => "plugins",
-            Step::Outro => "outro",
-        }
-    }
-
-    pub fn from_key(key: &str) -> Option<Step> {
-        Step::ALL.into_iter().find(|step| step.key() == key)
-    }
-}
+pub use super::steps::{Step, SyncOffer};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum QuestionId {
     Source,
+    Sync,
     Tabs,
     Color,
     Style,
@@ -102,6 +57,7 @@ const fn quick(id: QuestionId, keys: &'static [&'static str]) -> Question {
 }
 
 const SOURCE_QUESTIONS: &[Question] = &[quick(QuestionId::Source, &[])];
+const SYNC_QUESTIONS: &[Question] = &[quick(QuestionId::Sync, &[])];
 const LAYOUT_QUESTIONS: &[Question] = &[
     ask(QuestionId::Tabs, &["tabLayout"]),
     quick(QuestionId::Color, &[]),
@@ -157,6 +113,7 @@ pub fn all_questions(step: Step) -> &'static [Question] {
     match step {
         Step::Intro => &[],
         Step::Source => SOURCE_QUESTIONS,
+        Step::Sync => SYNC_QUESTIONS,
         Step::Layout => LAYOUT_QUESTIONS,
         Step::Tabs => TABS_QUESTIONS,
         Step::Look => LOOK_QUESTIONS,
@@ -427,6 +384,7 @@ pub struct Context {
     pub inferred: Vec<String>,
     pub glass: bool,
     pub plugins_offered: bool,
+    pub sync: SyncOffer,
 }
 
 impl Context {
@@ -447,6 +405,7 @@ impl Context {
             inferred: state.settings_meta.inferred.clone(),
             glass: true,
             plugins_offered: false,
+            sync: SyncOffer::Hidden,
         }
     }
 
@@ -581,13 +540,14 @@ impl Flow {
     }
 
     pub fn questions_for(&self, step: Step, cx: &Context) -> Vec<Question> {
-        if step == Step::Intro || (step == Step::Plugins && !cx.plugins_offered) {
+        if step.is_hidden(cx.plugins_offered, cx.sync) {
             return Vec::new();
         }
         let list: Vec<Question> = all_questions(step)
             .iter()
             .filter(|q| self.mode == SetupMode::Custom || q.in_quick_setup)
             .filter(|q| cx.glass || q.id != QuestionId::Style)
+            .filter(|q| cx.sync != SyncOffer::Joined || q.keys.is_empty())
             .copied()
             .collect();
         if !list.iter().any(|q| q.id == QuestionId::Address) {
@@ -665,6 +625,7 @@ impl Flow {
         }
         if let Some(before) = self.step_after(self.step, -1, cx)
             && before != Step::Intro
+            && !self.stays_synced(cx)
         {
             let last = self.questions_for(before, cx).len().saturating_sub(1);
             self.go_to(before, last);
@@ -672,7 +633,12 @@ impl Flow {
     }
 
     pub fn is_first(&self, cx: &Context) -> bool {
-        self.sub == 0 && self.step_after(self.step, -1, cx) == Some(Step::Intro)
+        self.stays_synced(cx)
+            || self.sub == 0 && self.step_after(self.step, -1, cx) == Some(Step::Intro)
+    }
+
+    fn stays_synced(&self, cx: &Context) -> bool {
+        self.step == Step::Sync && cx.sync == SyncOffer::Joined
     }
 
     pub fn choose_source(&mut self, source: Option<Source>) {

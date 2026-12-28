@@ -15,12 +15,12 @@ use crate::sync_api::{PhraseText, SyncAction, SyncAnswer, relay_sign_in_offered}
 
 pub const SET_UP: &str = "Set Up with Cloudflare…";
 pub const MOVE: &str = "Move to Cloudflare…";
-const WAITING: &str =
+pub const WAITING: &str =
     "Setting up your relay. The first time can take a few minutes, so keep Gaz open.";
-const INTRO: &str = "Gaz adds a small relay to your own free Cloudflare account, and your devices sync through it. Everything is encrypted before it leaves this device.";
+pub const INTRO: &str = "Gaz adds a small relay to your own free Cloudflare account, and your devices sync through it. Everything is encrypted before it leaves this device.";
 const MOVE_INTRO: &str = "Gaz adds a small relay to your own free Cloudflare account and moves sync there, encrypted as before. Your other computers follow on their own once they have this version of Gaz.";
-const FIRST_STEP: &str = "1. Open Cloudflare. The page is already filled in: choose Continue to summary, then Create Token.";
-const SECOND_STEP: &str =
+pub const FIRST_STEP: &str = "1. Open Cloudflare. The page is already filled in: choose Continue to summary, then Create Token.";
+pub const SECOND_STEP: &str =
     "2. Copy the token and paste it here. Gaz uses it once and doesn’t keep it.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
