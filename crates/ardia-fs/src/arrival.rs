@@ -1,13 +1,9 @@
-#[cfg_attr(target_os = "macos", path = "arrival/macos.rs")]
-#[cfg_attr(windows, path = "arrival/windows.rs")]
-#[cfg_attr(not(any(target_os = "macos", windows)), path = "arrival/other.rs")]
-mod platform;
-
 use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-pub use platform::mark_from_internet;
+pub use crate::platform::arrival::mark_from_internet;
+use crate::platform::arrival::rename_new;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Placed {
@@ -23,7 +19,7 @@ fn cannot_be_exclusive(error: &io::Error) -> bool {
 }
 
 pub fn place_new(from: &Path, to: &Path) -> io::Result<Placed> {
-    place_with(from, to, platform::rename_new)
+    place_with(from, to, rename_new)
 }
 
 fn place_with(
@@ -69,7 +65,7 @@ mod tests {
 
     #[test]
     fn a_file_never_takes_the_place_of_another() {
-        for rename in [platform::rename_new, unsupported] {
+        for rename in [rename_new, unsupported] {
             let folder = tempfile::tempdir().unwrap();
             let at = |name: &str| folder.path().join(name);
             std::fs::write(at("one"), "one").unwrap();

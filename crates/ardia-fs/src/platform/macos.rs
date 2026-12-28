@@ -1,3 +1,5 @@
+#[path = "../arrival/macos.rs"]
+pub(crate) mod arrival;
 #[path = "../atomic/macos.rs"]
 pub(crate) mod atomic;
 #[path = "../beneath/platform.rs"]
