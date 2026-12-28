@@ -772,6 +772,8 @@ Here and Close a Tab There.
 When another computer was in use a few minutes ago, the new tab page shows a card with the page used there, and the
 command bar for a new tab shows it as its last row. Settings › General › Sync › Continue from your other devices
 (`continueFromDevices`, on by default, synced) turns it off.
+- **Keys.** The arrow and page keys pass over the row whenever there is another one, so they pick what they picked before
+  it came, and Enter opens it only once it was picked. With no other row, the arrows reach it.
 - **What is published.** Only `a` in `tabs:`, beside the open tabs that record already lists: when the first of them was
   last in use, rounded down to the minute. In use means that the tab was opened or chosen, or that it is shown in the
   browser window in front and a key or the pointer moved. Linux doesn't tell the time of the last input, so there only opening

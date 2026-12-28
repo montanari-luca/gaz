@@ -228,7 +228,7 @@ impl BrowserWindowView {
         if self.queue_panel_key(&msg, submitted, window) {
             return;
         }
-        let last = self.panel.result.items.len().saturating_sub(1);
+        let last = self.panel.rows_for_keys().saturating_sub(1);
         let outcome = match msg {
             PanelMsg::Key(PanelKey::PageUp) => {
                 self.panel.page_to(0, cx);

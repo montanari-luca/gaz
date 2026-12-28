@@ -1025,7 +1025,7 @@ impl CommandPanel {
         let Some(rows) = self.waiting_rows.take() else {
             return;
         };
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.show_rows(rows, cx);
         self.follow_held(held, cx);
     }
@@ -1610,7 +1610,7 @@ impl CommandPanel {
         self.provider_rows.retain(|_, (asked, _)| asked == query);
         self.provider_rows
             .insert(id.to_owned(), (query.to_owned(), rows));
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.rebuild(state, window, self.prevent_inline, now, cx);
         self.follow_held(held, cx);
         self.provider_enter_outcome(state, window, cx)
@@ -1763,7 +1763,7 @@ impl CommandPanel {
         now: i64,
         cx: &mut gpui::App,
     ) {
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.rebuild(state, window, self.prevent_inline, now, cx);
         self.follow_held(held, cx);
     }

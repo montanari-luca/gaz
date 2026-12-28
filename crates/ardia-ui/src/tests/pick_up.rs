@@ -96,6 +96,37 @@ fn the_row_comes_last_and_changes_neither_the_others_nor_what_enter_picks(cx: &m
     }
 }
 
+fn arrow_path(browser: &Browser, cx: &mut TestAppContext, key: &str) -> Vec<Option<usize>> {
+    reopened(browser, cx);
+    let steps = rows(browser, cx).len() + 2;
+    let mut path = Vec::new();
+    for _ in 0..steps {
+        browser.keys(cx, key);
+        path.push(entered(browser, cx));
+    }
+    path
+}
+
+#[gpui::test]
+fn the_keys_go_where_they_went_before_the_row_came(cx: &mut TestAppContext) {
+    let browser = with_the_bar(cx, WindowKind::Main);
+    for tabs in [0, 1, 12] {
+        with_tabs(&browser, tabs);
+        for key in ["up", "down", "pageup", "pagedown"] {
+            used_ago(&browser, 60);
+            let before = arrow_path(&browser, cx, key);
+            assert!(!rows(&browser, cx).iter().any(is_row));
+            used_ago(&browser, 3);
+            let offered = arrow_path(&browser, cx, key);
+            let offering = rows(&browser, cx);
+            assert!(offering.iter().any(is_row));
+            if offering.len() > 1 {
+                assert_eq!(offered[..before.len()], before[..], "{key} {tabs}");
+            }
+        }
+    }
+}
+
 #[gpui::test]
 fn enter_with_only_this_row_does_not_open_it_and_the_down_arrow_can(cx: &mut TestAppContext) {
     let browser = with_the_bar(cx, WindowKind::Main);
