@@ -163,7 +163,9 @@ impl From<SyncError> for CoreError {
             SyncError::Random => SyncCode::NoRandom,
             SyncError::Sealed => SyncCode::Damaged,
             SyncError::Folder(FolderError::Missing) => SyncCode::FolderMissing,
-            SyncError::Folder(FolderError::TimedOut) => SyncCode::FolderTimedOut,
+            SyncError::Folder(FolderError::TimedOut | FolderError::NotYet) => {
+                SyncCode::FolderTimedOut
+            }
             SyncError::Folder(FolderError::TooLarge) => SyncCode::FolderTooLarge,
             SyncError::Folder(FolderError::Exists | FolderError::Io(_)) => {
                 SyncCode::FolderUnavailable

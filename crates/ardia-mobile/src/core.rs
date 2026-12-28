@@ -24,7 +24,7 @@ use crate::events::{CoreEvent, EventHub, EventStream};
 use crate::library::{Settings, SpaceBook};
 use crate::logging::{LogLevel, log};
 use crate::omnibox::{Omnibox, OmniboxState};
-use crate::sync::{LocalStore, SyncFolder, SyncSession, SyncStart, SyncStarted};
+use crate::sync::{FolderBridge, LocalStore, SyncFolder, SyncSession, SyncStart, SyncStarted};
 use crate::worker::Worker;
 
 const LONGEST_PATH: usize = 1024;
@@ -322,6 +322,7 @@ impl Core {
         folder: Arc<dyn SyncFolder>,
         store: Arc<dyn LocalStore>,
     ) -> CoreResult<SyncStarted> {
+        let folder = Arc::new(FolderBridge(folder));
         SyncSession::start(Arc::clone(&self.inner), start, folder, store).await
     }
 

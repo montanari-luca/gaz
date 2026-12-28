@@ -14,6 +14,7 @@ use ardia_mobile_store::now_ms;
 
 mod bridge;
 mod records;
+mod relay;
 
 pub(crate) use bridge::{FolderBridge, StoreBridge};
 pub use bridge::{
@@ -22,6 +23,10 @@ pub use bridge::{
 pub use records::{
     CachedSyncView, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart, SyncStarted,
     SyncView,
+};
+pub use relay::{
+    RelayCheck, RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire,
+    RelayWireError, SyncRelay, sync_is_invite, sync_relay_address, sync_relay_name,
 };
 
 use crate::core::Inner;
@@ -101,7 +106,7 @@ impl SyncSession {
     pub(crate) async fn start(
         inner: Arc<Inner>,
         start: SyncStart,
-        folder: Arc<dyn SyncFolder>,
+        folder: Arc<dyn ardia_mobile_sync::SyncFolder>,
         store: Arc<dyn LocalStore>,
     ) -> CoreResult<SyncStarted> {
         let SyncStart {
@@ -125,7 +130,7 @@ impl SyncSession {
                 let engine = SyncEngine::new(
                     &opening_device,
                     &secret,
-                    Arc::new(FolderBridge(folder)),
+                    folder,
                     &folder_identity,
                     Arc::new(StoreBridge(store)),
                     options,
