@@ -16,6 +16,7 @@ const RESTORE: &str = include_str!("../assets/keep-place/restore.js");
 pub(crate) struct Kept {
     url: String,
     place: Place,
+    late: bool,
     trying: bool,
     again: bool,
     _watch: Subscription,
@@ -36,13 +37,14 @@ fn place_from(answer: &Value) -> Option<Place> {
     })))
 }
 
-fn restore_script(origin: &str, place: &Place) -> String {
+fn restore_script(origin: &str, place: &Place, late: bool) -> String {
     let target = json!({
         "o": origin,
         "y": place.scrolled,
         "h": place.room,
         "s": place.line,
         "m": place.seconds,
+        "l": late,
     });
     format!("{}({target});", RESTORE.trim_end())
 }
@@ -51,7 +53,7 @@ fn restore_script(origin: &str, place: &Place) -> String {
 pub(crate) fn shipped_scripts() -> [String; 2] {
     [
         READ.to_owned(),
-        restore_script("https://example.com", &Place::default()),
+        restore_script("https://example.com", &Place::default(), false),
     ]
 }
 
@@ -85,9 +87,12 @@ impl AppCoordinator {
                     app.post(move |app| app.restore_place(&tab));
                 }
             });
+        let state = self.store().snapshot();
+        let shown = state.tab(tab.as_str());
         let kept = Kept {
             url: url.to_owned(),
             place: place.clone(),
+            late: shown.is_some_and(|tab| !tab.live.loading) && self.has_loaded_page(tab),
             trying: false,
             again: false,
             _watch: watch,
@@ -121,7 +126,7 @@ impl AppCoordinator {
                         return;
                     }
                     kept.trying = true;
-                    Some(restore_script(&origin, &kept.place))
+                    Some(restore_script(&origin, &kept.place, kept.late))
                 }
                 _ => None,
             }

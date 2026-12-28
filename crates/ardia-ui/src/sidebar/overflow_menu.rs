@@ -215,32 +215,58 @@ pub fn closed_duplicates_message(count: usize) -> String {
 pub fn synced_devices_entry(
     profile: &ardia_state::ProfileId,
     devices: &[crate::sync_api::RemoteTabs],
+    has_own_tabs: bool,
 ) -> Option<MenuEntry> {
     use crate::sync_api::{device_label_for, device_symbol_for};
-    let tabs = |d: &crate::sync_api::RemoteTabs| -> Vec<MenuEntry> {
-        std::iter::once(
-            MenuItem::new("synced-header", "Recent Tabs")
-                .enabled(false)
-                .entry(),
-        )
-        .chain(d.tabs.iter().enumerate().map(|(i, t)| {
+    let listed = |d: &crate::sync_api::RemoteTabs, key: &str, command: &str| {
+        let rows = d.tabs.iter().enumerate().map(|(i, t)| {
             let title = if t.title.is_empty() {
                 t.url.clone()
             } else {
                 t.title.clone()
             };
-            MenuItem::new(format!("synced:{}:{i}", d.device_id), title)
+            MenuItem::new(format!("{key}:{}:{i}", d.device_id), title)
                 .verbatim()
                 .msg(Msg::Command(gpui::SharedString::from(format!(
-                    "{}{}:{}:{}",
-                    crate::popovers::menu_items::OPEN_SYNCED_TAB,
-                    profile,
-                    d.device_id,
-                    t.url
+                    "{command}{profile}:{}:{}",
+                    d.device_id, t.url
                 ))))
                 .entry()
-        }))
-        .collect()
+        });
+        rows.collect::<Vec<MenuEntry>>()
+    };
+    let tabs = |d: &crate::sync_api::RemoteTabs| -> Vec<MenuEntry> {
+        let header = MenuItem::new("synced-header", "Recent Tabs").enabled(false);
+        let mut entries = vec![header.entry()];
+        entries.extend(listed(
+            d,
+            "synced",
+            crate::popovers::menu_items::OPEN_SYNCED_TAB,
+        ));
+        if d.takes_commands && has_own_tabs {
+            entries.push(MenuEntry::Separator);
+            let bring = MenuItem::new(
+                format!("syncedBring:{}", d.device_id),
+                "Bring All Tabs Here",
+            );
+            let command = format!(
+                "{}{profile}:{}",
+                crate::window::device_commands::BRING_SYNCED_TABS,
+                d.device_id
+            );
+            entries.push(bring.msg(Msg::Command(command.into())).entry());
+            entries.push(MenuEntry::submenu(
+                format!("syncedClose:{}", d.device_id),
+                "Close a Tab There",
+                None,
+                listed(
+                    d,
+                    "syncedClose",
+                    crate::window::device_commands::CLOSE_SYNCED_TAB,
+                ),
+            ));
+        }
+        entries
     };
     let icon = |d: &crate::sync_api::RemoteTabs| {
         crate::popovers::menu_items::device_icon(device_symbol_for(
@@ -336,6 +362,10 @@ pub fn overflow_menu_with(
     if !duplicates.is_empty() {
         close_duplicates = close_duplicates.msg(Msg::command("closeDuplicateTabs"));
     }
+    let has_own_tabs = state
+        .profiles
+        .get(&window.profile_id)
+        .is_some_and(|profile| !profile.sync_tabs);
     vec![
         MenuItem::new("search", "Search Tabs…")
             .symbol("magnifyingglass")
@@ -348,7 +378,11 @@ pub fn overflow_menu_with(
             .enabled(!order.is_empty()),
     ]
     .into_iter()
-    .chain(synced_devices_entry(&window.profile_id, devices))
+    .chain(synced_devices_entry(
+        &window.profile_id,
+        devices,
+        has_own_tabs,
+    ))
     .chain([
         MenuEntry::submenu("closed", "Recently Closed", None, history)
             .symbol("clock.arrow.circlepath")

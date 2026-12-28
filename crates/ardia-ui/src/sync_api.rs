@@ -96,6 +96,16 @@ pub enum SyncAction {
         device: String,
         url: String,
     },
+    CloseRemoteTab {
+        profile: ProfileId,
+        device: String,
+        url: String,
+    },
+    BringTabs {
+        window: ardia_state::WindowId,
+        profile: ProfileId,
+        device: String,
+    },
     AddSharedFolder {
         window: ardia_state::WindowId,
     },

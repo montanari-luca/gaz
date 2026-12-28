@@ -328,6 +328,20 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         } => SyncAnswer::Flag(ardia_sync::remote_tab::open(
             engine, window, profile, device, url,
         )),
+        SyncAction::CloseRemoteTab {
+            profile,
+            device,
+            url,
+        } => SyncAnswer::Flag(crate::device_commands::close_remote_tab(
+            context, profile, device, url,
+        )),
+        SyncAction::BringTabs {
+            window,
+            profile,
+            device,
+        } => SyncAnswer::Flag(crate::device_commands::bring_tabs(
+            context, window, profile, device,
+        )),
     }
 }
 

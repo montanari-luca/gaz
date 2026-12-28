@@ -34,6 +34,7 @@ impl AppCoordinator {
                 coordinator.reconcile_control_status();
                 coordinator.wake_user_scripts();
                 coordinator.open_due_pages();
+                coordinator.do_device_commands();
             });
         });
     }

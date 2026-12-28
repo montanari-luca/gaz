@@ -104,6 +104,7 @@ impl AppCoordinator {
             | Action::UnloadTopApp { .. }
             | Action::CloseSyncedTabs { .. }
             | Action::CloseTabsClosedElsewhere { .. }
+            | Action::AnswerCommand(_)
             | Action::ClearUnpinned { .. }
             | Action::CloseDuplicateTabs { .. }
             | Action::CloseGroup { .. }

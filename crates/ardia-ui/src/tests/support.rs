@@ -521,12 +521,13 @@ impl Browser {
         cx.run_until_parked();
     }
 
-    pub fn run(&self, cx: &mut TestAppContext, command: &'static str) {
+    pub fn run(&self, cx: &mut TestAppContext, command: impl Into<gpui::SharedString>) {
+        let id = command.into();
         self.handle
             .update(cx, |_, window, cx| {
                 window.dispatch_action(
                     Box::new(crate::keybindings::RunCommand {
-                        id: command.into(),
+                        id,
                         shortcut_modifiers: None,
                     }),
                     cx,

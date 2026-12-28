@@ -16,6 +16,7 @@ pub mod command_home;
 mod command_panels;
 pub mod commands;
 mod control_pill_hide;
+pub(crate) mod device_commands;
 pub mod dock_motion;
 pub mod dock_rails;
 mod drawn_pages;

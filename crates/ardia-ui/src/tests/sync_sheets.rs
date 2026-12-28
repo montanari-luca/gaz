@@ -1099,6 +1099,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             title: String::new(),
         }],
         os: None,
+        ..RemoteTabs::default()
     }];
     let menu = titles(&overflow_menu_with(&state, &window, &devices));
     let at = menu
@@ -1117,6 +1118,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             title: "B".into(),
         }],
         os: None,
+        ..RemoteTabs::default()
     });
     assert!(
         titles(&overflow_menu_with(&state, &window, &two))
@@ -1130,6 +1132,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             kind,
             tabs: two[0].tabs.clone(),
             os: Some(os.into()),
+            ..RemoteTabs::default()
         }];
         match crate::popovers::context_menu::find(
             &overflow_menu_with(&state, &window, &only),

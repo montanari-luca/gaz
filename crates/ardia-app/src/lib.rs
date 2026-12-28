@@ -56,6 +56,7 @@ pub mod coordinator;
 mod counted;
 #[path = "dev_hot_tokens/mod.rs"]
 mod dev_hot_tokens_shared;
+pub(crate) mod device_commands;
 pub use platform::dev_hot_tokens;
 pub mod dock_default;
 pub mod download_hooks;

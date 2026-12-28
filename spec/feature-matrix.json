@@ -184,6 +184,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "other-devices-tabs": {
+      "title": "Close a tab on another device, or bring all of its tabs here",
+      "core": "ardia-sync, ardia-sync-protocol",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:phones-take-sent-sites-only",
+      "android": "desktop-only:phones-take-sent-sites-only"
+    },
     "page-translation": {
       "title": "Page translation",
       "core": "platform-native",

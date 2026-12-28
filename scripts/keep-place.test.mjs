@@ -59,7 +59,7 @@ test("the media time is the playing video's, and never a short clip's or a live 
   for (const skipped of [video(20, 10), video(Infinity, 95), video(NaN, 0), video(600, 2), video(600, 598)]) assert.equal(time(skipped), undefined);
 });
 
-const restoring = ({ origin = "https://story.example", readyState = "complete", media = [] } = {}) => {
+const restoring = ({ origin = "https://story.example", readyState = "complete", media = [], late = false, scrollY = 0, touchedByHand = false } = {}) => {
   const touched = [];
   const listeners = new Map();
   const document = {
@@ -78,14 +78,15 @@ const restoring = ({ origin = "https://story.example", readyState = "complete", 
     performance: { now: () => 0 },
     innerHeight: 800,
     scrollX: 0,
-    scrollY: 0,
+    scrollY,
+    navigator: { userActivation: { hasBeenActive: touchedByHand } },
     addEventListener() {},
     removeEventListener() {},
     setTimeout() {},
     scrollTo: (to) => touched.push(to.top),
     post: (_, value) => (answer = value),
   };
-  const place = { o: "https://story.example", y: 640, h: 5200, s: LINE, m: 95 };
+  const place = { o: "https://story.example", y: 640, h: 5200, s: LINE, m: 95, ...(late && { l: true }) };
   vm.runInNewContext(`${restore.trimEnd()}(${JSON.stringify(place)});`, page);
   return { answer, touched, listeners, page, HTMLMediaElement };
 };
@@ -115,4 +116,13 @@ test("a video takes its time once it's ready, without playing, and a later page'
   const next = Object.assign(new moved.HTMLMediaElement(), { duration: 600, currentTime: 0 });
   moved.listeners.get("loadedmetadata")({ target: next });
   assert.deepEqual([next.currentTime, moved.listeners.size, page.location.pathname], [0, 0, "/chapter"]);
+});
+
+test("a place that comes late never moves a page someone already scrolled or used", () => {
+  assert.deepEqual(restoring({ late: true }).touched, [640]);
+  for (const used of [{ scrollY: 300 }, { touchedByHand: true }]) {
+    const { answer, touched, listeners } = restoring({ late: true, ...used });
+    assert.deepEqual([answer, touched, listeners.size], ["true", [], 0]);
+    assert.deepEqual(restoring(used).touched, [640], "a page that just loaded goes to its place");
+  }
 });

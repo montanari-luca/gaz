@@ -191,6 +191,7 @@ pub struct AppCoordinator {
     pub(crate) windows_waiting_to_show: AtomicBool,
     pub(crate) held_windows: crate::held_windows::HeldWindows,
     pub(crate) scheduled_pages: crate::scheduled_pages::ScheduledPages,
+    pub(crate) device_commands: crate::device_commands::DeviceCommands,
     pub(crate) kept_places: Mutex<std::collections::HashMap<TabId, crate::kept_place::Kept>>,
     pub(crate) closed_window_owed: AtomicBool,
     launch_tail: Mutex<Vec<crate::counted::Counted<Job>>>,
@@ -284,6 +285,7 @@ impl AppCoordinator {
             }),
             me: me.clone(),
             scheduled_pages: Default::default(),
+            device_commands: Default::default(),
             kept_places: Mutex::default(),
             held_windows: crate::held_windows::at_launch(config.launch_window, &store.snapshot()),
             closed_window_owed: AtomicBool::new(

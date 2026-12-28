@@ -37,9 +37,7 @@ mod reader;
 mod recently_closed;
 mod restore_tags;
 mod route_shortcut_parity;
-mod scheduled_opening;
 mod selection_search;
-mod sent_texts;
 mod shared_tab_hand_over;
 mod shutdown_exit;
 mod state_invariants;
@@ -68,6 +66,12 @@ mod challenge;
 mod control_areas;
 #[cfg(unix)]
 mod control_sending;
+#[cfg(unix)]
+mod device_commands;
+#[cfg(unix)]
+mod scheduled_opening;
+#[cfg(unix)]
+mod sent_texts;
 #[cfg(unix)]
 mod socket_methods;
 #[cfg(unix)]

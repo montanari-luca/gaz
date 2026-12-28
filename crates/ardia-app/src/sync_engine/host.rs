@@ -58,6 +58,14 @@ impl MainThread for AppCoordinator {
         self.say_of_drop(profile, notice);
     }
 
+    fn tell_of_command(
+        &self,
+        profile: &ProfileId,
+        notice: &ardia_state::tab_commands::CommandNotice,
+    ) {
+        self.hear_of_command(profile, notice);
+    }
+
     fn call(
         &self,
         profile: &ProfileId,

@@ -2539,6 +2539,19 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/commands.rs#CommandsAdapter",
+      "source": "sync",
+      "guard": "Command::from_value reads a cmd: record: one of three known verbs, a target other than its sender, 1 to 30 addresses that sendable_url takes (exactly 1 to tell a place) and answers of known kinds, as many as addresses; anything else is left alone. It can only close tabs or tell a page's place, never open or run anything: this device acts on commands addressed to it, at most 10 minutes old, each once, and only on a tab of that profile in a regular window that still shows the address. A pinned tab, unsaved work, a call, a download and a tab a program holds stay open, and a closed tab goes to Recently Closed. A place in an answer is read with Place::from_value and reaches only a page of the asked address's origin",
+      "checks": [
+        "crates/ardia-sync/src/adapters/commands.rs#impl Adapter for CommandsAdapter",
+        "crates/ardia-sync-protocol/src/commands.rs#pub fn from_value",
+        "crates/ardia-sync/src/commands/ledger_tests.rs#a_brought_tab_is_never_lost_and_closes_once_in_every_order_of_crashes_and_delays",
+        "crates/ardia-state/tests/integration/tab_commands.rs#a_closed_tab_goes_to_recently_closed_and_its_answer_is_saved_with_it",
+        "crates/ardia-app/tests/integration/device_commands.rs#another_device_closes_only_the_tabs_that_lose_nothing_and_hears_why_the_rest_stayed",
+        "crates/ardia-app/tests/integration/device_commands.rs#a_private_window_is_never_reached_from_another_device"
+      ]
+    },
+    {
       "id": "rust-socket-area:app",
       "source": "socket",
       "guard": "parse_request caps and parses each line, control_admits refuses a program control isn't on for or that isn't approved, and each method's schema check (control_methods::params_problem, control_tabs::schema_problem, control_ops::parse_ops) refuses wrong types and unknown fields before dispatch; URLs pass openable_url (http, https, file, about:blank and listed ardia pages)",

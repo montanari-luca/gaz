@@ -1031,6 +1031,7 @@ fn a_recent_device_tab_opens_through_the_checked_sync_action(cx: &mut TestAppCon
                 url: "file:///etc/hosts".into(),
                 title: "Hosts".into(),
             }],
+            ..RemoteTabs::default()
         }],
     );
     browser.host.set_sync_status(status);
@@ -1091,6 +1092,7 @@ fn a_recent_device_tab_asks_for_the_profile_its_menu_showed(cx: &mut TestAppCont
             url: "https://example.com/synced".into(),
             title: "Synced".into(),
         }],
+        ..RemoteTabs::default()
     }];
     let entries =
         crate::sidebar::overflow_menu::overflow_menu_with(&browser.state(), &shown, &devices);

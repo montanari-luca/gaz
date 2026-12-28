@@ -47,6 +47,10 @@ impl Other {
         }
     }
 
+    pub(crate) fn store(&self) -> &BrowserStore {
+        &self.store
+    }
+
     fn shows(&self, url: &str) -> bool {
         self.store.snapshot().tabs.values().any(|t| t.url == url)
     }

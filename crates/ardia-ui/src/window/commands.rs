@@ -722,6 +722,9 @@ impl BrowserWindowView {
             }
             return;
         }
+        if self.run_device_command(id) {
+            return;
+        }
         if id == crate::popovers::menu_items::ADD_SHARED_FOLDER {
             drop(
                 self.host

@@ -1,5 +1,6 @@
 ((place) => {
   if (location.origin !== place.o || document.readyState === "loading") return post("result", "false");
+  if (place.l && (scrollY > 4 || navigator.userActivation?.hasBeenActive)) return post("result", "true");
   const root = document.scrollingElement || document.documentElement;
   const page = location.pathname + location.search;
   const samePage = () => location.pathname + location.search === page;
