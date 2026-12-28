@@ -5,7 +5,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::channel;
 
 use ardia_state::sync_api::{PhraseProblem, SyncState, relay_location};
-use ardia_state::sync_engine::Transport as _;
+use ardia_state::sync_engine::{Transport as _, TransportError};
 
 use super::live::{Live, News, Target};
 use super::*;
@@ -14,13 +14,13 @@ use crate::vault::{ChainStatus, Vault};
 
 const PATIENCE: Duration = Duration::from_secs(30);
 
-pub(super) struct Host {
+pub(crate) struct Host {
     process: Child,
-    pub(super) address: String,
+    pub(crate) address: String,
 }
 
 impl Host {
-    fn accepting(hash: &str) -> Self {
+    pub(crate) fn accepting(hash: &str) -> Self {
         let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../apps/relay/test/serve.mjs");
         let mut process = Command::new("node")
@@ -263,36 +263,6 @@ fn a_lost_answer_is_asked_again_and_a_limit_stops_the_asking() {
             let relay = Relay::new(Session::new(address), &keys);
             assert_eq!(relay.write("s", "i", vec![1]), Err(problem), "{body}");
         });
-    }
-}
-
-#[test]
-fn the_daily_limit_ends_at_midnight() {
-    assert_eq!(until_the_limit_resets(0), Duration::from_secs(86_400));
-    assert_eq!(until_the_limit_resets(DAY_MS - 1), Duration::from_millis(1));
-    assert_eq!(until_the_limit_resets(-1), Duration::from_millis(1));
-}
-
-#[test]
-fn an_answer_that_doesnt_match_the_question_is_refused() {
-    let asked = ["a", "b", "c"].map(|name| name.repeat(26));
-    let file = |name: &str, body: &[u8], size: u32| {
-        let head = [name.repeat(26).as_bytes(), &size.to_be_bytes()].concat();
-        [head, body.to_vec()].concat()
-    };
-    let both = [file("a", b"one", 3), file("c", b"", 0)].concat();
-    assert_eq!(
-        unpack(&both, &asked).unwrap(),
-        [(0, &b"one"[..]), (2, &b""[..])]
-    );
-    for reply in [
-        file("d", b"one", 3),
-        file("a", b"one", 4),
-        [file("b", b"", 0), file("a", b"", 0)].concat(),
-        [file("a", b"", 0), file("a", b"", 0)].concat(),
-        both[..both.len() - 1].to_vec(),
-    ] {
-        assert_eq!(unpack(&reply, &asked), Err(Problem::Invalid));
     }
 }
 

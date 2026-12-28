@@ -97,7 +97,8 @@ public final class LiveServices {
         },
         spaces: { [weak sync, weak deckSource] in
           guard let sync else { return SpacesState(sync: .off) }
-          return ViewMapping.spaces(view: sync.view, health: sync.health, currentSpace: deckSource?.snapshot.currentSpaceId)
+          return ViewMapping.spaces(
+            view: sync.view, health: sync.health, onRelay: sync.relayName != nil, currentSpace: deckSource?.snapshot.currentSpaceId)
         },
         privateDownloads: { [weak web, weak model] in
           guard let model, let downloads = web?.downloads else { return [] }

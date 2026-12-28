@@ -9,6 +9,7 @@ use ardia_mobile_sync::companion::view::{
     ViewProfile, ViewTab,
 };
 use ardia_mobile_sync::engine::FolderCheck;
+use ardia_mobile_sync::relay::{RelayMethod, RelayReply, RelayRequest};
 use ardia_mobile_sync::{
     ChainStatus, FolderEntry, HistoryRemoval, LocalBrowsing, LocalFile, LocalTabRecord,
     LocalVisitRecord, ReceivedTab,
@@ -21,6 +22,30 @@ pub struct FolderEntry {
     pub size: u64,
     pub modified_ms: Option<i64>,
     pub downloaded: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum RelayMethod {
+    Get,
+    Put,
+    Post,
+}
+
+#[uniffi::remote(Record)]
+pub struct RelayRequest {
+    pub method: RelayMethod,
+    pub url: String,
+    pub token: Option<String>,
+    pub device: Option<String>,
+    pub body: Option<Vec<u8>>,
+    pub most_bytes: u64,
+    pub wait_ms: u32,
+}
+
+#[uniffi::remote(Record)]
+pub struct RelayReply {
+    pub status: u16,
+    pub body: Vec<u8>,
 }
 
 #[uniffi::remote(Enum)]

@@ -3,6 +3,7 @@ import Foundation
 nonisolated public enum SyncAttention: Hashable, Sendable {
   case none
   case folder
+  case relay
   case phrase
   case reset
   case stalled
@@ -43,16 +44,18 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
   public var hasOversized: Bool
   public var deviceName: String
   public var folderName: String?
+  public var relayName: String?
   public var devices: [SyncDeviceRow]
   public var passwordsLeftOnPhone: Bool
 
-  public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false) {
+  public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false) {
     self.isEnabled = isEnabled
     self.attention = attention
     self.statusText = statusText
     self.hasOversized = hasOversized
     self.deviceName = deviceName
     self.folderName = folderName
+    self.relayName = relayName
     self.devices = devices
     self.passwordsLeftOnPhone = passwordsLeftOnPhone
   }
@@ -60,15 +63,31 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
   public static let off = SyncSummary()
 }
 
+nonisolated public struct RelayProgress: Hashable, Sendable {
+  public var name: String?
+  public var isAsking: Bool
+  public var code: String?
+  public var problem: String?
+
+  public init(name: String? = nil, isAsking: Bool = false, code: String? = nil, problem: String? = nil) {
+    self.name = name
+    self.isAsking = isAsking
+    self.code = code
+    self.problem = problem
+  }
+}
+
 nonisolated public struct ConnectProgress: Hashable, Sendable {
   public var phraseAdded: Bool
   public var isConnecting: Bool
   public var folderProblem: String?
+  public var relay: RelayProgress
 
-  public init(phraseAdded: Bool = false, isConnecting: Bool = false, folderProblem: String? = nil) {
+  public init(phraseAdded: Bool = false, isConnecting: Bool = false, folderProblem: String? = nil, relay: RelayProgress = RelayProgress()) {
     self.phraseAdded = phraseAdded
     self.isConnecting = isConnecting
     self.folderProblem = folderProblem
+    self.relay = relay
   }
 }
 
@@ -207,6 +226,9 @@ nonisolated public enum SettingsCommand: Hashable, Sendable {
   case setDeviceName(String)
   case usePhrase(String)
   case scannedCode(String)
+  case useRelay(String)
+  case retryRelay
+  case stopJoining
   case clearData(ClearChoice, ClearRange)
   case updateLists
   case setList(id: String, on: Bool)

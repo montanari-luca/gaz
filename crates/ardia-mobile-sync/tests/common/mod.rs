@@ -6,6 +6,8 @@
     clippy::indexing_slicing
 )]
 
+pub mod relay;
+
 use ardia_mobile_sync::host::{ChainStatus, Host};
 use ardia_sync_merge::{IndexMap, Listing, TransportError, canonical};
 use serde_json::Value;

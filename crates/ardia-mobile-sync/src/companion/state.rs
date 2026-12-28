@@ -8,7 +8,7 @@ use ardia_sync_merge::{
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Num(pub f64);
@@ -439,6 +439,25 @@ impl Companion {
         host: &dyn Host,
         now: Millis,
     ) -> Result<Saved, CompanionError> {
+        self.change_place(folder, false, host, now)
+    }
+
+    pub fn move_with_everything_written_here(
+        &mut self,
+        place: String,
+        host: &dyn Host,
+        now: Millis,
+    ) -> Result<Saved, CompanionError> {
+        self.change_place(Some(place), true, host, now)
+    }
+
+    fn change_place(
+        &mut self,
+        folder: Option<String>,
+        brings_what_it_wrote: bool,
+        host: &dyn Host,
+        now: Millis,
+    ) -> Result<Saved, CompanionError> {
         let previous = self.loaded.clone().ok_or(CompanionError::NotLoaded)?;
         let mut clock = clock::clock(&previous.device, previous.clock.as_deref(), now);
         let mut scopes = IndexMap::new();
@@ -461,6 +480,19 @@ impl Companion {
                         h: stamp.clone(),
                         v: record.v.clone(),
                     });
+                }
+            }
+            if brings_what_it_wrote {
+                let waiting: HashSet<String> = state.outbox.iter().map(|op| op.k.clone()).collect();
+                for (key, record) in &old.records {
+                    let is_kept = waiting.contains(key) || state.records.contains_key(key);
+                    if record.o.0 == previous.device && !is_kept {
+                        state.outbox.push(ardia_sync_merge::Op {
+                            k: key.clone(),
+                            h: record.h.clone(),
+                            v: record.v.clone(),
+                        });
+                    }
                 }
             }
             for op in state.outbox.clone() {

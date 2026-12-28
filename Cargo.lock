@@ -585,6 +585,7 @@ dependencies = [
  "ardia-mobile-ux",
  "ardia-omnibox",
  "ardia-sync-core",
+ "ardia-sync-merge",
  "ardia-theme",
  "parking_lot",
  "rusqlite",
@@ -627,6 +628,7 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror 2.0.21",
  "tokio",
  "zeroize",
@@ -844,8 +846,13 @@ dependencies = [
 name = "ardia-sync-protocol"
 version = "0.3.0"
 dependencies = [
+ "ardia-sync-core",
+ "ardia-sync-merge",
+ "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "url",
+ "zeroize",
 ]
 
 [[package]]

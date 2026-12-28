@@ -47,7 +47,7 @@ impl From<FolderError> for SyncFolderError {
             FolderError::TimedOut => Self::TimedOut,
             FolderError::TooLarge => Self::TooLarge,
             FolderError::Exists => Self::Exists,
-            FolderError::Io(_) => Self::Unavailable,
+            FolderError::NotYet | FolderError::Io(_) => Self::Unavailable,
         }
     }
 }

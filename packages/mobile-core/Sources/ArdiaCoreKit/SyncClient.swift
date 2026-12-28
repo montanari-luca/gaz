@@ -1,4 +1,5 @@
 public import ArdiaMobile
+public import Foundation
 
 public final class SyncClient: Sendable {
     public let session: SyncSession
@@ -68,6 +69,14 @@ public final class SyncClient: Sendable {
     public func retire() async throws(CoreError) {
         try await coreCall { try await session.retire() }
     }
+
+    public func changeToRelay(_ relay: SyncRelay, identity: String) async throws(CoreError) {
+        try await coreCall { try await session.changeToRelay(relay: relay, folderIdentity: identity) }
+    }
+
+    public func movedTo(over wire: any RelayWire) async throws(CoreError) -> SyncRelay? {
+        try await coreCall { try await session.movedTo(wire: wire) }
+    }
 }
 
 public struct StartedSync: Sendable {
@@ -80,5 +89,31 @@ extension CoreClient {
         let core = core
         let started = try await coreCall { try await core.startSync(start: start, folder: folder, store: store) }
         return StartedSync(client: SyncClient(session: started.session), cached: started.cached)
+    }
+
+    public func startSync(_ start: SyncStart, relay: SyncRelay, store: any LocalStore) async throws(CoreError) -> StartedSync {
+        let core = core
+        let started = try await coreCall { try await core.startRelaySync(start: start, relay: relay, store: store) }
+        return StartedSync(client: SyncClient(session: started.session), cached: started.cached)
+    }
+
+    public func relay(at address: String, secret: Data, over wire: any RelayWire) throws(CoreError) -> SyncRelay {
+        do {
+            return try core.relay(address: address, secret: secret, wire: wire)
+        } catch {
+            throw CoreError(folding: error)
+        }
+    }
+
+    public func join(byInvite code: String, over wire: any RelayWire) -> RelayJoin? {
+        core.joinByInvite(code: code, wire: wire)
+    }
+
+    public func askToJoin(at address: String, deviceName: String, over wire: any RelayWire) throws(CoreError) -> RelayJoin {
+        do {
+            return try core.askToJoin(address: address, deviceName: deviceName, wire: wire)
+        } catch {
+            throw CoreError(folding: error)
+        }
     }
 }

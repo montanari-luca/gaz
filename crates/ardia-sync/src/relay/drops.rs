@@ -24,7 +24,7 @@ impl Relay {
         if status.as_u16() == 404 && code.as_deref() == Some("none") {
             return Ok(None);
         }
-        let problem = refusal(status, code.as_deref());
+        let problem = refusal(status.as_u16(), code.as_deref());
         self.session.pause(problem);
         Err(problem)
     }

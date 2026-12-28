@@ -224,7 +224,8 @@ import UniformTypeIdentifiers
   }
 
   static let sessionOwners: Set<String> = [
-    "ChatGPTAccount.swift", "CustomFilterLists.swift", "ResearchPageFetcher.swift", "SearchSystem.swift", "VoiceDownload.swift",
+    "ChatGPTAccount.swift", "CustomFilterLists.swift", "RelayConnection.swift", "ResearchPageFetcher.swift", "SearchSystem.swift",
+    "VoiceDownload.swift",
   ]
 
   @Test func onlyKnownFilesOpenTheirOwnConnections() throws {

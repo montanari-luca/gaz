@@ -6,6 +6,7 @@
     "sync": "a record from another device that holds the sync key",
     "sync-drive": "Google Drive metadata, sealed media, upload confirmations, OAuth replies and local OAuth redirects for sync",
     "sync-relay": "answers and live messages from the person's own Cloudflare relay, and Cloudflare's API while setting it up",
+    "phone-scanned-code": "a QR code held in front of the scanner inside the iPhone app, which anyone could have made",
     "other-app": "another app on this Mac, through an opened URL, an Apple Event, a notification, or an input event posted while it is in front",
     "plugin": "an approved plugin, within its manifest's permissions",
     "socket": "a same-user process on the control socket while cliControl is on (set by the Command Line plugin's switch in Settings > Plugins, or by Settings > Advanced > Let programs control Ardia where Command Line isn't installed)",
@@ -3416,9 +3417,9 @@
       "source": "sync-relay",
       "guard": "A page of changes is checked whole before any of it is used: names must be sync tags, sizes and ages in range, the position must move forward and the store must be the one known so far. A failed or odd answer is an error, never an empty listing.",
       "checks": [
-        "crates/ardia-sync/src/relay/index.rs#fn checked",
-        "crates/ardia-sync/src/relay/index.rs#fn take",
-        "crates/ardia-sync/src/relay.rs#fn refusal"
+        "crates/ardia-sync-protocol/src/relay/index.rs#fn checked",
+        "crates/ardia-sync-protocol/src/relay/index.rs#fn take",
+        "crates/ardia-sync-protocol/src/relay.rs#fn refusal"
       ],
       "detected": false
     },
@@ -3427,7 +3428,7 @@
       "source": "sync-relay",
       "guard": "A reply is capped, may hold only files that were asked for, in order, and each must authenticate against its scope and file ID before merge.",
       "checks": [
-        "crates/ardia-sync/src/relay.rs#fn unpack",
+        "crates/ardia-sync-protocol/src/relay.rs#fn unpack",
         "crates/ardia-sync/src/relay.rs#fn send",
         "crates/ardia-sync/src/vault/relay.rs#fn read_relay_with"
       ],
@@ -3485,7 +3486,7 @@
       "checks": [
         "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn revealed",
         "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn settle",
-        "crates/ardia-sync/src/relay/pairing.rs#fn phrase_in"
+        "crates/ardia-sync-protocol/src/relay/joining.rs#fn phrase_in"
       ],
       "detected": false
     },
@@ -3494,8 +3495,66 @@
       "source": "sync",
       "guard": "A note that sync moved is followed only if it opens with the sync key, names a well-formed relay address and that relay already holds this same sync. At most a few addresses are tried in a cycle.",
       "checks": [
+        "crates/ardia-sync-protocol/src/relay/moving.rs#fn moved_places",
         "crates/ardia-sync/src/relay/moving.rs#fn follow_move",
         "crates/ardia-sync/src/relay/moving.rs#fn holds_this_sync"
+      ],
+      "detected": false
+    },
+    {
+      "id": "phone-sync-relay:answers",
+      "source": "sync-relay",
+      "guard": "Requests go only to a plain HTTPS host, with redirects refused, no cookies and a cap on each answer. A listing is checked whole and must continue the one known so far, a file must be one that was asked for and open with the sync key, and a failed or odd answer is an error, never an empty sync or a damaged file.",
+      "checks": [
+        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift#static func isAllowed",
+        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift#willPerformHTTPRedirection",
+        "crates/ardia-mobile-sync/src/relay.rs#fn settle",
+        "crates/ardia-sync-protocol/src/relay/index.rs#fn checked",
+        "crates/ardia-sync-protocol/src/relay.rs#fn unpack",
+        "crates/ardia-mobile-sync/tests/integration/relay.rs#whatever_breaks_at_whichever_request_everything_still_arrives_on_both_sides"
+      ],
+      "detected": false
+    },
+    {
+      "id": "phone-sync-relay:live",
+      "source": "sync-relay",
+      "guard": "A live message is at most 4 KB and can only make the next check come sooner. It carries no data that is used.",
+      "checks": [
+        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayLive.swift#static func read",
+        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/SyncCoordinator.swift#private func watchPlace"
+      ],
+      "detected": false
+    },
+    {
+      "id": "phone-sync-relay:scanned-code",
+      "source": "phone-scanned-code",
+      "guard": "Only the scanner inside the app reads a code that names a relay, never a link. It must have the exact shape and name a plain host, and the phrase it leads to must open with the secret in the code. A phone that already syncs never changes to another sync this way.",
+      "checks": [
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#pub fn read",
+        "crates/ardia-mobile-sync/src/relay/join.rs#fn invited",
+        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayJoining.swift#func connect(joined"
+      ],
+      "detected": false
+    },
+    {
+      "id": "phone-sync-relay:own-request",
+      "source": "sync-relay",
+      "guard": "The computer is bound to its key and nonce before the phone shows its own, so a relay in the middle makes the two numbers differ. A grant is used only if it opens with the agreed key and holds a recovery phrase; anything else ends the request.",
+      "checks": [
+        "packages/core-rs/crates/ardia-sync-core/src/pairing.rs#fn revealed",
+        "crates/ardia-sync-protocol/src/relay/joining.rs#fn phrase_in",
+        "crates/ardia-mobile-sync/src/relay/join.rs#fn advance"
+      ],
+      "detected": false
+    },
+    {
+      "id": "phone-sync-relay:move-note",
+      "source": "sync",
+      "guard": "A note that sync moved is followed only if it opens with the sync key, names a plain host and that relay already holds this same sync. At most four addresses are tried in a check.",
+      "checks": [
+        "crates/ardia-sync-protocol/src/relay/moving.rs#fn moved_places",
+        "crates/ardia-mobile-sync/src/engine/moving.rs#fn moved_to",
+        "crates/ardia-mobile-sync/tests/integration/moving.rs#an_app_killed_at_any_step_of_a_move_ends_on_the_relay_with_everything"
       ],
       "detected": false
     },

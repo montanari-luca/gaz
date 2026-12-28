@@ -212,6 +212,7 @@ nonisolated public struct SpacePage: Identifiable, Hashable, Sendable {
 
 nonisolated public enum SyncAttention: Hashable, Sendable {
   case folderMissing
+  case relayMissing
   case locked
   case conflict
   case storageFull
@@ -220,6 +221,7 @@ nonisolated public enum SyncAttention: Hashable, Sendable {
   public var systemImage: String {
     switch self {
     case .folderMissing: "folder.badge.questionmark"
+    case .relayMissing: "externaldrive.badge.questionmark"
     case .locked: "lock.fill"
     case .conflict: "exclamationmark.arrow.triangle.2.circlepath"
     case .storageFull: "exclamationmark.icloud"
@@ -230,6 +232,7 @@ nonisolated public enum SyncAttention: Hashable, Sendable {
   public var message: String {
     switch self {
     case .folderMissing: "Gaz can’t find the sync folder."
+    case .relayMissing: "Gaz can’t find your sync on the relay."
     case .locked: "Unlock your iPhone to sync."
     case .conflict: "Your Mac and iPhone disagree about some changes."
     case .storageFull: "Your iCloud storage is full."

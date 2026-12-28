@@ -9,7 +9,7 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
-ardia-sync-core = { workspace = true, features = ["rustcrypto"] }
+ardia-sync-core = { workspace = true, features = ["rustcrypto", "pairing"] }
 ardia-sync-merge.workspace = true
 ardia-sync-protocol.workspace = true
 indexmap = { version = "2", features = ["serde"] }
@@ -22,6 +22,7 @@ zeroize.workspace = true
 
 [dev-dependencies]
 proptest = "1"
+sha2.workspace = true
 tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time"] }
 
 [lints.rust]

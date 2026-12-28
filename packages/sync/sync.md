@@ -261,7 +261,7 @@ paired real-account check.
 
 ### Relay storage
 
-A relay is an optional sync location for desktop: one Cloudflare Worker in the person's own free account
+A relay is an optional sync location for desktop and iPhone: one Cloudflare Worker in the person's own free account
 ([apps/relay](../../apps/relay/README.md)). It carries the same sealed files as folder sync under the same `chain`, `scope`
 and `id` tags. Cloudflare can see the account, the opaque names, sizes and times. The recovery phrase and keys stay on the
 device; the Worker holds only the SHA-256 of a token derived from the phrase.
@@ -278,6 +278,13 @@ device; the Worker holds only the SHA-256 of a token derived from the phrase.
   piece. Until all are there the file waits; one that doesn't open refuses it.
 - Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
 
+The rules both apps share (the listing, answers, batches, letters and the move note) are in
+`crates/ardia-sync-protocol/src/relay.rs`. Desktop sends the requests itself (`crates/ardia-sync/src/relay.rs`). On a phone the
+relay is one more `SyncFolder` (`crates/ardia-mobile-sync/src/relay.rs`), and the app only carries single requests
+(`RelayWire`). The iPhone does that in `RelayConnection.swift`; Android has the bindings but no screens yet. The iPhone checks every
+minute while it's in front, and a live connection makes that sooner. A write whose answer was lost twice may leave a second
+file with the same edits, which every device merges as one.
+
 **Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. The person logs in on Cloudflare's page, or
 chooses **Use a Token Instead…**: Gaz opens Cloudflare's filled-in token page and they paste the token. Either is used for the
 setup and then dropped. If the account already has a relay, Gaz offers to join it or to start over.
@@ -288,7 +295,9 @@ client, and an empty value leaves only the token.
 
 **Move to Cloudflare…** moves a folder sync. The device creates the chain on the relay, then writes one sealed note with the
 relay's address to the old folder (scope `moved`). Every device, the mover included, follows the note once the relay holds
-this same chain, and uploads everything it has, so no device's edits depend on another's. Nothing is undone after the note
+this same chain, and uploads everything it has, so no device's edits depend on another's. The iPhone looks for the note after
+a check that worked, and an app that is killed anywhere in between ends on the relay all the same
+(`crates/ardia-mobile-sync/tests/integration/moving.rs`). Nothing is undone after the note
 is written: another device may already have followed it. The old folder's files are left in place.
 
 ### Connecting a device through the relay
@@ -303,6 +312,9 @@ recovery phrase or a key, and the format is pinned by the tests in
 - **Compare a code.** The new device sends a fresh X25519 key. The other one commits to its own key and nonce before it sees
   the new device's nonce, so neither the relay nor anyone between can steer the six digits both then show. The phrase is
   sealed to the shared key only after the person approves. A device that is told no gets nothing.
+
+On the iPhone, Scan Code reads the scanned code, and Use Relay Name shows the number to compare, or connects at once when the
+recovery phrase was entered first.
 
 Every step can be repeated: the same letter sent twice succeeds, a different one in its place is refused. A second computer
 that sees the same request loses that race and stays out of it. A lost connection only delays a step. The model test in

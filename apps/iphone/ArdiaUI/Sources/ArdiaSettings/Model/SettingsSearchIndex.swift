@@ -25,10 +25,11 @@ public struct SettingsSearchIndex: SettingsSearching {
     ]
     if offers.sync {
       let sync = services.sync
-      if (!sync.isEnabled && sync.attention == .none) || sync.attention == .phrase || sync.attention == .reset {
+      if (!sync.isEnabled && sync.attention == .none) || [.phrase, .reset, .relay].contains(sync.attention) {
         nested.append(SettingsRootRow(page: .syncConnect, keywords: "pair scan QR code"))
         nested.append(SettingsRootRow(page: .syncWords, keywords: "enter 24 words"))
       }
+      nested.append(SettingsRootRow(page: .syncRelay, keywords: "cloudflare sync location server"))
     }
     for list in services.filterLists where includeCustomLists || !list.isCustom {
       nested.append(SettingsRootRow(page: .filterList(list.id), keywords: list.group, label: list.title))

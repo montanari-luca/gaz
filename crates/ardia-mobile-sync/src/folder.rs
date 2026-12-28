@@ -1,3 +1,4 @@
+use ardia_sync_core::vault::file_name;
 use parking_lot::Mutex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
@@ -22,6 +23,8 @@ pub enum FolderError {
     TooLarge,
     #[error("that item is already in the sync folder")]
     Exists,
+    #[error("the rest of the sync folder is read next time")]
+    NotYet,
     #[error("the sync folder can't be used: {0}")]
     Io(String),
 }
@@ -33,6 +36,30 @@ pub trait SyncFolder: Send + Sync {
     fn create_directory(&self, path: &str) -> Result<(), FolderError>;
     fn remove(&self, path: &str) -> Result<(), FolderError>;
     fn start_download(&self, _path: &str) {}
+
+    fn start_a_check(&self) {}
+
+    fn read_ahead(&self, _directory: &str, _ids: &[String]) {}
+
+    fn remove_files(&self, directory: &str, ids: &[String]) -> Result<(), FolderError> {
+        let mut first = None;
+        for id in ids {
+            match self.remove(&format!("{directory}/{}", file_name(id))) {
+                Ok(()) | Err(FolderError::Missing) => {}
+                Err(e) => first = first.or(Some(e)),
+            }
+            self.remove(&format!("{directory}/.{id}.nns.icloud")).ok();
+        }
+        first.map_or(Ok(()), Err)
+    }
+
+    fn largest_payload(&self) -> Option<usize> {
+        None
+    }
+
+    fn knows_when_it_is_empty(&self) -> bool {
+        false
+    }
 }
 
 fn checked(path: &str) -> Result<Vec<&str>, FolderError> {

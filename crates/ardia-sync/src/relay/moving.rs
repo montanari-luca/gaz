@@ -1,18 +1,15 @@
-use std::collections::BTreeSet;
 use std::time::Duration;
 
 use ardia_state::sync_api::{SyncState, relay_address, relay_location};
 use ardia_state::sync_engine::Transport as _;
-use serde_json::{Value, json};
+use ardia_sync_protocol::relay::{MOVED, move_note, moved_places};
+use serde_json::Value;
 
 use super::cloudflare::{Cloudflare, Problem, Published};
 use super::setup::{Existing, RelaySetup};
 use crate::vault::Vault;
 use crate::{RESEED_CYCLE_OWED, RESEED_SCOPES, SyncEngine, has_scope_data, reseed_scopes};
 
-const MOVED: &str = "moved";
-const TO: &str = "to";
-const MOST_PLACES: usize = 4;
 const NOT_READY: &str = "Let sync finish first, then move it. It says “Updated” when it’s done.";
 const NOT_MOVED: &str = "Sync couldn’t move yet. It stays where it is; try again in a moment.";
 
@@ -62,8 +59,7 @@ impl SyncEngine {
 
     fn announce(&self, old: &Vault, location: &str) -> Result<RelaySetup, String> {
         let address = relay_address(location).ok_or(NOT_MOVED)?;
-        let note = json!({ TO: address }).to_string();
-        old.write(MOVED, &note)
+        old.write(MOVED, &move_note(address))
             .map_err(|problem| problem.to_string())?;
         self.run_cycle_now(false, true);
         Ok(RelaySetup::Ready)
@@ -76,17 +72,9 @@ impl SyncEngine {
         let Ok(notes) = vault.read(MOVED, &[]) else {
             return false;
         };
-        let places: BTreeSet<_> = notes
-            .files
-            .iter()
-            .filter_map(|(_, note)| {
-                let note = serde_json::from_str::<Value>(note).ok()?;
-                let location = relay_location(note.get(TO)?.as_str()?);
-                relay_address(&location).is_some().then_some(location)
-            })
-            .take(MOST_PLACES)
-            .collect();
-        let Some(place) = places.into_iter().find(|place| self.holds_this_sync(place)) else {
+        let places = moved_places(notes.files.iter().map(|(_, note)| note.as_str()));
+        let mut places = places.iter().map(|place| relay_location(place));
+        let Some(place) = places.find(|place| self.holds_this_sync(place)) else {
             return false;
         };
         match self.live_at(&place) {

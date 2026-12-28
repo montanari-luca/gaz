@@ -74,6 +74,10 @@ impl SyncKeys {
         self.inner.chain_tag()
     }
 
+    pub fn relay_token(&self) -> Zeroizing<String> {
+        self.inner.relay_token()
+    }
+
     pub fn scope_tag(&self, scope: &str) -> String {
         self.inner.scope_tag(scope)
     }

@@ -1,3 +1,4 @@
+import ArdiaCoreKit
 import CryptoKit
 import Foundation
 
@@ -12,6 +13,7 @@ nonisolated public struct SyncPairing: Codable, Hashable, Sendable {
   public var folderName: String
   public var folderIdentity: String
   public var folderSubfolder: String?
+  public var relayHost: String?
   public var chainSeen: Bool
   public var ghosts: [String]
   public var expoSeen: String?
@@ -30,6 +32,27 @@ nonisolated public struct SyncPairing: Codable, Hashable, Sendable {
     self.chainSeen = chainSeen
     self.ghosts = SyncStopping.unique(ghosts, excluding: deviceId)
     self.expoSeen = expoSeen
+  }
+
+  init(deviceId: String, deviceName: String, place: SyncPlace, ghosts: [String], expoSeen: String?) {
+    self.init(
+      deviceId: deviceId, deviceName: deviceName, folderBookmark: Data(), folderName: "", folderIdentity: "", ghosts: ghosts, expoSeen: expoSeen)
+    move(to: place)
+  }
+
+  mutating func move(to place: SyncPlace) {
+    folderIdentity = place.identity
+    folderSubfolder = nil
+    switch place {
+    case .folder(let url, let bookmark):
+      folderBookmark = bookmark
+      folderName = url.lastPathComponent
+      relayHost = nil
+    case .relay(let host):
+      folderBookmark = Data()
+      folderName = syncRelayName(address: host)
+      relayHost = host
+    }
   }
 
   public static func identity(of folder: URL) -> String {

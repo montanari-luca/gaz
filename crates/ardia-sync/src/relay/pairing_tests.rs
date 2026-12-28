@@ -1,8 +1,9 @@
 use ardia_state::sync_api::{JoinRequest, Joining, SyncState, relay_location};
 use ardia_sync_core::pairing::Invite;
+use ardia_sync_protocol::relay::joining::{Letters, OwnRequest, Posted, Step};
 
 use super::Problem;
-use super::pairing::{Letters, OwnRequest, Posted, Request, Step, take_letter};
+use super::pairing::{Request, take_letter};
 use super::tests::on_relay;
 use crate::tests::{Mac, mac};
 use std::cell::{Cell, RefCell};
@@ -173,7 +174,7 @@ struct Meeting {
 impl Meeting {
     fn new() -> Self {
         let room = Room::default();
-        let Ok(guest) = OwnRequest::ask(room.clone(), "PC", "") else {
+        let Ok(guest) = OwnRequest::ask(room.clone(), "PC") else {
             panic!("the device can ask");
         };
         Self {
@@ -217,9 +218,7 @@ impl Meeting {
             }
         }
         let host = self.host.as_ref().and_then(Request::shown);
-        if let (Some(code), Joining::Code(own)) =
-            (host.and_then(|host| host.code), self.guest.shown())
-        {
+        if let (Some(code), Some(own)) = (host.and_then(|host| host.code), self.guest.code()) {
             assert_eq!(code, own);
         }
     }

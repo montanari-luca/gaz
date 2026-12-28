@@ -6,7 +6,6 @@ mod drops_tests;
 pub(crate) mod engine;
 #[cfg(test)]
 mod files_tests;
-mod index;
 mod live;
 mod moving;
 #[cfg(test)]
@@ -14,84 +13,34 @@ mod moving_tests;
 mod pairing;
 #[cfg(test)]
 mod pairing_tests;
+#[cfg(test)]
+pub(crate) mod phone_tests;
 pub mod setup;
 #[cfg(test)]
 mod setup_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use ardia_state::sync_api::relay_url;
-use ardia_state::sync_engine::scope::TransportError;
 use ardia_state::sync_engine::sync_core::SyncKeys;
+use ardia_sync_protocol::relay::{
+    BATCH_LIMIT, Index, METADATA_LIMIT, MOST_IDS, MOST_PAGES, Page, accepted, endpoint, error_code,
+    read_question, refusal, removal, unpack,
+};
+pub(crate) use ardia_sync_protocol::relay::{Entry, MEDIA_LIMIT, Problem};
 use parking_lot::Mutex;
 use reqwest::{Method, StatusCode};
-use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use url::Url;
 use zeroize::Zeroizing;
 
-pub(crate) use index::Entry;
-use index::{Index, Page};
-
-pub(crate) const MEDIA_LIMIT: usize = 4_000_000;
-const METADATA_LIMIT: usize = 4 * 1024 * 1024;
-const NAME_BYTES: usize = 26;
-const HEAD_BYTES: usize = NAME_BYTES + 4;
-const MOST_IDS: usize = 500;
-const BATCH_BYTES: usize = 2_000_000;
-const MOST_PAGES: usize = 1_000;
 const LOOK_AGAIN: Duration = Duration::from_secs(2);
 const START_NEW_READS: Duration = Duration::from_secs(24);
 const ASK_WAIT: Duration = Duration::from_secs(12);
 const CARRY_WAIT: Duration = Duration::from_secs(60);
-const BUSY_PAUSE: Duration = Duration::from_secs(30);
-const DAY_LIMIT_PAUSE: Duration = Duration::from_secs(15 * 60);
-const DAY_MS: i64 = 86_400_000;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub(crate) enum Problem {
-    #[error("Your relay can’t be reached. Check your connection.")]
-    Unavailable,
-    #[error("Your relay doesn’t accept this recovery phrase.")]
-    Denied,
-    #[error("There’s no relay at this address anymore. Set it up again to keep syncing.")]
-    Gone,
-    #[error("Your relay reached Cloudflare’s free daily limit. Sync goes on after midnight UTC.")]
-    DayLimit,
-    #[error("Your relay is busy. Sync goes on in a moment.")]
-    Busy,
-    #[error("Your relay is full.")]
-    Full,
-    #[error("Your relay sent an answer Gaz can’t read.")]
-    Invalid,
-    #[error("This sync file is too large for your relay.")]
-    TooLarge,
-    #[error("This relay already holds another sync.")]
-    Taken,
-    #[error("This sync was deleted. Set up a new sync instead.")]
-    Deleted,
-    #[error("This sync isn’t on your relay.")]
-    Missing,
-}
-
-impl From<Problem> for std::io::Error {
-    fn from(problem: Problem) -> Self {
-        Self::other(problem)
-    }
-}
-
-impl From<Problem> for TransportError {
-    fn from(problem: Problem) -> Self {
-        match problem {
-            Problem::Missing | Problem::Deleted => Self::ChainMissing,
-            problem => Self::Unreadable(problem.to_string()),
-        }
-    }
-}
 
 pub(crate) struct Session {
     address: String,
@@ -138,24 +87,16 @@ impl Session {
     }
 
     fn pause(&self, problem: Problem) {
-        let wait = match problem {
-            Problem::Busy => BUSY_PAUSE,
-            Problem::DayLimit => {
-                DAY_LIMIT_PAUSE.min(until_the_limit_resets(crate::vault::clock_now()))
-            }
-            _ => return,
-        };
-        *self.paused.lock() = Some((Instant::now() + wait, problem));
+        if let Some(wait) = problem.pause_ms(crate::vault::clock_now()) {
+            let wait = Duration::from_millis(wait.unsigned_abs());
+            *self.paused.lock() = Some((Instant::now() + wait, problem));
+        }
     }
 }
 
 pub(crate) fn token_hash(keys: &SyncKeys) -> String {
     let digest = Sha256::digest(keys.relay_token().as_bytes());
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn until_the_limit_resets(now: i64) -> Duration {
-    Duration::from_millis((DAY_MS - now.rem_euclid(DAY_MS)).unsigned_abs())
 }
 
 pub(crate) struct Relay {
@@ -254,8 +195,7 @@ impl Relay {
     pub(crate) fn remove(&self, scope: &str, ids: &[String]) -> Result<(), Problem> {
         for some in ids.chunks(MOST_IDS) {
             let url = self.endpoint(&["remove", &self.chain, scope])?;
-            let body = json!({ "ids": some }).to_string().into_bytes();
-            self.settle(Method::POST, url, Some(body), ASK_WAIT)?;
+            self.settle(Method::POST, url, Some(removal(some)), ASK_WAIT)?;
             self.session.index.lock().removed(&self.chain, scope, some);
         }
         Ok(())
@@ -298,11 +238,8 @@ impl Relay {
             }
             let asked = &left[..left.len().min(MOST_IDS)];
             let url = self.endpoint(&["read", &self.chain, scope])?;
-            let body = json!({ "ids": asked, "most": BATCH_BYTES })
-                .to_string()
-                .into_bytes();
-            let cap = MEDIA_LIMIT + MOST_IDS * HEAD_BYTES;
-            let reply = match self.call(Method::POST, url, Some(body), cap, CARRY_WAIT) {
+            let body = Some(read_question(asked));
+            let reply = match self.call(Method::POST, url, body, BATCH_LIMIT, CARRY_WAIT) {
                 Ok(reply) => reply,
                 Err(_) if started => return Ok(()),
                 Err(problem) => return Err(problem),
@@ -337,11 +274,7 @@ impl Relay {
             Err(Problem::Unavailable) => self.call(method, url, body, 1024, wait),
             reply => reply,
         }?;
-        serde_json::from_slice::<Value>(&reply)
-            .ok()
-            .filter(|reply| reply.get("ok") == Some(&Value::Bool(true)))
-            .map(|_| ())
-            .ok_or(Problem::Invalid)
+        accepted(&reply)
     }
 
     fn call(
@@ -357,7 +290,7 @@ impl Relay {
         if status.is_success() {
             return Ok(reply);
         }
-        let problem = refusal(status, error_code(&reply).as_deref());
+        let problem = refusal(status.as_u16(), error_code(&reply).as_deref());
         self.session.pause(problem);
         Err(problem)
     }
@@ -385,18 +318,6 @@ impl Relay {
     }
 }
 
-fn endpoint(address: &str, path: &[&str]) -> Result<Url, Problem> {
-    let mut url = relay_url(address)
-        .and_then(|url| Url::parse(&url).ok())
-        .ok_or(Problem::Gone)?;
-    url.path_segments_mut()
-        .map_err(|()| Problem::Gone)?
-        .clear()
-        .push("v1")
-        .extend(path);
-    Ok(url)
-}
-
 fn exchange(
     request: reqwest::RequestBuilder,
     cap: usize,
@@ -420,44 +341,4 @@ fn exchange(
         }
         Ok((status, reply))
     })
-}
-
-fn error_code(reply: &[u8]) -> Option<String> {
-    let reply: Value = serde_json::from_slice(reply).ok()?;
-    Some(reply.get("error")?.as_str()?.to_owned())
-}
-
-fn refusal(status: StatusCode, code: Option<&str>) -> Problem {
-    match (status.as_u16(), code) {
-        (_, Some("chain-missing")) => Problem::Missing,
-        (_, Some("chain-deleted")) => Problem::Deleted,
-        (_, Some("other-chain")) => Problem::Taken,
-        (401 | 403, Some(_)) => Problem::Denied,
-        (413, _) => Problem::TooLarge,
-        (429, Some("busy")) => Problem::Busy,
-        (429, _) => Problem::DayLimit,
-        (507, _) => Problem::Full,
-        (404, None) => Problem::Gone,
-        (400..=499, _) => Problem::Invalid,
-        _ => Problem::Unavailable,
-    }
-}
-
-fn unpack<'a>(reply: &'a [u8], asked: &[String]) -> Result<Vec<(usize, &'a [u8])>, Problem> {
-    let mut files = Vec::new();
-    let mut rest = reply;
-    let mut next = 0;
-    while !rest.is_empty() {
-        let (head, body) = rest.split_at_checked(HEAD_BYTES).ok_or(Problem::Invalid)?;
-        let (name, size) = head.split_at(NAME_BYTES);
-        let at = (next..asked.len())
-            .find(|at| asked[*at].as_bytes() == name)
-            .ok_or(Problem::Invalid)?;
-        let size = u32::from_be_bytes(size.try_into().map_err(|_| Problem::Invalid)?) as usize;
-        let (sealed, after) = body.split_at_checked(size).ok_or(Problem::Invalid)?;
-        files.push((at, sealed));
-        next = at + 1;
-        rest = after;
-    }
-    Ok(files)
 }

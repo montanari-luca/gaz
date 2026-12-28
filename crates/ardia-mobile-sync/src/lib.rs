@@ -10,6 +10,7 @@ pub mod folder;
 pub mod host;
 pub mod js;
 pub mod keys;
+pub mod relay;
 pub mod store;
 pub mod vault;
 
@@ -22,5 +23,6 @@ pub use error::{PhraseProblem, SyncError};
 pub use folder::{FolderEntry, FolderError, FsFolder, MemoryFolder, SyncFolder};
 pub use host::ChainStatus;
 pub use keys::SyncKeys;
+pub use relay::RelayFolder;
 pub use store::{FsStore, LocalFile, LocalStore, MemoryStore, StoreError};
 pub use vault::Limits;

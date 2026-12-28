@@ -96,6 +96,8 @@ public final class DemoSettingsServices: SettingsServices {
     case .setDeviceName(let name): sync.deviceName = name
     case .stopSyncing: sync = .off
     case .usePhrase, .scannedCode: connect.phraseAdded = true
+    case .useRelay: connect.relay = RelayProgress(isAsking: true, code: "482913")
+    case .stopJoining: connect.relay = RelayProgress()
     case .setNotifications(let kind, let on):
       switch kind {
       case .downloads: notifications.downloads = on
@@ -137,6 +139,20 @@ public final class DemoSettingsServices: SettingsServices {
       services.syncedEngine = nil
     case "folder":
       services.sync = SyncSummary(isEnabled: true, attention: .folder, deviceName: "iPhone", folderName: "Gaz Sync")
+    case "relay":
+      services.sync = SyncSummary(isEnabled: true, statusText: String(localized: "Synced Just Now"), deviceName: "iPhone", folderName: "someone", relayName: "someone", devices: [mac])
+    case "relayLost":
+      services.sync = SyncSummary(isEnabled: true, attention: .relay, statusText: String(localized: "This relay belongs to a different recovery phrase."), relayName: "someone")
+    case "relayAsking":
+      services.connect = ConnectProgress(relay: RelayProgress(isAsking: true))
+    case "relayCompare":
+      services.connect = ConnectProgress(relay: RelayProgress(isAsking: true, code: "482913"))
+    case "relayUsed":
+      services.connect = ConnectProgress(relay: RelayProgress(problem: String(localized: "This code was already used or ran out. Show a new one on your computer, then scan it.")))
+    case "relayRetry":
+      services.connect = ConnectProgress(
+        phraseAdded: true, folderProblem: String(localized: "Gaz can’t reach your relay. Check your internet connection."),
+        relay: RelayProgress(name: "someone"))
     case "phrase":
       services.connect = ConnectProgress(phraseAdded: true)
     case "reset":

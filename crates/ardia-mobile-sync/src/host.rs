@@ -18,6 +18,10 @@ pub trait Host {
     fn persist_journal(&self, scope: &str, batches: &[String]) -> Result<(), TransportError>;
     fn save_state(&self, json: &str, seqs: &BTreeMap<String, u64>) -> bool;
 
+    fn max_payload_bytes(&self) -> Option<usize> {
+        None
+    }
+
     fn write_before(
         &self,
         scope: &str,
@@ -45,6 +49,10 @@ pub(crate) struct HostTransport<'a> {
 }
 
 impl Transport for HostTransport<'_> {
+    fn max_payload_bytes(&self) -> Option<usize> {
+        self.host.max_payload_bytes()
+    }
+
     fn write(&self, scope: &str, payload: &str) -> Result<String, TransportError> {
         self.host.write(scope, payload)
     }

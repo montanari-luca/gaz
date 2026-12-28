@@ -1,15 +1,15 @@
 use std::collections::{BTreeMap, HashMap};
 
-use ardia_state::sync_engine::sync_core::is_tag;
+use ardia_sync_core::is_tag;
 use serde_json::Value;
 
 use super::{MEDIA_LIMIT, Problem};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Entry {
-    pub(crate) size: u64,
-    pub(crate) made: i64,
-    pub(crate) damaged: bool,
+pub struct Entry {
+    pub size: u64,
+    pub made: i64,
+    pub damaged: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -20,7 +20,7 @@ struct Row {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Page {
+pub struct Page {
     seq: u64,
     epoch: String,
     floor: u64,
@@ -30,7 +30,7 @@ pub(super) struct Page {
 }
 
 impl Page {
-    pub(super) fn parse(body: &[u8]) -> Result<Self, Problem> {
+    pub fn parse(body: &[u8]) -> Result<Self, Problem> {
         Self::checked(&serde_json::from_slice(body).map_err(|_| Problem::Invalid)?)
             .ok_or(Problem::Invalid)
     }
@@ -60,13 +60,12 @@ impl Row {
     fn checked(row: &Value) -> Option<Self> {
         let fields = row.as_array()?;
         let tag = |at: usize| fields.get(at)?.as_str().filter(|tag| is_tag(tag));
-        let stored = match fields.len() {
-            2 => None,
-            4 => Some((
-                fields[2]
-                    .as_u64()
+        let stored = match fields.as_slice() {
+            [_, _] => None,
+            [_, _, size, age] => Some((
+                size.as_u64()
                     .filter(|size| (1..=MEDIA_LIMIT as u64).contains(size))?,
-                fields[3].as_i64().filter(|age| *age >= 0)?,
+                age.as_i64().filter(|age| *age >= 0)?,
             )),
             _ => return None,
         };
@@ -79,7 +78,7 @@ impl Row {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Index {
+pub struct Index {
     chain: String,
     seq: u64,
     epoch: String,
@@ -89,7 +88,7 @@ pub(crate) struct Index {
 }
 
 impl Index {
-    pub(super) fn follow(&mut self, chain: &str) {
+    pub fn follow(&mut self, chain: &str) {
         if self.chain != chain {
             *self = Self {
                 chain: chain.to_owned(),
@@ -98,14 +97,15 @@ impl Index {
         }
     }
 
-    pub(super) fn start_over(&mut self) {
+    pub fn start_over(&mut self) {
         *self = Self {
             chain: std::mem::take(&mut self.chain),
             ..Self::default()
         };
     }
 
-    pub(super) fn question(&self) -> Vec<(&'static str, String)> {
+    #[must_use]
+    pub fn question(&self) -> Vec<(&'static str, String)> {
         let mut question = vec![("after", self.seq.to_string())];
         if !self.epoch.is_empty() {
             question.push(("epoch", self.epoch.clone()));
@@ -116,7 +116,7 @@ impl Index {
         question
     }
 
-    pub(super) fn take(&mut self, page: Page, now: i64) -> Result<bool, Problem> {
+    pub fn take(&mut self, page: Page, now: i64) -> Result<bool, Problem> {
         let rebuilt = !self.epoch.is_empty() && page.epoch != self.epoch;
         if page.reset || rebuilt && self.seq == 0 {
             self.start_over();
@@ -152,7 +152,7 @@ impl Index {
         Ok(!page.more)
     }
 
-    pub(super) fn wrote(&mut self, chain: &str, scope: &str, id: &str, size: u64, now: i64) {
+    pub fn wrote(&mut self, chain: &str, scope: &str, id: &str, size: u64, now: i64) {
         if self.chain == chain && self.whole {
             let entry = Entry {
                 size,
@@ -166,7 +166,7 @@ impl Index {
         }
     }
 
-    pub(super) fn removed(&mut self, chain: &str, scope: &str, ids: &[String]) {
+    pub fn removed(&mut self, chain: &str, scope: &str, ids: &[String]) {
         if self.chain == chain
             && let Some(files) = self.scopes.get_mut(scope)
         {
@@ -176,7 +176,7 @@ impl Index {
         }
     }
 
-    pub(super) fn reject(&mut self, chain: &str, scope: &str, id: &str) {
+    pub fn reject(&mut self, chain: &str, scope: &str, id: &str) {
         if self.chain == chain
             && let Some(entry) = self
                 .scopes
@@ -187,22 +187,26 @@ impl Index {
         }
     }
 
-    pub(super) fn is_whole(&self) -> bool {
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
         self.whole
     }
 
-    pub(super) fn scope(&self, scope: &str) -> Option<Vec<(String, Entry)>> {
+    #[must_use]
+    pub fn scope(&self, scope: &str) -> Option<Vec<(String, Entry)>> {
         let files = self.scopes.get(scope).into_iter().flatten();
         self.whole
             .then(|| files.map(|(id, entry)| (id.clone(), *entry)).collect())
     }
 
-    pub(super) fn seq(&self) -> u64 {
+    #[must_use]
+    pub fn seq(&self) -> u64 {
         self.seq
     }
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 mod tests {
     use std::collections::BTreeSet;
 
@@ -211,7 +215,7 @@ mod tests {
     const PAGE: usize = 1;
 
     fn tag(n: u64) -> String {
-        format!("{:a>26}", ["b", "c", "d", "e", "f"][n as usize])
+        format!("{:a>26}", char::from(b"bcdef"[usize::try_from(n).unwrap()]))
     }
 
     #[derive(Clone, Default)]
@@ -350,7 +354,7 @@ mod tests {
         assert_eq!(index.scope(&scope).unwrap()[0].1.made, 70);
         let before = index.clone();
         for body in [
-            "".to_owned(),
+            String::new(),
             "[]".to_owned(),
             good(&format!(r#"["{scope}"]"#)),
             good(&format!(r#"["{scope}","../{id}",7,30]"#)),
