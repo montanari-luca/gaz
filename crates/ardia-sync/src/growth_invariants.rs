@@ -1742,6 +1742,7 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         "tabs:",
         "send:",
         "sched:",
+        "drop:",
         "pws:",
         "ext:",
     ]
@@ -1893,6 +1894,10 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         (
             "sched:s99".into(),
             json!({ "u": "https://sched99.example.com/", "t": "S99", "w": "2099-01-01T06:00", "from": "REMOTE", "at": now_ts }),
+        ),
+        (
+            "drop:00000000-0000-4000-8000-000000000099".into(),
+            json!({ "x": "Text 99", "to": device, "from": "REMOTE", "at": now_ts }),
         ),
         (
             password_key("https://pw99.example.com", "u99"),

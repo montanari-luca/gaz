@@ -329,6 +329,11 @@ fn a_listening_device_hears_what_others_write_and_when_the_relay_goes_away() {
 
 pub(super) fn on_relay(name: &str) -> (Mac, Host) {
     let device = mac(name);
+    let host = relay_of(&device);
+    (device, host)
+}
+
+pub(super) fn relay_of(device: &Mac) -> Host {
     let mut host = None;
     device
         .engine
@@ -339,7 +344,7 @@ pub(super) fn on_relay(name: &str) -> (Mac, Host) {
             Ok(address)
         })
         .unwrap();
-    (device, host.unwrap())
+    host.unwrap()
 }
 
 fn wait_until(what: &str, done: impl Fn() -> bool) {

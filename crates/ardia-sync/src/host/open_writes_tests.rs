@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
+use ardia_state::drops::DropNotice;
 use ardia_state::history::{History, HistoryEntry};
 use ardia_state::sync_engine::IndexMap;
 use ardia_state::{BrowserStore, ProfileId, TabId};
@@ -89,6 +90,8 @@ impl MainThread for SlowEngine {
         Some(self.data.path().into())
     }
     fn keep_place(&self, _: &TabId, _: &str, _: &Place) {}
+    fn list_received_file(&self, _: &ProfileId, _: &str, _: &std::path::Path, _: u64) {}
+    fn tell_of_drop(&self, _: &ProfileId, _: &DropNotice) {}
     fn call(&self, _: &ProfileId, name: &str, _: Value, sender: SyncSender<Option<Value>>) -> bool {
         if !self.starts.load(Ordering::Acquire) {
             return false;

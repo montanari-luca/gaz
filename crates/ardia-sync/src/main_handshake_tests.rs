@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
+use ardia_state::drops::DropNotice;
 use ardia_state::settings::SettingsPatch;
 use ardia_state::{BrowserStore, ProfileId, TabId};
 use ardia_sync_protocol::place::Place;
@@ -71,6 +72,8 @@ impl MainThread for MainQueue {
     }
 
     fn keep_place(&self, _: &TabId, _: &str, _: &Place) {}
+    fn list_received_file(&self, _: &ProfileId, _: &str, _: &std::path::Path, _: u64) {}
+    fn tell_of_drop(&self, _: &ProfileId, _: &DropNotice) {}
 
     fn call(&self, _: &ProfileId, _: &str, _: Value, _: mpsc::SyncSender<Option<Value>>) -> bool {
         false

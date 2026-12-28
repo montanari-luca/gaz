@@ -1,6 +1,7 @@
 pub mod app;
 pub mod bookmarks;
 pub mod data_engine;
+pub(crate) mod drops;
 pub mod extensions;
 pub mod history;
 pub mod passwords;
@@ -155,6 +156,7 @@ pub struct CycleContext {
     pub removed_profile_keys: Arc<std::collections::HashSet<String>>,
     pub removed_device_keys: Arc<std::collections::HashSet<String>>,
     pub keys: Option<Arc<ardia_state::sync_engine::sync_core::SyncKeys>>,
+    pub(crate) drops: Arc<crate::drops::Drops>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -608,6 +610,7 @@ fn profile_adapter_list(
     ))));
     list.push(Box::new(tabs::SentTabsAdapter::new(cx, profile)));
     list.push(Box::new(schedules::SchedulesAdapter::new(cx, profile)));
+    list.push(Box::new(drops::DropsAdapter::new(cx, profile)));
     if cx.type_synced("passwords", profile) {
         list.push(passwords::adapter(cx, profile, force_passwords));
     }

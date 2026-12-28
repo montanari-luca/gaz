@@ -17,6 +17,7 @@ pub mod control_scope;
 pub mod ctrl_tab_keys;
 pub mod docks;
 pub mod downloads;
+pub mod drops;
 pub mod duplicate_tabs;
 pub mod engine_demand;
 pub mod engines;

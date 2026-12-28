@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -19,6 +19,7 @@ use tempfile::{TempDir, tempdir};
 
 use super::adapters::DeviceDetails;
 use super::adapters::tabs::SentPage;
+use super::host::MainThread;
 use super::keys::{FileKeyStore, KeyStore};
 use super::store::{Durable, RealFs};
 use super::vault::{PlainFolders, Ubiquity, Vault};
@@ -56,6 +57,17 @@ pub(super) fn engine_on(
     keys: Box<dyn KeyStore>,
     name: &str,
 ) -> Arc<SyncEngine> {
+    engine_with_main(dir, store, None, fs, keys, name)
+}
+
+fn engine_with_main(
+    dir: &Path,
+    store: Arc<BrowserStore>,
+    main: Option<Weak<dyn MainThread>>,
+    fs: Arc<dyn Durable>,
+    keys: Box<dyn KeyStore>,
+    name: &str,
+) -> Arc<SyncEngine> {
     let d = DeviceDetails {
         version: Some("0.3.0".into()),
         os: Some("macOS 26.1".into()),
@@ -64,7 +76,7 @@ pub(super) fn engine_on(
         dir,
         true,
         store,
-        None,
+        main,
         keys,
         Arc::new(PlainFolders),
         name.to_owned(),
@@ -104,6 +116,24 @@ pub(super) fn mac_with_fs(name: &str, fs: Arc<dyn Durable>) -> Mac {
     let engine = engine_fs(data.path(), store.clone(), fs, name);
     Mac {
         engine,
+        store,
+        data,
+        name: name.to_owned(),
+        _quiet,
+    }
+}
+
+pub(super) fn mac_with_main(
+    name: &str,
+    main: impl FnOnce(&Arc<BrowserStore>) -> Weak<dyn MainThread>,
+) -> Mac {
+    let _quiet = ardia_telemetry::test_client::quiet_unless_counting();
+    let (data, store) = (tmp(), fresh_store(name));
+    let main = Some(main(&store));
+    let keys = Box::new(FileKeyStore::new(data.path()));
+    let fs = Arc::new(RealFs);
+    Mac {
+        engine: engine_with_main(data.path(), store.clone(), main, fs, keys, name),
         store,
         data,
         name: name.to_owned(),

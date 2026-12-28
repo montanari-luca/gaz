@@ -5,6 +5,7 @@ mod cloud_folders;
 pub mod commits;
 mod cycle_crash;
 mod drive;
+mod drops;
 mod folder_news;
 pub mod host;
 mod http_client;
@@ -165,6 +166,7 @@ pub struct SyncEngine {
     quitting: Arc<AtomicBool>,
     folder_patience: Arc<FolderPatience>,
     relay: relay::engine::Link,
+    drops: Arc<drops::Drops>,
     memory: Arc<Mutex<AdapterMemory>>,
     published: Mutex<summary::Published>,
     setting_edits: Mutex<SettingEdits>,
@@ -480,6 +482,7 @@ impl SyncEngine {
             drive_sign_in: AtomicBool::new(false),
             folder_patience: FolderPatience::new(quitting.clone()),
             relay: Default::default(),
+            drops: Arc::new(drops::Drops::new(data_dir)),
             quitting,
             memory: Arc::new(Mutex::new(AdapterMemory::default())),
             published: Mutex::new(summary::Published::default()),
@@ -789,6 +792,7 @@ impl SyncEngine {
             }
         } else {
             self.inner.lock().writer.run_launch_effects();
+            self.drops.clear();
             let retired = self.host.state().sync_retired();
             if !retired.is_empty() {
                 self.host
@@ -1095,6 +1099,8 @@ impl SyncEngine {
                 now_ms(),
             )
         };
+        self.drops
+            .dress(&mut snapshot.view, self.keys.keys().as_deref());
         #[cfg(test)]
         if let Some(built) = built {
             built();
@@ -1622,6 +1628,7 @@ impl SyncEngine {
             removed_profile_keys: Arc::new(links::removed_record_keys(&doc, &inner.scopes, &state)),
             removed_device_keys: Arc::new(links::removed_device_keys(&doc, &inner.scopes)),
             keys: self.keys.keys(),
+            drops: self.drops.clone(),
             host: self.host.clone(),
             view,
             doc: inner.doc.clone(),
@@ -1902,6 +1909,7 @@ impl SyncEngine {
                     if let Some(Value::Object(sends)) = doc.extra.get_mut("sends") {
                         sends.shift_remove(&scope);
                     }
+                    drops::ledger::Ledger::forget_scope(&mut doc, &scope);
                     drop(doc);
                     inner.scopes.shift_remove(&scope);
                 }
@@ -2254,6 +2262,7 @@ impl SyncEngine {
                 "Sync was turned off, but the disk hasn't confirmed it yet, so its key is kept until it does: {problem}"
             );
             self.memory.lock().clear();
+            self.drops.clear();
             drop(claimed.take());
             self.settle_settings_without_sync();
             self.publish_status(SyncState::Off, Some(error.clone()), None);
@@ -2270,6 +2279,7 @@ impl SyncEngine {
             return Err(error);
         }
         self.memory.lock().clear();
+        self.drops.clear();
         {
             let mut schedule = self.schedule.lock();
             schedule.forget_wakes();

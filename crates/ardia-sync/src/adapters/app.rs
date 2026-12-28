@@ -11,6 +11,7 @@ use ardia_state::sync_engine::{IndexMap, IndexSet};
 use ardia_theme::ProfileColor;
 use serde_json::{Map, Value, json};
 
+use ardia_state::drops::TAKES_DROPS;
 use ardia_state::schedule::OPENS_SCHEDULES;
 
 use super::{
@@ -132,7 +133,10 @@ impl DeviceAdapter {
         let mut record = Map::new();
         record.insert("n".into(), Value::String(cx.device_name.clone()));
         record.insert("k".into(), Value::String("mac".into()));
-        record.insert("f".into(), json!([RECEIVES_TABS, OPENS_SCHEDULES]));
+        record.insert(
+            "f".into(),
+            json!([RECEIVES_TABS, OPENS_SCHEDULES, TAKES_DROPS]),
+        );
         if let Some(v) = &cx.details.version {
             record.insert("v".into(), Value::String(v.clone()));
         }

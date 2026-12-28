@@ -1,0 +1,252 @@
+use std::path::{Path, PathBuf};
+
+use ardia_state::drops::{DropFile, DropProblem, KEPT_MS};
+use ardia_state::sync_engine::sync_core::SyncKeys;
+
+use super::ledger::{Ledger, Recent, SENDING_KEPT_MS, Sending, Taking, new_key, text_id};
+use super::shelf::{Shelf, Staged, is_the_file, open_part, problem_of};
+use crate::relay::Problem;
+
+pub(super) trait Sea {
+    fn place(&self) -> String;
+    fn put(&self, blob: &str, part: u64, sealed: Vec<u8>) -> Result<(), Problem>;
+    fn get(&self, blob: &str, part: u64) -> Result<Option<Vec<u8>>, Problem>;
+    fn delete(&self, blob: &str) -> Result<(), Problem>;
+}
+
+pub(super) enum Way<'a> {
+    Relay(&'a dyn Sea),
+    Folder,
+}
+
+pub(super) trait Desk {
+    fn now(&self) -> i64;
+    fn stopped(&self) -> bool;
+    fn ledger(&self) -> Ledger;
+    fn edit(&self, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool;
+    fn download_folder(&self) -> Option<PathBuf>;
+    fn list(&self, id: &str, file: &DropFile, path: &Path);
+    fn progress(&self, id: &str, done: u64);
+    fn arrived(&self, recent: &Recent);
+    fn sent(&self, file: &DropFile, to: &[String], problem: Option<DropProblem>);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Pace {
+    Done,
+    Later(DropProblem),
+}
+
+pub(super) struct Lane<'a> {
+    pub(super) desk: &'a dyn Desk,
+    pub(super) shelf: &'a Shelf,
+    pub(super) keys: &'a SyncKeys,
+    pub(super) way: Way<'a>,
+}
+
+enum Trouble {
+    ForNow(DropProblem),
+    ForGood(DropProblem),
+}
+
+fn trouble(problem: Problem) -> Trouble {
+    match problem {
+        Problem::Full => Trouble::ForGood(DropProblem::Full),
+        Problem::TooLarge | Problem::Invalid => Trouble::ForGood(DropProblem::Refused),
+        Problem::DayLimit => Trouble::ForNow(DropProblem::DayLimit),
+        Problem::Unavailable
+        | Problem::Busy
+        | Problem::Denied
+        | Problem::Gone
+        | Problem::Taken
+        | Problem::Deleted
+        | Problem::Missing => Trouble::ForNow(DropProblem::Unreachable),
+    }
+}
+
+impl Lane<'_> {
+    fn unsent(&self, blob: &str) -> Pace {
+        if self.desk.ledger().sending.contains_key(blob) {
+            return Pace::Later(DropProblem::NotNow);
+        }
+        self.shelf.drop_staged(blob);
+        Pace::Done
+    }
+
+    fn fail(&self, blob: &str, job: &Sending, problem: DropProblem) -> Pace {
+        let is_saved = self
+            .desk
+            .edit(&mut |ledger| ledger.failed_to_send(blob, problem));
+        if !is_saved {
+            return self.unsent(blob);
+        }
+        self.shelf.drop_staged(blob);
+        self.desk.sent(&job.file.0, &job.to, Some(problem));
+        Pace::Done
+    }
+
+    pub(super) fn send(&self, blob: &str, job: &Sending) -> Pace {
+        if self.desk.now().saturating_sub(job.at) >= SENDING_KEPT_MS {
+            return self.fail(blob, job, DropProblem::GivenUp);
+        }
+        let Way::Relay(sea) = &self.way else {
+            return self.fail(blob, job, DropProblem::NeedsRelay);
+        };
+        if sea.place() != job.on {
+            return self.fail(blob, job, DropProblem::SetUpAnew);
+        }
+        for part in 0..job.file.0.parts() {
+            if self.desk.stopped() {
+                return Pace::Later(DropProblem::NotNow);
+            }
+            if !self.desk.ledger().sending.contains_key(blob) {
+                return self.unsent(blob);
+            }
+            self.desk.progress(blob, part);
+            let sealed = match self.shelf.staged_part(blob, part) {
+                Ok(Staged::Here(sealed)) => sealed,
+                Ok(Staged::Sent) => continue,
+                Err(_) => return self.fail(blob, job, DropProblem::Unreadable),
+            };
+            if let Err(problem) = sea.put(blob, part, sealed) {
+                return match trouble(problem) {
+                    Trouble::ForNow(problem) => Pace::Later(problem),
+                    Trouble::ForGood(problem) => self.fail(blob, job, problem),
+                };
+            }
+            if let Err(error) = self.shelf.was_sent(blob, part) {
+                log::debug!("[sync] a sent part stays marked unsent: {:?}", error.kind());
+            }
+        }
+        if !self
+            .desk
+            .edit(&mut |ledger| ledger.sent(blob, &mut new_key))
+        {
+            return self.unsent(blob);
+        }
+        self.shelf.drop_staged(blob);
+        self.desk.sent(&job.file.0, &job.to, None);
+        Pace::Done
+    }
+
+    pub(super) fn delete_unneeded(&self) {
+        for blob in self.desk.ledger().unneeded_blobs() {
+            if self.desk.stopped() {
+                return;
+            }
+            if let Way::Relay(sea) = &self.way
+                && sea.delete(&blob).is_err()
+            {
+                return;
+            }
+            self.desk.edit(&mut |ledger| {
+                let is_unneeded = ledger.blobs.get(&blob).is_some_and(|blob| blob.unneeded);
+                is_unneeded && ledger.blobs.shift_remove(&blob).is_some()
+            });
+        }
+    }
+
+    fn end(&self, key: &str, end: Result<&Path, DropProblem>) -> Pace {
+        let path = end.map(Path::to_string_lossy);
+        let end = path.as_deref().map_err(|problem| *problem);
+        let mut recent = None;
+        let now = self.desk.now();
+        let is_saved = self.desk.edit(&mut |ledger| {
+            recent = ledger.took(key, end, now);
+            recent.is_some()
+        });
+        if !is_saved {
+            return Pace::Later(DropProblem::NotNow);
+        }
+        let _ = self.shelf.drop_partial(text_id(key));
+        if let Some(recent) = recent {
+            self.desk.arrived(&recent);
+        }
+        Pace::Done
+    }
+
+    fn landed(&self, key: &str, file: &DropFile, path: &Path) -> Pace {
+        self.desk.list(text_id(key), file, path);
+        self.end(key, Ok(path))
+    }
+
+    fn start_over(&self, key: &str) -> Result<(), DropProblem> {
+        let is_saved = self.desk.edit(&mut |ledger| ledger.saving(key, None));
+        if !is_saved {
+            return Err(DropProblem::NotNow);
+        }
+        self.shelf
+            .drop_partial(text_id(key))
+            .map_err(|_| DropProblem::NoFolder)
+    }
+
+    fn download(&self, key: &str, file: &DropFile, sea: &dyn Sea) -> Result<(), Trouble> {
+        let id = text_id(key);
+        let no_room =
+            |error: std::io::Error| Trouble::ForNow(problem_of(&error, DropProblem::NoFolder));
+        let here = self.shelf.parts_here(id, file).map_err(no_room)?;
+        for part in here..file.parts() {
+            if self.desk.stopped() {
+                return Err(Trouble::ForNow(DropProblem::NotNow));
+            }
+            self.desk.progress(key, part);
+            let sealed = sea
+                .get(&file.blob, part)
+                .map_err(|problem| match trouble(problem) {
+                    Trouble::ForGood(_) => Trouble::ForNow(DropProblem::Unreachable),
+                    trouble => trouble,
+                })?
+                .ok_or(Trouble::ForGood(DropProblem::Lost))?;
+            let bytes = open_part(self.keys, file, part, &sealed)
+                .ok_or(Trouble::ForGood(DropProblem::Damaged))?;
+            self.shelf.add_part(id, part, &bytes).map_err(no_room)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn take(&self, key: &str, taking: &Taking) -> Pace {
+        let (id, file) = (text_id(key), &taking.file.0);
+        if let Some(path) = taking.saving.as_deref().map(Path::new)
+            && (!self.shelf.has_partial(id) || is_the_file(path, file))
+        {
+            return self.landed(key, file, path);
+        }
+        if self.desk.now().saturating_sub(taking.at) >= KEPT_MS {
+            return self.end(key, Err(DropProblem::Expired));
+        }
+        let Way::Relay(sea) = &self.way else {
+            return Pace::Later(DropProblem::NeedsRelay);
+        };
+        let mut is_second_try = false;
+        loop {
+            match self.download(key, file, *sea) {
+                Ok(()) => {}
+                Err(Trouble::ForNow(problem)) => return Pace::Later(problem),
+                Err(Trouble::ForGood(problem)) => return self.end(key, Err(problem)),
+            }
+            match self.shelf.is_whole(id, file) {
+                Ok(true) => break,
+                Ok(false) if is_second_try => return self.end(key, Err(DropProblem::Damaged)),
+                Ok(false) => {}
+                Err(error) => return Pace::Later(problem_of(&error, DropProblem::NoFolder)),
+            }
+            if let Err(problem) = self.start_over(key) {
+                return Pace::Later(problem);
+            }
+            is_second_try = true;
+        }
+        let Some(folder) = self.desk.download_folder() else {
+            return Pace::Later(DropProblem::NotNow);
+        };
+        let placed = self.shelf.place(id, file, &folder, |place| {
+            let place = place.to_string_lossy();
+            self.desk
+                .edit(&mut |ledger| ledger.saving(key, Some(&place)))
+        });
+        match placed {
+            Ok(Some(path)) => self.landed(key, file, &path),
+            Ok(None) => Pace::Later(DropProblem::NotNow),
+            Err(error) => Pace::Later(problem_of(&error, DropProblem::NoFolder)),
+        }
+    }
+}

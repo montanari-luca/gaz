@@ -1,5 +1,8 @@
 mod cloudflare;
 mod cloudflare_login;
+mod drops;
+#[cfg(test)]
+mod drops_tests;
 pub(crate) mod engine;
 #[cfg(test)]
 mod files_tests;

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::drops::Parcels;
 use crate::schedule::ScheduledPage;
 use crate::{Millis, ProfileId};
 
@@ -222,6 +223,7 @@ pub struct SendTarget {
     pub name: String,
     pub kind: DeviceKind,
     pub opens_schedules: bool,
+    pub takes_drops: bool,
     pub os: Option<String>,
 }
 
@@ -255,6 +257,7 @@ pub struct SyncEngineView {
     pub remote_tabs: BTreeMap<ProfileId, Vec<RemoteTabs>>,
     pub send_targets: BTreeMap<ProfileId, Vec<SendTarget>>,
     pub scheduled: BTreeMap<ProfileId, Vec<ScheduledPage>>,
+    pub parcels: BTreeMap<ProfileId, Parcels>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

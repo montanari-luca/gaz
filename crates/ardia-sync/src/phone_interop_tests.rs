@@ -7,6 +7,7 @@ use ardia_mobile_sync::{
     LocalVisitRecord, MemoryStore, SyncEngine as PhoneEngine, SyncFolder,
 };
 use ardia_state::actions::Action;
+use ardia_state::drops::{DROP, DropProblem};
 use ardia_state::history::{History, HistoryEntry};
 use ardia_state::schedule::PageToOpen;
 use ardia_state::sync_api::SendTo;
@@ -14,12 +15,15 @@ use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
 
 use super::adapters::tabs::{Place, SentPage};
+use super::drops::ledger::{Ledger, Texts as _};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
+use super::{now_ms, profile_scope};
 
 const PHONE: &str = "iphoneaaaaaaaaaaaaaaaaaaaa";
 const OTHER_PHONE: &str = "iphonebbbbbbbbbbbbbbbbbbbb";
 const THIRD_PHONE: &str = "iphonecccccccccccccccccccc";
 const FOURTH_PHONE: &str = "iphonedddddddddddddddddddd";
+const FIFTH_PHONE: &str = "iphoneeeeeeeeeeeeeeeeeeeee";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
 const MAC_HISTORY: &str = "https://mac-history.example/";
@@ -379,4 +383,35 @@ fn a_phone_that_knows_nothing_of_scheduled_pages_keeps_them_and_opens_none() {
         .iter()
         .find(|d| d.id == FOURTH_PHONE);
     assert!(!target.unwrap().opens_schedules);
+}
+
+#[test]
+fn a_phone_that_knows_nothing_of_sent_texts_keeps_them_and_is_not_offered() {
+    let (folder, mac) = paired_mac();
+    let home = ProfileId::default_profile();
+    let mut phone = Phone::pair(&mac, folder.path(), FIFTH_PHONE);
+    phone.cycle();
+    mac_cycles(&mac, 2);
+    let only_phone = SendTo::Device(FIFTH_PHONE.into());
+    assert_eq!(
+        mac.engine.send_text(&home, "Bring milk", &only_phone),
+        Err(DropProblem::NoDevice)
+    );
+    {
+        let mut doc = mac.engine.doc.lock();
+        let scope = profile_scope(&doc.profiles[home.as_str()].sync_id);
+        let keys = mac.engine.keys.keys().unwrap();
+        assert!(mac.engine.drops.shelf.texts(&keys).keep("milk", "Bring milk"));
+        let mut ledger = Ledger::of(&doc, &scope);
+        ledger.queue_text("milk", &["ELSEWHERE".into()], now_ms());
+        ledger.store(&mut doc, &scope);
+    }
+    mac_cycles(&mac, 1);
+    for _ in 0..3 {
+        assert!(phone.cycle().received.is_empty());
+        mac_cycles(&mac, 1);
+    }
+    let inner = mac.engine.inner.lock();
+    let kept = inner.scopes.values().flat_map(|scope| scope.visible(DROP));
+    assert_eq!(kept.count(), 1, "the phone deleted nothing");
 }

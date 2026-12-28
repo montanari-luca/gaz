@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use ardia_state::drops::TAKES_DROPS;
 use ardia_state::schedule::OPENS_SCHEDULES;
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
@@ -137,6 +138,7 @@ fn send_targets_with(
                 .filter(|v| !v.is_empty())
                 .map(str::to_owned),
             opens_schedules: can(record, OPENS_SCHEDULES),
+            takes_drops: can(record, TAKES_DROPS),
             id: id.clone(),
         })
         .collect()
@@ -245,6 +247,7 @@ pub(super) fn oversized_by_kind(doc: &SyncDoc, scopes: &Scopes) -> BTreeMap<&'st
                 (Some("pin" | "pinn"), _) => "pinned item",
                 (Some("send"), _) => "sent tab",
                 (Some("sched"), _) => "scheduled page",
+                (Some("drop"), _) => "sent text or file",
                 (Some("dev"), _) => "device",
                 (Some("ext"), _) => "extension",
                 (Some("pw" | "pws"), _) => "password",
@@ -400,6 +403,10 @@ fn summarize(
             profile.clone(),
             super::adapters::schedules::listed(doc, &name, scope),
         );
+        let parcels = super::drops::listed(doc, &name, |device| {
+            names.get(device).filter(|name| !name.is_empty()).cloned()
+        });
+        view.parcels.insert(profile.clone(), parcels);
         view.send_targets.insert(
             profile.clone(),
             send_targets_with(doc, scopes, &profile, now, &all_devices, &last_seen),
