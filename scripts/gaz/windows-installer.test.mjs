@@ -58,6 +58,7 @@ test("the installer is made only from an app that opened, and turns on no update
     assert.ok(options["sparse-checkout"].split("\n").includes(`/${path}`), `the feature check reads ${path}`);
   }
   assert.match(read("crates/ardia-app/src/updater/channel.rs"), /^pub const OWN_FEED: bool = false;$/m);
+  assert.match(read("scripts/windows/installer-check.ps1"), /--only updates\.configured --expect-updates auto /);
 });
 
 test("Windows shows the program as Gaz", () => {

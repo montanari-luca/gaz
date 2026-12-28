@@ -301,6 +301,27 @@
       "files": [
         ".github/workflows/windows.yml"
       ]
+    },
+    {
+      "from": "--expect-updates configured --out",
+      "to": "--expect-updates auto --out",
+      "files": [
+        "scripts/windows/installer-check.ps1"
+      ]
+    },
+    {
+      "from": "Settings › Updates isn't set up (",
+      "to": "Settings › Updates isn't as this build expects (",
+      "files": [
+        "scripts/windows/installer-check.ps1"
+      ]
+    },
+    {
+      "from": "Settings › Updates is set up\"",
+      "to": "Settings › Updates is as this build expects\"",
+      "files": [
+        "scripts/windows/installer-check.ps1"
+      ]
     }
   ],
   "keep": [
