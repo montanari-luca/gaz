@@ -28,6 +28,7 @@ const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct Abilities {
     pub schedules: bool,
     pub drops: bool,

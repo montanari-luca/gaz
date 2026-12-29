@@ -42,7 +42,6 @@ export const ALLOWED_DESKTOP_ONLY_REASONS = new Set([
   "macos-picture-in-picture-overlay",
   "macos-standard-responder",
   "phones-pause-a-closed-picture-in-picture",
-  "phones-take-sent-sites-only",
 ]);
 
 export const NOT_APPLICABLE_REASONS = new Map([

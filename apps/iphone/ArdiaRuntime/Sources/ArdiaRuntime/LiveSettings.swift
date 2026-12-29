@@ -114,6 +114,7 @@ public final class LiveSettings: SettingsServices {
     case .nightShade: hooks.nightShadeChanged()
     case .talkToMe, .talkToMeVoice, .talkToMeSpeed: SettingsBridge.updateOldTalkToMe(key, to: self.value(key), defaults: .standard)
     case .pageSummaries: UserDefaults.standard.set(bool(.pageSummaries), forKey: SettingsKey.pageSummaries.rawValue)
+    case .continueFromDevices: coordinator.continueChanged()
     default: break
     }
   }
@@ -133,7 +134,7 @@ public final class LiveSettings: SettingsServices {
         id: device.id, name: device.name, kind: Self.kind(device),
         lastSeen: device.lastSeen.map { Date(unixMilliseconds: $0).formatted(.relative(presentation: .numeric, unitsStyle: .narrow)) })
     }
-    return SyncSummary(
+    var summary = SyncSummary(
       isEnabled: coordinator.isEnabled,
       attention: Self.attention(coordinator.health, onRelay: coordinator.relayName != nil, relay: coordinator.relayProblem),
       statusText: coordinator.isHeldByLegacyInbox && coordinator.isEnabled
@@ -149,6 +150,8 @@ public final class LiveSettings: SettingsServices {
       scheduled: coordinator.pagesToOpenLater,
       openLater: coordinator.openLater
     )
+    summary.computersContinue = coordinator.view?.continues
+    return summary
   }
 
   nonisolated static func kind(_ device: ViewDevice) -> SyncDeviceRow.Kind {

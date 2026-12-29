@@ -138,6 +138,10 @@ struct ArdiaApp: App {
     live?.sync ?? (launch.demo ? DemoDeviceTabsDesk.shared : nil)
   }
 
+  private var continueDesk: (any ContinueDesk)? {
+    live?.sync ?? (launch.demo ? DemoContinueDesk.shared : nil)
+  }
+
   private var barPreferences: BarPreferences {
     BarPreferences(matchesPage: settings.bool(.barMatchesPage), tinted: settings.choice(.barTint, as: BarTint.self) == .bar)
   }
@@ -175,6 +179,7 @@ struct ArdiaApp: App {
             .environment(\.pageMenuSource, live?.pageMenu)
             .environment(\.parcelDesk, parcelDesk)
             .environment(\.deviceTabsDesk, deviceTabsDesk)
+            .environment(\.continueDesk, continueDesk)
             .environment(\.designSystemGallery, BuildFlags.isTestBuild ? .designSystemGallery : nil)
             .environment(\.spaceDirectory, spaces)
             .environment(\.tabCleanup, deck.deck)

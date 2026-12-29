@@ -94,6 +94,7 @@ pub struct LocalVisitRecord {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct LocalBrowsing {
     pub device_name: String,
     pub tabs: Option<Vec<LocalTabRecord>>,

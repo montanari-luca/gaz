@@ -232,6 +232,7 @@ settings! {
     TalkToMe = "talkToMe.enabled", Kind::Flag, SettingValue::Bool(false);
     TalkToMeVoice = "talkToMe.voice", Kind::Text { longest: 64 }, SettingValue::Text("Harper".into());
     TalkToMeSpeed = "talkToMe.speed", Kind::Number { min: 0.5, max: 3.0, step: 0.05 }, SettingValue::Number(1.0);
+    ContinueFromDevices = "sync.continueFromDevices", Kind::OptionalFlag, SettingValue::Unset;
     TelemetrySharing = "telemetry.sharing", Kind::Choice(ON_OFF), SettingValue::Text("off".into());
     LegacySettled = "legacy.settled", Kind::OptionalChoice(LEGACY_SETTLED), SettingValue::Unset;
 }

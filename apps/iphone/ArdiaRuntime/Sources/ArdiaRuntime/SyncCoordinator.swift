@@ -86,6 +86,8 @@ public final class SyncCoordinator {
   @ObservationIgnored var onTabNotice: ((TabNotice) -> Void)?
   public internal(set) var tabNotice: TabNotice?
   var closingThere: [String: Set<String>] = [:]
+  @ObservationIgnored var usedAt: [String: Int64] = [:]
+  var continueChoices = 0
 
   public init(runtime: CoreRuntime, paths: CorePaths, deviceName: String, secrets: SyncSecrets = .live) {
     self.runtime = runtime
@@ -417,6 +419,7 @@ public final class SyncCoordinator {
   }
 
   public func sceneEnteredBackground() {
+    noteUse()
     isForeground = false
     finishCarryingInBackground()
     place?.folder?.watcher.stop()
@@ -552,7 +555,9 @@ public final class SyncCoordinator {
     defer { isCycling = false }
     guard await legacyInboxAllowsSync(), !Task.isCancelled, !isStopping else { return }
     let due = fetchedDue
-    let local = await LocalBrowsingBuilder.build(client: client, deviceName: deviceName, fetchedDue: due)
+    noteUse()
+    let used = runtime.offersToContinue ? usedAt : nil
+    let local = await LocalBrowsingBuilder.build(client: client, deviceName: deviceName, fetchedDue: due, usedAt: used)
     do {
       let cycle = try await session.cycle(local, deadline: deadline)
       fetchedDue = cycle.visitsDue
@@ -1103,16 +1108,19 @@ nonisolated enum LocalBrowsingBuilder {
   static let visitLimit = 5000
 
   @concurrent
-  static func build(client: CoreClient, deviceName: String, fetchedDue: [String], now: Date = .now) async -> LocalBrowsing {
+  static func build(client: CoreClient, deviceName: String, fetchedDue: [String], usedAt: [String: Int64]? = nil, now: Date = .now) async -> LocalBrowsing {
     let open = client.tabs.snapshot().open
     let tabs =
       open
       .filter { !$0.isPrivate && ($0.url.hasPrefix("https://") || $0.url.hasPrefix("http://")) }
-      .sorted { $0.lastActiveMs > $1.lastActiveMs }
+      .map { tab in
+        LocalTabRecord(url: tab.url, title: tab.title, lastActiveMs: tab.lastActiveMs, profileSyncId: tab.spaceId, usedAtMs: usedAt?[tab.id])
+      }
+      .sorted { max($0.lastActiveMs, $0.usedAtMs ?? 0) > max($1.lastActiveMs, $1.usedAtMs ?? 0) }
       .prefix(tabLimit)
-      .map { LocalTabRecord(url: $0.url, title: $0.title, lastActiveMs: $0.lastActiveMs, profileSyncId: $0.spaceId) }
     let visits = await recentVisits(client: client, since: now.unixMilliseconds - visitWindowMs)
-    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true, takesCommands: true)
+    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true, takesCommands: true,
+      tellsUse: usedAt != nil)
   }
 
   static func recentVisits(client: CoreClient, since: Int64) async -> [LocalVisitRecord]? {

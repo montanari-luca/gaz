@@ -141,13 +141,13 @@ struct SearchRowView: View, Equatable {
   private var titleRole: TextRole {
     switch row.kind {
     case .query: .body
-    case .page, .macTab, .currentPage, .calculator, .browseForMe, .settings: .label
+    case .page, .macTab, .currentPage, .calculator, .browseForMe, .settings, .continued: .label
     }
   }
 
   private var trailingInset: CGFloat {
     switch row.kind {
-    case .browseForMe, .macTab: placement.accessoryInset
+    case .browseForMe, .macTab, .continued: placement.accessoryInset
     case .currentPage: RowMetrics.actionInset
     case .query, .page, .calculator, .settings: placement.textTrailing
     }
@@ -192,6 +192,13 @@ struct SearchRowView: View, Equatable {
         .foregroundStyle(ink(SearchInk.rowIcon))
         .frame(width: RowMetrics.trailingSlot)
         .accessibilityLabel(device)
+    case .continued(let page):
+      Image(systemName: page.symbol)
+        .textRole(.supporting)
+        .symbolRenderingMode(.monochrome)
+        .foregroundStyle(ink(SearchInk.rowIcon))
+        .frame(width: RowMetrics.trailingSlot)
+        .accessibilityHidden(true)
     case .currentPage:
       Image(systemName: "arrow.up.backward")
         .textRole(.supporting)
@@ -244,6 +251,17 @@ struct SearchRowView: View, Equatable {
   }
 
   @ViewBuilder
+  private func pageMenu(_ url: String) -> some View {
+    if incognito {
+      Button("Open in New Tab", systemImage: "square.on.square") { actions.openOtherSide(row) }
+    } else {
+      Button("Open in Incognito Tab", systemImage: "eyes") { actions.openOtherSide(row) }
+    }
+    Button("Copy Link", systemImage: "link") { actions.copyLink(url) }
+    Button("Share", systemImage: "square.and.arrow.up") { actions.share(url) }
+  }
+
+  @ViewBuilder
   private var menu: some View {
     switch row.kind {
     case .query(let text, _, _, let remembered):
@@ -256,13 +274,9 @@ struct SearchRowView: View, Equatable {
         Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(text) }
       }
     case .page(let url, _, _), .macTab(let url, _, _), .currentPage(let url, _):
-      if incognito {
-        Button("Open in New Tab", systemImage: "square.on.square") { actions.openOtherSide(row) }
-      } else {
-        Button("Open in Incognito Tab", systemImage: "eyes") { actions.openOtherSide(row) }
-      }
-      Button("Copy Link", systemImage: "link") { actions.copyLink(url) }
-      Button("Share", systemImage: "square.and.arrow.up") { actions.share(url) }
+      pageMenu(url)
+    case .continued(let page):
+      pageMenu(page.url)
     case .calculator(_, let value):
       Button("Copy", systemImage: "doc.on.doc") { actions.copyValue(value) }
     case .browseForMe, .settings:

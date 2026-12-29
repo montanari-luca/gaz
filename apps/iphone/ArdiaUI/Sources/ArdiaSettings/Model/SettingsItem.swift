@@ -30,6 +30,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
   case popOutVideo
   case miniPlayerEverySpace
   case skipLength
+  case continueFromDevices
 
   static let routePrefix = "setting:"
 
@@ -64,6 +65,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     case .popOutVideo: (.pictureInPicture, String(localized: "Pop Out Video When Switching Tabs"), "pip.enter", "green", "automatic PiP popout")
     case .miniPlayerEverySpace: (.pictureInPicture, String(localized: "Show in Every Space"), "square.stack.3d.up.fill", "purple", "mini player spaces")
     case .skipLength: (.pictureInPicture, String(localized: "Skip Length"), "forward.fill", "blue", "seconds forward back media")
+    case .continueFromDevices: (.sync, String(localized: "Continue from your other devices"), "arrow.triangle.2.circlepath", "blue", "handoff pick up last page computer")
     }
   }
 
@@ -76,7 +78,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     guard page.isOffered(services.offers) else { return false }
     return switch self {
     case .pinchToSummarize: services.offers.pinchToSummarize
-    case .matchMyMac: services.sync.isEnabled
+    case .matchMyMac, .continueFromDevices: services.sync.isEnabled
     case .fillPasswords: services.passwords.supported
     case .offerToSavePasswords: services.passwords.supported && services.passwords.enabled
     case .popOutVideo: services.bool(.miniPlayer)

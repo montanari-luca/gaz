@@ -83,6 +83,7 @@ public nonisolated final class LiveOmnibox: OmniboxServices, SpaceIdleSource {
   public func idle(limit: Int, space: String?) async -> OmniboxIdle {
     var idle = runtime.syncView.map { Self.idle(from: $0, limit: limit, space: space) } ?? .empty
     idle.recentSearches = await recentSearches()
+    idle.continued = runtime.pageToContinue(from: runtime.syncView, space: space, at: .now)
     return idle
   }
 

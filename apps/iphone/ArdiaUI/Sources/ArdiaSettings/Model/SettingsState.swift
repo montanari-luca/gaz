@@ -50,6 +50,7 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
   public var passwordsLeftOnPhone: Bool
   public var scheduled: [PageToOpenLater]
   public var openLater: OpenLaterOffer?
+  public var computersContinue: Bool?
 
   public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false, scheduled: [PageToOpenLater] = [], openLater: OpenLaterOffer? = nil) {
     self.isEnabled = isEnabled

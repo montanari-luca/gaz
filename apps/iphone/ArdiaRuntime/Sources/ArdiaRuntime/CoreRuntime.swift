@@ -344,6 +344,25 @@ public nonisolated final class CoreRuntime: CoreServices, CoreNavigationServices
 
   public var syncView: SyncView? { state.withLock { $0.syncView } }
 
+  var offersToContinue: Bool {
+    let here = client.flatMap { client in
+      if case .bool(let isOn) = client.settings.get(key: .continueFromDevices) { isOn } else { nil }
+    }
+    return ArdiaShell.PageToContinue.isOffered(here: here, computers: syncView?.continues)
+  }
+
+  func pageToContinue(from view: SyncView?, space: String?, at now: Date) -> ArdiaShell.PageToContinue? {
+    guard let view, let client, offersToContinue else { return nil }
+    let profile = space.flatMap { space in view.profiles.first { $0.syncId == space } } ?? view.profiles.first(where: \.isDefault) ?? view.profiles.first
+    guard let profile else { return nil }
+    let here = client.tabs.snapshot().open.filter { !$0.isPrivate && ($0.spaceId ?? profile.syncId) == profile.syncId }
+    let open = here.map { LocalTabRecord(url: $0.url, title: $0.title, lastActiveMs: $0.lastActiveMs, profileSyncId: $0.spaceId) }
+    return ArdiaMobile.pageToContinue(devices: profile.deviceTabs, here: open, nowMs: now.unixMilliseconds).map { page in
+      ArdiaShell.PageToContinue(
+        device: page.deviceName, isPhone: page.kind != .mac, url: page.url, title: page.title, tabID: here.first { $0.url == page.url }?.id)
+    }
+  }
+
   func setSyncView(_ view: SyncView?) {
     state.withLock { $0.syncView = view }
     if let client { configureOmnibox(client) }

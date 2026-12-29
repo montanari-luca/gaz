@@ -2443,9 +2443,10 @@
     {
       "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters.rs#DeviceTabsAdapter",
       "source": "sync",
-      "guard": "Port of sync-adapter:adapters.ts#deviceTabsAdapter for the native iPhone: publishes at most MAX_DEVICE_TABS of this phone's own http(s) tabs and its apply ignores what peers wrote; peer tab lists are read only through the read-only sync view",
+      "guard": "Port of sync-adapter:adapters.ts#deviceTabsAdapter for the native iPhone: publishes at most MAX_DEVICE_TABS of this phone's own http(s) tabs, and the minute the first was last used only while the setting is on; its apply ignores what peers wrote; peer tab lists are read only through the read-only sync view, and used_last offers a page only if sendable_url takes its address",
       "checks": [
         "crates/ardia-mobile-sync/src/companion/adapters.rs#impl Adapter for DeviceTabsAdapter",
+        "crates/ardia-sync-protocol/src/pick_up.rs#pub fn used_last",
         "crates/ardia-sync-protocol/src/tabs.rs#pub const MAX_DEVICE_TABS"
       ]
     },

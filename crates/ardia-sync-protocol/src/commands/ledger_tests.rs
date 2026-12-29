@@ -379,7 +379,7 @@ fn an_answer_to_another_question_is_not_taken_for_this_one() {
         ..command(Verb::Bring)
     };
     let value = answered.to_value();
-    assert!(waiting.hear([(KEY, &value)].into_iter()).told.is_empty());
+    assert_eq!(waiting.hear([(KEY, &value)].into_iter()).told, []);
     let value = Command {
         verb: Verb::Close,
         ..answered

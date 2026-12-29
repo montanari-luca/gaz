@@ -133,6 +133,7 @@ struct SyncPage: View {
     }
     sendToDevice
     yourDevices
+    continueFromDevices
     scheduledPages
     Section {
       TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
@@ -207,6 +208,17 @@ struct SyncPage: View {
         Text("Bring the tabs open on another device here, or close one there.")
           .textRole(.tiny)
       }
+    }
+  }
+
+  private var continueFromDevices: some View {
+    Section {
+      SettingToggle(.continueFromDevices, isOn: Binding(
+        get: { services.continuesFromDevices },
+        set: { services.setBool(.continueFromDevices, $0) }))
+    } footer: {
+      Text("Offers the page you just used on another device, and tells your devices when you last used this one.")
+        .textRole(.tiny)
     }
   }
 

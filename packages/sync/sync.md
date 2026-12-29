@@ -813,7 +813,16 @@ command bar for a new tab shows it as its last row. Settings › General › Syn
 - **The place.** Picking the page opens it at once, or shows the tab that already has it, and then asks the other device
   for the place with a `cmd:` that says `place` (see Tabs on other devices). Nothing closes there. A place that comes after
   the page loaded moves it only if nobody scrolled or used it. A device with the setting off tells no place.
-- The phones publish no `a`, so a page used on a phone isn't offered yet.
+- **On the iPhone.** The rules are the same code (`ardia-sync-protocol/src/pick_up.rs`, `ardia-sync-merge/src/last_use.rs`). In use
+  means that the tab is the chosen one while Gaz is in front; tabs opened behind it are newer in the list, so the tab used last
+  is moved first. After a restart the time already told stands until another tab is used. The start page shows the page as a
+  card, and the search page as its last row, only while nothing is typed: Go never opens it, and the arrows of a keyboard pass
+  over it whenever there is another row. A page the search page already lists isn't listed twice. Settings › Sync ›
+  Continue from your other devices follows the computers' `continueFromDevices` until it is changed on the iPhone, and then
+  counts for that iPhone alone, because the iPhone writes no settings. The iPhone opens the page at the top: it asks for no place and has none to tell.
+- Android publishes no `a` and offers no page.
+- `ardia-sync-protocol/src/pick_up_tests.rs` and `ardia-mobile-sync/src/companion/last_use_tests.rs` walk every order of times,
+  a Mac and a phone offer each other a page in `ardia-sync/src/phone_interop_tests/continued.rs`, and two iPhones in `ContinueTests`.
 
 ### Sent texts and files
 

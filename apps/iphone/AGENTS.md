@@ -31,6 +31,8 @@ errors, iOS 26 minimum, iPhone only.
   (`CoreOutboxWriter.swift`) and checks links with `CoreLinkGate.swift`. None of them opens the database.
   Share also leaves texts and files for another device in the App Group (`ParcelHandover`), copied on disk and never
   loaded into its small memory; `ardia-mobile/src/sync/parcels.rs` reads and sends them.
+- Sync with other devices beyond tabs is in `ArdiaRuntime`'s `SyncCoordinator+Scheduled`, `+Parcels`, `+DeviceTabs` and `+Continue`
+  files, over desks declared in `ArdiaShell/Contracts/`. An iPhone acts on another device's request only while Gaz is in front.
 - `ArdiaUI/`: a local Swift package with one module per feature. It builds for iOS and macOS, so most tests run with
   `swift test`.
   - `ArdiaDesign`: tokens, glass, motion, haptics, components, the cross-module contracts in `Contracts/` and

@@ -24,8 +24,8 @@ fn first(
         .collect();
     let mut recent: Vec<&LocalTab> = tabs.iter().collect();
     let told = told.map(|(page, at)| json!({ "tabs": [{ "u": page.to_string() }], "a": at }));
-    let used = put_used_first(&mut recent, told.as_ref(), NOW);
-    (recent.iter().map(|tab| tab.u.clone()).collect(), used)
+    let at = put_used_first(&mut recent, told.as_ref(), NOW);
+    (recent.iter().map(|tab| tab.u.clone()).collect(), at)
 }
 
 #[test]

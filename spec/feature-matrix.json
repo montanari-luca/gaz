@@ -86,13 +86,13 @@
       "android": "shared"
     },
     "continue-from-devices": {
-      "title": "Continue the page used last on another computer",
-      "core": "ardia-sync-merge, ardia-state, ardia-sync",
+      "title": "Continue the page used last on another device",
+      "core": "ardia-sync-merge, ardia-sync-protocol, ardia-sync, ardia-mobile-sync",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:phones-take-sent-sites-only",
-      "android": "desktop-only:phones-take-sent-sites-only"
+      "iphone": "shared",
+      "android": "desktop-only:android-takes-sent-sites-only"
     },
     "custom-site-searches": {
       "title": "Custom site searches & bangs",
@@ -579,8 +579,9 @@
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:phones-take-sent-sites-only",
-      "android": "desktop-only:phones-take-sent-sites-only"
+      "iphone": "implemented",
+      "android": "desktop-only:android-takes-sent-sites-only",
+      "mobileKey": "sync.continueFromDevices"
     },
     "copyUrlHintsShown": {
       "macos": "implemented",

@@ -18,6 +18,11 @@ extension SettingsStorage {
     return false
   }
 
+  public func flag(_ key: SettingsKey) -> Bool? {
+    if case .bool(let value) = value(key) { return value }
+    return nil
+  }
+
   public func number(_ key: SettingsKey) -> Double {
     if case .number(let value) = resolved(key), value.isFinite { return value }
     if case .number(let value) = key.defaultValue { return value }

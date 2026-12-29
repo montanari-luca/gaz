@@ -85,6 +85,10 @@ ask for the place on it only when you continue there. It goes out at most once i
 service or the relay can tell from the times of the files that the computer is in use. Private windows never count. Turn it off in
 Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`).
 
+The iPhone app does the same when it syncs: the time counts only while Gaz is in front, never for a private tab, and Settings ›
+Sync › Continue from your other devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
+tab there, or to bring tabs here, holds the addresses of those tabs, sealed like the rest, and is deleted once it is answered.
+
 The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as
 a computer: sealed files, a live connection while the app is in front, no cookies and no redirects
 (`apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift`). Remove it with Stop Syncing in Settings › Sync.

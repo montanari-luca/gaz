@@ -230,6 +230,7 @@ pub enum SettingKey {
     KeepsPlaying,
     MiniPlayer,
     MiniPlayerEverySpace,
+    ContinueFromDevices,
     MediaSkipSeconds,
     ClearDataOnExit,
     ClearDataOnExitPending,
