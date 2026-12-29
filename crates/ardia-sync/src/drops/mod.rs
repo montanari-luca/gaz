@@ -127,8 +127,8 @@ impl Desk for EngineDesk<'_> {
         self.engine.stopping() || self.engine.host.quitting()
     }
 
-    fn ledger(&self) -> Ledger {
-        Ledger::of_doc(&self.engine.doc.lock(), &self.scope)
+    fn ledger(&self) -> Option<Ledger> {
+        Some(Ledger::of_doc(&self.engine.doc.lock(), &self.scope))
     }
 
     fn edit(&self, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool {
@@ -385,7 +385,8 @@ impl SyncEngine {
 
     fn has_work(&self, kind: LaneKind) -> bool {
         let desks = self.drop_desks();
-        desks.iter().any(|desk| desk.ledger().has_work(kind))
+        let mut ledgers = desks.iter().filter_map(EngineDesk::ledger);
+        ledgers.any(|ledger| ledger.has_work(kind))
     }
 
     pub(crate) fn sweep_drops(&self) {

@@ -102,7 +102,7 @@ pub enum Way<'a> {
 pub trait Desk {
     fn now(&self) -> i64;
     fn stopped(&self) -> bool;
-    fn ledger(&self) -> Ledger;
+    fn ledger(&self) -> Option<Ledger>;
     fn edit(&self, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool;
     fn download_folder(&self) -> Option<PathBuf>;
     fn list(&self, id: &str, file: &DropFile, path: &Path);
@@ -146,7 +146,9 @@ fn trouble(problem: Problem) -> Trouble {
 
 impl Lane<'_> {
     pub fn run(&self, kind: LaneKind, moves: &Moves, after: &dyn Fn(Pace)) {
-        let ledger = self.desk.ledger();
+        let Some(ledger) = self.desk.ledger() else {
+            return;
+        };
         let carry = |id: &str, work: &dyn Fn() -> Pace| {
             if self.desk.stopped() || !moves.may_try(id) {
                 return;
@@ -175,7 +177,8 @@ impl Lane<'_> {
     }
 
     fn unsent(&self, blob: &str) -> Pace {
-        if self.desk.ledger().sending.contains_key(blob) {
+        let is_over = |ledger: Ledger| !ledger.sending.contains_key(blob);
+        if !self.desk.ledger().is_some_and(is_over) {
             return Pace::Later(DropProblem::NotNow);
         }
         self.shelf.drop_staged(blob);
@@ -209,7 +212,8 @@ impl Lane<'_> {
             if self.desk.stopped() {
                 return Pace::Later(DropProblem::NotNow);
             }
-            if !self.desk.ledger().sending.contains_key(blob) {
+            let is_wanted = |ledger: Ledger| ledger.sending.contains_key(blob);
+            if !self.desk.ledger().is_some_and(is_wanted) {
                 return self.unsent(blob);
             }
             self.desk.progress(blob, part);
@@ -240,7 +244,8 @@ impl Lane<'_> {
     }
 
     pub fn delete_unneeded(&self) {
-        for blob in self.desk.ledger().unneeded_blobs() {
+        let ledger = self.desk.ledger().unwrap_or_default();
+        for blob in ledger.unneeded_blobs() {
             if self.desk.stopped() {
                 return;
             }

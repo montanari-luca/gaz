@@ -162,7 +162,7 @@ impl Desk for EngineDesk<'_> {
         self.carrier.is_paused.load(Ordering::Acquire)
     }
 
-    fn ledger(&self) -> Ledger {
+    fn ledger(&self) -> Option<Ledger> {
         self.carrier.engine.lock().companion.ledger(&self.scope)
     }
 
@@ -274,6 +274,7 @@ impl Carrier {
                 items: engine
                     .companion
                     .ledger(&scope)
+                    .unwrap_or_default()
                     .parcels(|id| names.get(id).cloned()),
             })
             .collect();
@@ -416,10 +417,12 @@ impl Carrier {
     }
 
     pub fn has_work(&self) -> bool {
-        self.desks_with(&RefCell::default()).iter().any(|desk| {
-            let ledger = desk.ledger();
-            ledger.has_work(LaneKind::Sending) || ledger.has_work(LaneKind::Taking)
-        })
+        let told = RefCell::default();
+        let desks = self.desks_with(&told);
+        desks
+            .iter()
+            .filter_map(EngineDesk::ledger)
+            .any(|ledger| ledger.has_work(LaneKind::Sending) || ledger.has_work(LaneKind::Taking))
     }
 
     fn desks_with<'a>(&'a self, told: &'a RefCell<Vec<CarryNotice>>) -> Vec<EngineDesk<'a>> {

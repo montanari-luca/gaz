@@ -47,8 +47,8 @@ impl Companion {
         })
     }
 
-    pub(crate) fn ledger(&self, scope: &str) -> Ledger {
-        self.state().map_or_default(|c| Ledger::of(&c.drops, scope))
+    pub(crate) fn ledger(&self, scope: &str) -> Option<Ledger> {
+        self.state().map(|c| Ledger::of(&c.drops, scope))
     }
 
     pub(crate) fn drop_files_in_use(&self) -> Option<HashSet<String>> {

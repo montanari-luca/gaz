@@ -80,6 +80,7 @@ struct Device {
     memory: RefCell<Map<String, Value>>,
     now: Cell<i64>,
     refuses_to_save: Cell<bool>,
+    retires_after: Cell<Option<usize>>,
     listed: RefCell<BTreeMap<String, PathBuf>>,
     told: Cell<usize>,
     whole: Vec<u8>,
@@ -95,10 +96,22 @@ impl Device {
             memory: RefCell::default(),
             now: Cell::new(START),
             refuses_to_save: Cell::new(false),
+            retires_after: Cell::new(None),
             listed: RefCell::default(),
             told: Cell::new(0),
             whole,
         }
+    }
+
+    fn ledger(&self) -> Ledger {
+        Ledger::of(&self.memory.borrow(), SCOPE)
+    }
+
+    fn is_retired(&self) -> bool {
+        let left = self.retires_after.get();
+        let next = left.map(|left| left.saturating_sub(1));
+        self.retires_after.set(next);
+        left == Some(0)
     }
 
     fn start(&self, change: impl FnOnce(&mut Ledger)) {
@@ -153,12 +166,15 @@ impl Desk for Device {
         false
     }
 
-    fn ledger(&self) -> Ledger {
-        Ledger::of(&self.memory.borrow(), SCOPE)
+    fn ledger(&self) -> Option<Ledger> {
+        (!self.is_retired()).then(|| self.ledger())
     }
 
     fn edit(&self, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool {
         point();
+        if self.is_retired() {
+            return false;
+        }
         let mut ledger = self.ledger();
         if !change(&mut ledger) || self.refuses_to_save.get() {
             return false;
@@ -297,6 +313,31 @@ fn a_file_is_sent_once_whenever_the_app_quits_or_a_reply_is_lost() {
         is_through
     });
     assert!(steps > 8, "{steps} steps");
+}
+
+#[test]
+fn a_file_is_sent_later_whenever_the_engine_is_retired_midway() {
+    let keys = keys();
+    for retired in 0.. {
+        let sent = Sent::new(&keys);
+        sent.device.retires_after.set(Some(retired));
+        sent.run(&keys);
+        let is_through = sent.device.retires_after.get() != Some(0);
+        let is_sent = sent.device.ledger().sending.is_empty();
+        assert_eq!(sent.device.told.get(), usize::from(is_sent));
+        assert_eq!(sent.device.leftovers().is_empty(), is_sent);
+        sent.device.retires_after.set(None);
+        sent.restart();
+        sent.run(&keys);
+        let ledger = sent.device.ledger();
+        assert!(ledger.sending.is_empty(), "retired at {retired}");
+        assert_eq!(ledger.outgoing.len(), 2, "retired at {retired}");
+        assert_eq!(sent.device.leftovers(), Vec::<PathBuf>::new());
+        if is_through {
+            assert!(retired > 3, "{retired} looks");
+            return;
+        }
+    }
 }
 
 #[test]

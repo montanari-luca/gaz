@@ -42,6 +42,25 @@ impl CarryWatcher for Listed {
     fn moved(&self) {}
 }
 
+struct Retires {
+    engine: Mutex<Option<Arc<Mutex<SyncEngine>>>>,
+    after: Mutex<usize>,
+}
+
+impl CarryWatcher for Retires {
+    fn list(&self, _: &ReceivedFile) {}
+
+    fn moved(&self) {
+        let mut left = self.after.lock();
+        if *left == 0
+            && let Some(engine) = self.engine.lock().take()
+        {
+            engine.lock().retire();
+        }
+        *left = left.saturating_sub(1);
+    }
+}
+
 struct Device {
     id: String,
     data: TempDir,
@@ -620,6 +639,49 @@ fn a_file_arrives_whole_and_once_wherever_either_phone_or_the_relay_stops() {
         }
     }
     assert!(rounds > 40, "{rounds}");
+}
+
+#[test]
+fn a_file_is_sent_later_when_sync_starts_anew_while_it_goes_out() {
+    let world = World::with_a_mac(68);
+    let sea = Over {
+        world,
+        devices: [0, 1].map(|n| Device::new(tag(68_000 + n))),
+    };
+    for n in [0, 1, 0] {
+        sea.phone(n, None).0.cycle().unwrap();
+    }
+    let size = usize::try_from(PART_BYTES).unwrap() + 1_000;
+    let source = sea.devices[0].data.path().join("source");
+    for part in 0..2 {
+        std::fs::write(&source, vec![7; size]).unwrap();
+        let file = ParcelToSend {
+            handed_over: Some(format!("{HANDED}-{part}")),
+            ..parcel(Enclosure::File {
+                path: source.to_string_lossy().into_owned(),
+                name: "Plan.pdf".into(),
+            })
+        };
+        let phone = sea.phone(0, None).0;
+        let watcher = Retires {
+            engine: Mutex::new(Some(Arc::clone(&phone.engine))),
+            after: Mutex::new(part + 1),
+        };
+        let downloads = sea.devices[0].downloads();
+        let engine = Arc::clone(&phone.engine);
+        let secret = &sea.world.entropy;
+        let carrier = Carrier::new(engine, secret, downloads, Arc::new(watcher)).unwrap();
+        carrier.send(&file).unwrap();
+        std::fs::remove_file(&source).unwrap();
+        assert_eq!(carrier.carry(LaneKind::Sending), Vec::new());
+        assert!(!carrier.has_work(), "the engine is retired");
+        assert_eq!(sea.devices[0].leftovers().len(), 1, "after part {part}");
+        let mut phone = sea.phone(0, None).0;
+        phone.carry(LaneKind::Sending);
+        let sent = matches!(phone.notices[..], [CarryNotice::Sent { .. }]);
+        assert!(sent, "{:?}", phone.notices);
+        assert_eq!(sea.devices[0].leftovers(), Vec::<PathBuf>::new());
+    }
 }
 
 #[test]
