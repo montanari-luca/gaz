@@ -319,6 +319,42 @@ fn a_text_arrives_in_one_cycle_and_can_be_found_again_until_it_is_forgotten() {
 }
 
 #[test]
+fn a_queued_text_waits_until_it_can_be_read_and_its_loss_is_told() {
+    let trio = Trio::new();
+    let to = SendTo::Device(trio.two.mac.dev_id());
+    let engine = &trio.one.mac.engine;
+    let texts = trio.one.mac.data.path().join("Drops").join("Texts");
+    let queued = || {
+        engine.send_text(&home(), "Bring milk", &to).unwrap();
+        let entries = std::fs::read_dir(&texts).unwrap();
+        let texts: Vec<_> = entries.map(|entry| entry.unwrap().path()).collect();
+        let Ok([text]) = <[PathBuf; 1]>::try_from(texts) else {
+            panic!("one text is queued");
+        };
+        text
+    };
+    let text = queued();
+    let aside = text.with_extension("aside");
+    std::fs::rename(&text, &aside).unwrap();
+    std::fs::create_dir(&text).unwrap();
+    trio.settle();
+    assert!(trio.one.told().is_empty() && trio.two.told().is_empty());
+    std::fs::remove_dir(&text).unwrap();
+    std::fs::rename(&aside, &text).unwrap();
+    trio.settle();
+    assert_eq!(trio.two.told().len(), 1);
+    trio.one.mac.engine.sweep_drops();
+
+    std::fs::write(queued(), "damaged").unwrap();
+    trio.settle();
+    let problem = DropProblem::TextLost;
+    assert_eq!(trio.one.told(), [DropNotice::TextNotSent { problem }]);
+    trio.settle();
+    assert!(trio.one.told().is_empty() && trio.two.told().is_empty());
+    assert_eq!(trio.one.ledger(), None);
+}
+
+#[test]
 fn a_long_text_goes_as_a_file() {
     let trio = Trio::new();
     let text = "long ".repeat(MAX_TEXT_BYTES / 5 + 1);

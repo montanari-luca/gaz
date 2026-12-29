@@ -142,8 +142,21 @@ impl Records for Chain<'_, '_> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unread {
+    NotNow,
+    Lost,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unsent {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub problem: DropProblem,
+}
+
 pub trait Texts {
-    fn text(&self, id: &str) -> Option<String>;
+    fn text(&self, id: &str) -> Result<String, Unread>;
     fn keep(&self, id: &str, text: &str) -> bool;
 }
 
@@ -153,6 +166,7 @@ pub struct Settled {
     pub ignored: HashSet<String>,
     pub arrived: Vec<Recent>,
     pub unkept: Vec<String>,
+    pub unsent: Vec<Unsent>,
 }
 
 #[must_use]
@@ -393,29 +407,39 @@ impl Ledger {
         texts: &dyn Texts,
         settled: &mut Settled,
     ) {
+        let mut given_up = HashSet::new();
         self.outgoing.retain(|key, out| {
             if records.known(key) {
                 return records.queued(key);
             }
-            let what = match (&out.text, &out.file) {
-                (Some(id), None) => texts.text(id).map(Dropped::Text),
-                (None, Some(card)) => Some(Dropped::File {
-                    file: card.0.clone(),
-                    keys: out.keys.clone(),
-                }),
-                _ => None,
+            let (id, what) = match (&out.text, &out.file) {
+                (Some(id), None) => (id, texts.text(id).map(Dropped::Text)),
+                (None, Some(card)) => {
+                    let (file, keys) = (card.0.clone(), out.keys.clone());
+                    (&card.0.blob, Ok(Dropped::File { file, keys }))
+                }
+                _ => return false,
             };
-            let record = what.map(|what| DropRecord {
-                to: out.to.clone(),
-                from: me.to_owned(),
-                at: out.at,
-                what,
-            });
-            let Some(record) = record.filter(|record| !record.is_over(now)) else {
-                return false;
+            let problem = match what {
+                _ if now.saturating_sub(out.at) >= KEPT_MS => DropProblem::Waited,
+                Err(Unread::NotNow) => return true,
+                Err(Unread::Lost) => DropProblem::TextLost,
+                Ok(what) => {
+                    let record = DropRecord {
+                        to: out.to.clone(),
+                        from: me.to_owned(),
+                        at: out.at,
+                        what,
+                    };
+                    settled.values.insert(key.clone(), record.to_value());
+                    return true;
+                }
             };
-            settled.values.insert(key.clone(), record.to_value());
-            true
+            if given_up.insert(id.clone()) {
+                let name = out.file.as_ref().map(|card| card.0.name.clone());
+                settled.unsent.push(Unsent { name, problem });
+            }
+            false
         });
     }
 

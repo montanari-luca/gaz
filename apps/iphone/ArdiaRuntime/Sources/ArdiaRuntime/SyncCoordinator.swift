@@ -584,7 +584,7 @@ public final class SyncCoordinator {
         await remove(cycle.historyRemoved, session: session, client: client)
         if !notices.isEmpty { onReceivedTabs?(notices) }
       }
-      tell(cycle.texts)
+      tell(cycle.texts, unsent: cycle.unsent)
       tell(cycle.heard)
     } catch {
       guard !isStopping, self.session === session else { return }

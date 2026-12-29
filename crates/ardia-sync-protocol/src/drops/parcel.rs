@@ -25,10 +25,12 @@ pub enum DropProblem {
     NoSpace,
     NoFolder,
     NotNow,
+    TextLost,
+    Waited,
 }
 
 impl DropProblem {
-    pub const ALL: [DropProblem; 17] = [
+    pub const ALL: [DropProblem; 19] = [
         DropProblem::NeedsRelay,
         DropProblem::TooLarge,
         DropProblem::NotAFile,
@@ -46,6 +48,8 @@ impl DropProblem {
         DropProblem::NoSpace,
         DropProblem::NoFolder,
         DropProblem::NotNow,
+        DropProblem::TextLost,
+        DropProblem::Waited,
     ];
 
     #[must_use]
@@ -76,6 +80,8 @@ impl DropProblem {
             DropProblem::NoSpace => "There isn’t enough free space on this disk.",
             DropProblem::NoFolder => "This file couldn’t be saved in your download folder.",
             DropProblem::NotNow => "Sync isn’t ready yet. Try again in a moment.",
+            DropProblem::TextLost => "The text couldn’t be read anymore. Send it again.",
+            DropProblem::Waited => "It waited 7 days and couldn’t be sent. Send it again.",
         }
     }
 }

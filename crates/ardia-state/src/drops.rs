@@ -31,4 +31,7 @@ pub enum DropNotice {
         name: String,
         problem: DropProblem,
     },
+    TextNotSent {
+        problem: DropProblem,
+    },
 }

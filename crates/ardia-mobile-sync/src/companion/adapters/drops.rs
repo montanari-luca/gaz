@@ -51,6 +51,7 @@ impl Adapter for DropsAdapter<'_> {
         let (me, texts) = (self.device.as_str(), self.texts);
         let settled = self.change(|ledger| ledger.settle(me, cx.now, &records, texts));
         self.tell(settled.arrived);
+        self.work.lock().unsent.extend(settled.unsent);
         let mut ignored = settled.ignored;
         ignored.extend(self.only_in_memory());
         let (work, scope) = (Arc::clone(&self.work), self.scope.clone());

@@ -11,6 +11,7 @@ use ardia_sync_merge::last_use::tell_use;
 use ardia_sync_merge::scope::ApplyRecords;
 use ardia_sync_merge::title_rest::TitleRest;
 use ardia_sync_merge::{Adapter, ExtractContext, Extraction, IndexMap, IndexSet, Millis};
+use ardia_sync_protocol::drops::ledger::Unsent;
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -77,6 +78,7 @@ pub struct Work {
     pub schedules: super::schedules::Edits,
     pub drops: serde_json::Map<String, serde_json::Value>,
     pub arrived: Vec<super::ArrivedDrop>,
+    pub unsent: Vec<Unsent>,
     pub commands: serde_json::Map<String, serde_json::Value>,
     pub told: Vec<super::DeviceCommand>,
     pub on_disk: super::state::OnDisk,

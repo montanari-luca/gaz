@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::CycleContext;
 use crate::drops::SealedTexts;
-use crate::drops::ledger::{Chain, InDoc as _, Ledger, Recent, Texts as _, text_id};
+use crate::drops::ledger::{Chain, InDoc as _, Ledger, Recent, Texts as _, Unsent, text_id};
 use crate::profile_scope;
 
 pub struct DropsAdapter {
@@ -37,20 +37,32 @@ impl DropsAdapter {
         result
     }
 
+    fn post(&self, notice: DropNotice) {
+        let profile = self.profile.clone();
+        self.cx
+            .host
+            .post(move |app| app.tell_of_drop(&profile, &notice));
+    }
+
     fn tell(&self, arrived: &[Recent], texts: &SealedTexts<'_>) {
         for recent in arrived {
-            let Some(text) = texts.text(text_id(&recent.key)) else {
+            let Ok(text) = texts.text(text_id(&recent.key)) else {
                 continue;
             };
-            let notice = DropNotice::Text {
+            self.post(DropNotice::Text {
                 key: recent.key.clone(),
                 from: self.cx.name_of(&recent.from),
                 text: Arc::from(text),
-            };
-            let profile = self.profile.clone();
-            self.cx
-                .host
-                .post(move |app| app.tell_of_drop(&profile, &notice));
+            });
+        }
+    }
+
+    fn tell_unsent(&self, unsent: Vec<Unsent>) {
+        for Unsent { name, problem } in unsent {
+            self.post(match name {
+                Some(name) => DropNotice::NotSent { name, problem },
+                None => DropNotice::TextNotSent { problem },
+            });
         }
     }
 }
@@ -66,6 +78,7 @@ impl Adapter for DropsAdapter {
         let records = Chain { cx, prefix: DROP };
         let settled = self.change(|ledger, me| ledger.settle(me, cx.now, &records, &texts));
         self.tell(&settled.arrived, &texts);
+        self.tell_unsent(settled.unsent);
         let ignored = settled.ignored;
         let (doc, scope) = (self.cx.doc.clone(), self.scope.clone());
         Some(

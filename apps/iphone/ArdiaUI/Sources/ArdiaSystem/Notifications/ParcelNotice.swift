@@ -5,7 +5,7 @@ public nonisolated enum ParcelNotice: Hashable, Sendable {
   case file(from: String?, name: String)
   case notReceived(from: String?, name: String, why: String)
   case sent(name: String, to: [String])
-  case notSent(name: String, why: String)
+  case notSent(name: String?, why: String)
 
   static func isKey(_ key: String) -> Bool {
     key.hasPrefix("drop:") && LinkRules.isCleanID(String(key.dropFirst(5)))
@@ -22,7 +22,9 @@ public nonisolated enum ParcelNotice: Hashable, Sendable {
     case .file(let from, _): String(localized: "File from \(Self.sender(from))")
     case .notReceived(let from, let name, _): String(localized: "Didn’t Get “\(name)” from \(Self.sender(from))")
     case .sent(let name, _): String(localized: "Sent “\(name)”")
-    case .notSent(let name, _): name.isEmpty ? String(localized: "Didn’t Send What You Shared") : String(localized: "Didn’t Send “\(name)”")
+    case .notSent(nil, _): String(localized: "Didn’t Send Your Text")
+    case .notSent("", _): String(localized: "Didn’t Send What You Shared")
+    case .notSent(let name?, _): String(localized: "Didn’t Send “\(name)”")
     }
   }
 

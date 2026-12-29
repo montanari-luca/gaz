@@ -10,6 +10,7 @@ use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
+use ardia_sync_protocol::drops::ledger::Unsent;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -74,6 +75,8 @@ pub struct CycleOutput {
     pub visits_due: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub texts: Vec<ArrivedDrop>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unsent: Vec<Unsent>,
     #[serde(skip)]
     pub told: Vec<DeviceCommand>,
     pub published: usize,
@@ -173,6 +176,7 @@ fn put_work(c: &mut CompanionState, work: &Shared) -> Vec<DeviceCommand> {
     c.drops = std::mem::take(&mut w.drops);
     c.commands = std::mem::take(&mut w.commands);
     c.untold.append(&mut w.arrived);
+    c.unsent.append(&mut w.unsent);
     std::mem::take(&mut w.told)
 }
 
@@ -264,6 +268,7 @@ impl Companion {
                 history_removed,
                 visits_due,
                 texts: Vec::new(),
+                unsent: Vec::new(),
                 told: Vec::new(),
                 published: 0,
                 changed: 0,
@@ -321,6 +326,7 @@ impl Companion {
             history_removed: removals_of(c),
             visits_due: due_of(c),
             texts: std::mem::take(&mut c.untold),
+            unsent: std::mem::take(&mut c.unsent),
             told,
             published: run.published,
             changed: run.changed,

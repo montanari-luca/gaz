@@ -158,6 +158,8 @@ struct ParcelTests {
     #expect(ParcelNotice.file(from: "Mac", name: "a.pdf").draft?.category == .parcel)
     #expect(ParcelNotice.sent(name: "a.pdf", to: ["Mac", "iPad"]).draft == nil)
     #expect(ParcelNotice.notSent(name: "a.pdf", why: "why").draft?.info == [SystemNotices.problemKey: "1"])
+    let unsent = ["a.pdf", "", nil].map { ParcelNotice.notSent(name: $0, why: "why").title }
+    #expect(unsent == ["Didn’t Send “a.pdf”", "Didn’t Send What You Shared", "Didn’t Send Your Text"])
   }
 
   @Test func onlyOurOwnTapsAreAnswered() {

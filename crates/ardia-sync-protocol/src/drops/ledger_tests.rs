@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use serde_json::{Map, Value, json};
 
-use super::ledger::{Card, Ledger, Records, Sending, Texts};
+use super::ledger::{Card, Ledger, Records, Sending, Texts, Unread, Unsent, new_key};
 use super::{DropFile, DropProblem, KEPT_MS};
 
 const START: i64 = 1_800_000_000_000;
@@ -80,8 +80,8 @@ impl Records for View<'_> {
 struct Notes;
 
 impl Texts for Notes {
-    fn text(&self, _: &str) -> Option<String> {
-        Some("Bring milk".into())
+    fn text(&self, _: &str) -> Result<String, Unread> {
+        Ok("Bring milk".into())
     }
 
     fn keep(&self, _: &str, _: &str) -> bool {
@@ -352,8 +352,8 @@ fn a_record_that_is_not_understood_is_left_alone() {
 fn a_text_that_cannot_be_kept_is_tried_again() {
     struct Full;
     impl Texts for Full {
-        fn text(&self, _: &str) -> Option<String> {
-            None
+        fn text(&self, _: &str) -> Result<String, Unread> {
+            Err(Unread::NotNow)
         }
         fn keep(&self, _: &str, _: &str) -> bool {
             false
@@ -371,4 +371,73 @@ fn a_text_that_cannot_be_kept_is_tried_again() {
         settled.ignored.is_empty(),
         "the record goes once it is here"
     );
+}
+
+#[test]
+fn what_can_never_be_sent_is_told_once_and_what_cannot_be_read_now_waits() {
+    struct Kept(Result<String, Unread>);
+    impl Texts for Kept {
+        fn text(&self, _: &str) -> Result<String, Unread> {
+            self.0.clone()
+        }
+        fn keep(&self, _: &str, _: &str) -> bool {
+            true
+        }
+    }
+    let late = START + KEPT_MS;
+    let mut text = Ledger::default();
+    text.queue_text("a-text", &receivers(), START);
+    let mut sent = Ledger::default();
+    let job = Sending {
+        file: file(),
+        to: receivers(),
+        at: START,
+        on: "relay".into(),
+        problem: None,
+    };
+    sent.sending.insert(BLOB.into(), job);
+    assert!(sent.sent(BLOB, &mut new_key));
+    let here = || Ok("Bring milk".into());
+    let told = |name: Option<&str>, problem| {
+        let name = name.map(str::to_owned);
+        vec![Unsent { name, problem }]
+    };
+    let nothing = Vec::new();
+    for (ledger, read, now, values, left, unsent) in [
+        (&text, here(), START, 2, 2, nothing.clone()),
+        (&text, Err(Unread::NotNow), START, 0, 2, nothing.clone()),
+        (
+            &text,
+            Err(Unread::Lost),
+            START,
+            0,
+            0,
+            told(None, DropProblem::TextLost),
+        ),
+        (
+            &text,
+            Err(Unread::NotNow),
+            late,
+            0,
+            0,
+            told(None, DropProblem::Waited),
+        ),
+        (&text, here(), late - 1, 2, 2, nothing.clone()),
+        (&text, here(), late, 0, 0, told(None, DropProblem::Waited)),
+        (&sent, here(), late - 1, 2, 2, nothing),
+        (
+            &sent,
+            here(),
+            late,
+            0,
+            0,
+            told(Some("Plan.pdf"), DropProblem::Waited),
+        ),
+    ] {
+        let mut ledger = ledger.clone();
+        let device = Device::default();
+        let settled = ledger.settle(NAMES[0], now, &View(&device), &Kept(read));
+        assert_eq!(settled.values.len(), values);
+        assert_eq!((ledger.outgoing.len(), settled.unsent), (left, unsent));
+    }
 }

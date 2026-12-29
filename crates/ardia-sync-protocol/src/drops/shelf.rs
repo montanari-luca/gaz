@@ -13,7 +13,7 @@ use parking_lot::Mutex;
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
-use super::ledger::Texts;
+use super::ledger::{Texts, Unread};
 use super::{DropFile, DropProblem, MAX_FILE_BYTES, PART_BYTES, name_on_disk, part_size, parts_of};
 use crate::local_files::clean_name;
 
@@ -429,7 +429,7 @@ impl SealedTexts<'_> {
         if let Some(text) = self.shelf.shown.lock().get(id) {
             return Some(Arc::clone(text));
         }
-        let text: Arc<str> = self.text(id)?.into();
+        let text: Arc<str> = self.text(id).ok()?.into();
         let mut shown = self.shelf.shown.lock();
         shown.insert(id.to_owned(), Arc::clone(&text));
         Some(text)
@@ -437,10 +437,15 @@ impl SealedTexts<'_> {
 }
 
 impl Texts for SealedTexts<'_> {
-    fn text(&self, id: &str) -> Option<String> {
-        let sealed = std::fs::read(self.shelf.root.join(TEXTS).join(id)).ok()?;
-        let text = self.keys.open_local(&sealed, &format!("drop/{id}")).ok()?;
-        String::from_utf8(text.to_vec()).ok()
+    fn text(&self, id: &str) -> Result<String, Unread> {
+        let place = self.shelf.root.join(TEXTS).join(id);
+        let sealed = std::fs::read(place).map_err(|error| match error.kind() {
+            ErrorKind::NotFound => Unread::Lost,
+            _ => Unread::NotNow,
+        })?;
+        let text = self.keys.open_local(&sealed, &format!("drop/{id}"));
+        let text = text.map_err(|_| Unread::Lost)?;
+        String::from_utf8(text.to_vec()).map_err(|_| Unread::Lost)
     }
 
     fn keep(&self, id: &str, text: &str) -> bool {

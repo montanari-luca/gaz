@@ -11,6 +11,7 @@ nonisolated extension CarryNotice {
     case .notReceived(_, let from, let name, let problem): .notReceived(from: from, name: name, why: DropCopy.text(problem))
     case .sent(let name, let to): .sent(name: name, to: to)
     case .notSent(let name, let problem): .notSent(name: name, why: DropCopy.text(problem))
+    case .textNotSent(let problem): .notSent(name: nil, why: DropCopy.text(problem))
     }
   }
 }
@@ -35,6 +36,8 @@ nonisolated enum DropCopy {
     case .noSpace: String(localized: "There isn’t enough free space on this iPhone.")
     case .noFolder: String(localized: "This file couldn’t be saved in your downloads.")
     case .notNow: String(localized: "Sync isn’t ready yet. Try again in a moment.")
+    case .textLost: String(localized: "The text couldn’t be read anymore. Send it again.")
+    case .waited: String(localized: "It waited 7 days and couldn’t be sent. Send it again.")
     }
   }
 
@@ -76,9 +79,9 @@ extension SyncCoordinator {
     return (profiles.first { $0.syncId == space } ?? profiles.first(where: \.isDefault) ?? profiles.first)?.syncId ?? ""
   }
 
-  func tell(_ texts: [ArrivedText]) {
-    guard !texts.isEmpty else { return }
-    onParcels?(texts.map { .text(key: $0.key, from: $0.fromDevice, text: $0.text) })
+  func tell(_ texts: [ArrivedText], unsent: [CarryNotice]) {
+    guard !texts.isEmpty || !unsent.isEmpty else { return }
+    onParcels?(texts.map { .text(key: $0.key, from: $0.fromDevice, text: $0.text) } + unsent.map(\.notice))
   }
 
   func carryParcels() {

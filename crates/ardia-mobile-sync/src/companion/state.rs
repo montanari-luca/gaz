@@ -6,6 +6,7 @@ use crate::js;
 use ardia_sync_merge::{
     IndexMap, LogFile, Millis, ScopeState, canonical, js_json, restore_journal,
 };
+use ardia_sync_protocol::drops::ledger::Unsent;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
@@ -104,6 +105,7 @@ pub struct CompanionState {
     pub opens_since: Option<Millis>,
     pub drops: Map<String, Value>,
     pub untold: Vec<ArrivedDrop>,
+    pub unsent: Vec<Unsent>,
     pub handed: Stamps,
     pub commands: Map<String, Value>,
     pub(crate) titles: Titles,
@@ -206,6 +208,7 @@ impl CompanionState {
             opens_since: field(&mut fields, "opensSince")?,
             drops: field(&mut fields, "drops")?,
             untold: field(&mut fields, "untold")?,
+            unsent: field(&mut fields, "unsent")?,
             handed: field(&mut fields, "handed")?,
             commands: field(&mut fields, "commands")?,
             titles: Titles::default(),
@@ -261,6 +264,9 @@ impl CompanionState {
         }
         if !self.untold.is_empty() {
             out.insert("untold".into(), to_json(&self.untold));
+        }
+        if !self.unsent.is_empty() {
+            out.insert("unsent".into(), to_json(&self.unsent));
         }
         if !self.handed.is_empty() {
             out.insert("handed".into(), to_json(&self.handed));
@@ -325,6 +331,7 @@ impl CompanionState {
             json!(self.opens_since),
             json!(self.drops),
             to_json(&self.untold),
+            to_json(&self.unsent),
             to_json(&self.handed),
             json!(self.commands),
         ]))

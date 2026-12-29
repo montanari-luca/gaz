@@ -56,6 +56,12 @@ fn toast_of(notice: &DropNotice, now: i64) -> Toast {
             t(problem.text()).to_owned(),
             None,
         ),
+        DropNotice::TextNotSent { problem } => (
+            ToastKind::Error,
+            t("Didn’t Send Your Text").to_owned(),
+            t(problem.text()).to_owned(),
+            None,
+        ),
     };
     Toast {
         id: next_toast_id(),
@@ -189,7 +195,7 @@ mod tests {
                 name: name(),
                 problem,
             };
-            for notice in [lost, unsent] {
+            for notice in [lost, unsent, DropNotice::TextNotSent { problem }] {
                 let (kind, message, action) = told(notice);
                 assert_eq!((kind, action), (ToastKind::Error, None));
                 assert!(message.ends_with(problem.text()), "{message}");

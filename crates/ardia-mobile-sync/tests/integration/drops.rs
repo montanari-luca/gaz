@@ -140,6 +140,7 @@ impl Phone {
     fn cycle_with(&mut self, local: &LocalBrowsing) -> Result<(), SyncError> {
         let outcome = self.engine.lock().cycle(local, false, None)?;
         self.texts.extend(outcome.texts);
+        self.notices.extend(outcome.unsent);
         Ok(())
     }
 
@@ -432,6 +433,33 @@ fn a_text_is_told_once_with_its_sender_and_only_to_the_chosen_phone() {
         })
     };
     assert!(pair.devices.iter().all(sealed));
+}
+
+#[test]
+fn a_text_whose_sealed_copy_is_gone_is_told_to_its_sender_also_after_a_failure() {
+    let pair = Pair::new(67);
+    let work = add_a_profile(&pair.folder, &pair.entropy);
+    let mut sender = pair.phone(0, i64::MAX);
+    sender.cycle().unwrap();
+    sender.carrier.send(&milk()).unwrap();
+    drop(sender);
+    let lost = pair.devices[0].leftovers();
+    assert_eq!(lost.len(), 1);
+    std::fs::remove_file(&lost[0]).unwrap();
+    let (mut sender, fuse) = pair.fused(0, i64::MAX);
+    fuse.never_reaches(&work);
+    sender.cycle().unwrap_err();
+    assert_eq!(sender.notices, []);
+    drop(sender);
+    let mut sender = pair.phone(0, i64::MAX);
+    sender.cycle().unwrap();
+    let problem = DropProblem::TextLost;
+    assert_eq!(sender.notices, [CarryNotice::TextNotSent { problem }]);
+    sender.cycle().unwrap();
+    assert_eq!(sender.notices.len(), 1);
+    let mut receiver = pair.phone(1, i64::MAX);
+    receiver.cycle().unwrap();
+    assert_eq!(receiver.texts, []);
 }
 
 #[test]

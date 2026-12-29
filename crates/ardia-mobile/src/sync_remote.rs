@@ -207,6 +207,8 @@ pub enum DropProblem {
     NoSpace,
     NoFolder,
     NotNow,
+    TextLost,
+    Waited,
 }
 
 #[uniffi::remote(Enum)]
@@ -243,6 +245,9 @@ pub enum CarryNotice {
     },
     NotSent {
         name: String,
+        problem: DropProblem,
+    },
+    TextNotSent {
         problem: DropProblem,
     },
 }

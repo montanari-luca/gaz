@@ -4,7 +4,9 @@ use crate::folder::SyncFolder;
 use crate::keys::SyncKeys;
 use ardia_sync_core::new_file_id;
 use ardia_sync_protocol::drops::carry::{Desk, Lane, LaneKind, Moves, Pace, Way, dress};
-use ardia_sync_protocol::drops::ledger::{Card, Ledger, Recent, Sending, Texts, new_key, text_id};
+use ardia_sync_protocol::drops::ledger::{
+    Card, Ledger, Recent, Sending, Texts, Unsent, new_key, text_id,
+};
 use ardia_sync_protocol::drops::shelf::Shelf;
 use ardia_sync_protocol::drops::{DropFile, DropProblem, Parcel, as_a_file, file_to_send};
 use parking_lot::Mutex;
@@ -72,6 +74,18 @@ pub enum CarryNotice {
         name: String,
         problem: DropProblem,
     },
+    TextNotSent {
+        problem: DropProblem,
+    },
+}
+
+impl From<Unsent> for CarryNotice {
+    fn from(Unsent { name, problem }: Unsent) -> Self {
+        match name {
+            Some(name) => CarryNotice::NotSent { name, problem },
+            None => CarryNotice::TextNotSent { problem },
+        }
+    }
 }
 
 pub trait CarryWatcher: Send + Sync {
@@ -92,7 +106,7 @@ impl SyncEngine {
                 Some(ArrivedText {
                     key: drop.key.clone(),
                     from_device: names.get(&drop.from).cloned(),
-                    text: texts.text(text_id(&drop.key))?,
+                    text: texts.text(text_id(&drop.key)).ok()?,
                 })
             })
             .collect()
