@@ -86,7 +86,7 @@ service or the relay can tell from the times of the files that the computer is i
 Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`).
 
 The iPhone app does the same when it syncs: the time counts only while Gaz is in front, never for a private tab, and Settings ›
-Sync › Continue from your other devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
+Sync › Continue From Your Other Devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
 tab there, or to bring tabs here, holds the addresses of those tabs, sealed like the rest, and is deleted once it is answered.
 
 The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as

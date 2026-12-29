@@ -108,6 +108,7 @@ struct MenuRow: View {
   private func label(@ViewBuilder trailing: () -> some View) -> some View {
     HStack(spacing: Self.iconGap) {
       Image(systemName: row.systemImage)
+        .symbolRenderingMode(.monochrome)
         .textRole(.title).fontWeight(.regular)
         .foregroundStyle(SemanticColor.text.scheme.style)
         .frame(width: iconColumn)

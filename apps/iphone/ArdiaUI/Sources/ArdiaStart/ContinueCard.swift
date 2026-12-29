@@ -9,9 +9,14 @@ struct ContinueCard: View {
   var body: some View {
     Button(action: open) {
       HStack(spacing: Spacing.small) {
-        Favicon(image: nil, pageURL: page.url, isPrivate: false, size: FaviconSize.tile)
+        Image(systemName: page.symbol)
+          .symbolRenderingMode(.monochrome)
+          .textRole(.body)
+          .foregroundStyle(SemanticColor.supporting.scheme.style)
+          .frame(width: FaviconSize.tile, height: FaviconSize.tile)
+          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.micro) {
-          Label(page.heading, systemImage: page.symbol)
+          Text(page.heading)
             .textRole(.caption)
             .foregroundStyle(SemanticColor.supporting.scheme.style)
           Text(page.title.isEmpty ? ReadableHost.of(page.url) ?? page.url : page.title)

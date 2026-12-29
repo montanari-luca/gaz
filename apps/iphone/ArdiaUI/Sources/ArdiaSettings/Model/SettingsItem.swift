@@ -65,7 +65,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     case .popOutVideo: (.pictureInPicture, String(localized: "Pop Out Video When Switching Tabs"), "pip.enter", "green", "automatic PiP popout")
     case .miniPlayerEverySpace: (.pictureInPicture, String(localized: "Show in Every Space"), "square.stack.3d.up.fill", "purple", "mini player spaces")
     case .skipLength: (.pictureInPicture, String(localized: "Skip Length"), "forward.fill", "blue", "seconds forward back media")
-    case .continueFromDevices: (.sync, String(localized: "Continue from your other devices"), "arrow.triangle.2.circlepath", "blue", "handoff pick up last page computer")
+    case .continueFromDevices: (.sync, String(localized: "Continue From Your Other Devices"), "arrow.triangle.2.circlepath", "blue", "handoff pick up last page computer")
     }
   }
 

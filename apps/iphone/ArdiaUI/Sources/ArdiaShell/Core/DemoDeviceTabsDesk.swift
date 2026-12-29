@@ -9,12 +9,12 @@ public final class DemoDeviceTabsDesk: DeviceTabsDesk {
     DeviceTabs(
       id: "mac", name: "MacBook Pro", isPhone: false,
       pages: [
-        DeviceTabs.Page(url: "https://www.swift.org/blog/", title: "Blog | Swift.org"),
-        DeviceTabs.Page(url: "https://en.wikipedia.org/wiki/Lisbon", title: "Lisbon - Wikipedia"),
+        DeviceTabs.Page(url: "https://garden.example/journal", title: "Garden Journal"),
+        DeviceTabs.Page(url: "https://lisbon.example/guide", title: "Three Days in Lisbon"),
       ], takesRequests: true),
     DeviceTabs(
       id: "phone", name: "iPhone mini", isPhone: true,
-      pages: [DeviceTabs.Page(url: "https://news.ycombinator.com/", title: "Hacker News")], takesRequests: false),
+      pages: [DeviceTabs.Page(url: "https://news.example/", title: "Morning News")], takesRequests: false),
   ]
 
   public private(set) var tabNotice: TabNotice?

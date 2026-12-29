@@ -152,6 +152,7 @@ public final class SystemIntegration {
   public static func debugScreen(arguments: [String]) -> AnyView? {
     #if os(iOS)
       if arguments.contains("-ArdiaSendDemo") { return AnyView(SendSheet(desk: DemoParcelDesk.shared)) }
+      if arguments.contains("-ArdiaDevicesDemo") { return AnyView(DeviceTabsSheet(desk: DemoDeviceTabsDesk.shared)) }
       if arguments.contains(SnippetGallery.route) { return AnyView(SnippetGallery()) }
       return SystemDebugRoute(arguments: arguments).map { AnyView(SystemDebugScreen(route: $0)) }
     #else
