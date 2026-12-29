@@ -145,10 +145,10 @@ fn a_page_scheduled_here_is_edited_and_canceled_everywhere() {
     phone.cycle().unwrap();
     assert_eq!(phone.opens(), [wall(START + 2 * HOUR)]);
     phone.engine.cancel_schedule(KEY, PROFILE).unwrap();
-    assert!(phone.opens().is_empty());
+    assert_eq!(phone.opens(), Vec::<String>::new());
     phone.cycle().unwrap();
     other.cycle().unwrap();
-    assert!(other.opens().is_empty());
+    assert_eq!(other.opens(), Vec::<String>::new());
     for refused in [
         other.engine.cancel_schedule(KEY, PROFILE),
         other.engine.schedule(&page(false, START + HOUR)),
@@ -262,7 +262,7 @@ fn a_page_is_due_once_for_each_time_it_is_set_to_and_only_for_a_day() {
         phone.engine.schedule(&page(true, opens)).unwrap();
         let (mut now, mut set) = (START, Some(opens));
         let mut answered: Option<i64> = None;
-        let (mut code, mut story) = (round, String::new());
+        let (mut code, mut told) = (round, String::new());
         for _ in 0..4 {
             let event = code % EVENTS;
             code /= EVENTS;
@@ -294,7 +294,8 @@ fn a_page_is_due_once_for_each_time_it_is_set_to_and_only_for_a_day() {
                 }
                 _ => {}
             }
-            story.push_str(&format!("{event} "));
+            told += &event.to_string();
+            told.push(' ');
             let is_waiting = set.is_some_and(|set| answered.is_none_or(|told| told < set));
             let late = set.map_or(0, |set| now - set);
             let listed = phone.listed(now);
@@ -308,7 +309,7 @@ fn a_page_is_due_once_for_each_time_it_is_set_to_and_only_for_a_day() {
                     usize::from(is_waiting && (0..DAY * 60_000).contains(&late)),
                     usize::from(is_waiting && late < DAY * 60_000)
                 ),
-                "after {story}"
+                "after {told}"
             );
         }
     }
@@ -321,7 +322,7 @@ fn a_page_older_than_the_phones_sync_or_for_another_device_never_opens_here() {
     phone.engine.schedule(&page(true, START + HOUR)).unwrap();
     phone.cycle().unwrap();
     let (_b, mut late) = world.joined(OTHER, START + 2 * HOUR);
-    assert!(late.listed(START + 2 * HOUR).is_empty());
+    assert_eq!(late.listed(START + 2 * HOUR), Vec::new());
     assert!(phone.listed(START + 2 * HOUR)[0].is_due);
     let elsewhere = PageToSchedule {
         to: Some(vec![world.id(OTHER)]),
@@ -330,5 +331,5 @@ fn a_page_older_than_the_phones_sync_or_for_another_device_never_opens_here() {
     phone.engine.schedule(&elsewhere).unwrap();
     let listed = phone.listed(START + 3 * HOUR);
     assert!(!listed[0].is_for_here && !listed[0].is_due);
-    assert!(phone.listed(START + 6 * HOUR).is_empty());
+    assert_eq!(phone.listed(START + 6 * HOUR), Vec::new());
 }

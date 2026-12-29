@@ -6,6 +6,7 @@ public nonisolated enum NotificationResponse: Hashable, Sendable {
   case showDownloads
   case openTab(url: String)
   case showTabs
+  case openScheduled(ScheduledTap)
 
   public static let defaultAction = "com.apple.UNNotificationDefaultActionIdentifier"
 
@@ -25,6 +26,12 @@ public nonisolated enum NotificationResponse: Hashable, Sendable {
       guard let raw = info[SystemNotices.urlKey] else { return .showTabs }
       guard raw.utf8.count <= LinkRules.longestLink, let url = WebLink.clean(raw) else { return nil }
       return .openTab(url: url)
+    case .scheduled:
+      guard action == defaultAction || action == SystemNotices.openAction else { return nil }
+      guard let id = info[SystemNotices.scheduledKey], ScheduledNotice.isOpening(id),
+        let raw = info[SystemNotices.urlKey], raw.utf8.count <= LinkRules.longestLink, let url = WebLink.clean(raw)
+      else { return nil }
+      return .openScheduled(ScheduledTap(opening: id, url: url, spaceID: info[SystemNotices.spaceKey].flatMap(SystemNotices.cleanSpace)))
     case nil:
       return nil
     }
@@ -32,7 +39,7 @@ public nonisolated enum NotificationResponse: Hashable, Sendable {
 
   public static func strings(_ info: [AnyHashable: Any]) -> [String: String] {
     var strings: [String: String] = [:]
-    for key in [SystemNotices.downloadKey, SystemNotices.urlKey] {
+    for key in [SystemNotices.downloadKey, SystemNotices.urlKey, SystemNotices.scheduledKey, SystemNotices.spaceKey] {
       if let value = info[key] as? String { strings[key] = value }
     }
     return strings

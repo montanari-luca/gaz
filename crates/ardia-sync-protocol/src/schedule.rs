@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::fmt;
+use std::hash::BuildHasher;
 
 use ardia_sync_merge::{ExtractContext, IndexMap};
 use serde_json::{Map, Value};
@@ -260,7 +261,7 @@ pub fn to_tell(edits: &mut Edits, device: &str, cx: &ExtractContext) -> Telling 
     telling
 }
 
-pub fn forget_told(waiting: &mut Edits, sent: &Edits, keys: &HashSet<String>) {
+pub fn forget_told<S: BuildHasher>(waiting: &mut Edits, sent: &Edits, keys: &HashSet<String, S>) {
     waiting.retain(|key, edit| !keys.contains(key) || sent.get(key.as_str()) != Some(edit));
 }
 

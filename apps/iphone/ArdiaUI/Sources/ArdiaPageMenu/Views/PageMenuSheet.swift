@@ -12,6 +12,7 @@ struct PageMenuSheet: View {
   @State private var pending: PageMenuAction?
   @State private var feedback: String?
   @State private var feedbackTask: Task<Void, Never>?
+  @State private var later: PageToOpenLater?
 
   var body: some View {
     content
@@ -19,6 +20,9 @@ struct PageMenuSheet: View {
       .presentationDetents([height.map(PresentationDetent.height) ?? .medium])
       .presentationDragIndicator(.hidden)
       .task { await source.refresh() }
+      .sheet(item: $later) { page in
+        OpenLaterSheet(page: page, offer: source.facts?.openLater ?? OpenLaterOffer()) { run(.openLater($0)) }
+      }
       .onDisappear {
         feedbackTask?.cancel()
         if let pending { source.perform(pending) }
@@ -50,9 +54,10 @@ struct PageMenuSheet: View {
       NavCapsule(facts: facts, feedback: feedback, run: run)
       PageMenuTiles(isEnabled: facts.isWebPage, isPrivate: facts.isPrivate, run: tile)
       ForEach(Array(groups.enumerated()), id: \.offset) { index, rows in
-        MenuGroup(rows: rows, isLast: index == groups.count - 1, run: run) {
-          if let site = facts.currentSite { openSite(site) }
-        }
+        MenuGroup(
+          rows: rows, isLast: index == groups.count - 1, run: run,
+          openSite: { if let site = facts.currentSite { openSite(site) } },
+          openLater: { later = OpenLater.draft(url: facts.url, title: facts.title) })
       }
     }
   }

@@ -64,6 +64,21 @@ import Testing
     #expect(source.performed == [.setBlockers(false), .setNightShade(true), .translate])
   }
 
+  @Test func openLaterFollowsTheSendRowAndNeverShowsForPrivatePages() throws {
+    let offered = facts {
+      $0.openLater = OpenLaterOffer()
+      $0.sync = .paired(devices: [mac], isPinned: false)
+      $0.readingList = .offered(isSaved: false)
+    }
+    let shown = PageMenuLayout.groups(for: offered).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .openLater))
+    #expect(shown[index - 1] == .sendTo(mac) && shown[index + 1] == .readingList(isSaved: false))
+    #expect(PageMenuRow.openLater.title == "Open Later…")
+    #expect(PageMenuLayout.closesMenu(.openLater(OpenLater.draft(url: "https://a.example/", title: ""))))
+    #expect(!PageMenuLayout.groups(for: facts { $0.openLater = OpenLaterOffer(); $0.isPrivate = true }).flatMap(\.self).contains(.openLater))
+    #expect(!PageMenuLayout.groups(for: facts()).flatMap(\.self).contains(.openLater))
+  }
+
   @Test func oneDeviceSendsDirectlyAndSeveralOfferAMenu() {
     let one = rows(facts { $0.sync = .paired(devices: [mac], isPinned: false) })
     #expect(one.contains(.sendTo(mac)))

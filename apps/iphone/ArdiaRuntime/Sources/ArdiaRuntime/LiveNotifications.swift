@@ -17,6 +17,9 @@ public final class LiveNotifications: NSObject {
   private weak var model: AppModel?
   private var forward: (any DownloadObserving)?
   private var askedThisLaunch = false
+  private var wanted: ScheduledNotices?
+  private var planning: Task<Void, Never>?
+  public var openScheduled: ((ScheduledTap) async -> String?)?
   private var preview: FilePreview?
   private weak var privatePreviewController: UIViewController?
 
@@ -28,7 +31,7 @@ public final class LiveNotifications: NSObject {
     super.init()
     center.delegate = self
     center.setNotificationCategories(SystemNotices.categories())
-    state = NotificationsState(access: .notAsked, downloads: preferences.isOn(.downloads), macTabs: preferences.isOn(.macTabs))
+    state = NotificationsState(access: .notAsked, downloads: preferences.isOn(.downloads), macTabs: preferences.isOn(.macTabs), scheduled: preferences.isOn(.scheduled))
     NotificationCenter.default.addObserver(self, selector: #selector(appWillResignActive), name: UIApplication.willResignActiveNotification, object: nil)
   }
 
@@ -65,8 +68,10 @@ public final class LiveNotifications: NSObject {
       switch kind {
       case .downloads: $0.downloads = on
       case .macTabs: $0.macTabs = on
+      case .scheduled: $0.scheduled = on
       }
     }
+    if kind == .scheduled { Task { await plan() } }
   }
 
   public func receivedTabs(_ notices: [ReceivedTabNotice]) {
@@ -84,6 +89,39 @@ public final class LiveNotifications: NSObject {
     } else {
       post([SystemNotices.download(id: id, name: name, isPrivate: isPrivate)], topic: .downloads)
     }
+  }
+
+  public func keep(_ scheduled: ScheduledNotices) async {
+    wanted = scheduled
+    if !scheduled.waiting.isEmpty { askIfUseful(.scheduled) }
+    await plan()
+    wanted?.late = []
+  }
+
+  private func plan() async {
+    let task = Task { [previous = planning] in
+      await previous?.value
+      await self.performPlan()
+    }
+    planning = task
+    await task.value
+  }
+
+  private func performPlan() async {
+    guard let wanted else { return }
+    let isAllowed = switch await center.notificationSettings().authorizationStatus {
+    case .authorized, .provisional, .ephemeral: true
+    default: false
+    }
+    let category = NotificationDraft.Category.scheduled.rawValue
+    let pending = await center.pendingNotificationRequests().filter { $0.content.categoryIdentifier == category }.map {
+      ScheduledNotices.Pending(id: $0.identifier, body: $0.content.body, url: $0.content.userInfo[SystemNotices.urlKey] as? String)
+    }
+    let delivered = await center.deliveredNotifications().filter { $0.request.content.categoryIdentifier == category }.map(\.request.identifier)
+    let changes = wanted.changes(pending: pending, delivered: delivered, isOn: isAllowed && preferences.isOn(.scheduled))
+    if !changes.removePending.isEmpty { center.removePendingNotificationRequests(withIdentifiers: changes.removePending) }
+    if !changes.removeDelivered.isEmpty { center.removeDeliveredNotifications(withIdentifiers: changes.removeDelivered) }
+    for draft in changes.add { try? await center.add(draft.request()) }
   }
 
   private var isActive: Bool { UIApplication.shared.applicationState == .active }
@@ -104,6 +142,7 @@ public final class LiveNotifications: NSObject {
       guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
       _ = try? await center.requestAuthorization(options: [.alert, .sound, .providesAppNotificationSettings])
       await refresh()
+      await plan()
     }
   }
 
@@ -125,6 +164,7 @@ public final class LiveNotifications: NSObject {
     switch kind {
     case .downloads: .downloads
     case .macTabs: .macTabs
+    case .scheduled: .scheduled
     }
   }
 
@@ -165,6 +205,12 @@ public final class LiveNotifications: NSObject {
       } else {
         model.openPage(page)
       }
+    case .openScheduled(let tap):
+      guard let tab = await openScheduled?(tap) else { return }
+      model.isIncognito = false
+      model.send(.dismissAll)
+      model.refreshTabs()
+      model.selectTab(id: tab)
     case .showTabs:
       model.isIncognito = false
       model.send(.dismissAll)

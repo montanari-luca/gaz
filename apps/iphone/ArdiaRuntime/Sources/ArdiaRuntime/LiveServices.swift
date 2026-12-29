@@ -113,6 +113,8 @@ public final class LiveServices {
     notifications = LiveNotifications(model: model, downloads: web.downloads)
     notifications.stateChanged = { [weak settings] state in settings?.notifications = state }
     settings.notifications = notifications.state
+    notifications.openScheduled = { [weak sync] tap in await sync?.openScheduled(tap) }
+    sync.onScheduled = { [weak notifications] scheduled in await notifications?.keep(scheduled) }
     clearOnExit = ClearOnLeaving(
       runtime: runtime, model: model, web: web, background: SystemBackgroundWork(),
       forgetsStoredBrowsing: { await Self.forgetStoredBrowsing(isCurrent: $0) })
@@ -192,6 +194,7 @@ public final class LiveServices {
       model?.refreshTabs()
       notifications?.receivedTabs(notices)
     }
+    sync.onOpenedScheduled = { [weak self] openings in self?.showOpenedScheduled(openings) }
     OutboxObserver.install { [weak model] in model?.ingestOutbox() }
     WidgetRefresh.install()
     Task {
@@ -338,6 +341,23 @@ public final class LiveServices {
     }
     status.save()
     if let known = status.lastKnown, settings.offers.isDefaultBrowser != known { settings.offers.isDefaultBrowser = known }
+  }
+
+  private func showOpenedScheduled(_ openings: [String]) {
+    guard let model, let first = openings.first else { return }
+    model.refreshTabs()
+    let title =
+      openings.count == 1 ? String(localized: "Opened a Scheduled Page") : String(localized: "Opened \(openings.count) Scheduled Pages")
+    let runtime = runtime
+    model.toasts.show(
+      Toast(
+        key: "scheduled-opened", title: title, systemImage: "clock",
+        action: Toast.Action(title: String(localized: "Show")) { [weak model] in
+          guard let model, let tab = runtime.client?.tabs.snapshot().open.first(where: { $0.receivedKey == first }) else { return }
+          model.isIncognito = false
+          model.send(.dismissAll)
+          model.selectTab(id: tab.id)
+        }))
   }
 
   private func writeWidgets(_ view: SyncView?) {

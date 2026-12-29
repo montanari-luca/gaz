@@ -104,6 +104,7 @@ nonisolated public struct PageMenuFacts: Hashable, Sendable {
   public var canHideItems = false
   public var hiddenItemCount = 0
   public var readingList: PageMenuReadingList = .notOffered
+  public var openLater: OpenLaterOffer?
 
   public var currentSite: PageMenuSite? {
     guard isWebPage, !SiteStore.normalize(site.host).isEmpty else { return nil }
@@ -169,6 +170,7 @@ nonisolated public enum PageMenuAction: Hashable, Sendable {
   case popOutVideo
   case summarize
   case send(deviceID: String)
+  case openLater(PageToOpenLater)
   case setBlockers(Bool)
   case fillPassword
   case translate

@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 import UserNotifications
 
@@ -15,7 +16,8 @@ extension NotificationDraft {
   }
 
   public func request() -> UNNotificationRequest {
-    UNNotificationRequest(identifier: id, content: content(), trigger: nil)
+    let trigger = opens.map { UNCalendarNotificationTrigger(dateMatching: $0.components, repeats: false) }
+    return UNNotificationRequest(identifier: id, content: content(), trigger: trigger)
   }
 }
 
@@ -28,6 +30,7 @@ extension SystemNotices {
     return [
       UNNotificationCategory(identifier: NotificationDraft.Category.download.rawValue, actions: [open, files], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: NotificationDraft.Category.macTabs.rawValue, actions: [open], intentIdentifiers: [], options: []),
+      UNNotificationCategory(identifier: NotificationDraft.Category.scheduled.rawValue, actions: [open], intentIdentifiers: [], options: []),
     ]
   }
 }

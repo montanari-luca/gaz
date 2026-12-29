@@ -55,6 +55,7 @@ nonisolated public enum PageMenuLayout {
         rows.append(.sendToDevices(devices))
       }
     }
+    if !facts.isPrivate, facts.openLater != nil { rows.append(.openLater) }
     if !facts.isPrivate, case .offered(let isSaved) = facts.readingList { rows.append(.readingList(isSaved: isSaved)) }
     if facts.canPrint, !facts.shareOffersPrint { rows.append(.print) }
     if !facts.isPrivate, !facts.isLoading, facts.canAddToHomeScreen { rows.append(.addToHomeScreen) }
@@ -79,7 +80,7 @@ nonisolated public enum PageMenuLayout {
   public static func closesMenu(_ action: PageMenuAction) -> Bool {
     switch action {
     case .stop, .copyLink, .copyLinkAsMarkdown, .togglePin, .setNightShade, .setZoom, .revoke, .toggleReadingList: false
-    case .back, .forward, .reload, .editAddress, .reader, .find, .share, .summarize, .send, .setBlockers, .fillPassword,
+    case .back, .forward, .reload, .editAddress, .reader, .find, .share, .summarize, .send, .openLater, .setBlockers, .fillPassword,
       .translate, .print, .addToHomeScreen, .openInApp, .openInDefaultBrowser, .setDesktopSite,
       .popOutVideo, .hideDistractingItems, .showHiddenItems:
       true

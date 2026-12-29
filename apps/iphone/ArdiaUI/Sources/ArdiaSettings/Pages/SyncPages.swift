@@ -1,5 +1,6 @@
 #if os(iOS)
 import ArdiaDesign
+import ArdiaShell
 import SwiftUI
 
 struct SyncPage: View {
@@ -10,6 +11,8 @@ struct SyncPage: View {
   @State private var confirmingStop = false
   @State private var name: String?
   @State private var nameTask: Task<Void, Never>?
+  @State private var editing: PageToOpenLater?
+  @State private var changeFailed = false
 
   private var sync: SyncSummary { services.sync }
   private var off: Bool { !sync.isEnabled && sync.attention == .none }
@@ -124,6 +127,7 @@ struct SyncPage: View {
         }
       }
     }
+    scheduledPages
     Section {
       TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
         name = typed
@@ -172,6 +176,49 @@ struct SyncPage: View {
       Text("This iPhone stops syncing. Its tabs stay here.")
         .textRole(.tiny)
     }
+  }
+
+  @ViewBuilder
+  private var scheduledPages: some View {
+    if !sync.scheduled.isEmpty {
+      Section {
+        ForEach(sync.scheduled) { page in
+          Button { editing = page } label: {
+            TileLabel(
+              title: OpenLater.label(url: page.url, title: page.title), systemImage: "clock.fill", tint: SettingsTint.orange,
+              detail: "\(OpenLater.when(page.opens)) · \(page.place.label)")
+              .foregroundStyle(SemanticColor.text.scheme.style)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.ardiaRow)
+          .swipeActions {
+            Button(String(localized: "Cancel"), role: .destructive) { change(.cancelScheduledPage(page)) }
+          }
+        }
+      } header: {
+        Text("Scheduled Pages")
+      } footer: {
+        if changeFailed {
+          Text("The scheduled page couldn’t be changed. Try again.")
+            .textRole(.tiny)
+            .foregroundStyle(SemanticColor.destructive.scheme.style)
+        } else if services.notifications.access == .denied || !services.notifications.scheduled {
+          Text("Notifications are off, so pages for this iPhone open when you open Gaz.")
+            .textRole(.tiny)
+        }
+      }
+      .sheet(item: $editing) { page in
+        OpenLaterSheet(page: page, offer: sync.openLater ?? OpenLaterOffer()) {
+          change(.saveScheduledPage($0))
+        } cancelPage: {
+          change(.cancelScheduledPage(page))
+        }
+      }
+    }
+  }
+
+  private func change(_ command: SettingsCommand) {
+    Task { changeFailed = await !actions.runAndWait(command) }
   }
 
   private func syncNow() async {

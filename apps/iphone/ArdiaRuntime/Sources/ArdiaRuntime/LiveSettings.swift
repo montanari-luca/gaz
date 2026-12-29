@@ -145,7 +145,9 @@ public final class LiveSettings: SettingsServices {
       folderName: coordinator.pairing?.folderName,
       relayName: coordinator.relayName,
       devices: devices,
-      passwordsLeftOnPhone: false
+      passwordsLeftOnPhone: false,
+      scheduled: coordinator.pagesToOpenLater,
+      openLater: coordinator.openLater
     )
   }
 
@@ -423,6 +425,10 @@ public final class LiveSettings: SettingsServices {
     case .openNotificationSettings:
       guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return false }
       return await UIApplication.shared.open(url)
+    case .saveScheduledPage(let page):
+      return await coordinator.schedule(page)
+    case .cancelScheduledPage(let page):
+      return await coordinator.cancelScheduled(page)
     }
   }
 

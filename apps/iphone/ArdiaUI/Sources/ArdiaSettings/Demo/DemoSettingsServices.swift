@@ -102,7 +102,11 @@ public final class DemoSettingsServices: SettingsServices {
       switch kind {
       case .downloads: notifications.downloads = on
       case .macTabs: notifications.macTabs = on
+      case .scheduled: notifications.scheduled = on
       }
+    case .saveScheduledPage(let page):
+      if let index = sync.scheduled.firstIndex(where: { $0.key == page.key }) { sync.scheduled[index] = page }
+    case .cancelScheduledPage(let page): sync.scheduled.removeAll { $0.key == page.key }
     default: break
     }
     return true
@@ -136,6 +140,13 @@ public final class DemoSettingsServices: SettingsServices {
       services.sync = SyncSummary(isEnabled: true, statusText: String(localized: "Synced Just Now"), deviceName: "Luke’s iPhone", folderName: "Gaz Sync", devices: [mac, studio])
       services.passwords = PasswordsState(
         enabled: name != "connected", count: 214, neverSaved: 3, lockUnavailable: name == "passwordsLocked", needsPairing: name == "passwordsLost")
+      services.sync.openLater = OpenLaterOffer(places: [.everywhere, OpenPlace(label: OpenPlace.hereLabel, to: ["phone"]), OpenPlace(label: "MacBook Pro", to: ["mac"])])
+      var news = OpenLater.draft(url: "https://www.theverge.com/", title: "The Verge")
+      news.key = "news"
+      var standup = OpenLater.draft(url: "https://meet.example.com/standup", title: "Weekly Standup", now: .now.addingTimeInterval(86_400))
+      standup.key = "standup"
+      standup.place = OpenPlace(label: OpenPlace.hereLabel, to: ["phone"])
+      services.sync.scheduled = [news, standup]
       services.syncedEngine = nil
     case "folder":
       services.sync = SyncSummary(isEnabled: true, attention: .folder, deviceName: "iPhone", folderName: "Gaz Sync")

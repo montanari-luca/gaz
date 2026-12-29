@@ -25,6 +25,7 @@ struct NotificationsPage: View {
             switch kind {
             case .downloads: TileLabel(title: kind.title, systemImage: "arrow.down.circle.fill", tint: SettingsTint.green)
             case .macTabs: TileLabel(title: kind.title, systemImage: "macbook", tint: SettingsTint.blue)
+            case .scheduled: TileLabel(title: kind.title, systemImage: "clock.fill", tint: SettingsTint.orange)
             }
           }
         }

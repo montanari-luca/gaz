@@ -3,7 +3,10 @@ import Foundation
 public nonisolated enum SystemNotices {
   public static let downloadKey = "download"
   public static let urlKey = "url"
+  public static let scheduledKey = "scheduled"
+  public static let spaceKey = "space"
   public static let downloadsThread = "downloads"
+  public static let scheduledThread = "scheduled"
   public static let openAction = "open"
   public static let filesAction = "files"
   public static let longestName = 120

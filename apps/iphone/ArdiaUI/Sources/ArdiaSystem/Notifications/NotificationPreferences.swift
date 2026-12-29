@@ -3,6 +3,7 @@ import Foundation
 public nonisolated enum NotificationTopic: String, CaseIterable, Hashable, Sendable {
   case downloads
   case macTabs
+  case scheduled
 
   var key: String { "notifications." + rawValue }
 }

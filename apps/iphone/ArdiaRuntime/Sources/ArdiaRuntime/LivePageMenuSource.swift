@@ -121,6 +121,7 @@ public final class LivePageMenuSource: PageMenuSource {
     facts.canHideItems = isWeb && (info?.canHideItems ?? false)
     facts.hiddenItemCount = isWeb ? info?.hiddenItemCount ?? 0 : 0
     facts.readingList = isWeb && !tab.isPrivate ? readingList.offer(for: readingKey(facts.url)) : .notOffered
+    facts.openLater = isWeb && !tab.isPrivate && sync.session != nil ? sync.openLater : nil
     return facts
   }
 
@@ -174,6 +175,8 @@ public final class LivePageMenuSource: PageMenuSource {
           model.toasts.show(Toast(key: "send-failed", title: "Gaz couldn’t send this page.", tone: .warning, outcome: .error))
         }
       }
+    case .openLater(let page):
+      openLater(page)
     case .setBlockers(let on):
       guard let page = model.pageMenuContext, !page.tab.isPrivate, !page.display.host.isEmpty, let client = runtime.client else { return }
       guard let hosts = SiteBlockers.setting(on, for: page.display.host, in: exemptHosts) else { return }
@@ -257,6 +260,26 @@ public final class LivePageMenuSource: PageMenuSource {
           Toast(
             key: "reading-list-failed", title: wasSaved ? String(localized: "Couldn’t Remove from Reading List") : String(localized: "Couldn’t Save to Reading List"),
             tone: .warning, outcome: .error))
+      }
+    }
+  }
+
+  private func openLater(_ page: PageToOpenLater) {
+    guard let model, let tab = model.selectedTab, !tab.isPrivate else { return }
+    var page = page
+    page.profile = profile
+    let sync = sync
+    Task { [weak model] in
+      let isScheduled = await sync.schedule(page)
+      guard let model else { return }
+      if isScheduled {
+        model.toasts.show(
+          Toast(
+            key: "scheduled", title: String(localized: "Opens \(OpenLater.when(page.opens))"), detail: page.place.label, systemImage: "clock",
+            outcome: .success))
+      } else {
+        model.toasts.show(
+          Toast(key: "schedule-failed", title: String(localized: "The page couldn’t be scheduled"), tone: .warning, outcome: .error))
       }
     }
   }

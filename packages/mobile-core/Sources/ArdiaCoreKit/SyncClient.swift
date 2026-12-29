@@ -50,6 +50,22 @@ public final class SyncClient: Sendable {
         try await coreCall { try await session.acknowledgeRemovals(removals: removals) }
     }
 
+    public func schedule(_ page: PageToSchedule) async throws(CoreError) {
+        try await coreCall { try await session.schedule(page: page) }
+    }
+
+    public func cancelSchedule(key: String, profile: String) async throws(CoreError) {
+        try await coreCall { try await session.cancelSchedule(key: key, profileSyncId: profile) }
+    }
+
+    public func scheduled(at time: LocalTime) async throws(CoreError) -> [ScheduledPage] {
+        try await coreCall { try await session.scheduled(at: time) }
+    }
+
+    public func answerSchedules(_ pages: [AnsweredPage], at time: LocalTime) async throws(CoreError) {
+        try await coreCall { try await session.answerSchedules(pages: pages, at: time) }
+    }
+
     public func addBookmark(url: String, title: String, profile: String) async throws(CoreError) -> Bool {
         try await coreCall { try await session.addBookmark(url: url, title: title, profileSyncId: profile) }
     }

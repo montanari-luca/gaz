@@ -8,13 +8,14 @@ struct MenuGroup: View {
   let isLast: Bool
   let run: (PageMenuAction) -> Void
   let openSite: () -> Void
+  let openLater: () -> Void
   @ScaledMetric(relativeTo: TextRole.body.style) private var iconColumn: CGFloat = MenuRow.iconColumn
 
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
         if index > 0 { Divider().padding(.leading, Spacing.page + iconColumn + MenuRow.iconGap) }
-        MenuRow(row: row, run: run, openSite: openSite)
+        MenuRow(row: row, run: run, openSite: openSite, openLater: openLater)
       }
     }
     .background(Color(.secondarySystemGroupedBackground))
@@ -34,6 +35,7 @@ struct MenuRow: View {
   let row: PageMenuRow
   let run: (PageMenuAction) -> Void
   let openSite: () -> Void
+  let openLater: () -> Void
   @ScaledMetric(relativeTo: TextRole.body.style) private var iconColumn: CGFloat = MenuRow.iconColumn
 
   var body: some View {
@@ -87,6 +89,7 @@ struct MenuRow: View {
     case .print: run(.print)
     case .addToHomeScreen: run(.addToHomeScreen)
     case .siteSettings: openSite()
+    case .openLater: openLater()
     case .openInApp: run(.openInApp)
     case .openInDefaultBrowser: run(.openInDefaultBrowser)
     case .readingList: run(.toggleReadingList)

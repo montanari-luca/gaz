@@ -1,3 +1,4 @@
+import ArdiaShell
 import Foundation
 
 nonisolated public enum SyncAttention: Hashable, Sendable {
@@ -47,8 +48,10 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
   public var relayName: String?
   public var devices: [SyncDeviceRow]
   public var passwordsLeftOnPhone: Bool
+  public var scheduled: [PageToOpenLater]
+  public var openLater: OpenLaterOffer?
 
-  public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false) {
+  public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false, scheduled: [PageToOpenLater] = [], openLater: OpenLaterOffer? = nil) {
     self.isEnabled = isEnabled
     self.attention = attention
     self.statusText = statusText
@@ -58,6 +61,8 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
     self.relayName = relayName
     self.devices = devices
     self.passwordsLeftOnPhone = passwordsLeftOnPhone
+    self.scheduled = scheduled
+    self.openLater = openLater
   }
 
   public static let off = SyncSummary()
@@ -248,4 +253,6 @@ nonisolated public enum SettingsCommand: Hashable, Sendable {
   case setUpAgain
   case setNotifications(NotificationKind, Bool)
   case openNotificationSettings
+  case saveScheduledPage(PageToOpenLater)
+  case cancelScheduledPage(PageToOpenLater)
 }

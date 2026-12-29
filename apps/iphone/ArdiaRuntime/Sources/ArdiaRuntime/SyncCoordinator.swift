@@ -37,6 +37,7 @@ public final class SyncCoordinator {
   public internal(set) var relayProblem: RelayProblem?
   public internal(set) var joining = RelayJoining()
   public private(set) var lastSyncedAtMs: Int64?
+  var scheduled: [ScheduledPage] = []
   private(set) var isHeldByLegacyInbox = false
 
   @ObservationIgnored let runtime: CoreRuntime
@@ -69,6 +70,11 @@ public final class SyncCoordinator {
   @ObservationIgnored private var legacyInboxFinished = false
   @ObservationIgnored public var onViewChanged: ((SyncView?) -> Void)?
   @ObservationIgnored public var onReceivedTabs: (([ReceivedTabNotice]) -> Void)?
+  @ObservationIgnored var clock: () -> Date = { .now }
+  @ObservationIgnored var scheduling: Task<Void, Never>?
+  @ObservationIgnored var scheduleTimer: Task<Void, Never>?
+  @ObservationIgnored var onScheduled: ((ScheduledNotices) async -> Void)?
+  @ObservationIgnored var onOpenedScheduled: (([String]) -> Void)?
 
   public init(runtime: CoreRuntime, paths: CorePaths, deviceName: String, secrets: SyncSecrets = .live) {
     self.runtime = runtime
@@ -124,6 +130,7 @@ public final class SyncCoordinator {
     guard !Task.isCancelled else { return }
     guard let pairing = loadPairing() else {
       Task { await self.retirePending() }
+      if !pairingUnread { await keepSchedule() }
       return
     }
     self.pairing = pairing
@@ -384,6 +391,7 @@ public final class SyncCoordinator {
     isForeground = true
     watchPlace()
     Task { await cycleNow() }
+    keepSchedule(after: Self.scheduleSettle)
     foregroundTimer?.cancel()
     foregroundTimer = Task { [weak self] in
       while !Task.isCancelled {
@@ -402,6 +410,8 @@ public final class SyncCoordinator {
     folderSettling = nil
     foregroundTimer?.cancel()
     foregroundTimer = nil
+    scheduleTimer?.cancel()
+    scheduleTimer = nil
   }
 
   private func use(_ next: OpenSyncPlace?) {
@@ -477,6 +487,7 @@ public final class SyncCoordinator {
     cycleTask = task
     await task.value
     cycleTask = nil
+    await keepSchedule()
     if folderUnavailable, deadline == nil { await reopenFolder() }
     if lastCycleSucceeded, deadline == nil { await followMove() }
     return lastCycleSucceeded
@@ -562,11 +573,11 @@ public final class SyncCoordinator {
     }
   }
 
-  private var legacySettled: Bool {
+  var legacySettled: Bool {
     runtime.legacyImportSettled || !FileManager.default.fileExists(atPath: paths.legacyExpoDatabase.path(percentEncoded: false))
   }
 
-  private func loadInboxLedger() -> InboxLedger? {
+  func loadInboxLedger() -> InboxLedger? {
     do {
       return try InboxLedger.load(paths.inboxLedger)
     } catch {
@@ -577,10 +588,28 @@ public final class SyncCoordinator {
   }
 
   private func open(received: [ReceivedTab], session: SyncClient, client: CoreClient) async -> [ReceivedTabNotice] {
-    guard !received.isEmpty, var ledger = loadInboxLedger() else { return [] }
+    let opened = await openOnce(received, client: client)
+    guard let handled = opened.handled else { return opened.notices }
+    do {
+      try await session.acknowledge(handled)
+    } catch {
+      Self.log.error("sync.received.ack \(String(describing: CoreMapping.error(error)), privacy: .public)")
+    }
+    return opened.notices
+  }
+
+  struct OpenedOnce {
+    var handled: [ReceivedTab]?
+    var keys: [String] = []
+    var notices: [ReceivedTabNotice] = []
+  }
+
+  func openOnce(_ received: [ReceivedTab], client: CoreClient) async -> OpenedOnce {
+    guard !received.isEmpty, var ledger = loadInboxLedger() else { return OpenedOnce() }
     var held = Set(client.tabs.snapshot().open.compactMap(\.receivedKey))
     var handled: [ReceivedTab] = []
     var opened: [String] = []
+    var keys: [String] = []
     var notices: [ReceivedTabNotice] = []
     for tab in received.prefix(64) {
       if ledger.contains(InboxLedger.tab(tab.key)) {
@@ -601,6 +630,7 @@ public final class SyncCoordinator {
       case .opened(let notice):
         held.insert(tab.key)
         handled.append(tab)
+        keys.append(tab.key)
         opened.append(InboxLedger.tab(tab.key))
         notices.append(notice)
       }
@@ -610,20 +640,15 @@ public final class SyncCoordinator {
         try await client.checkpoint()
       } catch {
         Self.log.error("sync.received.commit \(String(describing: CoreMapping.error(error)), privacy: .public)")
-        return notices
+        return OpenedOnce(keys: keys, notices: notices)
       }
       ledger.remember(opened)
       guard ledger.save(to: paths.inboxLedger) else {
         Self.log.error("sync.received.ledger")
-        return notices
+        return OpenedOnce(keys: keys, notices: notices)
       }
     }
-    do {
-      try await session.acknowledge(handled)
-    } catch {
-      Self.log.error("sync.received.ack \(String(describing: CoreMapping.error(error)), privacy: .public)")
-    }
-    return notices
+    return OpenedOnce(handled: handled, keys: keys, notices: notices)
   }
 
   private enum ReceivedOpen {
@@ -1033,6 +1058,7 @@ public final class SyncCoordinator {
     health = .off
     runtime.setSyncView(nil)
     onViewChanged?(nil)
+    await keepSchedule()
     return true
   }
 
@@ -1064,7 +1090,7 @@ nonisolated enum LocalBrowsingBuilder {
       .prefix(tabLimit)
       .map { LocalTabRecord(url: $0.url, title: $0.title, lastActiveMs: $0.lastActiveMs, profileSyncId: $0.spaceId) }
     let visits = await recentVisits(client: client, since: now.unixMilliseconds - visitWindowMs)
-    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue)
+    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true)
   }
 
   static func recentVisits(client: CoreClient, since: Int64) async -> [LocalVisitRecord]? {

@@ -2518,6 +2518,17 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters/schedules.rs#SchedulesAdapter",
+      "source": "sync",
+      "guard": "Scheduled::from_value reads a sched: record as on a computer: only an address sendable_url takes, a bounded title, an exact local time and a list of device ids; anything else is neither listed, opened nor deleted. The iPhone checks the address again with validate_external_url before it opens a tab, and a notification's tap opens only an address WebLink.clean takes",
+      "checks": [
+        "crates/ardia-mobile-sync/src/companion/adapters/schedules.rs#impl Adapter for SchedulesAdapter",
+        "crates/ardia-sync-protocol/src/schedule.rs#pub fn from_value",
+        "crates/ardia-mobile-sync/tests/integration/schedules.rs#a_page_is_due_once_for_each_time_it_is_set_to_and_only_for_a_day",
+        "apps/iphone/ArdiaUI/Tests/ArdiaSystemTests/ScheduledNoticeTests.swift#aTapCarriesThePageAndRefusesAForgedOne"
+      ]
+    },
+    {
       "id": "rust-sync-adapter:ardia-sync/src/adapters/schedules.rs#SchedulesAdapter",
       "source": "sync",
       "guard": "Scheduled::from_value reads a sched: record: only an address sendable_url takes (http or https with a host, at most 8192 UTF-16 units), a bounded title, an exact local time and a list of device ids; anything else is neither opened, listed nor deleted. At most 500 pages a profile are listed, and each opens at most once, within 24 hours of its time",
