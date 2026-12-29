@@ -873,7 +873,8 @@ place that is emptied again, and what one device writes there stays for everyone
   soon as sync's saved state is read, without waiting for a sync. The words are never on the pasteboard until Copy is tapped.
 - **From the share sheet.** The extension has little memory, no keys and no network of its own here. It copies each text or
   file into `Parcels/<id>/` in the App Group (`parcel.json` and `content`), with the system's file copy and never through
-  memory, under a hidden name that is made visible in one step. The app takes what is whole the next time it runs, sends it
+  memory, under a hidden name that is made visible in one step. Several files shared at once become visible only when all of
+  them are there; if one fails, none is sent. The app takes what is whole the next time it runs, sends it
   once and deletes it; what is damaged or older than 7 days is deleted unsent and the person is told. It waits while it can't
   be read or no synced profile is known yet. A folder the extension can't have made (a symbolic link, an id with characters
   that no id has, a letter over 64 KB) is deleted without a word.

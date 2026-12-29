@@ -140,6 +140,44 @@ struct ParcelTests {
     #expect(letters.map(\.letter.name) == ["sunset.png"] && letters.map(\.content) == [Data("not really".utf8)])
   }
 
+  @Test func severalSharedThingsAreHandedOverTogetherOrNotAtAll() async throws {
+    let scratch = try ScratchDirectory()
+    let clock = Mutex<Int64>(1_000)
+    let handover = ParcelHandover(directory: scratch.url, nowMs: { clock.withLock { $0 += 1; return $0 } })
+    let names = ["one.png", "two.png", "three.png"]
+    for name in names { try Data(name.utf8).write(to: scratch.url.appending(path: name)) }
+    let providers = try names.map { try #require(NSItemProvider(contentsOf: scratch.url.appending(path: $0))) }
+    let folder = scratch.url.appending(path: "Parcels").path(percentEncoded: false)
+    let left: @Sendable () throws -> [String] = { try FileManager.default.contentsOfDirectory(atPath: folder) }
+    let early = Mutex<[String]>([])
+    let gone = NSItemProvider()
+    gone.registerFileRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { answer in
+      early.withLock { $0 += ((try? left()) ?? ["nothing"]).filter { !$0.hasPrefix(".") } }
+      answer(nil, false, CocoaError(.fileReadNoSuchFile))
+      return nil
+    }
+    let parcels = [.text("words")] + names.indices.map { SharedParcel.file(name: names[$0], provider: $0) }
+    for failing in names.indices {
+      var some = providers
+      some[failing] = gone
+      await #expect(throws: ParcelFailure.unreadable) {
+        try await ParcelLoader.leave(parcels, from: ShareInputLoader.Request(providers: some, contextTitle: ""), for: nil, at: handover)
+      }
+      #expect(try left().isEmpty, "\(names[failing]) failed")
+    }
+
+    #expect(early.withLock { $0 } == [], "nothing shows while others are still copied")
+
+    let made = try [handover.make(text: "a", for: nil), handover.make(text: "b", for: nil), handover.make(text: "c", for: nil)]
+    #expect(try left().count == 3 && left().allSatisfy { $0.hasPrefix(".") })
+    try FileManager.default.removeItem(at: made[1].hidden)
+    #expect(throws: ParcelFailure.couldNotSave) { try handover.show(made) }
+    #expect(try left().isEmpty, "what already showed is taken back")
+
+    try await ParcelLoader.leave(parcels, from: ShareInputLoader.Request(providers: providers, contextTitle: ""), for: nil, at: handover)
+    #expect(try Self.letters(in: scratch.url).map(\.content) == (["words"] + names).map { Data($0.utf8) }, "a second try sends each of them once")
+  }
+
   @Test func anOlderSnapshotHasNoTakersAndANewOneKeepsThem() throws {
     let old = SnapshotStore.decode(Data(#"{"version":1,"isSyncEnabled":true}"#.utf8))
     #expect(old.isSyncEnabled && old.takers == SystemTakers())

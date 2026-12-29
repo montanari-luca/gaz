@@ -23,23 +23,34 @@ public nonisolated enum ParcelLoader {
   public static func leave(
     _ parcels: [SharedParcel], from request: ShareInputLoader.Request, for devices: [String]?, at handover: ParcelHandover
   ) async throws(ParcelFailure) {
-    for parcel in parcels {
-      switch parcel {
-      case .text(let text): try handover.leave(text: text, for: devices)
-      case .file(_, let index):
-        guard request.providers.indices.contains(index) else { throw .unreadable }
-        try await leave(request.providers[index], for: devices, at: handover)
-      }
+    var made: [ParcelHandover.Made] = []
+    do throws(ParcelFailure) {
+      for parcel in parcels { made.append(try await make(parcel, from: request, for: devices, at: handover)) }
+    } catch {
+      handover.discard(made)
+      throw error
+    }
+    try handover.show(made)
+  }
+
+  private static func make(
+    _ parcel: SharedParcel, from request: ShareInputLoader.Request, for devices: [String]?, at handover: ParcelHandover
+  ) async throws(ParcelFailure) -> ParcelHandover.Made {
+    switch parcel {
+    case .text(let text): return try handover.make(text: text, for: devices)
+    case .file(_, let index):
+      guard request.providers.indices.contains(index) else { throw .unreadable }
+      return try await make(request.providers[index], for: devices, at: handover)
     }
   }
 
-  private static func leave(_ provider: NSItemProvider, for devices: [String]?, at handover: ParcelHandover) async throws(ParcelFailure) {
+  private static func make(_ provider: NSItemProvider, for devices: [String]?, at handover: ParcelHandover) async throws(ParcelFailure) -> ParcelHandover.Made {
     guard let type = fileType(of: provider) else { throw .unreadable }
-    let result: Result<Void, ParcelFailure> = await withCheckedContinuation { continuation in
+    let result: Result<ParcelHandover.Made, ParcelFailure> = await withCheckedContinuation { continuation in
       let take: @Sendable (URL?) -> Void = { file in
         guard let file else { return continuation.resume(returning: .failure(.unreadable)) }
         continuation.resume(returning: Result { () throws(ParcelFailure) in
-          try handover.leave(file: file, name: file.lastPathComponent, for: devices)
+          try handover.make(file: file, name: file.lastPathComponent, for: devices)
         })
       }
       if type == .fileURL {
@@ -52,6 +63,6 @@ public nonisolated enum ParcelLoader {
         provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in take(url) }
       }
     }
-    try result.get()
+    return try result.get()
   }
 }
