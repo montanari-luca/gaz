@@ -126,6 +126,19 @@ fn a_save_that_fails_leaves_neither_a_closed_tab_nor_an_answer() {
 }
 
 #[test]
+fn a_store_that_takes_no_more_saves_closes_no_tab_and_can_be_asked_again() {
+    let phone = Phone::new();
+    let tab = phone.tab(PAGE, 10, |_| ());
+    phone.store.close().unwrap();
+    for _ in 0..2 {
+        let asked = asked(Verb::Close, &[PAGE]);
+        let answered = phone.store.answer_command(&asked, &[free(&tab)], 30);
+        assert!(answered.is_err());
+        assert_eq!(phone.open_ids(), [tab.clone()]);
+    }
+}
+
+#[test]
 fn a_tab_that_must_stay_stays_and_says_why() {
     let phone = Phone::new();
     let pinned = phone.tab(PAGE, 50, |tab| tab.pinned_key = Some("pin".into()));
