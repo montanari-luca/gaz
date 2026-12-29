@@ -5,7 +5,7 @@
     clippy::indexing_slicing
 )]
 
-use super::engine::{browsing, mac_world, options};
+use super::engine::{SECOND_PROFILE, add_a_profile, browsing, mac_world, options};
 use super::relay::{World, clocks, tag};
 use crate::common::START;
 use crate::common::fuse::Fuse;
@@ -15,8 +15,8 @@ use ardia_mobile_sync::engine::{
 };
 use ardia_mobile_sync::relay::RelayWire;
 use ardia_mobile_sync::{
-    EngineOptions, LocalBrowsing, LocalStore, MemoryFolder, MemoryStore, RelayFolder, SyncEngine,
-    SyncError, SyncFolder,
+    EngineOptions, LocalBrowsing, LocalStore, LocalTabRecord, MemoryFolder, MemoryStore,
+    RelayFolder, SyncEngine, SyncError, SyncFolder,
 };
 use ardia_sync_protocol::drops::carry::{LaneKind, Sea as _};
 use ardia_sync_protocol::drops::shelf::Shelf;
@@ -134,7 +134,11 @@ impl Device {
 
 impl Phone {
     fn cycle(&mut self) -> Result<(), SyncError> {
-        let outcome = self.engine.lock().cycle(&able(), false, None)?;
+        self.cycle_with(&able())
+    }
+
+    fn cycle_with(&mut self, local: &LocalBrowsing) -> Result<(), SyncError> {
+        let outcome = self.engine.lock().cycle(local, false, None)?;
         self.texts.extend(outcome.texts);
         Ok(())
     }
@@ -146,7 +150,6 @@ impl Phone {
 
     fn items(&self) -> Vec<Parcel> {
         let profiles = self.carrier.parcels();
-        assert_eq!(profiles.len(), 1);
         profiles.into_iter().flat_map(|p| p.items).collect()
     }
 
@@ -253,6 +256,141 @@ fn a_text_arrives_once_wherever_either_phone_stops() {
         }
     }
     assert!(steps[0] >= 4 && steps[1] >= 3, "{steps:?}");
+}
+
+fn reading(title: usize) -> LocalBrowsing {
+    let tabs = [PROFILE, SECOND_PROFILE].map(|profile| LocalTabRecord {
+        url: "https://page.example/".into(),
+        title: format!("Page {title}"),
+        last_active_ms: START - 1000,
+        profile_sync_id: Some(profile.into()),
+        used_at_ms: None,
+    });
+    LocalBrowsing {
+        tabs: Some(tabs.to_vec()),
+        ..able()
+    }
+}
+
+struct Failing<'a> {
+    pair: &'a Pair,
+    n: usize,
+    phone: Phone,
+    fuse: Arc<Fuse>,
+    blown: Vec<bool>,
+}
+
+impl Failing<'_> {
+    fn new(pair: &Pair, n: usize) -> Failing<'_> {
+        let (phone, fuse) = pair.fused(n, i64::MAX);
+        Failing {
+            pair,
+            n,
+            phone,
+            fuse,
+            blown: Vec::new(),
+        }
+    }
+
+    fn fails_after(&mut self, writes: i64, work: impl FnOnce(&mut Phone)) {
+        self.fuse.last(writes);
+        work(&mut self.phone);
+        self.blown.push(self.fuse.is_blown());
+    }
+
+    fn killed(self) -> (Phone, Vec<bool>) {
+        drop(self.phone);
+        (self.pair.phone(self.n, i64::MAX), self.blown)
+    }
+}
+
+#[test]
+fn a_text_survives_a_phone_that_fails_goes_on_and_is_stopped_while_failing_again() {
+    let mut rounds = 0;
+    for stopped in [0, 1] {
+        let mut first = 0;
+        while first >= 0 {
+            for second in 0.. {
+                rounds += 1;
+                let at = format!("phone {stopped} failed at {first} and then at {second}");
+                let pair = Pair::new(65);
+                add_a_profile(&pair.folder, &pair.entropy);
+                for n in [0, 1, 0] {
+                    pair.phone(n, i64::MAX).cycle_with(&reading(0)).unwrap();
+                }
+                let mut blown = Vec::new();
+                let mut sender = if stopped == 0 {
+                    let mut failing = Failing::new(&pair, 0);
+                    failing.fails_after(first, |phone| {
+                        let _ = phone.carrier.send(&milk());
+                        let _ = phone.cycle_with(&reading(1));
+                        phone.carry(LaneKind::Sending);
+                    });
+                    failing.fails_after(second, |phone| {
+                        let _ = phone.cycle_with(&reading(2));
+                        phone.carry(LaneKind::Sending);
+                    });
+                    let phone;
+                    (phone, blown) = failing.killed();
+                    phone
+                } else {
+                    pair.phone(0, i64::MAX)
+                };
+                sender.carrier.send(&milk()).unwrap();
+                sender.cycle_with(&reading(3)).unwrap();
+                let mut receiver = if stopped == 1 {
+                    let mut failing = Failing::new(&pair, 1);
+                    for (title, writes) in [(1, first), (2, second)] {
+                        failing.fails_after(writes, |phone| {
+                            let _ = phone.cycle_with(&reading(title));
+                            phone.carry(LaneKind::Taking);
+                        });
+                    }
+                    let phone;
+                    (phone, blown) = failing.killed();
+                    phone
+                } else {
+                    pair.phone(1, i64::MAX)
+                };
+                receiver.carry(LaneKind::Taking);
+                for title in 4..7 {
+                    receiver.cycle_with(&reading(title)).unwrap();
+                    receiver.carry(LaneKind::Taking);
+                    sender.cycle_with(&reading(title)).unwrap();
+                }
+                let items: Vec<_> = receiver.items().into_iter().map(|item| item.what).collect();
+                assert_eq!(items, [Contents::Text("Bring milk".into())], "{at}");
+                assert_eq!(sender.items(), Vec::new(), "{at}");
+                if !blown[1] {
+                    first = if blown[0] { first + 1 } else { -1 };
+                    break;
+                }
+            }
+        }
+    }
+    assert!(rounds > 80, "{rounds}");
+}
+
+#[test]
+fn a_text_is_kept_and_told_although_another_profile_never_syncs() {
+    let pair = Pair::new(66);
+    let work = add_a_profile(&pair.folder, &pair.entropy);
+    let mut sender = pair.phone(0, i64::MAX);
+    sender.cycle().unwrap();
+    sender.carrier.send(&milk()).unwrap();
+    sender.cycle().unwrap();
+    let (mut receiver, fuse) = pair.fused(1, i64::MAX);
+    fuse.never_reaches(&work);
+    receiver.cycle().unwrap_err();
+    drop(receiver);
+    let mut receiver = pair.phone(1, i64::MAX);
+    receiver.carry(LaneKind::Taking);
+    let [item] = receiver.items().try_into().unwrap();
+    assert_eq!(item.what, Contents::Text("Bring milk".into()));
+    receiver.cycle().unwrap();
+    receiver.cycle().unwrap();
+    let told: Vec<_> = receiver.texts.iter().map(|text| &text.text).collect();
+    assert_eq!(told, ["Bring milk"]);
 }
 
 #[test]

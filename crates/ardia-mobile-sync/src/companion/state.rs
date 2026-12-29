@@ -1,5 +1,5 @@
+use super::ArrivedDrop;
 use super::adapters::Titles;
-use super::{ArrivedDrop, DeviceCommand};
 use crate::clock;
 use crate::host::Host;
 use crate::js;
@@ -103,6 +103,7 @@ pub struct CompanionState {
     pub answered: super::schedules::Answers,
     pub opens_since: Option<Millis>,
     pub drops: Map<String, Value>,
+    pub untold: Vec<ArrivedDrop>,
     pub handed: Stamps,
     pub commands: Map<String, Value>,
     pub(crate) titles: Titles,
@@ -119,6 +120,8 @@ pub enum CompanionError {
     Damaged,
     #[error("the companion isn't loaded")]
     NotLoaded,
+    #[error("couldn't keep what this cycle found")]
+    NotKept,
     #[error("{0}")]
     Sync(#[from] ardia_sync_merge::TransportError),
 }
@@ -202,6 +205,7 @@ impl CompanionState {
             answered: field(&mut fields, "answered")?,
             opens_since: field(&mut fields, "opensSince")?,
             drops: field(&mut fields, "drops")?,
+            untold: field(&mut fields, "untold")?,
             handed: field(&mut fields, "handed")?,
             commands: field(&mut fields, "commands")?,
             titles: Titles::default(),
@@ -254,6 +258,9 @@ impl CompanionState {
         }
         if !self.drops.is_empty() {
             out.insert("drops".into(), Value::Object(self.drops.clone()));
+        }
+        if !self.untold.is_empty() {
+            out.insert("untold".into(), to_json(&self.untold));
         }
         if !self.handed.is_empty() {
             out.insert("handed".into(), to_json(&self.handed));
@@ -317,6 +324,7 @@ impl CompanionState {
             to_json(&self.answered),
             json!(self.opens_since),
             json!(self.drops),
+            to_json(&self.untold),
             to_json(&self.handed),
             json!(self.commands),
         ]))
@@ -353,16 +361,25 @@ pub struct Saved {
 #[derive(Debug, Default)]
 pub struct Companion {
     pub(crate) loaded: Option<CompanionState>,
+    on_disk: OnDisk,
     saved_json: String,
     saved_print: String,
     view_json: String,
-    pub(super) news: News,
 }
 
-#[derive(Debug, Default)]
-pub(crate) struct News {
-    pub(crate) texts: Vec<ArrivedDrop>,
-    pub(crate) told: Vec<DeviceCommand>,
+#[derive(Debug, Clone, Default)]
+pub struct OnDisk {
+    pub drops: Map<String, Value>,
+    pub commands: Map<String, Value>,
+}
+
+impl OnDisk {
+    fn of(state: &CompanionState) -> OnDisk {
+        OnDisk {
+            drops: state.drops.clone(),
+            commands: state.commands.clone(),
+        }
+    }
 }
 
 impl Companion {
@@ -370,13 +387,17 @@ impl Companion {
         Companion::default()
     }
 
-    pub(crate) fn tell_again(&mut self, news: News) {
-        self.news.texts.splice(0..0, news.texts);
-        self.news.told.splice(0..0, news.told);
-    }
-
     pub fn state(&self) -> Option<&CompanionState> {
         self.loaded.as_ref()
+    }
+
+    pub(super) fn on_disk(&self) -> OnDisk {
+        self.on_disk.clone()
+    }
+
+    pub(super) fn holds_unsaved_drops(&self) -> bool {
+        let held = self.state().map(|c| &c.drops);
+        held.is_some_and(|drops| *drops != self.on_disk.drops)
     }
 
     pub(crate) fn state_mut(&mut self) -> Result<&mut CompanionState, CompanionError> {
@@ -441,6 +462,7 @@ impl Companion {
         if restored {
             state.clock = Some(clock.last());
         }
+        self.on_disk = OnDisk::of(&state);
         self.loaded = Some(state);
         self.saved_json.clear();
         self.saved_print.clear();
@@ -606,6 +628,7 @@ impl Companion {
         if !host.save_state(&json, &seqs) {
             return false;
         }
+        self.on_disk = OnDisk::of(c);
         self.saved_json = json;
         self.saved_print = print;
         true

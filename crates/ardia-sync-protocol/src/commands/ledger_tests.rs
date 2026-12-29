@@ -65,6 +65,7 @@ enum Act {
     Crash(usize),
     Launch(usize),
     Settle(usize),
+    Look(usize),
     Publish(usize),
     Pull(usize),
     PullUnheard(usize),
@@ -181,7 +182,7 @@ impl World {
                 acts.push(Act::Launch(at));
                 continue;
             }
-            acts.extend([Act::Crash(at), Act::Settle(at)]);
+            acts.extend([Act::Crash(at), Act::Settle(at), Act::Look(at)]);
             if device.live != device.saved {
                 acts.push(Act::Save(at));
             }
@@ -221,7 +222,13 @@ impl World {
                 device.is_running = false;
             }
             Act::Launch(at) => self.devices[at].is_running = true,
-            Act::Settle(at) => self.settle(at),
+            Act::Settle(at) => self.settle(at, false),
+            Act::Look(at) => {
+                if self.chain.is_some() {
+                    self.act(Act::PullUnheard(at), verb);
+                }
+                self.settle(at, true);
+            }
             Act::Publish(at) => {
                 let value = self.devices[at].outbox.take();
                 self.devices[at].record = value.clone();
@@ -243,19 +250,22 @@ impl World {
             assert_eq!(at, 0, "only the asker is told");
             assert_eq!(told.command.pages, [PAGE]);
             assert_eq!(self.told, None, "told twice");
+            let answers = |value: &Value| value.get("a").is_some();
+            let is_missed =
+                told.command.answer.is_none() && self.chain.as_ref().is_some_and(answers);
+            assert!(!is_missed, "an answer that came was not heard");
             self.told = Some(told.command.answer.is_some());
         }
     }
 
-    fn settle(&mut self, at: usize) {
+    fn settle(&mut self, at: usize, has_looked: bool) {
         let now = self.now();
         let device = &self.devices[at];
         let mut waiting = device.waiting.clone();
         let is_marked = device.live.is_marked;
         let view = View(device);
-        let settled = waiting.settle(NAMES[at], now, &view, &|_| {
-            is_marked.then(|| vec![PageAnswer::default()])
-        });
+        let answers = |_: &str| is_marked.then(|| vec![PageAnswer::default()]);
+        let settled = waiting.settle(NAMES[at], now, &view, &answers, has_looked);
         let base = view.base(KEY);
         let next = match settled.values.get(KEY) {
             Some(value) => (base.as_ref() != Some(value)).then(|| value.clone()),
@@ -290,7 +300,8 @@ impl World {
         for _ in 0..4 {
             for at in 0..2 {
                 self.devices[at].is_running = true;
-                self.settle(at);
+                self.settle(at, false);
+                self.act(Act::Look(at), verb);
                 if self.devices[at].outbox.is_some() {
                     self.act(Act::Publish(at), verb);
                 }
@@ -365,7 +376,7 @@ fn records_of_others_and_ones_not_understood_are_left_alone() {
         let mut world = World::new();
         world.devices[1].record = Some(value);
         world.devices[1].live.is_marked = true;
-        world.settle(1);
+        world.settle(1, false);
         assert_eq!(world.devices[1].outbox, None);
     }
 }

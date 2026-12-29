@@ -79,6 +79,7 @@ pub struct Work {
     pub arrived: Vec<super::ArrivedDrop>,
     pub commands: serde_json::Map<String, serde_json::Value>,
     pub told: Vec<super::DeviceCommand>,
+    pub on_disk: super::state::OnDisk,
     pub(crate) removing: HashMap<String, HashSet<String>>,
 }
 

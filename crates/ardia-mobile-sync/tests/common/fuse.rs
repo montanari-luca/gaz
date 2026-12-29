@@ -2,13 +2,14 @@ use ardia_mobile_sync::{
     FolderEntry, FolderError, LocalFile, LocalStore, MemoryFolder, MemoryStore, StoreError,
     SyncFolder,
 };
-use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, OnceLock};
 
 pub struct Fuse {
     pub store: Arc<MemoryStore>,
     pub folder: Arc<MemoryFolder>,
     left: AtomicI64,
+    unreachable: OnceLock<String>,
 }
 
 impl Fuse {
@@ -17,7 +18,20 @@ impl Fuse {
             store: Arc::clone(store),
             folder: Arc::clone(folder),
             left: AtomicI64::new(writes),
+            unreachable: OnceLock::new(),
         })
+    }
+
+    pub fn never_reaches(&self, path: &str) {
+        self.unreachable.set(path.to_owned()).ok();
+    }
+
+    fn reaches(&self, path: &str) -> Result<(), FolderError> {
+        let is_out_of_reach = |out: &String| path.starts_with(out.as_str());
+        if self.unreachable.get().is_some_and(is_out_of_reach) {
+            return Err(FolderError::Io("out of reach".into()));
+        }
+        Ok(())
     }
 
     pub fn is_blown(&self) -> bool {
@@ -25,7 +39,11 @@ impl Fuse {
     }
 
     pub fn mend(&self) {
-        self.left.store(i64::MAX, Ordering::SeqCst);
+        self.last(i64::MAX);
+    }
+
+    pub fn last(&self, writes: i64) {
+        self.left.store(writes, Ordering::SeqCst);
     }
 
     fn burns(&self) -> bool {
@@ -59,10 +77,12 @@ impl LocalStore for Fuse {
 
 impl SyncFolder for Fuse {
     fn list(&self, path: &str) -> Result<Vec<FolderEntry>, FolderError> {
+        self.reaches(path)?;
         self.folder.list(path)
     }
 
     fn read(&self, path: &str, max_bytes: u64) -> Result<Vec<u8>, FolderError> {
+        self.reaches(path)?;
         self.folder.read(path, max_bytes)
     }
 
@@ -70,6 +90,7 @@ impl SyncFolder for Fuse {
         if !self.burns() {
             return Err(FolderError::Io("stopped".into()));
         }
+        self.reaches(path)?;
         SyncFolder::write(self.folder.as_ref(), path, bytes)
     }
 

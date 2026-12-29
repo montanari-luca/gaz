@@ -13,6 +13,7 @@ pub struct CommandsAdapter<'a> {
     pub scope: String,
     pub work: Shared,
     pub answers: &'a dyn CommandAnswers,
+    pub has_looked: bool,
 }
 
 impl CommandsAdapter<'_> {
@@ -44,12 +45,17 @@ impl Adapter for CommandsAdapter<'_> {
             prefix: COMMAND,
         };
         let (me, answers) = (self.device.as_str(), self.answers);
-        let settled = self.change(|waiting| {
-            waiting.settle(me, cx.now, &records, &|key| answers.command_answer(key))
-        });
+        let answers = |key: &str| answers.command_answer(key);
+        let has_looked = std::mem::replace(&mut self.has_looked, true);
+        let settled =
+            self.change(|waiting| waiting.settle(me, cx.now, &records, &answers, has_looked));
         self.tell(settled.told);
         let ignored = settled.ignored;
-        Some(Extraction::of(settled.values).ignoring(move |key| ignored.contains(key)))
+        let unheard = Waiting::of(&self.work.lock().on_disk.commands, &self.scope);
+        Some(
+            Extraction::of(settled.values)
+                .ignoring(move |key| ignored.contains(key) || unheard.awaits(key)),
+        )
     }
 
     fn apply(

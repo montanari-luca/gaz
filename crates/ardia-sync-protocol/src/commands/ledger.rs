@@ -55,6 +55,11 @@ impl Waiting {
     }
 
     #[must_use]
+    pub fn awaits(&self, key: &str) -> bool {
+        self.0.contains_key(key)
+    }
+
+    #[must_use]
     pub fn has_asked(&self, like: &Command) -> bool {
         self.0.values().any(|asked| {
             asked.to == like.to && asked.verb == like.verb && asked.pages == like.pages
@@ -69,20 +74,32 @@ impl Waiting {
         });
     }
 
-    fn settle_waiting(&mut self, now: i64, records: &dyn Records, settled: &mut Settled) {
+    fn settle_waiting(
+        &mut self,
+        now: i64,
+        records: &dyn Records,
+        has_looked: bool,
+        settled: &mut Settled,
+    ) {
         for (key, asked) in self.0.clone() {
             let base = records.base(&key);
-            let heard = base.and_then(|value| Command::from_value(&key, &value));
+            let is_told = base
+                .as_ref()
+                .is_some_and(|value| Command::from_value(&key, value).is_some());
+            let heard = [records.remote(&key), base]
+                .into_iter()
+                .flatten()
+                .filter_map(|value| Command::from_value(&key, &value))
+                .find(|heard| is_answer_to(&asked, heard));
             let is_deleted = records.is_deleted(&key) && !records.queued(&key);
-            match heard {
-                Some(heard) if is_answer_to(&asked, &heard) => self.tell(&key, heard, settled),
-                _ if is_deleted || asked.is_given_up(now) => self.tell(&key, asked, settled),
-                Some(_) => {
-                    settled.ignored.insert(key);
-                }
-                None => {
-                    settled.values.insert(key, asked.to_value());
-                }
+            if let Some(heard) = heard {
+                self.tell(&key, heard, settled);
+            } else if is_deleted || (has_looked && asked.is_given_up(now)) {
+                self.tell(&key, asked, settled);
+            } else if is_told {
+                settled.ignored.insert(key);
+            } else {
+                settled.values.insert(key, asked.to_value());
             }
         }
     }
@@ -93,9 +110,10 @@ impl Waiting {
         now: i64,
         records: &dyn Records,
         answers: &Answers<'_>,
+        has_looked: bool,
     ) -> Settled {
         let mut settled = Settled::default();
-        self.settle_waiting(now, records, &mut settled);
+        self.settle_waiting(now, records, has_looked, &mut settled);
         for key in records.base_keys() {
             if self.0.contains_key(&key) {
                 continue;

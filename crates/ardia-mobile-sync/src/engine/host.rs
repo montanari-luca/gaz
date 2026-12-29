@@ -1,5 +1,5 @@
-use super::{FreshMarker, IdSource, SyncJournal};
-use crate::companion::CommandAnswers;
+use super::{FreshMarker, IdSource, Snapshot, SyncJournal};
+use crate::companion::{CommandAnswers, View};
 use crate::error::SyncError;
 use crate::folder::FolderError;
 use crate::host::{ChainStatus, Host};
@@ -80,6 +80,20 @@ impl Host for EngineHost<'_> {
 
     fn answers(&self) -> Option<&dyn CommandAnswers> {
         self.answers
+    }
+
+    fn keep_view(&self, view: &View) -> bool {
+        let snapshot = Snapshot {
+            view: view.clone(),
+            synced_at_ms: Some(self.vault.now),
+        };
+        serde_json::to_vec(&snapshot).is_ok_and(|json| {
+            write_sealed(self.store, self.keys, LocalFile::Snapshot, &json).is_ok()
+        })
+    }
+
+    fn is_called_off(&self) -> bool {
+        self.vault.cancel.is_requested()
     }
 
     fn passed_ms(&self) -> Millis {

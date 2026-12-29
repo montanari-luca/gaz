@@ -1,4 +1,4 @@
-use crate::companion::CommandAnswers;
+use crate::companion::{CommandAnswers, View};
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, Transport, TransportError};
 use ardia_sync_protocol::drops::ledger::Texts;
 use serde::{Deserialize, Serialize};
@@ -47,6 +47,14 @@ pub trait Host {
 
     fn answers(&self) -> Option<&dyn CommandAnswers> {
         None
+    }
+
+    fn keep_view(&self, _view: &View) -> bool {
+        true
+    }
+
+    fn is_called_off(&self) -> bool {
+        false
     }
 
     fn passed_ms(&self) -> Millis {

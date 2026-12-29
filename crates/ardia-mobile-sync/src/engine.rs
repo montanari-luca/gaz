@@ -7,7 +7,6 @@ mod parcels;
 
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
-use crate::companion::state::News;
 use crate::companion::{
     Abilities, CommandAnswers, Companion, CompanionError, CycleInput, DeviceCommand, LoadInput,
     View,
@@ -21,7 +20,7 @@ use crate::vault::{Limits, Vault};
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
 use ardia_sync_merge::{Millis, TransportError};
 use ardia_sync_protocol::drops::shelf::Shelf;
-use host::{EngineHost, SealedRead, read_fresh, read_sealed, write_sealed};
+use host::{EngineHost, SealedRead, read_fresh, read_sealed};
 use journal::Origin;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -471,6 +470,7 @@ impl SyncEngine {
             Err(CompanionError::Sync(TransportError::Cancelled)) => {
                 return Err(SyncError::Cancelled);
             }
+            Err(CompanionError::NotKept) => return Err(SyncError::CouldNotSave),
             Err(_) if timed_out => return Ok(CycleOutcome::offline(self.chain_seen.get())),
             Err(e) => return Err(SyncError::Sync(e.to_string())),
         };
@@ -478,21 +478,6 @@ impl SyncEngine {
             view,
             synced_at_ms: Some(now),
         });
-        if let Some(snapshot) = &snapshot {
-            let written = serde_json::to_vec(snapshot)
-                .map_err(|e| SyncError::Sync(e.to_string()))
-                .and_then(|json| {
-                    write_sealed(self.store.as_ref(), &self.keys, LocalFile::Snapshot, &json)
-                });
-            if written.is_err() {
-                self.companion.forget_view();
-                self.companion.tell_again(News {
-                    texts: output.texts,
-                    told: output.told,
-                });
-                return Err(SyncError::CouldNotSave);
-            }
-        }
         Ok(CycleOutcome {
             status: output.status,
             snapshot,

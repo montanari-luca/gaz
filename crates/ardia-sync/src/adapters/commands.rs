@@ -14,6 +14,7 @@ pub struct CommandsAdapter {
     cx: CycleContext,
     profile: ProfileId,
     scope: String,
+    has_looked: bool,
 }
 
 impl CommandsAdapter {
@@ -25,6 +26,7 @@ impl CommandsAdapter {
             scope: link
                 .map(|link| profile_scope(&link.sync_id))
                 .unwrap_or_default(),
+            has_looked: false,
         }
     }
 
@@ -63,9 +65,10 @@ impl Adapter for CommandsAdapter {
             cx,
             prefix: COMMAND,
         };
-        let settled = self.change(|waiting| {
-            waiting.settle(&me, cx.now, &records, &|key| state.command_answer(key))
-        });
+        let has_looked = !cx.has_overrides() && std::mem::replace(&mut self.has_looked, true);
+        let answers = |key: &str| state.command_answer(key);
+        let settled =
+            self.change(|waiting| waiting.settle(&me, cx.now, &records, &answers, has_looked));
         self.tell(settled.told);
         let ignored = settled.ignored;
         Some(Extraction::of(settled.values).ignoring(move |key| ignored.contains(key)))

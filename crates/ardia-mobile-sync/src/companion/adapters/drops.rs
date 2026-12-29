@@ -23,6 +23,15 @@ impl DropsAdapter<'_> {
         result
     }
 
+    fn only_in_memory(&self) -> Vec<String> {
+        let work = self.work.lock();
+        let on_disk = Ledger::of(&work.on_disk.drops, &self.scope);
+        let received = Ledger::of(&work.drops, &self.scope).received.into_keys();
+        received
+            .filter(|key| !on_disk.received.contains_key(key))
+            .collect()
+    }
+
     fn tell(&self, arrived: Vec<Recent>) {
         let arrived = arrived.into_iter().map(|recent| ArrivedDrop {
             key: recent.key,
@@ -42,7 +51,8 @@ impl Adapter for DropsAdapter<'_> {
         let (me, texts) = (self.device.as_str(), self.texts);
         let settled = self.change(|ledger| ledger.settle(me, cx.now, &records, texts));
         self.tell(settled.arrived);
-        let ignored = settled.ignored;
+        let mut ignored = settled.ignored;
+        ignored.extend(self.only_in_memory());
         let (work, scope) = (Arc::clone(&self.work), self.scope.clone());
         Some(
             Extraction::of(settled.values)

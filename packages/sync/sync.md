@@ -772,7 +772,8 @@ and a swipe or a long press has Close Tab There.
 - **Once, and only soon.** A request counts for 10 minutes after `at` (and 2 minutes before it, for clocks that differ).
   The receiver keeps its whole answer in the session file (`answeredCommands`), written by the same action that closes
   the tabs, so a crash loses both or neither and a repeated record is never acted on again; a tab reopened there stays.
-  The asker keeps its request in `sync.json` (`commands`) until it hears the answer, and gives up after 12 minutes: the
+  The asker keeps its request in `sync.json` (`commands`) until it hears the answer, and gives up after 12 minutes, but only
+  once it has looked for an answer after them, so one that came in time is heard however late the asker looks. The
   toast then says that the tab may still be open there, because the answer could be late rather than the request.
 - **Cleaning up.** The asker deletes the record once it has the answer or gave up. Any other device deletes one it finds
   after 30 days, and forgets its own answers then.
@@ -843,10 +844,13 @@ place that is emptied again, and what one device writes there stays for everyone
   name in the download folder in one step, marked as downloaded from the internet. It is listed in Downloads and never
   opened. The download folder is the one from Settings; "ask where to save" doesn't apply, since nobody may be there.
 - **Once.** The ledger in `sync.json` (`drops`) keeps what was taken, so a record delivered again does nothing. A device
-  clears its own record once it has the file. The blob is deleted when no record in `k` is left, by whichever device sees
+  clears its own record once it has the file, and never before the ledger that says so is on disk: the desktop writes both
+  in one step, and the iPhone clears it one sync after the ledger was saved, also when another profile keeps failing to
+  sync. The blob is deleted when no record in `k` is left, by whichever device sees
   that first; deleting it twice is harmless. `ardia-sync-protocol/src/drops/ledger_tests.rs` walks every order of two
   receivers, lost and repeated deliveries, expiry and cancellation; `drops/quit_tests.rs` quits at every step of sending and
-  receiving, and `ardia-mobile-sync/tests/integration/drops.rs` does the same with two phones.
+  receiving, and `ardia-mobile-sync/tests/integration/drops.rs` does the same with two phones, also with one that fails,
+  goes on and is stopped while it fails again.
 - **After 7 days** a text or a file that wasn't taken is given up: the record goes, then the blob, and the relay deletes
   whatever is older by itself. A file that couldn't be uploaded for two days is given up too, and the person is told.
 - **Found again.** A device keeps the last 20 things it received for 7 days, texts sealed under `Drops/Texts`, and lists

@@ -5,13 +5,14 @@
     clippy::indexing_slicing
 )]
 
-use super::engine::{browsing, mac_world, options};
+use super::engine::{SECOND_PROFILE, add_a_profile, browsing, mac_world, options};
 use super::relay::tag;
 use crate::common::START;
 use crate::common::fuse::Fuse;
 use ardia_mobile_sync::companion::{CommandAnswers, DeviceCommand, PagesToAsk};
 use ardia_mobile_sync::{
-    EngineOptions, LocalBrowsing, LocalTabRecord, MemoryFolder, MemoryStore, SyncEngine, SyncError,
+    EngineOptions, LocalBrowsing, LocalFile, LocalTabRecord, MemoryFolder, MemoryStore, SyncEngine,
+    SyncError,
 };
 use ardia_sync_protocol::commands::{PageAnswer, Stay, Verb, new_key};
 use parking_lot::Mutex;
@@ -73,21 +74,30 @@ struct Phone {
     engine: SyncEngine,
     tabs: Arc<Tabs>,
     takes: bool,
+    works: Option<usize>,
     told: Vec<DeviceCommand>,
 }
 
 impl Phone {
     fn cycle(&mut self) -> Result<(), SyncError> {
-        let tabs = self.tabs.open.lock().clone();
-        let tabs = tabs.into_iter().map(|url| LocalTabRecord {
+        let tab = |url: String, title: String, profile: &str| LocalTabRecord {
             url,
-            title: "A page".into(),
+            title,
             last_active_ms: START,
-            profile_sync_id: Some(PROFILE.into()),
+            profile_sync_id: Some(profile.into()),
             used_at_ms: None,
-        });
+        };
+        let tabs = self.tabs.open.lock().clone();
+        let mut tabs: Vec<_> = tabs
+            .into_iter()
+            .map(|url| tab(url, "A page".into(), PROFILE))
+            .collect();
+        if let Some(cycles) = &mut self.works {
+            *cycles += 1;
+            tabs.push(tab(OTHER.into(), format!("Page {cycles}"), SECOND_PROFILE));
+        }
         let local = LocalBrowsing {
-            tabs: Some(tabs.collect()),
+            tabs: Some(tabs),
             can: ardia_mobile_sync::companion::Abilities {
                 takes_commands: self.takes,
                 ..Default::default()
@@ -170,6 +180,7 @@ impl Pair {
             engine,
             tabs: Arc::clone(&device.tabs),
             takes: true,
+            works: None,
             told: Vec::new(),
         };
         (phone, fuse)
@@ -262,6 +273,94 @@ fn an_asker_whose_save_fails_while_the_answer_comes_hears_once() {
     assert!(steps >= 2, "{steps}");
 }
 
+impl Pair {
+    fn working(&self, n: usize, cycles: usize) -> (Phone, Arc<Fuse>) {
+        let (mut phone, fuse) = self.phone(n, i64::MAX);
+        phone.works = Some(cycles);
+        (phone, fuse)
+    }
+
+    fn fails_twice(&self, n: usize, writes: [i64; 2], work: &mut dyn FnMut(&mut Phone)) -> Failed {
+        let (mut phone, fuse) = self.working(n, 100);
+        let blown = writes.map(|writes| {
+            fuse.last(writes);
+            work(&mut phone);
+            fuse.is_blown()
+        });
+        Failed {
+            blown,
+            told: std::mem::take(&mut phone.told),
+        }
+    }
+}
+
+struct Failed {
+    blown: [bool; 2],
+    told: Vec<DeviceCommand>,
+}
+
+#[test]
+fn an_answer_survives_a_phone_that_fails_goes_on_and_is_stopped_while_failing_again() {
+    let mut rounds = 0;
+    for stopped in [0, 1] {
+        let mut first = 0;
+        while first >= 0 {
+            for second in 0.. {
+                rounds += 1;
+                let at = format!("phone {stopped} failed at {first} and then at {second}");
+                let pair = Pair::new(75, true);
+                add_a_profile(&pair.folder, &pair.entropy);
+                for (n, cycles) in [(0, 0), (1, 0), (0, 1)] {
+                    pair.working(n, cycles).0.cycle().unwrap();
+                }
+                let mut asker = pair.working(0, 10).0;
+                let to = &pair.devices[1].id;
+                asker.ask(to, Verb::Close, &[PAGE]).unwrap();
+                asker.cycle().unwrap();
+                drop(asker);
+                let mut acted = 0;
+                let mut act = |phone: &mut Phone| {
+                    let _ = phone.cycle();
+                    acted += phone.act();
+                    let _ = phone.cycle();
+                };
+                let writes = [first, second];
+                let mut failed = None;
+                if stopped == 1 {
+                    failed = Some(pair.fails_twice(1, writes, &mut act));
+                }
+                let mut doer = pair.working(1, 200).0;
+                act(&mut doer);
+                assert_eq!(acted, 1, "{at}");
+                let failed = failed.unwrap_or_else(|| {
+                    pair.fails_twice(0, writes, &mut |phone| {
+                        let _ = phone.cycle();
+                    })
+                });
+                let mut asker = pair.phone_at(0, i64::MAX, START + 3_600_000).0;
+                asker.works = Some(200);
+                for _ in 0..3 {
+                    asker.cycle().unwrap();
+                    doer.cycle().unwrap();
+                }
+                asker.told.extend(failed.told);
+                assert!(!asker.told.is_empty(), "{at}");
+                for told in &asker.told {
+                    let answer = told.asked.command.answer.as_deref();
+                    assert_eq!(answer, Some(&[PageAnswer::default()][..]), "{at}");
+                }
+                let again = asker.ask(to, Verb::Bring, &[OTHER]);
+                assert!(again.is_ok(), "{at}");
+                if !failed.blown[1] {
+                    first = if failed.blown[0] { first + 1 } else { -1 };
+                    break;
+                }
+            }
+        }
+    }
+    assert!(rounds > 60, "{rounds}");
+}
+
 #[test]
 fn a_phone_that_never_answers_is_given_up_and_never_acts_late() {
     let pair = Pair::new(72, true);
@@ -289,6 +388,50 @@ fn a_phone_that_never_answers_is_given_up_and_never_acts_late() {
     asker.told.clear();
     asker.cycle().unwrap();
     assert_eq!(asker.told, []);
+}
+
+#[test]
+fn an_answer_found_while_the_view_cannot_be_kept_is_heard_after_a_restart() {
+    let pair = Pair::new(77, true);
+    let mut asker = pair.phone(0, i64::MAX).0;
+    asker
+        .ask(&pair.devices[1].id, Verb::Close, &[PAGE])
+        .unwrap();
+    asker.cycle().unwrap();
+    let mut doer = pair.phone(1, i64::MAX).0;
+    doer.cycle().unwrap();
+    assert_eq!(doer.act(), 1);
+    doer.cycle().unwrap();
+    pair.devices[0].store.fail_writes(&[LocalFile::Snapshot]);
+    assert_eq!(asker.cycle(), Err(SyncError::CouldNotSave));
+    assert_eq!(asker.told, []);
+    drop(asker);
+    pair.devices[0].store.fail_writes(&[]);
+    let mut asker = pair.phone(0, i64::MAX).0;
+    asker.cycle().unwrap();
+    assert_eq!(asker.told.len(), 1);
+}
+
+#[test]
+fn an_answer_that_came_in_time_is_heard_however_late_the_asker_looks() {
+    let pair = Pair::new(76, true);
+    let mut asker = pair.phone(0, i64::MAX).0;
+    asker
+        .ask(&pair.devices[1].id, Verb::Close, &[PAGE])
+        .unwrap();
+    asker.cycle().unwrap();
+    drop(asker);
+    let mut doer = pair.phone(1, i64::MAX).0;
+    doer.cycle().unwrap();
+    assert_eq!(doer.act(), 1);
+    doer.cycle().unwrap();
+    let mut asker = pair.phone_at(0, i64::MAX, START + 3_600_000).0;
+    asker.cycle().unwrap();
+    let [told] = asker.told.as_slice() else {
+        panic!("{:?}", asker.told);
+    };
+    let answer = told.asked.command.answer.as_deref();
+    assert_eq!(answer, Some(&[PageAnswer::default()][..]));
 }
 
 #[test]

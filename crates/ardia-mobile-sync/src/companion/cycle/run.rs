@@ -334,6 +334,7 @@ pub(super) fn scopes_run(
                 scope: scope.clone(),
                 work: Arc::clone(work),
                 answers,
+                has_looked: false,
             }));
         }
         if owns_data {

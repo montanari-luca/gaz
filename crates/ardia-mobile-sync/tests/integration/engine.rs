@@ -132,6 +132,20 @@ pub(crate) fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
     (folder, entropy)
 }
 
+pub(crate) const SECOND_PROFILE: &str = "workaaaaaaaaaaaaaaaaaaaa";
+
+pub(crate) fn add_a_profile(folder: &MemoryFolder, entropy: &[u8]) -> String {
+    let keys = SyncKeys::from_entropy(entropy).unwrap();
+    let ops = json!([{
+        "k": format!("prof:{SECOND_PROFILE}"),
+        "h": "0muorpc00.0004.macaaaaaaaaaaaaaaaaaaaaaaa",
+        "v": { "n": "Work" },
+    }]);
+    mac_log(&keys, folder, "app", 2, &ops, "maaaaaaaaaaaaaaaaaaaaaaaad");
+    let scope = keys.scope_tag(&format!("p:{SECOND_PROFILE}"));
+    format!("{}/{scope}", keys.chain_tag())
+}
+
 fn phone(
     device: &str,
     folder: Arc<MemoryFolder>,
