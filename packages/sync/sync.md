@@ -858,14 +858,16 @@ place that is emptied again, and what one device writes there stays for everyone
 - **Found again.** A device keeps the last 20 things it received for 7 days, texts sealed under `Drops/Texts`, and lists
   them in the sheet with what is on its way. Clear forgets them; a file stays in the download folder. Turning sync off
   deletes `Drops`.
-- **When it can't.** A full relay, Cloudflare's daily limit or no connection only wait, and the sheet says which. A file
+- **When it can't.** A full relay, Cloudflare's daily limit or no connection only wait, and the sheet says which. After a
+  failure a file waits 10 s, then longer each time up to 15 minutes. On the iPhone it goes at once when the person sends
+  something or taps Sync Now, or when the network is back or another one. A file
   that is too large, damaged, gone or has no room on the disk ends with a notice.
 - **On the iPhone.** The same rules run in `ardia-sync-protocol/src/drops/` and `ardia-mobile-sync` (`companion/drops.rs`,
   `engine/parcels.rs`), with the shelf in the app's private sync folder. Parts move while the app is open, for the short
-  time iOS gives it after it is left, and in its background refresh; iOS decides when that is, so a file for an iPhone that
-  isn't in use usually arrives when Gaz is next opened. A file goes into Downloads. A text shows with a Copy button; in the
-  background both are a notification, for which iOS is asked only once something has arrived while the app was open. The
-  words are never on the pasteboard until Copy is tapped.
+  time iOS gives it after it is left if anything still has to go out, and in its background refresh; iOS decides when that
+  is, so a file for an iPhone that isn't in use usually arrives when Gaz is next opened. A file goes into Downloads. A text
+  shows with a Copy button; in the background both are a notification, for which iOS is asked only once something has
+  arrived while the app was open. The words are never on the pasteboard until Copy is tapped.
 - **From the share sheet.** The extension has little memory, no keys and no network of its own here. It copies each text or
   file into `Parcels/<id>/` in the App Group (`parcel.json` and `content`), with the system's file copy and never through
   memory, under a hidden name that is made visible in one step. The app takes what is whole the next time it runs, sends it

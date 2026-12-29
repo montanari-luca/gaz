@@ -127,15 +127,22 @@ async fn what_the_share_sheet_leaves_is_sent_once_and_cleared_away() {
     let waiting = phone.session.collect_shared_parcels().await.unwrap();
     assert_eq!((waiting.sent, waiting.waiting), (0, 1));
     assert_eq!(phone.left(), ["0001-text"]);
+    assert!(phone.session.has_parcels_to_send().await.unwrap());
     pair.meet().await;
 
     let sent = phone.session.collect_shared_parcels().await.unwrap();
     assert_eq!((sent.sent, sent.waiting), (1, 0));
     assert_eq!((phone.left(), sent.problems), (Vec::new(), Vec::new()));
-    phone.hand_over("0001-text", &letter(true), "Bring milk".as_bytes());
-    phone.session.collect_shared_parcels().await.unwrap();
-    assert_eq!(phone.left(), Vec::<String>::new());
+    let session = &phone.session;
+    assert!(session.has_parcels_to_send().await.unwrap());
+    phone.hand_over(".half-made", &letter(true), b"x");
     phone.cycle().await;
+    assert!(!session.has_parcels_to_send().await.unwrap());
+    std::fs::remove_dir_all(phone.handed().join(".half-made")).unwrap();
+    phone.hand_over("0001-text", &letter(true), "Bring milk".as_bytes());
+    session.collect_shared_parcels().await.unwrap();
+    assert_eq!(phone.left(), Vec::<String>::new());
+    assert!(!session.has_parcels_to_send().await.unwrap());
     let arrived = pair.two.cycle().await.texts;
     let [text] = arrived.as_slice() else {
         panic!("{arrived:?}");
@@ -352,6 +359,7 @@ async fn a_folder_leaves_nothing_to_carry_running_or_paused() {
     session.pause_parcels();
     assert_eq!(session.carry_parcels_out().await.unwrap(), Vec::new());
     session.resume_parcels();
+    session.try_parcels_again_now();
     assert_eq!(session.carry_parcels_in().await.unwrap(), Vec::new());
 }
 

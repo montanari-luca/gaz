@@ -10,6 +10,7 @@ use ardia_mobile_sync::engine::{
 };
 use ardia_omnibox::safety::is_clean_id;
 use ardia_sync_protocol::drops::carry::LaneKind;
+use ardia_sync_protocol::drops::shelf::Shelf;
 use ardia_sync_protocol::drops::{Contents, DropProblem, MAX_FILE_BYTES, Parcel, Stage};
 use serde::Deserialize;
 
@@ -235,6 +236,15 @@ fn is_older_than(folder: &Path, most_ms: i64) -> bool {
     })
 }
 
+fn names_in(folder: &Path) -> Vec<String> {
+    let entries = std::fs::read_dir(folder).into_iter().flatten();
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .collect();
+    names.sort();
+    names
+}
+
 fn collect(
     carrier: &Carrier,
     engine: &SharedEngine,
@@ -242,13 +252,18 @@ fn collect(
     store: &Store,
 ) -> SharedParcels {
     let mut report = SharedParcels::default();
-    let Ok(entries) = std::fs::read_dir(handed) else {
+    let (half_made, names): (Vec<_>, Vec<_>) = names_in(handed)
+        .into_iter()
+        .partition(|name| name.starts_with('.'));
+    for name in half_made {
+        let folder = handed.join(name);
+        if is_older_than(&folder, HALF_MADE_KEPT_MS) {
+            let _ = std::fs::remove_dir_all(&folder);
+        }
+    }
+    if names.is_empty() {
         return report;
-    };
-    let mut names: Vec<String> = entries
-        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .collect();
-    names.sort();
+    }
     let cached = engine.lock().cached_snapshot();
     let view = match &cached {
         CachedSnapshot::Read(snapshot) => Some(&snapshot.view),
@@ -257,12 +272,6 @@ fn collect(
     let space = store.spaces().current;
     for name in names {
         let folder = handed.join(&name);
-        if name.starts_with('.') {
-            if is_older_than(&folder, HALF_MADE_KEPT_MS) {
-                let _ = std::fs::remove_dir_all(&folder);
-            }
-            continue;
-        }
         let parcel = open_handed(&folder, &name, view, space.as_deref());
         let sent = parcel.and_then(|parcel| {
             carrier.send(&parcel).map_err(|problem| match problem {
@@ -403,6 +412,20 @@ impl SyncSession {
         self.on_parcels(false, Carrier::has_work).await
     }
 
+    pub async fn has_parcels_to_send(&self) -> CoreResult<bool> {
+        let handed = self
+            .parcels
+            .as_ref()
+            .and_then(|parcels| parcels.handed_over.clone());
+        self.on_parcels(false, move |carrier| {
+            carrier.has_unsent()
+                || handed.is_some_and(|handed| {
+                    names_in(&handed).iter().any(|name| !name.starts_with('.'))
+                })
+        })
+        .await
+    }
+
     pub fn pause_parcels(&self) {
         if let Some(parcels) = &self.parcels {
             parcels.carrier.pause();
@@ -412,6 +435,12 @@ impl SyncSession {
     pub fn resume_parcels(&self) {
         if let Some(parcels) = &self.parcels {
             parcels.carrier.go_on();
+        }
+    }
+
+    pub fn try_parcels_again_now(&self) {
+        if let Some(parcels) = &self.parcels {
+            parcels.carrier.try_again_now();
         }
     }
 }

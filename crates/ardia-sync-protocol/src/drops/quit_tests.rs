@@ -6,7 +6,7 @@ use ardia_sync_core::SyncKeys;
 use serde_json::{Map, Value};
 use tempfile::TempDir;
 
-use super::carry::{Desk, Lane, Pace, Sea, Way};
+use super::carry::{Desk, Lane, LaneKind, Moves, Pace, Sea, Way};
 use super::ledger::{Card, Ledger, Recent, Sending, Taking};
 use super::shelf::Shelf;
 use super::steps::{self, point, quits_after};
@@ -26,6 +26,7 @@ struct Relay {
     gives_next_part: Cell<bool>,
     refuses: Cell<Option<Problem>>,
     deletes: Cell<usize>,
+    puts: Cell<usize>,
 }
 
 impl Relay {
@@ -46,6 +47,7 @@ impl Sea for Relay {
     }
 
     fn put(&self, blob: &str, part: u64, sealed: Vec<u8>) -> Result<(), Problem> {
+        self.puts.set(self.puts.get() + 1);
         self.is_heard()?;
         self.refuses.get().map_or(Ok(()), Err)?;
         let mut parts = self.parts.borrow_mut();
@@ -81,6 +83,8 @@ struct Device {
     now: Cell<i64>,
     refuses_to_save: Cell<bool>,
     retires_after: Cell<Option<usize>>,
+    stops_midway: Cell<bool>,
+    is_stopped: Cell<bool>,
     listed: RefCell<BTreeMap<String, PathBuf>>,
     told: Cell<usize>,
     whole: Vec<u8>,
@@ -97,6 +101,8 @@ impl Device {
             now: Cell::new(START),
             refuses_to_save: Cell::new(false),
             retires_after: Cell::new(None),
+            stops_midway: Cell::new(false),
+            is_stopped: Cell::new(false),
             listed: RefCell::default(),
             told: Cell::new(0),
             whole,
@@ -163,7 +169,7 @@ impl Desk for Device {
     }
 
     fn stopped(&self) -> bool {
-        false
+        self.is_stopped.get()
     }
 
     fn ledger(&self) -> Option<Ledger> {
@@ -199,7 +205,9 @@ impl Desk for Device {
         assert!(known.is_none_or(|known| known == path));
     }
 
-    fn progress(&self, _: &str, _: u64) {}
+    fn progress(&self, _: &str, _: u64) {
+        self.is_stopped.set(self.stops_midway.get());
+    }
 
     fn arrived(&self, _: &Recent) {
         self.told.set(self.told.get() + 1);
@@ -365,6 +373,45 @@ fn a_file_that_is_canceled_leaves_nothing_on_the_relay_whenever_the_app_quits() 
         done.is_some()
     });
     assert!(steps > 8, "{steps} steps");
+}
+
+#[test]
+fn a_file_that_fails_pauses_longer_each_time_until_something_changes() {
+    let keys = keys();
+    let sent = Sent::new(&keys);
+    let moves = Moves::default();
+    sent.sea.refuses.set(Some(Problem::Unavailable));
+    let relay = lane(&sent.device, &sent.shelf, &keys, &sent.sea);
+    let tries_at = |now: i64| {
+        sent.device.now.set(now);
+        let before = sent.sea.puts.get();
+        relay.run(LaneKind::Sending, &moves, &|_| {});
+        sent.sea.puts.get() > before
+    };
+    let mut now = START;
+    assert!(tries_at(now));
+    for pause in [10, 20, 40, 80, 160, 320, 640, 900, 900] {
+        assert!(!tries_at(now) && !tries_at(now + pause * 1_000 - 1));
+        now += pause * 1_000;
+        assert!(tries_at(now), "after {pause} s");
+    }
+    moves.try_again_now();
+    assert!(tries_at(now) && !tries_at(now));
+    assert!(tries_at(now - 1), "a clock set back never holds a file");
+
+    let sent = Sent::new(&keys);
+    let moves = Moves::default();
+    let relay = lane(&sent.device, &sent.shelf, &keys, &sent.sea);
+    for (stops, puts) in [(true, 1), (false, 2)] {
+        sent.device.stops_midway.set(stops);
+        sent.device.is_stopped.set(false);
+        relay.run(LaneKind::Sending, &moves, &|_| {});
+        assert_eq!(sent.sea.puts.get(), puts);
+    }
+    assert!(
+        sent.device.ledger().sending.is_empty(),
+        "a stop is no failure"
+    );
 }
 
 #[test]

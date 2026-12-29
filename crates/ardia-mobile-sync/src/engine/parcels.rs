@@ -413,6 +413,9 @@ impl Carrier {
 
     pub fn go_on(&self) {
         self.is_paused.store(false, Ordering::Release);
+    }
+
+    pub fn try_again_now(&self) {
         self.moves.try_again_now();
     }
 
@@ -423,6 +426,13 @@ impl Carrier {
             .iter()
             .filter_map(EngineDesk::ledger)
             .any(|ledger| ledger.has_work(LaneKind::Sending) || ledger.has_work(LaneKind::Taking))
+    }
+
+    pub fn has_unsent(&self) -> bool {
+        let told = RefCell::default();
+        let desks = self.desks_with(&told);
+        let mut ledgers = desks.iter().filter_map(EngineDesk::ledger);
+        ledgers.any(|ledger| ledger.has_unsent())
     }
 
     fn desks_with<'a>(&'a self, told: &'a RefCell<Vec<CarryNotice>>) -> Vec<EngineDesk<'a>> {

@@ -81,6 +81,7 @@ public final class SyncCoordinator {
   @ObservationIgnored var parcelWatch: Task<Void, Never>?
   @ObservationIgnored var currentSpace: () -> String? = { nil }
   @ObservationIgnored var background: any BackgroundWork = SystemBackgroundWork()
+  @ObservationIgnored var network: any NetworkWatching = NetworkWatch()
   @ObservationIgnored var onParcels: (([ParcelNotice]) -> Void)?
   @ObservationIgnored var reasonToKeep: ((String) async -> TabStay?)?
   @ObservationIgnored var onTabNotice: ((TabNotice) -> Void)?
@@ -112,6 +113,7 @@ public final class SyncCoordinator {
   }
 
   public var isEnabled: Bool { pairing != nil }
+  var isStarting: Bool { starting != nil || connecting != nil }
   public var deviceName: String { pairing?.deviceName ?? defaultDeviceName }
 
   public func start() async {
@@ -405,6 +407,7 @@ public final class SyncCoordinator {
 
   public func sceneBecameActive() {
     isForeground = true
+    network.watch { [weak self] in self?.tryParcelsAgain() }
     watchPlace()
     Task { await cycleNow() }
     keepSchedule(after: Self.scheduleSettle)
@@ -421,7 +424,7 @@ public final class SyncCoordinator {
   public func sceneEnteredBackground() {
     noteUse()
     isForeground = false
-    finishCarryingInBackground()
+    finishSendingInBackground()
     place?.folder?.watcher.stop()
     live.stop()
     folderSettling?.cancel()

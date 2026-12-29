@@ -2,6 +2,7 @@ import ArdiaCoreKit
 import ArdiaShell
 import ArdiaSystem
 import Foundation
+import Synchronization
 import Testing
 @testable import ArdiaRuntime
 
@@ -196,6 +197,99 @@ struct ParcelsTests {
     await two.settle()
     #expect(two.received == ["report.bin"])
     #expect(two.notices.last == .notReceived(from: "One", name: "lost.bin", why: DropCopy.text(.lost)))
+    await next.close()
+    await two.close()
+  }
+
+  final class Network: NetworkWatching {
+    var isBack: () -> Void = {}
+    func watch(_ isBack: @escaping () -> Void) { self.isBack = isBack }
+  }
+
+  nonisolated final class Gate: Sendable {
+    private let state = Mutex(false)
+    private let semaphore = DispatchSemaphore(value: 0)
+    var isOpen: Bool { state.withLock { $0 } }
+    func open() {
+      state.withLock { $0 = true }
+      semaphore.signal()
+    }
+    func pass() {
+      guard !isOpen else { return }
+      semaphore.wait()
+      semaphore.signal()
+    }
+  }
+
+  @Test("A file that failed waits its turn, and goes at once when the person asks or the network is back")
+  func pauses() async throws {
+    let relay = try await LoopbackRelay()
+    defer { relay.stop() }
+    let (one, two) = try await Self.pair(relay)
+    let network = Network()
+    one.coordinator.network = network
+    one.coordinator.sceneBecameActive()
+    await one.settle()
+    let uploads = { relay.asked.filter { $0.method == "PUT" && $0.target.contains("/drop/") }.count }
+    relay.answer { $0.method == "PUT" && $0.target.contains("/drop/") ? .refusal(503, "busy") : nil }
+    let (file, _) = try Self.file(1_000, in: one.scratch)
+    #expect(await one.coordinator.share(.file(file, name: "report.bin"), to: try Self.place(two, in: one.coordinator.sendOffer)) == nil)
+    await one.settle()
+    let once = uploads()
+    try #require(once > 0)
+    for _ in 0..<3 { await one.settle() }
+    #expect(uploads() == once, "a sync alone doesn't start the upload again")
+    network.isBack()
+    await one.settle()
+    #expect(uploads() == 2 * once)
+    await one.coordinator.syncAsAsked()
+    await one.settle()
+    #expect(uploads() == 3 * once)
+    relay.answer(instead: nil)
+    await one.settle()
+    #expect(uploads() == 3 * once && one.coordinator.parcelItems.map(\.stage) == [.moving(0)])
+    await one.coordinator.syncAsAsked()
+    await one.settle()
+    #expect(one.notices == [.sent(name: "report.bin", to: ["Two"])])
+    await one.close()
+    await two.close()
+  }
+
+  @Test("Only a network that comes back or changes is news")
+  func networkIsBack() {
+    var change = NetworkChange()
+    let states = [(true, "en0"), (true, "en0"), (false, nil), (false, "en0"), (true, "en0"), (true, "pdp_ip0")]
+    let news = states.map { change.isBack(NetworkState(isReachable: $0.0, interface: $0.1)) }
+    #expect(news == [false, false, false, false, true, true])
+  }
+
+  @Test("A text queued before the first sync ends goes out after the app is left")
+  func sendsAfterLeaving() async throws {
+    let relay = try await LoopbackRelay()
+    defer { relay.stop() }
+    let (one, two) = try await Self.pair(relay)
+    let handover = ParcelHandover(directory: one.scratch.paths.appGroupSystem)
+    await one.die()
+    try handover.leave(text: "Bring milk", for: [two.id])
+    let gate = Gate()
+    relay.answer { _ in
+      gate.pass()
+      return nil
+    }
+    let next = await Phone(in: one.scratch, items: one.items, name: "One")
+    let work = ClearOnLeavingTests.HeldWork()
+    next.coordinator.background = work
+    next.coordinator.sceneBecameActive()
+    let starting = Task { await next.coordinator.start() }
+    while !next.coordinator.isStarting { await Task.yield() }
+    next.coordinator.sceneEnteredBackground()
+    #expect(work.work.count == 1)
+    gate.open()
+    await work.finish()
+    await starting.value
+    #expect(try await next.coordinator.session?.hasParcelsToSend() == false)
+    for _ in 0..<2 { await two.settle() }
+    #expect(two.notices == [.text(key: two.coordinator.parcelItems.first?.id ?? "", from: "One", text: "Bring milk")])
     await next.close()
     await two.close()
   }

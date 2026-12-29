@@ -137,15 +137,38 @@ extension SyncCoordinator {
     session?.pauseParcels()
   }
 
-  func finishCarryingInBackground() {
-    guard let carrying else { return }
+  func finishSendingInBackground() {
+    guard session != nil || isStarting else { return }
     background.run(named: "parcels") { [weak self] in
       await withTaskCancellationHandler {
-        if await carrying.value { await self?.cycleNow(deadline: .seconds(10)) }
+        await self?.finishSending()
       } onCancel: {
         Task { @MainActor in self?.pauseParcels() }
       }
     }
+  }
+
+  private func finishSending() async {
+    if isStarting { await start() }
+    var published = await carrying?.value == true
+    guard let session, !Task.isCancelled else { return }
+    if (try? await session.hasParcelsToSend()) == true, !Task.isCancelled {
+      carryParcels()
+      _ = await carrying?.value
+      published = true
+    }
+    guard published, !Task.isCancelled else { return }
+    await cycleNow(deadline: .seconds(10))
+  }
+
+  func tryParcelsAgain() {
+    session?.tryParcelsAgainNow()
+    carryParcels()
+  }
+
+  public func syncAsAsked() async {
+    session?.tryParcelsAgainNow()
+    await cycleNow()
   }
 
   func loadParcels() async {

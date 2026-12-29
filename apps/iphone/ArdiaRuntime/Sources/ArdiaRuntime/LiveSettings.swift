@@ -335,7 +335,7 @@ public final class LiveSettings: SettingsServices {
     switch command {
     case .syncNow:
       return await busy(.syncing) {
-        await self.coordinator.cycleNow()
+        await self.coordinator.syncAsAsked()
         return true
       }
     case .stopSyncing:

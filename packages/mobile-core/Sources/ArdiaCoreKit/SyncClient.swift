@@ -111,6 +111,14 @@ public final class SyncClient: Sendable {
         session.resumeParcels()
     }
 
+    public func tryParcelsAgainNow() {
+        session.tryParcelsAgainNow()
+    }
+
+    public func hasParcelsToSend() async throws(CoreError) -> Bool {
+        try await coreCall { try await session.hasParcelsToSend() }
+    }
+
     public func addBookmark(url: String, title: String, profile: String) async throws(CoreError) -> Bool {
         try await coreCall { try await session.addBookmark(url: url, title: title, profileSyncId: profile) }
     }

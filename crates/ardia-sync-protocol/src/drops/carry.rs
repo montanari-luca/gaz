@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use ardia_sync_core::SyncKeys;
 use parking_lot::Mutex;
@@ -10,8 +9,8 @@ use super::shelf::{SealedTexts, Shelf, Staged, is_the_file, open_part, problem_o
 use super::{Contents, DropFile, DropProblem, KEPT_MS, Parcel, Stage};
 use crate::relay::Problem;
 
-const FIRST_PAUSE: Duration = Duration::from_secs(10);
-const LONGEST_PAUSE: Duration = Duration::from_mins(15);
+const FIRST_PAUSE_MS: i64 = 10_000;
+const LONGEST_PAUSE_MS: i64 = 15 * 60_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LaneKind {
@@ -19,12 +18,18 @@ pub enum LaneKind {
     Taking,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct Pause {
+    from: i64,
+    until: i64,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 struct Moving {
     done: u64,
     waits: Option<DropProblem>,
     tries: u32,
-    not_before: Option<Instant>,
+    pause: Option<Pause>,
 }
 
 #[derive(Default)]
@@ -35,18 +40,21 @@ impl Moves {
         self.0.lock().clear();
     }
 
-    fn may_try(&self, id: &str) -> bool {
+    fn may_try(&self, id: &str, now: i64) -> bool {
         let moving = self.0.lock();
-        let not_before = moving.get(id).and_then(|moving| moving.not_before);
-        not_before.is_none_or(|at| at <= Instant::now())
+        let pause = moving.get(id).and_then(|moving| moving.pause);
+        pause.is_none_or(|pause| !(pause.from..pause.until).contains(&now))
     }
 
-    fn wait(&self, id: &str, problem: DropProblem) {
+    fn wait(&self, id: &str, problem: DropProblem, now: i64) {
         let mut all = self.0.lock();
         let moving = all.entry(id.to_owned()).or_default();
         moving.waits = Some(problem);
-        let pause = FIRST_PAUSE.saturating_mul(1 << moving.tries.min(10));
-        moving.not_before = Some(Instant::now() + pause.min(LONGEST_PAUSE));
+        let pause = FIRST_PAUSE_MS.saturating_mul(1 << moving.tries.min(10));
+        moving.pause = Some(Pause {
+            from: now,
+            until: now.saturating_add(pause.min(LONGEST_PAUSE_MS)),
+        });
         moving.tries += 1;
     }
 
@@ -66,7 +74,7 @@ impl Moves {
 
     pub fn try_again_now(&self) {
         for moving in self.0.lock().values_mut() {
-            moving.not_before = None;
+            moving.pause = None;
         }
     }
 }
@@ -150,13 +158,14 @@ impl Lane<'_> {
             return;
         };
         let carry = |id: &str, work: &dyn Fn() -> Pace| {
-            if self.desk.stopped() || !moves.may_try(id) {
+            if self.desk.stopped() || !moves.may_try(id, self.desk.now()) {
                 return;
             }
             let pace = work();
             match pace {
                 Pace::Done => moves.ended(id),
-                Pace::Later(problem) => moves.wait(id, problem),
+                Pace::Later(_) if self.desk.stopped() => {}
+                Pace::Later(problem) => moves.wait(id, problem, self.desk.now()),
             }
             after(pace);
         };

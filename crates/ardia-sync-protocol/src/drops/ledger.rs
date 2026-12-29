@@ -226,6 +226,11 @@ impl Ledger {
     }
 
     #[must_use]
+    pub fn has_unsent(&self) -> bool {
+        !self.outgoing.is_empty() || self.has_work(LaneKind::Sending)
+    }
+
+    #[must_use]
     pub fn parcels(&self, name_of: impl Fn(&str) -> Option<String>) -> Vec<Parcel> {
         let unnamed = || "Unknown Device".to_owned();
         let going = self.sending.iter().map(|(blob, job)| Parcel {

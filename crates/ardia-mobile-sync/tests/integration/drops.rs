@@ -165,6 +165,7 @@ impl Phone {
 
     fn carry(&mut self, kind: LaneKind) {
         self.carrier.go_on();
+        self.carrier.try_again_now();
         self.notices.extend(self.carrier.carry(kind));
     }
 
