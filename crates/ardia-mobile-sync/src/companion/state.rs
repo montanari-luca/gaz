@@ -1,4 +1,5 @@
 use super::adapters::Titles;
+use super::{ArrivedDrop, DeviceCommand};
 use crate::clock;
 use crate::host::Host;
 use crate::js;
@@ -103,6 +104,7 @@ pub struct CompanionState {
     pub opens_since: Option<Millis>,
     pub drops: Map<String, Value>,
     pub handed: Stamps,
+    pub commands: Map<String, Value>,
     pub(crate) titles: Titles,
     pub other: Map<String, Value>,
 }
@@ -201,6 +203,7 @@ impl CompanionState {
             opens_since: field(&mut fields, "opensSince")?,
             drops: field(&mut fields, "drops")?,
             handed: field(&mut fields, "handed")?,
+            commands: field(&mut fields, "commands")?,
             titles: Titles::default(),
             other: fields,
         })
@@ -254,6 +257,9 @@ impl CompanionState {
         }
         if !self.handed.is_empty() {
             out.insert("handed".into(), to_json(&self.handed));
+        }
+        if !self.commands.is_empty() {
+            out.insert("commands".into(), Value::Object(self.commands.clone()));
         }
         for (key, value) in &self.other {
             out.entry(key.clone()).or_insert_with(|| value.clone());
@@ -312,6 +318,7 @@ impl CompanionState {
             json!(self.opens_since),
             json!(self.drops),
             to_json(&self.handed),
+            json!(self.commands),
         ]))
     }
 }
@@ -349,11 +356,23 @@ pub struct Companion {
     saved_json: String,
     saved_print: String,
     view_json: String,
+    pub(super) news: News,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct News {
+    pub(crate) texts: Vec<ArrivedDrop>,
+    pub(crate) told: Vec<DeviceCommand>,
 }
 
 impl Companion {
     pub fn new() -> Companion {
         Companion::default()
+    }
+
+    pub(crate) fn tell_again(&mut self, news: News) {
+        self.news.texts.splice(0..0, news.texts);
+        self.news.told.splice(0..0, news.told);
     }
 
     pub fn state(&self) -> Option<&CompanionState> {

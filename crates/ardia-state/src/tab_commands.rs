@@ -1,5 +1,6 @@
 pub use ardia_sync_protocol::commands::{
-    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, Verb, answers_from_value, answers_to_value,
+    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, TabCommand, Verb, answers_from_value,
+    answers_to_value,
 };
 
 use crate::ids::{ProfileId, TabId};
@@ -8,12 +9,6 @@ use crate::tabs::Tab;
 use crate::windows::WindowKind;
 
 pub const ANSWERS_KEPT_MS: i64 = 30 * 86_400_000;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TabCommand {
-    pub key: String,
-    pub command: Command,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommandNotice {

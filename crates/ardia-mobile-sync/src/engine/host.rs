@@ -1,4 +1,5 @@
 use super::{FreshMarker, IdSource, SyncJournal};
+use crate::companion::CommandAnswers;
 use crate::error::SyncError;
 use crate::folder::FolderError;
 use crate::host::{ChainStatus, Host};
@@ -60,6 +61,7 @@ pub(super) struct EngineHost<'a> {
     pub(super) file_ids: &'a IdSource,
     pub(super) clocks: &'a ClockSource,
     pub(super) texts: Option<SealedTexts<'a>>,
+    pub(super) answers: Option<&'a dyn CommandAnswers>,
 }
 
 impl EngineHost<'_> {
@@ -74,6 +76,10 @@ impl EngineHost<'_> {
 impl Host for EngineHost<'_> {
     fn texts(&self) -> Option<&dyn Texts> {
         self.texts.as_ref().map(|texts| texts as &dyn Texts)
+    }
+
+    fn answers(&self) -> Option<&dyn CommandAnswers> {
+        self.answers
     }
 
     fn passed_ms(&self) -> Millis {

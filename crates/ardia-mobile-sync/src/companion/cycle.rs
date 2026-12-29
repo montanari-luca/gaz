@@ -1,13 +1,15 @@
 mod mutations;
 mod run;
 
+use super::DeviceCommand;
 use super::adapters::{LocalTab, LocalVisit, Shared, Work, is_web_url};
-use super::state::{Ack, Companion, CompanionError, CompanionState, Num};
+use super::state::{Ack, Companion, CompanionError, CompanionState, News, Num};
 use super::view::{View, build_view, default_profile_id, live_profiles, visible};
 use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
+use ardia_sync_protocol::commands::TAKES_COMMANDS;
 use ardia_sync_protocol::drops::TAKES_DROPS;
 use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use parking_lot::Mutex;
@@ -29,6 +31,7 @@ const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
 pub struct Abilities {
     pub schedules: bool,
     pub drops: bool,
+    pub commands: bool,
 }
 
 impl Abilities {
@@ -36,6 +39,7 @@ impl Abilities {
         let mut features = vec!["send"];
         features.extend(self.schedules.then_some(OPENS_SCHEDULES));
         features.extend(self.drops.then_some(TAKES_DROPS));
+        features.extend(self.commands.then_some(TAKES_COMMANDS));
         features
     }
 }
@@ -88,6 +92,8 @@ pub struct CycleOutput {
     pub visits_due: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub texts: Vec<ArrivedDrop>,
+    #[serde(skip)]
+    pub told: Vec<DeviceCommand>,
     pub published: usize,
     pub changed: usize,
     pub pending: u64,
@@ -164,11 +170,12 @@ fn take_work(c: &mut CompanionState) -> Shared {
         removals: std::mem::take(&mut c.removals),
         schedules: std::mem::take(&mut c.schedules),
         drops: std::mem::take(&mut c.drops),
+        commands: std::mem::take(&mut c.commands),
         ..Work::default()
     }))
 }
 
-fn put_work(c: &mut CompanionState, work: &Shared) -> Vec<ArrivedDrop> {
+fn put_work(c: &mut CompanionState, work: &Shared) -> News {
     let mut w = work.lock();
     c.sends = std::mem::take(&mut w.sends);
     c.acks = std::mem::take(&mut w.acks);
@@ -181,7 +188,11 @@ fn put_work(c: &mut CompanionState, work: &Shared) -> Vec<ArrivedDrop> {
     c.schedules = std::mem::take(&mut w.schedules);
     c.schedules.retain(|_, edits| !edits.is_empty());
     c.drops = std::mem::take(&mut w.drops);
-    std::mem::take(&mut w.arrived)
+    c.commands = std::mem::take(&mut w.commands);
+    News {
+        texts: std::mem::take(&mut w.arrived),
+        told: std::mem::take(&mut w.told),
+    }
 }
 
 fn received_of(c: &mut CompanionState) -> Vec<Received> {
@@ -271,6 +282,7 @@ impl Companion {
                 history_removed,
                 visits_due,
                 texts: Vec::new(),
+                told: Vec::new(),
                 published: 0,
                 changed: 0,
                 pending: 0,
@@ -294,11 +306,15 @@ impl Companion {
         let seen_before = seen_by_device(c);
         let work = take_work(c);
         let outcome = scopes_run(c, &work, input, &mut run);
-        let texts = put_work(c, &work);
+        let news = put_work(c, &work);
+        self.news.texts.extend(news.texts);
+        self.news.told.extend(news.told);
         if let Err(err) = outcome {
             self.clear_view();
             return Err(err.into());
         }
+        let News { texts, told } = std::mem::take(&mut self.news);
+        let c = self.state_mut()?;
         let scopes_changed = c.scopes.len() != scopes_before || seen_by_device(c) != seen_before;
         c.clock = Some(run.clock.last());
         forget_old_sends(c, float(now));
@@ -316,6 +332,7 @@ impl Companion {
             history_removed: removals_of(c),
             visits_due: due_of(c),
             texts,
+            told,
             published: run.published,
             changed: run.changed,
             pending: run.pending,

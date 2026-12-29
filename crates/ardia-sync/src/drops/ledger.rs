@@ -2,7 +2,7 @@ use ardia_state::sync::SyncDoc;
 use serde_json::{Map, Value};
 
 pub(crate) use ardia_sync_protocol::drops::ledger::{
-    Card, Chain, Ledger, Recent, Records, Sending, Texts, text_id,
+    Card, Chain, Ledger, Recent, Sending, Texts, text_id,
 };
 
 const DROPS: &str = "drops";

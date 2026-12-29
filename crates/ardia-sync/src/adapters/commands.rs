@@ -2,10 +2,11 @@ use ardia_state::ProfileId;
 use ardia_state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Extraction};
 use ardia_state::sync_engine::{IndexMap, IndexSet};
 use ardia_state::tab_commands::{COMMAND, CommandNotice, TabCommand};
+use ardia_sync_protocol::commands::ledger::Waiting;
 use serde_json::Value;
 
 use super::CycleContext;
-use crate::commands::ledger::Waiting;
+use crate::commands;
 use crate::drops::ledger::Chain;
 use crate::profile_scope;
 
@@ -29,9 +30,9 @@ impl CommandsAdapter {
 
     fn change<R>(&self, change: impl FnOnce(&mut Waiting) -> R) -> R {
         let mut doc = self.cx.doc.lock();
-        let mut waiting = Waiting::of(&doc, &self.scope);
+        let mut waiting = commands::waiting(&doc, &self.scope);
         let result = change(&mut waiting);
-        waiting.store(&mut doc, &self.scope);
+        commands::keep(&waiting, &mut doc, &self.scope);
         result
     }
 

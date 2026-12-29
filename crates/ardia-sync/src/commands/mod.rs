@@ -1,22 +1,39 @@
-pub(crate) mod ledger;
-#[cfg(test)]
-mod ledger_tests;
 #[cfg(test)]
 mod tests;
 
 use std::time::Duration;
 
 use ardia_state::ProfileId;
+use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::SyncState;
-use ardia_state::tab_commands::{COMMAND, Command, TAKES_COMMANDS, Verb};
-use ardia_sync_protocol::tabs::{MAX_DEVICE_TABS, sendable_url};
+use ardia_state::tab_commands::{Command, TAKES_COMMANDS, Verb};
+use ardia_sync_protocol::commands::ledger::Waiting;
+use serde_json::{Map, Value};
 
 use crate::adapters::schedules::linked_scope;
 use crate::{APP_SCOPE, SyncEngine, now_ms, summary};
-use ledger::Waiting;
 
-pub fn new_key() -> String {
-    format!("{COMMAND}{}", uuid::Uuid::new_v4().hyphenated())
+pub use ardia_sync_protocol::commands::new_key;
+
+const COMMANDS: &str = "commands";
+
+fn asked(doc: &SyncDoc) -> Map<String, Value> {
+    let asked = doc.extra.get(COMMANDS).and_then(Value::as_object);
+    asked.cloned().unwrap_or_default()
+}
+
+pub(crate) fn waiting(doc: &SyncDoc, scope: &str) -> Waiting {
+    Waiting::of(&asked(doc), scope)
+}
+
+pub(crate) fn keep(waiting: &Waiting, doc: &mut SyncDoc, scope: &str) {
+    let mut all = asked(doc);
+    waiting.store(&mut all, scope);
+    if all.is_empty() {
+        doc.extra.shift_remove(COMMANDS);
+    } else {
+        doc.extra.insert(COMMANDS.into(), Value::Object(all));
+    }
 }
 
 impl SyncEngine {
@@ -28,12 +45,7 @@ impl SyncEngine {
         pages: &[String],
         key: String,
     ) -> bool {
-        let most = if verb.closes() { MAX_DEVICE_TABS } else { 1 };
-        if !(1..=most).contains(&pages.len())
-            || !pages.iter().all(|page| sendable_url(page))
-            || self.stopping()
-            || self.status().state == SyncState::Locked
-        {
+        if !verb.can_ask_for(pages) || self.stopping() || self.status().state == SyncState::Locked {
             return false;
         }
         let is_queued = {
@@ -55,11 +67,11 @@ impl SyncEngine {
                         pages: pages.to_vec(),
                         answer: None,
                     };
-                    let mut waiting = Waiting::of(&doc, &scope);
+                    let mut waiting = waiting(&doc, &scope);
                     let is_new = !waiting.has_asked(&command);
                     if is_new {
                         waiting.ask(key, command);
-                        waiting.store(&mut doc, &scope);
+                        keep(&waiting, &mut doc, &scope);
                     }
                     is_new
                 }

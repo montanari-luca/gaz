@@ -1,3 +1,5 @@
+mod asked;
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -17,7 +19,7 @@ use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
 
 use super::adapters::tabs::{Place, SentPage};
-use super::commands::ledger::Waiting;
+use super::commands;
 use super::drops::ledger::{InDoc as _, Ledger, Texts as _};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
 use super::relay::phone_tests::Wire;
@@ -128,6 +130,7 @@ struct Phone {
     engine: PhoneEngine,
     entropy: Vec<u8>,
     browsing: fn() -> LocalBrowsing,
+    answers: Arc<asked::Answers>,
 }
 
 impl Phone {
@@ -141,13 +144,18 @@ impl Phone {
         let store: Arc<dyn LocalStore> = Arc::new(MemoryStore::new());
         PhoneEngine::prepare_fresh(store.as_ref(), device, &[]).unwrap();
         let folder = folder(entropy.as_slice());
+        let answers: Arc<asked::Answers> = Arc::default();
+        let options = EngineOptions {
+            answers: Some(Arc::clone(&answers) as _),
+            ..EngineOptions::default()
+        };
         let engine = PhoneEngine::new(
             device,
             entropy.as_slice(),
             folder,
             "file:///sync/",
             store,
-            EngineOptions::default(),
+            options,
         )
         .unwrap();
         Phone {
@@ -155,6 +163,7 @@ impl Phone {
             engine,
             entropy: entropy.to_vec(),
             browsing: phone_browsing,
+            answers,
         }
     }
 
@@ -574,9 +583,9 @@ fn a_phone_is_never_asked_to_close_a_tab_and_keeps_requests_between_computers() 
             pages: pages.to_vec(),
             answer: None,
         };
-        let mut waiting = Waiting::of(&doc, &scope);
+        let mut waiting = commands::waiting(&doc, &scope);
         waiting.ask(key.clone(), command);
-        waiting.store(&mut doc, &scope);
+        commands::keep(&waiting, &mut doc, &scope);
     }
     mac_cycles(&mac, 1);
     for _ in 0..3 {

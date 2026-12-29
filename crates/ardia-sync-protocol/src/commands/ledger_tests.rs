@@ -1,10 +1,11 @@
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
 use std::collections::{HashSet, VecDeque};
 
-use ardia_state::sync::SyncDoc;
-use ardia_state::tab_commands::{Command, PageAnswer, Verb};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::ledger::{Settled, Waiting};
+use super::{Command, PageAnswer, Verb};
 use crate::drops::ledger::Records;
 
 const START: i64 = 1_800_000_000_000;
@@ -263,7 +264,7 @@ impl World {
         let device = &mut self.devices[at];
         device.outbox = next.or(device.outbox.take());
         device.waiting = waiting;
-        let mut doc = SyncDoc::default();
+        let mut doc = Map::new();
         device.waiting.store(&mut doc, "p:one");
         assert_eq!(Waiting::of(&doc, "p:one"), device.waiting);
         self.hear(at, &settled);

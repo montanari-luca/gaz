@@ -2570,7 +2570,7 @@
       "checks": [
         "crates/ardia-sync/src/adapters/commands.rs#impl Adapter for CommandsAdapter",
         "crates/ardia-sync-protocol/src/commands.rs#pub fn from_value",
-        "crates/ardia-sync/src/commands/ledger_tests.rs#a_brought_tab_is_never_lost_and_closes_once_in_every_order_of_crashes_and_delays",
+        "crates/ardia-sync-protocol/src/commands/ledger_tests.rs#a_brought_tab_is_never_lost_and_closes_once_in_every_order_of_crashes_and_delays",
         "crates/ardia-state/tests/integration/tab_commands.rs#a_closed_tab_goes_to_recently_closed_and_its_answer_is_saved_with_it",
         "crates/ardia-app/tests/integration/device_commands.rs#another_device_closes_only_the_tabs_that_lose_nothing_and_hears_why_the_rest_stayed",
         "crates/ardia-app/tests/integration/device_commands.rs#a_private_window_is_never_reached_from_another_device"

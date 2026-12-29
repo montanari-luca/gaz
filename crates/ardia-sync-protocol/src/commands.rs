@@ -1,3 +1,7 @@
+pub mod ledger;
+#[cfg(test)]
+mod ledger_tests;
+
 use serde_json::{Map, Value, json};
 
 use crate::drops::is_uuid;
@@ -46,6 +50,17 @@ pub struct Command {
     pub answer: Option<Vec<PageAnswer>>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabCommand {
+    pub key: String,
+    pub command: Command,
+}
+
+#[must_use]
+pub fn new_key() -> String {
+    format!("{COMMAND}{}", uuid::Uuid::new_v4().hyphenated())
+}
+
 impl Verb {
     const ALL: [Verb; 3] = [Verb::Close, Verb::Bring, Verb::Place];
 
@@ -61,6 +76,12 @@ impl Verb {
     #[must_use]
     pub fn closes(self) -> bool {
         self != Verb::Place
+    }
+
+    #[must_use]
+    pub fn can_ask_for(self, pages: &[String]) -> bool {
+        let most = if self.closes() { MAX_DEVICE_TABS } else { 1 };
+        (1..=most).contains(&pages.len()) && pages.iter().all(|page| sendable_url(page))
     }
 }
 

@@ -9,7 +9,7 @@ use ardia_mobile_sync::{
 
 use crate::error::{CoreError, SyncCode};
 use crate::omnibox::CustomEngine;
-use crate::sync::SyncSession;
+use crate::sync::{HeardBack, SyncSession};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct SyncSearch {
@@ -103,6 +103,7 @@ pub struct SyncCycle {
     pub history_removed: Vec<HistoryRemoval>,
     pub visits_due: Vec<String>,
     pub texts: Vec<ArrivedText>,
+    pub heard: Vec<HeardBack>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -118,6 +119,7 @@ impl From<CycleOutcome> for SyncCycle {
             history_removed: outcome.history_removed,
             visits_due: outcome.visits_due,
             texts: outcome.texts,
+            heard: outcome.told.into_iter().map(HeardBack::from).collect(),
             pending: outcome.pending,
             published: outcome.published,
             changed: outcome.changed,

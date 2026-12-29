@@ -24,6 +24,10 @@ impl Fuse {
         self.left.load(Ordering::SeqCst) < 0
     }
 
+    pub fn mend(&self) {
+        self.left.store(i64::MAX, Ordering::SeqCst);
+    }
+
     fn burns(&self) -> bool {
         self.left.fetch_sub(1, Ordering::SeqCst) > 0
     }

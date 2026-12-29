@@ -1,4 +1,5 @@
 pub mod adapters;
+mod commands;
 pub mod cycle;
 mod drops;
 pub mod legacy;
@@ -11,6 +12,7 @@ pub mod state;
 pub mod theme;
 pub mod view;
 
+pub use commands::{CommandAnswers, DeviceCommand, PagesToAsk};
 pub use cycle::{
     Abilities, ArrivedDrop, BookmarkInput, CycleInput, CycleOutput, Mutation, ProfileKey, Received,
     Removal, RemovalsDone, SendInput,

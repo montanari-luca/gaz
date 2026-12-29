@@ -37,6 +37,9 @@ pub mod reading_list;
 pub mod rows;
 pub mod schema;
 pub mod settings;
+mod store_commands;
+#[cfg(test)]
+mod store_commands_tests;
 mod store_groups;
 mod store_library;
 mod store_sites;
@@ -47,6 +50,7 @@ pub mod tabs;
 pub mod wait_probe;
 mod writer;
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64};
@@ -58,6 +62,7 @@ use ardia_omnibox::safety::{is_clean_id, is_clean_url};
 pub use crate::db::{DATABASE_FILE, Database, set_aside_damaged};
 pub use crate::error::{StoreError, StoreResult};
 pub use crate::settings::{SettingKey, SettingValue};
+pub use crate::store_commands::{Asked, Brought, BroughtPage, Done, TabHere};
 pub use crate::tabs::{
     AutoArchiveInterval, Delta, IncomingTab, OpenRequest, SharedTab, Tab, TabOrigin, TabPatch,
     TabSpaces, TabsData,
@@ -186,6 +191,7 @@ pub struct Store {
     commits: Mutex<navigation::Commits>,
     fetched: Mutex<fetched::FetchedTabs>,
     gone_pages: Mutex<gone_pages::GonePages>,
+    answered: Mutex<HashSet<String>>,
     listener: Listener,
 }
 
@@ -217,6 +223,7 @@ impl Store {
             });
         let db = Database::open(&path, quick_check, on_error)?;
         let groups = db.read(tab_groups::load)?;
+        let answered = db.read(store_commands::answered_keys)?;
         let (open, archived, received, max_visit_id, loaded) = db.read(|conn| {
             Ok((
                 rows::open_tabs(conn)?,
@@ -247,6 +254,7 @@ impl Store {
             commits: Mutex::new(navigation::Commits::default()),
             fetched: Mutex::default(),
             gone_pages: Mutex::default(),
+            answered: Mutex::new(answered),
             listener,
         })
     }

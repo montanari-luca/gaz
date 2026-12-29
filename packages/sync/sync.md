@@ -775,7 +775,7 @@ Here and Close a Tab There.
   toast then says that the tab may still be open there, because the answer could be late rather than the request.
 - **Cleaning up.** The asker deletes the record once it has the answer or gave up. Any other device deletes one it finds
   after 30 days, and forgets its own answers then.
-- `ardia-sync/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
+- `ardia-sync-protocol/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
   reopened tabs with an injected clock; `ardia-app/tests/integration/device_commands.rs` runs two devices over a folder.
 
 ### Continue from another device

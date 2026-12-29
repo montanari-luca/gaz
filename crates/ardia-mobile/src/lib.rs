@@ -100,13 +100,14 @@ pub use crate::omnibox::{
 };
 pub use crate::site_searches::{SearchScopeInfo, SearchScopeKind, SiteSearchInfo, SiteSearchSave};
 pub use crate::sync::{
-    CachedSyncView, LocalStore, LocalStoreError, ParcelPlaces, ParcelStage, ParcelView,
-    ProfileParcelViews, RelayCheck, RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem,
-    RelayWire, RelayWireError, SharedParcels, SyncAttention, SyncCycle, SyncFolder,
-    SyncFolderError, SyncRelay, SyncSearch, SyncSession, SyncSnapshot, SyncStart, SyncStarted,
-    SyncView, sync_check_folder, sync_entropy_of, sync_folder_at, sync_generate_entropy,
-    sync_is_invite, sync_material_of, sync_new_device_id, sync_phrase_of, sync_prepare_fresh,
-    sync_relay_address, sync_relay_name, sync_store_at,
+    AnsweredHere, AskedHere, CachedSyncView, FoundTab, HeardBack, LocalStore, LocalStoreError,
+    ParcelPlaces, ParcelStage, ParcelView, ProfileParcelViews, RelayCheck, RelayJoin,
+    RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire, RelayWireError, SharedParcels,
+    SyncAttention, SyncCycle, SyncFolder, SyncFolderError, SyncRelay, SyncSearch, SyncSession,
+    SyncSnapshot, SyncStart, SyncStarted, SyncView, TabsBrought, sync_check_folder,
+    sync_entropy_of, sync_folder_at, sync_generate_entropy, sync_is_invite, sync_material_of,
+    sync_new_device_id, sync_phrase_of, sync_prepare_fresh, sync_relay_address, sync_relay_name,
+    sync_store_at,
 };
 pub use crate::ux::{
     BarFoldInput, BarFoldPolicy, BarGestureKind, BarPresentation, BarSurfaceState, PagerConfig,

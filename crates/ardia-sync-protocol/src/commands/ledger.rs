@@ -1,26 +1,22 @@
 use std::collections::HashSet;
 
-use ardia_state::sync::SyncDoc;
-use ardia_state::sync_engine::IndexMap;
-use ardia_state::sync_engine::scope::ScopeState;
-use ardia_state::tab_commands::{COMMAND, Command, PageAnswer, TabCommand};
+use ardia_sync_merge::{IndexMap, ScopeState};
 use serde_json::{Map, Value};
 
+use super::{COMMAND, Command, PageAnswer, TabCommand};
 use crate::drops::ledger::Records;
 
-const COMMANDS: &str = "commands";
-
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Waiting(IndexMap<String, Command>);
+pub struct Waiting(IndexMap<String, Command>);
 
 #[derive(Debug, Default)]
-pub(crate) struct Settled {
-    pub(crate) values: IndexMap<String, Value>,
-    pub(crate) ignored: HashSet<String>,
-    pub(crate) told: Vec<TabCommand>,
+pub struct Settled {
+    pub values: IndexMap<String, Value>,
+    pub ignored: HashSet<String>,
+    pub told: Vec<TabCommand>,
 }
 
-pub(crate) type Answers<'a> = dyn Fn(&str) -> Option<Vec<PageAnswer>> + 'a;
+pub type Answers<'a> = dyn Fn(&str) -> Option<Vec<PageAnswer>> + 'a;
 
 fn is_answer_to(asked: &Command, heard: &Command) -> bool {
     heard.answer.is_some()
@@ -32,21 +28,19 @@ fn is_answer_to(asked: &Command, heard: &Command) -> bool {
 }
 
 impl Waiting {
-    pub(crate) fn of(doc: &SyncDoc, scope: &str) -> Self {
-        let all = doc.extra.get(COMMANDS).and_then(|all| all.get(scope));
-        let waiting = all.and_then(Value::as_object).into_iter().flatten();
+    #[must_use]
+    pub fn of(all: &Map<String, Value>, scope: &str) -> Self {
+        let waiting = all.get(scope).and_then(Value::as_object);
         Self(
             waiting
+                .into_iter()
+                .flatten()
                 .filter_map(|(key, value)| Some((key.clone(), Command::from_value(key, value)?)))
                 .collect(),
         )
     }
 
-    pub(crate) fn store(&self, doc: &mut SyncDoc, scope: &str) {
-        let mut all = match doc.extra.get(COMMANDS) {
-            Some(Value::Object(all)) => all.clone(),
-            _ => Map::new(),
-        };
+    pub fn store(&self, all: &mut Map<String, Value>, scope: &str) {
         if self.0.is_empty() {
             all.shift_remove(scope);
         } else {
@@ -54,18 +48,14 @@ impl Waiting {
             let waiting = waiting.map(|(key, command)| (key.clone(), command.to_value()));
             all.insert(scope.to_owned(), Value::Object(waiting.collect()));
         }
-        if all.is_empty() {
-            doc.extra.shift_remove(COMMANDS);
-        } else {
-            doc.extra.insert(COMMANDS.into(), Value::Object(all));
-        }
     }
 
-    pub(crate) fn ask(&mut self, key: String, command: Command) {
+    pub fn ask(&mut self, key: String, command: Command) {
         self.0.insert(key, command);
     }
 
-    pub(crate) fn has_asked(&self, like: &Command) -> bool {
+    #[must_use]
+    pub fn has_asked(&self, like: &Command) -> bool {
         self.0.values().any(|asked| {
             asked.to == like.to && asked.verb == like.verb && asked.pages == like.pages
         })
@@ -97,7 +87,7 @@ impl Waiting {
         }
     }
 
-    pub(crate) fn settle(
+    pub fn settle(
         &mut self,
         me: &str,
         now: i64,
@@ -131,7 +121,7 @@ impl Waiting {
         settled
     }
 
-    pub(crate) fn hear<'a>(&mut self, news: impl Iterator<Item = (&'a str, &'a Value)>) -> Settled {
+    pub fn hear<'a>(&mut self, news: impl Iterator<Item = (&'a str, &'a Value)>) -> Settled {
         let mut settled = Settled::default();
         for (key, value) in news {
             let Some(asked) = self.0.get(key) else {
@@ -146,7 +136,8 @@ impl Waiting {
     }
 }
 
-pub(crate) fn to_do(
+#[must_use]
+pub fn to_do(
     scope: &ScopeState,
     me: Option<&String>,
     is_known: impl Fn(&str) -> bool,

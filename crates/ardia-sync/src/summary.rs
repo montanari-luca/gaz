@@ -421,7 +421,8 @@ fn summarize(
         });
         view.parcels.insert(profile.clone(), parcels);
         let is_known = |device: &str| names.contains_key(device);
-        let commands = super::commands::ledger::to_do(scope, doc.device_id.as_ref(), is_known);
+        let commands =
+            ardia_sync_protocol::commands::ledger::to_do(scope, doc.device_id.as_ref(), is_known);
         view.commands.insert(profile.clone(), commands);
         view.send_targets.insert(
             profile.clone(),

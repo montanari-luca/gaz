@@ -15,6 +15,7 @@ use ardia_mobile_sync::{
     ChainStatus, FolderEntry, HistoryRemoval, LocalBrowsing, LocalFile, LocalTabRecord,
     LocalVisitRecord, ReceivedTab,
 };
+use ardia_sync_protocol::commands::{Stay, Verb};
 use ardia_sync_protocol::drops::DropProblem;
 
 #[uniffi::remote(Record)]
@@ -110,6 +111,26 @@ pub struct LocalBrowsing {
     pub opens_schedules: bool,
     #[uniffi(default = false)]
     pub takes_drops: bool,
+    #[uniffi(default = false)]
+    pub takes_commands: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Verb {
+    Close,
+    Bring,
+    Place,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Stay {
+    Gone,
+    Pinned,
+    Unsaved,
+    Call,
+    Download,
+    Program,
+    Shared,
 }
 
 #[uniffi::remote(Record)]
@@ -148,6 +169,8 @@ pub struct ViewDevice {
     pub opens_schedules: bool,
     #[uniffi(default = false)]
     pub takes_drops: bool,
+    #[uniffi(default = false)]
+    pub takes_commands: bool,
 }
 
 #[uniffi::remote(Record)]

@@ -4,6 +4,7 @@ use std::sync::atomic::Ordering;
 
 use ardia_omnibox::safety::{clean_title, is_clean_id, is_clean_url};
 use ardia_omnibox::url::same_page;
+use rusqlite::Transaction;
 
 use crate::{
     Delta, IncomingTab, LONGEST_TAB_STATE, OpenRequest, SharedTab, Store, StoreError, StoreEvent,
@@ -104,6 +105,14 @@ impl Store {
         if delta.put.is_empty() && delta.remove.is_empty() && !delta.clear_archived {
             return Ok(());
         }
+        self.persist_with(delta, |_| Ok(()))
+    }
+
+    pub(crate) fn persist_with(
+        &self,
+        delta: &Delta,
+        also: impl Fn(&Transaction<'_>) -> StoreResult<()> + Send + 'static,
+    ) -> StoreResult<()> {
         let put = delta.put.clone();
         let remove = delta.remove.clone();
         let clear = delta.clear_archived;
@@ -118,11 +127,11 @@ impl Store {
             for id in &remove {
                 rows::remove_tab(tx, id)?;
             }
-            Ok(())
+            also(tx)
         })
     }
 
-    fn commit_delta(
+    pub(crate) fn commit_delta(
         &self,
         data: &TabsData,
         delta: Delta,
@@ -133,6 +142,21 @@ impl Store {
     ) -> StoreResult<(TabsOutcome, bool)> {
         let changed = force_changed || !delta.is_empty() || opened.is_some() || spaces.is_some();
         self.persist(&delta)?;
+        Ok((
+            self.outcome_of(data, delta, opened, reopened, changed, spaces),
+            changed,
+        ))
+    }
+
+    pub(crate) fn outcome_of(
+        &self,
+        data: &TabsData,
+        delta: Delta,
+        opened: Option<Tab>,
+        reopened: Vec<String>,
+        changed: bool,
+        spaces: Option<TabSpaces>,
+    ) -> TabsOutcome {
         self.forget_fetched(&delta);
         let revision = if changed {
             self.revision
@@ -142,22 +166,19 @@ impl Store {
             self.revision.load(Ordering::Acquire)
         };
         let meta = TabsMeta::from_data(data);
-        Ok((
-            TabsOutcome {
-                revision,
-                delta,
-                opened,
-                reopened,
-                selected_id: meta.selected_id,
-                archived_count: meta.archived_count,
-                can_reopen: meta.can_reopen,
-                spaces,
-            },
-            changed,
-        ))
+        TabsOutcome {
+            revision,
+            delta,
+            opened,
+            reopened,
+            selected_id: meta.selected_id,
+            archived_count: meta.archived_count,
+            can_reopen: meta.can_reopen,
+            spaces,
+        }
     }
 
-    fn emit_if_changed(&self, outcome: TabsOutcome, changed: bool) -> TabsOutcome {
+    pub(crate) fn emit_if_changed(&self, outcome: TabsOutcome, changed: bool) -> TabsOutcome {
         if changed {
             self.emit(StoreEvent::TabsChanged {
                 revision: outcome.revision,

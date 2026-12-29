@@ -1,3 +1,4 @@
+use crate::companion::CommandAnswers;
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, Transport, TransportError};
 use ardia_sync_protocol::drops::ledger::Texts;
 use serde::{Deserialize, Serialize};
@@ -41,6 +42,10 @@ pub trait Host {
     }
 
     fn texts(&self) -> Option<&dyn Texts> {
+        None
+    }
+
+    fn answers(&self) -> Option<&dyn CommandAnswers> {
         None
     }
 

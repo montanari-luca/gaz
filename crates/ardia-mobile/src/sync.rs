@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 use ardia_mobile_store::now_ms;
 
 mod bridge;
+mod commands;
 mod parcels;
 mod records;
 mod relay;
@@ -25,6 +26,7 @@ pub(crate) use bridge::{FolderBridge, StoreBridge};
 pub use bridge::{
     LocalStore, LocalStoreError, SyncFolder, SyncFolderError, sync_folder_at, sync_store_at,
 };
+pub use commands::{AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought};
 pub use parcels::{ParcelStage, ParcelView, ProfileParcelViews, SharedParcels};
 pub use records::{
     CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,
@@ -132,6 +134,7 @@ impl SyncSession {
             shelf: parcels
                 .as_ref()
                 .map(|places| Arc::new(Shelf::new(Path::new(&places.shelf)))),
+            answers: Some(Arc::new(commands::StoredAnswers(Arc::clone(&inner.store)))),
             ..EngineOptions::default()
         };
         let secret_of_files = secret.clone();
