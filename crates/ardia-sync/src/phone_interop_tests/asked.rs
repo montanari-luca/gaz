@@ -21,7 +21,10 @@ impl CommandAnswers for Answers {
 
 fn asked_browsing() -> LocalBrowsing {
     LocalBrowsing {
-        takes_commands: true,
+        can: ardia_mobile_sync::companion::Abilities {
+            takes_commands: true,
+            ..Default::default()
+        },
         ..phone_browsing()
     }
 }

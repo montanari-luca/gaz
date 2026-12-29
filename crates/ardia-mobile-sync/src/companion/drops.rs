@@ -33,7 +33,7 @@ impl Companion {
         build_view(&c.scopes, &c.device)
             .devices
             .into_iter()
-            .filter(|device| !device.is_current && device.takes_drops)
+            .filter(|device| !device.is_current && device.can.takes_drops)
             .filter(|device| device.kind == DeviceKind::Phone || seen(&device.id).is_some())
             .map(|device| device.id)
             .take(MOST_DEVICES)

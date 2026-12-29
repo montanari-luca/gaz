@@ -31,7 +31,7 @@ pub struct PagesToAsk {
 fn taker<'a>(devices: &'a [ViewDevice], id: &str) -> Option<&'a ViewDevice> {
     let mut takers = devices
         .iter()
-        .filter(|device| !device.is_current && device.takes_commands);
+        .filter(|device| !device.is_current && device.can.takes_commands);
     takers.find(|device| device.id == id)
 }
 

@@ -58,7 +58,10 @@ struct Phone {
 
 fn able() -> LocalBrowsing {
     LocalBrowsing {
-        takes_drops: true,
+        can: ardia_mobile_sync::companion::Abilities {
+            takes_drops: true,
+            ..Default::default()
+        },
         ..browsing("iPhone")
     }
 }

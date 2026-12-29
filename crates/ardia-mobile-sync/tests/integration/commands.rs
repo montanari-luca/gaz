@@ -88,7 +88,10 @@ impl Phone {
         });
         let local = LocalBrowsing {
             tabs: Some(tabs.collect()),
-            takes_commands: self.takes,
+            can: ardia_mobile_sync::companion::Abilities {
+                takes_commands: self.takes,
+                ..Default::default()
+            },
             ..browsing("iPhone")
         };
         self.told

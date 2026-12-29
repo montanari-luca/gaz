@@ -1,6 +1,7 @@
 mod actions;
 mod host;
 mod journal;
+mod local;
 mod moving;
 mod parcels;
 
@@ -32,6 +33,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 pub use journal::{JournalEntry, SyncJournal};
+pub use local::{LocalBrowsing, LocalTabRecord, LocalVisitRecord};
 pub use parcels::{
     ArrivedText, Carrier, CarryNotice, CarryWatcher, Enclosure, ParcelToSend, ProfileParcels,
     ReceivedFile,
@@ -74,36 +76,6 @@ pub enum FolderCheck {
     Mismatch,
     NoSyncData,
     Unavailable,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalTabRecord {
-    pub url: String,
-    pub title: String,
-    pub last_active_ms: i64,
-    pub profile_sync_id: Option<String>,
-    pub used_at_ms: Option<i64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalVisitRecord {
-    pub url: String,
-    pub title: String,
-    pub visited_at_ms: Vec<i64>,
-    pub profile_sync_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)]
-pub struct LocalBrowsing {
-    pub device_name: String,
-    pub tabs: Option<Vec<LocalTabRecord>>,
-    pub visits: Option<Vec<LocalVisitRecord>>,
-    pub fetched_due: Vec<String>,
-    pub opens_schedules: bool,
-    pub takes_drops: bool,
-    pub takes_commands: bool,
-    pub tells_use: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -485,11 +457,11 @@ impl SyncEngine {
                 due
             },
             can: Abilities {
-                schedules: local.opens_schedules,
-                drops: local.takes_drops && self.options.shelf.is_some(),
-                commands: local.takes_commands && self.options.answers.is_some(),
-                tells_use: local.tells_use,
+                opens_schedules: local.can.opens_schedules,
+                takes_drops: local.can.takes_drops && self.options.shelf.is_some(),
+                takes_commands: local.can.takes_commands && self.options.answers.is_some(),
             },
+            tells_use: local.tells_use,
         };
         let (result, timed_out) = self.with_host(|companion, host, now| {
             companion.cycle(&input, host, now).map(|out| (out, now))

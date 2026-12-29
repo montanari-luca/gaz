@@ -155,8 +155,8 @@ extension SyncCoordinator {
   var openLater: OpenLaterOffer? {
     guard let pairing, let view, !view.profiles.isEmpty else { return nil }
     let others = view.devices.filter { !$0.isCurrent && $0.canReceiveTabs }
-    let able = others.filter(\.opensSchedules).map { OpenPlace(label: $0.name, to: [$0.id]) }
-    let unable = others.filter { !$0.opensSchedules }.map(\.name)
+    let able = others.filter(\.can.opensSchedules).map { OpenPlace(label: $0.name, to: [$0.id]) }
+    let unable = others.filter { !$0.can.opensSchedules }.map(\.name)
     let here = OpenPlace(label: OpenPlace.hereLabel, to: [pairing.deviceId])
     return OpenLaterOffer(places: [.everywhere, here] + able, leftOut: unable.isEmpty ? nil : unable.formatted(.list(type: .and)))
   }

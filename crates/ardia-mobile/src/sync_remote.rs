@@ -8,7 +8,9 @@ use ardia_mobile_sync::companion::view::{
     BookmarkRoot, DeviceKind, ViewBookmark, ViewDevice, ViewDeviceTabs, ViewHistory, ViewLook,
     ViewProfile, ViewTab,
 };
-use ardia_mobile_sync::companion::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
+use ardia_mobile_sync::companion::{
+    Abilities, AnsweredPage, LocalTime, PageToSchedule, ScheduledPage,
+};
 use ardia_mobile_sync::engine::{ArrivedText, CarryNotice, Enclosure, FolderCheck, ParcelToSend};
 use ardia_mobile_sync::relay::{RelayMethod, RelayReply, RelayRequest};
 use ardia_mobile_sync::{
@@ -104,17 +106,23 @@ pub struct LocalVisitRecord {
 }
 
 #[uniffi::remote(Record)]
-pub struct LocalBrowsing {
-    pub device_name: String,
-    pub tabs: Option<Vec<LocalTabRecord>>,
-    pub visits: Option<Vec<LocalVisitRecord>>,
-    pub fetched_due: Vec<String>,
+pub struct Abilities {
     #[uniffi(default = false)]
     pub opens_schedules: bool,
     #[uniffi(default = false)]
     pub takes_drops: bool,
     #[uniffi(default = false)]
     pub takes_commands: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct LocalBrowsing {
+    pub device_name: String,
+    pub tabs: Option<Vec<LocalTabRecord>>,
+    pub visits: Option<Vec<LocalVisitRecord>>,
+    pub fetched_due: Vec<String>,
+    #[uniffi(default)]
+    pub can: Abilities,
     #[uniffi(default = false)]
     pub tells_use: bool,
 }
@@ -169,12 +177,8 @@ pub struct ViewDevice {
     pub last_seen: Option<i64>,
     pub is_current: bool,
     pub can_receive_tabs: bool,
-    #[uniffi(default = false)]
-    pub opens_schedules: bool,
-    #[uniffi(default = false)]
-    pub takes_drops: bool,
-    #[uniffi(default = false)]
-    pub takes_commands: bool,
+    #[uniffi(default)]
+    pub can: Abilities,
 }
 
 #[uniffi::remote(Record)]

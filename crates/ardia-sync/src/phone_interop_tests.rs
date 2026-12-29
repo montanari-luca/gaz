@@ -122,7 +122,10 @@ pub(crate) fn phone_browsing() -> LocalBrowsing {
 
 fn able_browsing() -> LocalBrowsing {
     LocalBrowsing {
-        opens_schedules: true,
+        can: ardia_mobile_sync::companion::Abilities {
+            opens_schedules: true,
+            ..Default::default()
+        },
         ..phone_browsing()
     }
 }

@@ -2,6 +2,7 @@ mod mutations;
 mod run;
 
 use super::DeviceCommand;
+use super::abilities::Abilities;
 use super::adapters::{LocalTab, LocalVisit, Shared, Work, is_web_url};
 use super::state::{Ack, Companion, CompanionError, CompanionState, News, Num};
 use super::view::{View, build_view, default_profile_id, live_profiles, visible};
@@ -9,9 +10,6 @@ use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
-use ardia_sync_protocol::commands::TAKES_COMMANDS;
-use ardia_sync_protocol::drops::TAKES_DROPS;
-use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,26 +23,6 @@ pub use mutations::{BookmarkInput, Mutation, ProfileKey, RemovalsDone, SendInput
 const APP: &str = "app";
 const GHOST_MS: f64 = 30.0 * 86_400_000.0;
 const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-#[allow(clippy::struct_excessive_bools)]
-pub struct Abilities {
-    pub schedules: bool,
-    pub drops: bool,
-    pub commands: bool,
-    pub tells_use: bool,
-}
-
-impl Abilities {
-    fn features(self) -> Vec<&'static str> {
-        let mut features = vec!["send"];
-        features.extend(self.schedules.then_some(OPENS_SCHEDULES));
-        features.extend(self.drops.then_some(TAKES_DROPS));
-        features.extend(self.commands.then_some(TAKES_COMMANDS));
-        features
-    }
-}
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,6 +40,8 @@ pub struct CycleInput {
     pub fetched_due: Vec<String>,
     #[serde(default)]
     pub can: Abilities,
+    #[serde(default)]
+    pub tells_use: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -269,7 +249,7 @@ impl Companion {
     ) -> Result<CycleOutput, CompanionError> {
         let (now, passed) = (input.now.unwrap_or(now), host.passed_ms());
         let c = self.state_mut()?;
-        if input.can.schedules {
+        if input.can.opens_schedules {
             c.opens_since.get_or_insert(now);
         }
         let history_removed = removals_of(c);

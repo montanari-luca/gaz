@@ -19,7 +19,7 @@ nonisolated enum ViewMapping {
         tabs: device.tabs.prefix(SystemSnapshot.tabLimitPerDevice).map { SystemTab(title: $0.title, url: $0.url) })
     }
     let pinned = (profile?.pinned.tiles ?? []).filter { $0.folder == nil }.map { SystemTab(title: $0.tab.title, url: $0.tab.url) }
-    let takers = view.devices.filter { !$0.isCurrent && $0.takesDrops && profile?.sendTargets.contains($0.id) == true }.map {
+    let takers = view.devices.filter { !$0.isCurrent && $0.can.takesDrops && profile?.sendTargets.contains($0.id) == true }.map {
       SystemTaker(id: $0.id, name: $0.name, isPhone: $0.kind == .phone)
     }
     return SystemSnapshot(

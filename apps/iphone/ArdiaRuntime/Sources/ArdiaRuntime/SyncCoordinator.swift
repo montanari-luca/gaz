@@ -1119,8 +1119,9 @@ nonisolated enum LocalBrowsingBuilder {
       .sorted { max($0.lastActiveMs, $0.usedAtMs ?? 0) > max($1.lastActiveMs, $1.usedAtMs ?? 0) }
       .prefix(tabLimit)
     let visits = await recentVisits(client: client, since: now.unixMilliseconds - visitWindowMs)
-    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true, takesCommands: true,
-      tellsUse: usedAt != nil)
+    return LocalBrowsing(
+      deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue,
+      can: Abilities(opensSchedules: true, takesDrops: true, takesCommands: true), tellsUse: usedAt != nil)
   }
 
   static func recentVisits(client: CoreClient, since: Int64) async -> [LocalVisitRecord]? {

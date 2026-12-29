@@ -134,7 +134,7 @@ fn a_store_that_takes_no_more_saves_closes_no_tab_and_can_be_asked_again() {
         let asked = asked(Verb::Close, &[PAGE]);
         let answered = phone.store.answer_command(&asked, &[free(&tab)], 30);
         assert!(answered.is_err());
-        assert_eq!(phone.open_ids(), [tab.clone()]);
+        assert_eq!(phone.open_ids(), std::slice::from_ref(&tab));
     }
 }
 

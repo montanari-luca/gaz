@@ -40,7 +40,7 @@ extension SyncCoordinator: DeviceTabsDesk {
 
   public var deviceTabs: [DeviceTabs] {
     guard session != nil, let profile = tabsProfile else { return [] }
-    let takers = Set((view?.devices ?? []).filter { $0.takesCommands && !$0.isCurrent }.map(\.id))
+    let takers = Set((view?.devices ?? []).filter { $0.can.takesCommands && !$0.isCurrent }.map(\.id))
     return profile.deviceTabs.filter { !$0.tabs.isEmpty }.map { device in
       let closing = closingThere[device.deviceId] ?? []
       return DeviceTabs(

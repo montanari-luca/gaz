@@ -38,7 +38,10 @@ fn wall(ms: i64) -> String {
 
 fn able() -> LocalBrowsing {
     LocalBrowsing {
-        opens_schedules: true,
+        can: ardia_mobile_sync::companion::Abilities {
+            opens_schedules: true,
+            ..Default::default()
+        },
         ..browsing("iPhone")
     }
 }
@@ -185,7 +188,7 @@ fn a_phone_that_says_nothing_of_schedules_publishes_only_what_it_did_before() {
     let devices = outcome.snapshot.unwrap().view.devices;
     let can = |id: &str| {
         let device = devices.iter().find(|d| d.id == id).unwrap();
-        (device.can_receive_tabs, device.opens_schedules)
+        (device.can_receive_tabs, device.can.opens_schedules)
     };
     assert_eq!(
         (can(&world.id(PHONE)), can(&world.id(OTHER))),

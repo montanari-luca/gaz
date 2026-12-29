@@ -1,3 +1,4 @@
+use super::abilities::{Abilities, TAKES_SENT_TABS, has_feature};
 use super::adapters::last_visit_of;
 use super::legacy::from_legacy;
 use super::logins::{ViewLoginOwner, view_logins};
@@ -8,9 +9,6 @@ use crate::js;
 use ardia_sync_merge::last_use::used_at;
 use ardia_sync_merge::order::folder_children;
 use ardia_sync_merge::{IndexMap, ScopeState};
-use ardia_sync_protocol::commands::TAKES_COMMANDS;
-use ardia_sync_protocol::drops::TAKES_DROPS;
-use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::cmp::Ordering;
@@ -38,7 +36,6 @@ impl DeviceKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[allow(clippy::struct_excessive_bools)]
 pub struct ViewDevice {
     pub id: String,
     pub name: String,
@@ -46,12 +43,8 @@ pub struct ViewDevice {
     pub last_seen: Option<i64>,
     pub is_current: bool,
     pub can_receive_tabs: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub opens_schedules: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub takes_drops: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub takes_commands: bool,
+    #[serde(flatten)]
+    pub can: Abilities,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -503,12 +496,6 @@ fn space_order(app: &ScopeState, me: &str) -> Vec<String> {
     newest.map_or_default(|(_, _, o)| o)
 }
 
-fn has_feature(device: &Value, feature: &str) -> bool {
-    js::field(device, "f")
-        .and_then(Value::as_array)
-        .is_some_and(|f| f.iter().any(|x| x == feature))
-}
-
 pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
     let Some(app) = scopes.get("app") else {
         return View::default();
@@ -528,10 +515,8 @@ pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
             kind: DeviceKind::of(js::field(v, "k")),
             last_seen: last_seen.get(id.as_str()).copied(),
             is_current: id == me,
-            can_receive_tabs: has_feature(v, "send"),
-            opens_schedules: has_feature(v, OPENS_SCHEDULES),
-            takes_drops: has_feature(v, TAKES_DROPS),
-            takes_commands: has_feature(v, TAKES_COMMANDS),
+            can_receive_tabs: has_feature(v, TAKES_SENT_TABS),
+            can: Abilities::of(v),
             id: id.clone(),
         };
         devices.insert(id, device);

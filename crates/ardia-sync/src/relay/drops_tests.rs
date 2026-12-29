@@ -423,7 +423,10 @@ fn a_mac_and_a_phone_send_each_other_texts_and_files() {
     let data = tmp();
     let (phone, carrier) = phone_beside(&one.mac, &host, data.path());
     let able = LocalBrowsing {
-        takes_drops: true,
+        can: ardia_mobile_sync::companion::Abilities {
+            takes_drops: true,
+            ..Default::default()
+        },
         ..phone_browsing()
     };
     let phone_cycles = || phone.lock().cycle(&able, false, None).unwrap();

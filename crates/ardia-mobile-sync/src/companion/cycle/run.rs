@@ -301,21 +301,21 @@ pub(super) fn scopes_run(
                     &ghosts,
                     (&scope, &c.titles),
                 )
-                .telling_use(input.can.tells_use),
+                .telling_use(input.tells_use),
             ),
             Box::new(SendsAdapter {
                 scope: scope.clone(),
                 work: Arc::clone(work),
             }),
         ];
-        if input.can.schedules {
+        if input.can.opens_schedules {
             adapters.push(Box::new(SchedulesAdapter {
                 device: device.clone(),
                 scope: scope.clone(),
                 work: Arc::clone(work),
             }));
         }
-        if input.can.drops
+        if input.can.takes_drops
             && let Some(texts) = run.host.texts()
         {
             adapters.push(Box::new(DropsAdapter {
@@ -325,7 +325,7 @@ pub(super) fn scopes_run(
                 texts,
             }));
         }
-        if input.can.commands
+        if input.can.takes_commands
             && let Some(answers) = run.host.answers()
         {
             adapters.push(Box::new(CommandsAdapter {

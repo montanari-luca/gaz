@@ -1,7 +1,5 @@
 pub fn clear_errno() {
-    unsafe {
-        *libc::__errno_location() = 0;
-    }
+    errno::set_errno(errno::Errno(0));
 }
 
 pub fn random_u32() -> u32 {

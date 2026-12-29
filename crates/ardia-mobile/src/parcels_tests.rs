@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ardia_mobile_store::now_ms;
+use ardia_mobile_store::{OpenRequest, TabAction, TabOrigin, now_ms};
 use ardia_mobile_sync::LocalBrowsing;
+use ardia_mobile_sync::companion::Abilities;
 use ardia_mobile_sync::engine::{Enclosure, ParcelToSend};
 use ardia_sync_protocol::drops::DropProblem;
 use serde_json::{Value, json};
@@ -15,13 +16,18 @@ const DAY_MS: i64 = 86_400_000;
 
 struct Phone {
     dir: tempfile::TempDir,
-    _core: Arc<Core>,
+    core: Arc<Core>,
+    device_id: String,
     session: Arc<SyncSession>,
 }
 
 fn able() -> LocalBrowsing {
     LocalBrowsing {
-        takes_drops: true,
+        can: Abilities {
+            takes_drops: true,
+            takes_commands: true,
+            ..Abilities::default()
+        },
         ..phone_browsing()
     }
 }
@@ -39,7 +45,7 @@ impl Phone {
         let group = dir.path().join("Group");
         let core = Core::open(config(dir.path(), Some(&group))).await.unwrap();
         let start = SyncStart {
-            device_id,
+            device_id: device_id.clone(),
             secret: entropy.to_vec(),
             folder_identity: "file:///shared/".to_owned(),
             chain_seen: false,
@@ -52,7 +58,8 @@ impl Phone {
         let session = core.start_sync(start, folder, store).await.unwrap().session;
         Phone {
             dir,
-            _core: core,
+            core,
+            device_id,
             session,
         }
     }
@@ -215,4 +222,72 @@ async fn a_text_goes_out_and_can_be_forgotten_where_it_arrived() {
     assert!(!session.has_parcels_to_carry().await.unwrap());
     session.forget().await.unwrap();
     assert!(!pair.two.dir.path().join("Local").join("Drops").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_leaves_nothing_to_carry_running_or_paused() {
+    let pair = Pair::new(24).await;
+    pair.meet().await;
+    let session = &pair.one.session;
+    let parcel = ParcelToSend {
+        profile_sync_id: PROFILE.to_owned(),
+        to: None,
+        what: Enclosure::File {
+            path: path_text(&pair.one.dir.path().join("Group")),
+            name: "Plan.pdf".to_owned(),
+        },
+        handed_over: None,
+    };
+    let refused = session.send_parcel(parcel).await.unwrap();
+    assert_eq!(refused, Some(DropProblem::NotAFile));
+    session.pause_parcels();
+    assert_eq!(session.carry_parcels_out().await.unwrap(), Vec::new());
+    session.resume_parcels();
+    assert_eq!(session.carry_parcels_in().await.unwrap(), Vec::new());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tab_asked_for_closes_once_and_the_asker_hears() {
+    let pair = Pair::new(25).await;
+    let (one, two) = (&pair.one, &pair.two);
+    pair.meet().await;
+    let page = phone_browsing().tabs.unwrap().remove(0).url;
+    let request = OpenRequest {
+        space_id: Some(PROFILE.to_owned()),
+        ..OpenRequest::new(page.clone(), TabOrigin::Sync)
+    };
+    let tabs = two.core.tabs();
+    let opened = tabs.apply(TabAction::Open { request }, 1).unwrap();
+    let tab = opened.opened.unwrap().id;
+    let ask = |url: &str| {
+        let (url, to) = (url.to_owned(), two.device_id.clone());
+        one.session.close_tab_there(url, to, PROFILE.to_owned())
+    };
+    assert!(ask("https://unlisted.example/").await.is_err());
+    let key = ask(&page).await.unwrap();
+    one.cycle().await;
+    two.cycle().await;
+    let [asked] = two
+        .session
+        .commands_to_do()
+        .await
+        .unwrap()
+        .try_into()
+        .unwrap();
+    assert_eq!((&asked.key, &asked.tab_ids), (&key, &vec![tab.clone()]));
+    let found = || {
+        vec![FoundTab {
+            id: tab.clone(),
+            stay: None,
+        }]
+    };
+    let done = tabs.answer_command(asked.clone(), found(), now_ms());
+    assert_eq!(done.unwrap().unwrap().closed, 1);
+    let again = tabs.answer_command(asked, found(), now_ms());
+    assert_eq!(again.unwrap(), None);
+    assert_eq!(two.session.commands_to_do().await.unwrap(), Vec::new());
+    two.cycle().await;
+    let [heard] = one.cycle().await.heard.try_into().unwrap();
+    assert!(heard.key == key && heard.answered && heard.stays.is_empty());
+    assert_eq!(one.cycle().await.heard, Vec::new());
 }
