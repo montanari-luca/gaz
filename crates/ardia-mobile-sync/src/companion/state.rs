@@ -101,6 +101,8 @@ pub struct CompanionState {
     pub schedules: super::schedules::Edits,
     pub answered: super::schedules::Answers,
     pub opens_since: Option<Millis>,
+    pub drops: Map<String, Value>,
+    pub handed: Stamps,
     pub(crate) titles: Titles,
     pub other: Map<String, Value>,
 }
@@ -197,6 +199,8 @@ impl CompanionState {
             schedules: field(&mut fields, "schedules")?,
             answered: field(&mut fields, "answered")?,
             opens_since: field(&mut fields, "opensSince")?,
+            drops: field(&mut fields, "drops")?,
+            handed: field(&mut fields, "handed")?,
             titles: Titles::default(),
             other: fields,
         })
@@ -244,6 +248,12 @@ impl CompanionState {
         }
         if let Some(since) = self.opens_since {
             out.insert("opensSince".into(), json!(since));
+        }
+        if !self.drops.is_empty() {
+            out.insert("drops".into(), Value::Object(self.drops.clone()));
+        }
+        if !self.handed.is_empty() {
+            out.insert("handed".into(), to_json(&self.handed));
         }
         for (key, value) in &self.other {
             out.entry(key.clone()).or_insert_with(|| value.clone());
@@ -300,6 +310,8 @@ impl CompanionState {
             to_json(&self.schedules),
             to_json(&self.answered),
             json!(self.opens_since),
+            json!(self.drops),
+            to_json(&self.handed),
         ]))
     }
 }

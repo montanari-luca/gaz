@@ -48,6 +48,7 @@ async fn a_relay_nobody_can_reach_never_looks_empty_or_answers_an_invite() {
         secret: entropy.clone(),
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let session = core
         .start_sync(start.clone(), folder, Arc::clone(&store))

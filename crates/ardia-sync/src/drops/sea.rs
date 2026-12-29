@@ -1,4 +1,5 @@
-use super::carry::Sea;
+use ardia_sync_protocol::drops::carry::Sea;
+
 use crate::relay::{Problem, Relay};
 
 pub(super) struct RelaySea(pub(super) Relay);

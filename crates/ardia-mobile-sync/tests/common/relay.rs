@@ -97,6 +97,7 @@ pub fn exchange(request: &RelayRequest) -> Option<RelayReply> {
         RelayMethod::Get => "GET",
         RelayMethod::Put => "PUT",
         RelayMethod::Post => "POST",
+        RelayMethod::Delete => "DELETE",
     };
     let mut head = Vec::new();
     write!(

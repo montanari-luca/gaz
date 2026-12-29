@@ -61,6 +61,7 @@ impl Rig {
                     secret: self.entropy.clone(),
                     folder_identity: "file:///shared/".to_owned(),
                     chain_seen: false,
+                    parcels: None,
                 },
                 Arc::clone(&self.folder),
                 self.store.clone(),

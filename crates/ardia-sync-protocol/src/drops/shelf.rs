@@ -1,22 +1,21 @@
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::fs::{DirBuilder, File, OpenOptions};
-use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ardia_fs::arrival::{self, Placed};
 use ardia_fs::durable;
 use ardia_fs::fs_modes::UnixMode;
-use ardia_state::drops::{
-    DropFile, DropProblem, MAX_FILE_BYTES, PART_BYTES, name_on_disk, part_size, parts_of,
-};
-use ardia_state::sync_engine::sync_core::SyncKeys;
-use ardia_sync_protocol::local_files::clean_name;
+use ardia_sync_core::SyncKeys;
 use parking_lot::Mutex;
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
 use super::ledger::Texts;
+use super::{DropFile, DropProblem, MAX_FILE_BYTES, PART_BYTES, name_on_disk, part_size, parts_of};
+use crate::local_files::clean_name;
 
 const ROOT: &str = "Drops";
 const TEXTS: &str = "Texts";
@@ -27,18 +26,18 @@ const ON_THE_WAY: &str = ".ardia-download-";
 const MOST_COPIES: usize = 9_999;
 const PIECE_BYTES: usize = 1 << 20;
 
-pub(super) enum Staged {
+pub enum Staged {
     Here(Vec<u8>),
     Sent,
 }
 
-pub(crate) struct Shelf {
+pub struct Shelf {
     root: PathBuf,
     making: Mutex<HashSet<String>>,
     shown: Mutex<HashMap<String, Arc<str>>>,
 }
 
-pub(super) struct Making<'a> {
+pub struct Making<'a> {
     shelf: &'a Shelf,
     id: String,
 }
@@ -49,7 +48,8 @@ impl Drop for Making<'_> {
     }
 }
 
-pub(super) fn problem_of(error: &io::Error, otherwise: DropProblem) -> DropProblem {
+#[must_use]
+pub fn problem_of(error: &io::Error, otherwise: DropProblem) -> DropProblem {
     match error.kind() {
         ErrorKind::StorageFull | ErrorKind::QuotaExceeded => DropProblem::NoSpace,
         _ => otherwise,
@@ -67,7 +67,8 @@ fn seal_scope(keys: &SyncKeys, parts: u64) -> String {
     keys.scope_tag(&format!("drop/{parts}"))
 }
 
-pub(super) fn seal_part(
+#[must_use]
+pub fn seal_part(
     keys: &SyncKeys,
     blob: &str,
     parts: u64,
@@ -78,7 +79,8 @@ pub(super) fn seal_part(
         .ok()
 }
 
-pub(super) fn open_part(
+#[must_use]
+pub fn open_part(
     keys: &SyncKeys,
     file: &DropFile,
     part: u64,
@@ -91,8 +93,11 @@ pub(super) fn open_part(
 }
 
 fn hex(digest: impl AsRef<[u8]>) -> String {
-    let digest = digest.as_ref().iter();
-    digest.map(|byte| format!("{byte:02x}")).collect()
+    let mut text = String::new();
+    for byte in digest.as_ref() {
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
 }
 
 fn hash_of(file: &mut File) -> io::Result<(u64, String)> {
@@ -104,7 +109,7 @@ fn hash_of(file: &mut File) -> io::Result<(u64, String)> {
         match file.read(&mut buffer) {
             Ok(0) => return Ok((size, hex(hash.finalize()))),
             Ok(read) => {
-                hash.update(&buffer[..read]);
+                hash.update(buffer.get(..read).unwrap_or_default());
                 size += read as u64;
             }
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
@@ -113,7 +118,8 @@ fn hash_of(file: &mut File) -> io::Result<(u64, String)> {
     }
 }
 
-pub(super) fn is_the_file(path: &Path, file: &DropFile) -> bool {
+#[must_use]
+pub fn is_the_file(path: &Path, file: &DropFile) -> bool {
     let is_that_long =
         std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() == file.size);
     is_that_long
@@ -122,10 +128,14 @@ pub(super) fn is_the_file(path: &Path, file: &DropFile) -> bool {
             .is_ok_and(|(size, hash)| size == file.size && hash == file.sha256)
 }
 
+fn bytes_of(size: u64) -> usize {
+    usize::try_from(size).unwrap_or(usize::MAX)
+}
+
 fn fill(from: &mut impl Read, buffer: &mut [u8]) -> io::Result<usize> {
     let mut filled = 0;
-    while filled < buffer.len() {
-        match from.read(&mut buffer[filled..]) {
+    while let Some(rest) = buffer.get_mut(filled..).filter(|rest| !rest.is_empty()) {
+        match from.read(rest) {
             Ok(0) => break,
             Ok(read) => filled += read,
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
@@ -143,7 +153,8 @@ fn gone(path: &Path) -> io::Result<()> {
 }
 
 impl Shelf {
-    pub(crate) fn new(data_dir: &Path) -> Self {
+    #[must_use]
+    pub fn new(data_dir: &Path) -> Self {
         Self {
             root: data_dir.join(ROOT),
             making: Mutex::default(),
@@ -151,7 +162,8 @@ impl Shelf {
         }
     }
 
-    pub(super) fn make(&self, id: &str) -> Making<'_> {
+    #[must_use]
+    pub fn make(&self, id: &str) -> Making<'_> {
         self.making.lock().insert(id.to_owned());
         Making {
             shelf: self,
@@ -159,7 +171,7 @@ impl Shelf {
         }
     }
 
-    pub(crate) fn clear(&self) {
+    pub fn clear(&self) {
         self.shown.lock().clear();
         if let Err(error) = std::fs::remove_dir_all(&self.root)
             && error.kind() != ErrorKind::NotFound
@@ -171,9 +183,11 @@ impl Shelf {
         }
     }
 
-    pub(super) fn sweep(&self, in_use: impl FnOnce() -> HashSet<String>) {
+    pub fn sweep(&self, in_use: impl FnOnce() -> Option<HashSet<String>>) {
         let making = self.making.lock();
-        let in_use = in_use();
+        let Some(in_use) = in_use() else {
+            return;
+        };
         self.shown.lock().retain(|id, _| in_use.contains(id));
         for part in [TEXTS, SENDING, RECEIVING] {
             let Ok(entries) = std::fs::read_dir(self.root.join(part)) else {
@@ -198,7 +212,7 @@ impl Shelf {
         }
     }
 
-    pub(crate) fn texts<'a>(&'a self, keys: &'a SyncKeys) -> SealedTexts<'a> {
+    pub fn texts<'a>(&'a self, keys: &'a SyncKeys) -> SealedTexts<'a> {
         SealedTexts { shelf: self, keys }
     }
 
@@ -209,7 +223,7 @@ impl Shelf {
             .join(format!("{part:02}"))
     }
 
-    pub(super) fn stage(
+    pub fn stage(
         &self,
         source: &Path,
         blob: &str,
@@ -225,7 +239,7 @@ impl Shelf {
         self.stage_from(&mut open, meta.len(), &name.to_string_lossy(), blob, keys)
     }
 
-    pub(super) fn stage_from(
+    pub fn stage_from(
         &self,
         from: &mut impl Read,
         size: u64,
@@ -240,16 +254,16 @@ impl Shelf {
         private_folder(&self.root.join(SENDING).join(blob)).map_err(unreadable)?;
         let parts = parts_of(size);
         let mut hash = Sha256::new();
-        let mut buffer = Zeroizing::new(vec![0; PART_BYTES as usize]);
+        let mut buffer = Zeroizing::new(vec![0; bytes_of(PART_BYTES)]);
         for part in 0..parts {
-            let expected = part_size(size, part) as usize;
-            let read = fill(from, &mut buffer[..expected]).map_err(unreadable)?;
-            if read != expected {
+            let expected = bytes_of(part_size(size, part));
+            let bytes = buffer.get_mut(..expected).ok_or(DropProblem::Unreadable)?;
+            if fill(from, bytes).map_err(unreadable)? != expected {
                 return Err(DropProblem::Unreadable);
             }
-            hash.update(&buffer[..read]);
-            let sealed = seal_part(keys, blob, parts, part, &buffer[..read])
-                .ok_or(DropProblem::Unreadable)?;
+            hash.update(&*bytes);
+            let sealed =
+                seal_part(keys, blob, parts, part, bytes).ok_or(DropProblem::Unreadable)?;
             let mut to = File::create_new(self.staged(blob, part)).map_err(unreadable)?;
             to.write_all(&sealed)
                 .and_then(|()| to.sync_all())
@@ -267,7 +281,7 @@ impl Shelf {
         })
     }
 
-    pub(super) fn staged_part(&self, blob: &str, part: u64) -> io::Result<Staged> {
+    pub fn staged_part(&self, blob: &str, part: u64) -> io::Result<Staged> {
         let place = self.staged(blob, part);
         match std::fs::read(&place) {
             Ok(sealed) => Ok(Staged::Here(sealed)),
@@ -278,7 +292,7 @@ impl Shelf {
         }
     }
 
-    pub(super) fn was_sent(&self, blob: &str, part: u64) -> io::Result<()> {
+    pub fn was_sent(&self, blob: &str, part: u64) -> io::Result<()> {
         let place = self.staged(blob, part);
         let sent = place.with_extension(SENT);
         std::fs::rename(place, &sent)?;
@@ -289,15 +303,16 @@ impl Shelf {
             .and_then(|sent| sent.set_len(0))
     }
 
-    pub(super) fn drop_staged(&self, blob: &str) {
+    pub fn drop_staged(&self, blob: &str) {
         let _ = std::fs::remove_dir_all(self.root.join(SENDING).join(blob));
     }
 
-    pub(super) fn partial(&self, id: &str) -> PathBuf {
+    #[must_use]
+    pub fn partial(&self, id: &str) -> PathBuf {
         self.root.join(RECEIVING).join(id)
     }
 
-    pub(super) fn parts_here(&self, id: &str, file: &DropFile) -> io::Result<u64> {
+    pub fn parts_here(&self, id: &str, file: &DropFile) -> io::Result<u64> {
         let place = self.partial(id);
         let length = match std::fs::symlink_metadata(&place) {
             Ok(meta) => meta.len(),
@@ -315,7 +330,7 @@ impl Shelf {
         Ok(whole)
     }
 
-    pub(super) fn add_part(&self, id: &str, part: u64, bytes: &[u8]) -> io::Result<()> {
+    pub fn add_part(&self, id: &str, part: u64, bytes: &[u8]) -> io::Result<()> {
         private_folder(&self.root.join(RECEIVING))?;
         let mut partial = OpenOptions::new()
             .write(true)
@@ -330,21 +345,22 @@ impl Shelf {
         Ok(())
     }
 
-    pub(super) fn is_whole(&self, id: &str, file: &DropFile) -> io::Result<bool> {
+    pub fn is_whole(&self, id: &str, file: &DropFile) -> io::Result<bool> {
         let place = self.partial(id);
         OpenOptions::new().write(true).open(&place)?.sync_all()?;
         Ok(is_the_file(&place, file))
     }
 
-    pub(super) fn has_partial(&self, id: &str) -> bool {
+    #[must_use]
+    pub fn has_partial(&self, id: &str) -> bool {
         self.partial(id).symlink_metadata().is_ok()
     }
 
-    pub(super) fn drop_partial(&self, id: &str) -> io::Result<()> {
+    pub fn drop_partial(&self, id: &str) -> io::Result<()> {
         gone(&self.partial(id))
     }
 
-    pub(super) fn place(
+    pub fn place(
         &self,
         id: &str,
         file: &DropFile,
@@ -370,7 +386,7 @@ impl Shelf {
             }
             let placed = match super::steps::place_new(&partial, &place) {
                 Err(error) if error.kind() == ErrorKind::CrossesDevices => {
-                    self.carry_over(&partial, &on_the_way, &place)
+                    Self::carry_over(&partial, &on_the_way, &place)
                 }
                 placed => placed,
             };
@@ -385,7 +401,7 @@ impl Shelf {
         Err(ErrorKind::AlreadyExists.into())
     }
 
-    fn carry_over(&self, partial: &Path, on_the_way: &Path, place: &Path) -> io::Result<Placed> {
+    fn carry_over(partial: &Path, on_the_way: &Path, place: &Path) -> io::Result<Placed> {
         let carried = std::fs::copy(partial, on_the_way)
             .and_then(|_| OpenOptions::new().write(true).open(on_the_way)?.sync_all())
             .and_then(|()| {
@@ -402,13 +418,14 @@ impl Shelf {
     }
 }
 
-pub(crate) struct SealedTexts<'a> {
+pub struct SealedTexts<'a> {
     shelf: &'a Shelf,
     keys: &'a SyncKeys,
 }
 
 impl SealedTexts<'_> {
-    pub(crate) fn shown(&self, id: &str) -> Option<Arc<str>> {
+    #[must_use]
+    pub fn shown(&self, id: &str) -> Option<Arc<str>> {
         if let Some(text) = self.shelf.shown.lock().get(id) {
             return Some(Arc::clone(text));
         }

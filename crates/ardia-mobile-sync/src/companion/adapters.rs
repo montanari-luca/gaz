@@ -1,3 +1,4 @@
+mod drops;
 mod history;
 mod outbox;
 mod schedules;
@@ -13,6 +14,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+pub use drops::DropsAdapter;
 pub use history::{HistoryAdapter, ProfileVisit};
 pub use outbox::{BookmarksAdapter, LoginsAdapter, SendsAdapter};
 pub use schedules::SchedulesAdapter;
@@ -67,6 +69,8 @@ pub struct Work {
     pub due: IndexMap<String, IndexMap<String, bool>>,
     pub removals: IndexMap<String, Vec<String>>,
     pub schedules: super::schedules::Edits,
+    pub drops: serde_json::Map<String, serde_json::Value>,
+    pub arrived: Vec<super::ArrivedDrop>,
     pub(crate) removing: HashMap<String, HashSet<String>>,
 }
 

@@ -18,7 +18,7 @@ use ardia_state::{ProfileId, TabId};
 
 use super::adapters::tabs::{Place, SentPage};
 use super::commands::ledger::Waiting;
-use super::drops::ledger::{Ledger, Texts as _};
+use super::drops::ledger::{InDoc as _, Ledger, Texts as _};
 use super::growth_invariants::{Node, bookmark_tree, enable_all_types, install_fake, node};
 use super::relay::phone_tests::Wire;
 use super::relay::tests::Host;
@@ -613,9 +613,9 @@ fn a_phone_that_knows_nothing_of_sent_texts_keeps_them_and_is_not_offered() {
                 .texts(&keys)
                 .keep("milk", "Bring milk")
         );
-        let mut ledger = Ledger::of(&doc, &scope);
+        let mut ledger = Ledger::of_doc(&doc, &scope);
         ledger.queue_text("milk", &["ELSEWHERE".into()], now_ms());
-        ledger.store(&mut doc, &scope);
+        ledger.store_in(&mut doc, &scope);
     }
     mac_cycles(&mac, 1);
     for _ in 0..3 {

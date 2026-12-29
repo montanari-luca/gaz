@@ -34,6 +34,7 @@ impl RelayWire for Wire {
             RelayMethod::Get => Method::GET,
             RelayMethod::Put => Method::PUT,
             RelayMethod::Post => Method::POST,
+            RelayMethod::Delete => Method::DELETE,
         };
         let mut asked = client
             .request(method, &request.url)

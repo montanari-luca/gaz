@@ -55,6 +55,7 @@ pub enum CoreEvent {
         pending: u64,
     },
     SyncViewChanged,
+    ParcelsChanged,
     SyncNeedsAttention {
         reason: SyncAttention,
     },

@@ -1,10 +1,9 @@
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
-use ardia_state::drops::{DropFile, DropProblem, KEPT_MS};
-use ardia_state::sync::SyncDoc;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::ledger::{Card, Ledger, Records, Sending, Texts};
+use super::{DropFile, DropProblem, KEPT_MS};
 
 const START: i64 = 1_800_000_000_000;
 const TASKS: usize = 8;
@@ -240,7 +239,7 @@ impl World {
         device.outbox.extend(changes);
         device.took += settled.arrived.len();
         device.ledger = ledger;
-        let mut doc = SyncDoc::default();
+        let mut doc = Map::<String, Value>::new();
         device.ledger.store(&mut doc, "p:one");
         assert_eq!(Ledger::of(&doc, "p:one"), device.ledger);
     }

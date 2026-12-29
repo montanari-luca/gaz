@@ -8,6 +8,7 @@ use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
+use ardia_sync_protocol::drops::TAKES_DROPS;
 use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -27,12 +28,14 @@ const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
 #[serde(rename_all = "camelCase", default)]
 pub struct Abilities {
     pub schedules: bool,
+    pub drops: bool,
 }
 
 impl Abilities {
     fn features(self) -> Vec<&'static str> {
         let mut features = vec!["send"];
         features.extend(self.schedules.then_some(OPENS_SCHEDULES));
+        features.extend(self.drops.then_some(TAKES_DROPS));
         features
     }
 }
@@ -83,10 +86,18 @@ pub struct CycleOutput {
     pub received: Vec<Received>,
     pub history_removed: Vec<Removal>,
     pub visits_due: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub texts: Vec<ArrivedDrop>,
     pub published: usize,
     pub changed: usize,
     pub pending: u64,
     pub saved: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ArrivedDrop {
+    pub key: String,
+    pub from: String,
 }
 
 pub(super) fn profile_scope(sync_id: &str) -> String {
@@ -152,11 +163,12 @@ fn take_work(c: &mut CompanionState) -> Shared {
         due: std::mem::take(&mut c.due),
         removals: std::mem::take(&mut c.removals),
         schedules: std::mem::take(&mut c.schedules),
+        drops: std::mem::take(&mut c.drops),
         ..Work::default()
     }))
 }
 
-fn put_work(c: &mut CompanionState, work: &Shared) {
+fn put_work(c: &mut CompanionState, work: &Shared) -> Vec<ArrivedDrop> {
     let mut w = work.lock();
     c.sends = std::mem::take(&mut w.sends);
     c.acks = std::mem::take(&mut w.acks);
@@ -168,6 +180,8 @@ fn put_work(c: &mut CompanionState, work: &Shared) {
     c.removals = std::mem::take(&mut w.removals);
     c.schedules = std::mem::take(&mut w.schedules);
     c.schedules.retain(|_, edits| !edits.is_empty());
+    c.drops = std::mem::take(&mut w.drops);
+    std::mem::take(&mut w.arrived)
 }
 
 fn received_of(c: &mut CompanionState) -> Vec<Received> {
@@ -256,6 +270,7 @@ impl Companion {
                 received: Vec::new(),
                 history_removed,
                 visits_due,
+                texts: Vec::new(),
                 published: 0,
                 changed: 0,
                 pending: 0,
@@ -279,7 +294,7 @@ impl Companion {
         let seen_before = seen_by_device(c);
         let work = take_work(c);
         let outcome = scopes_run(c, &work, input, &mut run);
-        put_work(c, &work);
+        let texts = put_work(c, &work);
         if let Err(err) = outcome {
             self.clear_view();
             return Err(err.into());
@@ -287,6 +302,8 @@ impl Companion {
         let scopes_changed = c.scopes.len() != scopes_before || seen_by_device(c) != seen_before;
         c.clock = Some(run.clock.last());
         forget_old_sends(c, float(now));
+        c.handed
+            .retain(|_, at| float(now) - at.0 < SEND_KEY_KEPT_MS);
         let received = if input.retiring {
             Vec::new()
         } else {
@@ -298,6 +315,7 @@ impl Companion {
             received,
             history_removed: removals_of(c),
             visits_due: due_of(c),
+            texts,
             published: run.published,
             changed: run.changed,
             pending: run.pending,

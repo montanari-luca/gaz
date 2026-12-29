@@ -1,8 +1,23 @@
+pub mod carry;
+pub mod ledger;
+mod parcel;
+pub mod shelf;
+mod steps;
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
+mod ledger_tests;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
+mod quit_tests;
+
 use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
 
 use crate::local_files::{clean_name, is_blob_id};
+
+pub use parcel::{Contents, DropProblem, Parcel, Parcels, Stage, file_to_send};
 
 pub const DROP: &str = "drop:";
 pub const TAKES_DROPS: &str = "drop";

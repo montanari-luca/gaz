@@ -8,35 +8,8 @@ use serde_json::Value;
 
 use super::CycleContext;
 use crate::drops::SealedTexts;
-use crate::drops::ledger::{Ledger, Recent, Records, Texts as _, text_id};
+use crate::drops::ledger::{Chain, InDoc as _, Ledger, Recent, Texts as _, text_id};
 use crate::profile_scope;
-
-pub(super) struct Chain<'a, 'b> {
-    pub(super) cx: &'a ExtractContext<'b>,
-    pub(super) prefix: &'static str,
-}
-
-impl Records for Chain<'_, '_> {
-    fn known(&self, key: &str) -> bool {
-        self.cx.known(key)
-    }
-
-    fn queued(&self, key: &str) -> bool {
-        self.cx.queued(key)
-    }
-
-    fn base(&self, key: &str) -> Option<Value> {
-        self.cx.base(key)
-    }
-
-    fn remote(&self, key: &str) -> Option<Value> {
-        self.cx.remote(key).cloned()
-    }
-
-    fn base_keys(&self) -> Vec<String> {
-        self.cx.base_keys(self.prefix)
-    }
-}
 
 pub struct DropsAdapter {
     cx: CycleContext,
@@ -58,9 +31,9 @@ impl DropsAdapter {
 
     fn change<R>(&self, change: impl FnOnce(&mut Ledger, &str) -> R) -> R {
         let mut doc = self.cx.doc.lock();
-        let mut ledger = Ledger::of(&doc, &self.scope);
+        let mut ledger = Ledger::of_doc(&doc, &self.scope);
         let result = change(&mut ledger, &self.cx.device_id);
-        ledger.store(&mut doc, &self.scope);
+        ledger.store_in(&mut doc, &self.scope);
         result
     }
 
@@ -100,11 +73,11 @@ impl Adapter for DropsAdapter {
                 .ignoring(move |key| ignored.contains(key))
                 .on_published(move |keys| {
                     let mut doc = doc.lock();
-                    let mut ledger = Ledger::of(&doc, &scope);
+                    let mut ledger = Ledger::of_doc(&doc, &scope);
                     for key in keys {
                         ledger.outgoing.shift_remove(key);
                     }
-                    ledger.store(&mut doc, &scope);
+                    ledger.store_in(&mut doc, &scope);
                 }),
         )
     }

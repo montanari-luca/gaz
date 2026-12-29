@@ -1,3 +1,4 @@
+use ardia_mobile_sync::engine::ArrivedText;
 use std::sync::Arc;
 
 use ardia_mobile_sync::companion::View;
@@ -101,6 +102,7 @@ pub struct SyncCycle {
     pub received: Vec<ReceivedTab>,
     pub history_removed: Vec<HistoryRemoval>,
     pub visits_due: Vec<String>,
+    pub texts: Vec<ArrivedText>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -115,6 +117,7 @@ impl From<CycleOutcome> for SyncCycle {
             received: outcome.received,
             history_removed: outcome.history_removed,
             visits_due: outcome.visits_due,
+            texts: outcome.texts,
             pending: outcome.pending,
             published: outcome.published,
             changed: outcome.changed,
@@ -135,6 +138,14 @@ pub struct SyncStart {
     pub secret: Vec<u8>,
     pub folder_identity: String,
     pub chain_seen: bool,
+    #[uniffi(default = None)]
+    pub parcels: Option<ParcelPlaces>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParcelPlaces {
+    pub shelf: String,
+    pub downloads: String,
 }
 
 impl std::fmt::Debug for SyncStart {
@@ -143,6 +154,7 @@ impl std::fmt::Debug for SyncStart {
             .field("device_id", &self.device_id)
             .field("secret", &"<redacted>")
             .field("folder_identity", &self.folder_identity)
+            .field("parcels", &self.parcels)
             .field("chain_seen", &self.chain_seen)
             .finish()
     }

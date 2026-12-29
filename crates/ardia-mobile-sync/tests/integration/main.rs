@@ -2,6 +2,7 @@
 mod common;
 
 mod crypto;
+mod drops;
 mod engine;
 mod moving;
 mod properties;

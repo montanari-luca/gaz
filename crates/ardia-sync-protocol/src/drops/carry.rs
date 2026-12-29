@@ -1,25 +1,105 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
-use ardia_state::drops::{DropFile, DropProblem, KEPT_MS};
-use ardia_state::sync_engine::sync_core::SyncKeys;
+use ardia_sync_core::SyncKeys;
+use parking_lot::Mutex;
 
 use super::ledger::{Ledger, Recent, SENDING_KEPT_MS, Sending, Taking, new_key, text_id};
-use super::shelf::{Shelf, Staged, is_the_file, open_part, problem_of};
+use super::shelf::{SealedTexts, Shelf, Staged, is_the_file, open_part, problem_of};
+use super::{Contents, DropFile, DropProblem, KEPT_MS, Parcel, Stage};
 use crate::relay::Problem;
 
-pub(super) trait Sea {
+const FIRST_PAUSE: Duration = Duration::from_secs(10);
+const LONGEST_PAUSE: Duration = Duration::from_mins(15);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaneKind {
+    Sending,
+    Taking,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Moving {
+    done: u64,
+    waits: Option<DropProblem>,
+    tries: u32,
+    not_before: Option<Instant>,
+}
+
+#[derive(Default)]
+pub struct Moves(Mutex<HashMap<String, Moving>>);
+
+impl Moves {
+    pub fn clear(&self) {
+        self.0.lock().clear();
+    }
+
+    fn may_try(&self, id: &str) -> bool {
+        let moving = self.0.lock();
+        let not_before = moving.get(id).and_then(|moving| moving.not_before);
+        not_before.is_none_or(|at| at <= Instant::now())
+    }
+
+    fn wait(&self, id: &str, problem: DropProblem) {
+        let mut all = self.0.lock();
+        let moving = all.entry(id.to_owned()).or_default();
+        moving.waits = Some(problem);
+        let pause = FIRST_PAUSE.saturating_mul(1 << moving.tries.min(10));
+        moving.not_before = Some(Instant::now() + pause.min(LONGEST_PAUSE));
+        moving.tries += 1;
+    }
+
+    pub fn progress(&self, id: &str, done: u64) {
+        let mut all = self.0.lock();
+        let moving = all.entry(id.to_owned()).or_default();
+        if done > moving.done {
+            moving.tries = 0;
+        }
+        moving.done = done;
+        moving.waits = None;
+    }
+
+    pub fn ended(&self, id: &str) {
+        self.0.lock().remove(id);
+    }
+
+    pub fn try_again_now(&self) {
+        for moving in self.0.lock().values_mut() {
+            moving.not_before = None;
+        }
+    }
+}
+
+pub fn dress(items: &mut Vec<Parcel>, moves: &Moves, texts: Option<&SealedTexts<'_>>) {
+    let moves = moves.0.lock();
+    items.retain_mut(|parcel| {
+        if let Stage::Moving { done, waits, .. } = &mut parcel.stage
+            && let Some(moving) = moves.get(&parcel.id)
+        {
+            (*done, *waits) = (moving.done, moving.waits);
+        }
+        let Contents::Text(shown) = &mut parcel.what else {
+            return true;
+        };
+        let text = texts.and_then(|texts| texts.shown(text_id(&parcel.id)));
+        text.map(|text| *shown = text).is_some()
+    });
+}
+
+pub trait Sea {
     fn place(&self) -> String;
     fn put(&self, blob: &str, part: u64, sealed: Vec<u8>) -> Result<(), Problem>;
     fn get(&self, blob: &str, part: u64) -> Result<Option<Vec<u8>>, Problem>;
     fn delete(&self, blob: &str) -> Result<(), Problem>;
 }
 
-pub(super) enum Way<'a> {
+pub enum Way<'a> {
     Relay(&'a dyn Sea),
     Folder,
 }
 
-pub(super) trait Desk {
+pub trait Desk {
     fn now(&self) -> i64;
     fn stopped(&self) -> bool;
     fn ledger(&self) -> Ledger;
@@ -32,16 +112,16 @@ pub(super) trait Desk {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Pace {
+pub enum Pace {
     Done,
     Later(DropProblem),
 }
 
-pub(super) struct Lane<'a> {
-    pub(super) desk: &'a dyn Desk,
-    pub(super) shelf: &'a Shelf,
-    pub(super) keys: &'a SyncKeys,
-    pub(super) way: Way<'a>,
+pub struct Lane<'a> {
+    pub desk: &'a dyn Desk,
+    pub shelf: &'a Shelf,
+    pub keys: &'a SyncKeys,
+    pub way: Way<'a>,
 }
 
 enum Trouble {
@@ -65,6 +145,35 @@ fn trouble(problem: Problem) -> Trouble {
 }
 
 impl Lane<'_> {
+    pub fn run(&self, kind: LaneKind, moves: &Moves, after: &dyn Fn(Pace)) {
+        let ledger = self.desk.ledger();
+        let carry = |id: &str, work: &dyn Fn() -> Pace| {
+            if self.desk.stopped() || !moves.may_try(id) {
+                return;
+            }
+            let pace = work();
+            match pace {
+                Pace::Done => moves.ended(id),
+                Pace::Later(problem) => moves.wait(id, problem),
+            }
+            after(pace);
+        };
+        match kind {
+            LaneKind::Sending => {
+                let jobs = ledger.sending.iter();
+                for (blob, job) in jobs.filter(|(_, job)| job.problem.is_none()) {
+                    carry(blob, &|| self.send(blob, job));
+                }
+                self.delete_unneeded();
+            }
+            LaneKind::Taking => {
+                for (key, taking) in &ledger.taking {
+                    carry(key, &|| self.take(key, taking));
+                }
+            }
+        }
+    }
+
     fn unsent(&self, blob: &str) -> Pace {
         if self.desk.ledger().sending.contains_key(blob) {
             return Pace::Later(DropProblem::NotNow);
@@ -85,7 +194,8 @@ impl Lane<'_> {
         Pace::Done
     }
 
-    pub(super) fn send(&self, blob: &str, job: &Sending) -> Pace {
+    #[must_use]
+    pub fn send(&self, blob: &str, job: &Sending) -> Pace {
         if self.desk.now().saturating_sub(job.at) >= SENDING_KEPT_MS {
             return self.fail(blob, job, DropProblem::GivenUp);
         }
@@ -129,7 +239,7 @@ impl Lane<'_> {
         Pace::Done
     }
 
-    pub(super) fn delete_unneeded(&self) {
+    pub fn delete_unneeded(&self) {
         for blob in self.desk.ledger().unneeded_blobs() {
             if self.desk.stopped() {
                 return;
@@ -204,7 +314,8 @@ impl Lane<'_> {
         Ok(())
     }
 
-    pub(super) fn take(&self, key: &str, taking: &Taking) -> Pace {
+    #[must_use]
+    pub fn take(&self, key: &str, taking: &Taking) -> Pace {
         let (id, file) = (text_id(key), &taking.file.0);
         if let Some(path) = taking.saving.as_deref().map(Path::new)
             && (!self.shelf.has_partial(id) || is_the_file(path, file))

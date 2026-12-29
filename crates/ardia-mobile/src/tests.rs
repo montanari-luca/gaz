@@ -567,6 +567,7 @@ async fn a_phone_session_joins_the_mac_folder_and_announces_the_view() {
         secret: entropy.clone(),
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let started = core
         .start_sync(start.clone(), Arc::clone(&folder), Arc::clone(&store))
@@ -927,6 +928,7 @@ async fn a_cancel_that_lands_while_a_cycle_waits_its_turn_stops_that_cycle() {
         secret: entropy,
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -983,6 +985,7 @@ async fn sync_calls_waiting_on_a_long_cycle_never_starve_the_rest_of_the_core() 
         secret: entropy,
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -1022,6 +1025,7 @@ fn a_sync_start_never_prints_its_key() {
         secret: vec![0xab; 32],
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: true,
+        parcels: None,
     };
     let printed = format!("{start:?}");
     assert!(!printed.contains("171"), "{printed}");

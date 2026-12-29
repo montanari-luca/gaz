@@ -8,6 +8,8 @@ use crate::vault::{Vault, VaultError};
 use ardia_sync_merge::clocks::ClockSource;
 use ardia_sync_merge::scope::as_float;
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, TransportError};
+use ardia_sync_protocol::drops::ledger::Texts;
+use ardia_sync_protocol::drops::shelf::SealedTexts;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -57,6 +59,7 @@ pub(super) struct EngineHost<'a> {
     pub(super) timed_out: Cell<bool>,
     pub(super) file_ids: &'a IdSource,
     pub(super) clocks: &'a ClockSource,
+    pub(super) texts: Option<SealedTexts<'a>>,
 }
 
 impl EngineHost<'_> {
@@ -69,6 +72,10 @@ impl EngineHost<'_> {
 }
 
 impl Host for EngineHost<'_> {
+    fn texts(&self) -> Option<&dyn Texts> {
+        self.texts.as_ref().map(|texts| texts as &dyn Texts)
+    }
+
     fn passed_ms(&self) -> Millis {
         (self.clocks)().passed
     }

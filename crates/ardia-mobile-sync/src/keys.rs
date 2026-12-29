@@ -60,6 +60,10 @@ impl SyncKeys {
         }
     }
 
+    pub(crate) fn core(&self) -> &ardia_sync_core::SyncKeys {
+        &self.inner
+    }
+
     #[must_use]
     pub fn material(&self) -> Zeroizing<[u8; MATERIAL_BYTES]> {
         self.inner.material()

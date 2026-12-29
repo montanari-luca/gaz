@@ -2,6 +2,7 @@ mod actions;
 mod host;
 mod journal;
 mod moving;
+mod parcels;
 
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
@@ -14,6 +15,7 @@ use crate::store::{LocalFile, LocalStore};
 use crate::vault::{Limits, Vault};
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
 use ardia_sync_merge::{Millis, TransportError};
+use ardia_sync_protocol::drops::shelf::Shelf;
 use host::{EngineHost, SealedRead, read_fresh, read_sealed, write_sealed};
 use journal::Origin;
 use parking_lot::Mutex;
@@ -26,6 +28,10 @@ use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 pub use journal::{JournalEntry, SyncJournal};
+pub use parcels::{
+    ArrivedText, Carrier, CarryNotice, CarryWatcher, Enclosure, ParcelToSend, ProfileParcels,
+    ReceivedFile,
+};
 
 pub type IdSource = Arc<dyn Fn() -> Result<String, SyncError> + Send + Sync>;
 
@@ -35,6 +41,7 @@ pub struct EngineOptions {
     pub chain_seen: bool,
     pub clocks: ClockSource,
     pub file_ids: IdSource,
+    pub shelf: Option<Arc<Shelf>>,
 }
 
 impl Default for EngineOptions {
@@ -44,6 +51,7 @@ impl Default for EngineOptions {
             chain_seen: false,
             clocks: Arc::new(Clocks::read),
             file_ids: Arc::new(crate::keys::new_device_id),
+            shelf: None,
         }
     }
 }
@@ -85,6 +93,7 @@ pub struct LocalBrowsing {
     pub visits: Option<Vec<LocalVisitRecord>>,
     pub fetched_due: Vec<String>,
     pub opens_schedules: bool,
+    pub takes_drops: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -127,6 +136,7 @@ pub struct CycleOutcome {
     pub received: Vec<ReceivedTab>,
     pub history_removed: Vec<HistoryRemoval>,
     pub visits_due: Vec<String>,
+    pub texts: Vec<ArrivedText>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -141,6 +151,7 @@ impl CycleOutcome {
             received: Vec::new(),
             history_removed: Vec::new(),
             visits_due: Vec::new(),
+            texts: Vec::new(),
             pending: 0,
             published: 0,
             changed: 0,
@@ -308,6 +319,11 @@ impl SyncEngine {
             timed_out: Cell::new(false),
             file_ids: &self.options.file_ids,
             clocks: &self.options.clocks,
+            texts: self
+                .options
+                .shelf
+                .as_ref()
+                .map(|shelf| shelf.texts(self.keys.core())),
         };
         let out = body(&mut self.companion, &host, now);
         (out, host.timed_out.get())
@@ -452,6 +468,7 @@ impl SyncEngine {
             },
             can: Abilities {
                 schedules: local.opens_schedules,
+                drops: local.takes_drops && self.options.shelf.is_some(),
             },
         };
         let (result, timed_out) = self.with_host(|companion, host, now| {
@@ -506,6 +523,7 @@ impl SyncEngine {
                 })
                 .collect(),
             visits_due: output.visits_due,
+            texts: self.told_texts(&output.texts),
             pending: output.pending,
             published: output.published as u64,
             changed: output.changed as u64,
@@ -563,6 +581,9 @@ impl SyncEngine {
             self.store.remove(file).ok();
         }
         *self.journal.borrow_mut() = SyncJournal::default();
+        if let Some(shelf) = &self.options.shelf {
+            shelf.clear();
+        }
     }
 
     pub fn set_aside(&mut self, reason: &str) {

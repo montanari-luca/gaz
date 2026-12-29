@@ -7,6 +7,7 @@ use crate::collate::locale_compare;
 use crate::js;
 use ardia_sync_merge::order::folder_children;
 use ardia_sync_merge::{IndexMap, ScopeState};
+use ardia_sync_protocol::drops::TAKES_DROPS;
 use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -35,6 +36,7 @@ impl DeviceKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(clippy::struct_excessive_bools)]
 pub struct ViewDevice {
     pub id: String,
     pub name: String,
@@ -44,6 +46,8 @@ pub struct ViewDevice {
     pub can_receive_tabs: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub opens_schedules: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub takes_drops: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -517,6 +521,7 @@ pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
             is_current: id == me,
             can_receive_tabs: has_feature(v, "send"),
             opens_schedules: has_feature(v, OPENS_SCHEDULES),
+            takes_drops: has_feature(v, TAKES_DROPS),
             id: id.clone(),
         };
         devices.insert(id, device);

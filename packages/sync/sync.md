@@ -46,7 +46,8 @@ Code:
   - `devices.ts`: a `dev:` record's kind, whether it takes sent tabs, and its name and symbol.
   - `crates/ardia-sync/src/adapters/schedules.rs` (Rust only): `sched:` records.
   - `crates/ardia-sync/src/adapters/drops.rs` and `crates/ardia-sync/src/drops/` (Rust only): `drop:` records, and the
-    texts and files they name.
+    texts and files they name. The rules, the shelf and the carrying are in `crates/ardia-sync-protocol/src/drops/`, which
+    the phones use too.
   - `sentTabsAdapter.ts` and `sentTabs.ts`: `send:` records, and opening the tabs sent to this Mac.
   - `openTabs.ts`, `openTabsApply.ts`, `openTabsLocal.ts`, `openTabCloses.ts` and `openTabRecords.ts`: a profile's
     regular tabs when it syncs all open tabs (`otab:`), and the closes that go out with them.

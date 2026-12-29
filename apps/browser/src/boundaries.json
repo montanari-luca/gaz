@@ -2212,7 +2212,7 @@
       "guard": "A file dropped on the Send to Device sheet: only the first path is taken, and only while a device can be chosen and nothing is being sent; it is shown by name and size, and leaves this device only when the person clicks Send. file_to_send refuses folders, links to nothing, what can't be read and more than 100 MB, both here and again when sending",
       "checks": [
         "crates/ardia-ui/src/send_to_device/sheet.rs#view.take(path.clone(), window, cx)",
-        "crates/ardia-state/src/drops.rs#pub fn file_to_send",
+        "crates/ardia-sync-protocol/src/drops/parcel.rs#pub fn file_to_send",
         "crates/ardia-ui/src/tests/send_to_device.rs#a_dropped_file_goes_and_the_sheet_stays_to_show_it"
       ],
       "count": 3
@@ -2529,6 +2529,17 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters/drops.rs#DropsAdapter",
+      "source": "sync",
+      "guard": "DropRecord::from_value reads a drop: record as on a computer, with the same limits on text, name, size, hash, blob id and record keys; anything else is left alone. The parts open only under the sync keys, bound to their blob, number and count, and the file gets a name in the app's download folder only once its size and hash match, never over another file and never opened. Each record is taken at most once and none after 7 days. What the share extension leaves in the App Group is a letter of at most 64 KB and one regular file of at most 100 MB, never a link; a damaged one, one older than 7 days or one with an unreadable id is deleted unsent",
+      "checks": [
+        "crates/ardia-mobile-sync/src/companion/adapters/drops.rs#impl Adapter for DropsAdapter",
+        "crates/ardia-sync-protocol/src/drops.rs#pub fn from_value",
+        "crates/ardia-mobile-sync/tests/integration/drops.rs#a_file_arrives_whole_and_once_wherever_either_phone_or_the_relay_stops",
+        "crates/ardia-mobile/src/parcels_tests.rs#a_damaged_old_or_forged_hand_over_sends_nothing"
+      ]
+    },
+    {
       "id": "rust-sync-adapter:ardia-sync/src/adapters/schedules.rs#SchedulesAdapter",
       "source": "sync",
       "guard": "Scheduled::from_value reads a sched: record: only an address sendable_url takes (http or https with a host, at most 8192 UTF-16 units), a bounded title, an exact local time and a list of device ids; anything else is neither opened, listed nor deleted. At most 500 pages a profile are listed, and each opens at most once, within 24 hours of its time",
@@ -2546,10 +2557,10 @@
       "checks": [
         "crates/ardia-sync/src/adapters/drops.rs#impl Adapter for DropsAdapter",
         "crates/ardia-sync-protocol/src/drops.rs#pub fn from_value",
-        "crates/ardia-sync/src/drops/ledger_tests.rs#a_file_reaches_both_devices_once_and_is_deleted_only_then_in_every_order",
-        "crates/ardia-sync/src/drops/quit_tests.rs#a_file_arrives_whole_and_once_whenever_the_app_quits_even_twice",
-        "crates/ardia-sync/src/drops/quit_tests.rs#a_file_whose_bytes_are_not_the_announced_ones_never_shows_up",
-        "crates/ardia-sync/src/drops/quit_tests.rs#a_part_out_of_place_is_never_accepted"
+        "crates/ardia-sync-protocol/src/drops/ledger_tests.rs#a_file_reaches_both_devices_once_and_is_deleted_only_then_in_every_order",
+        "crates/ardia-sync-protocol/src/drops/quit_tests.rs#a_file_arrives_whole_and_once_whenever_the_app_quits_even_twice",
+        "crates/ardia-sync-protocol/src/drops/quit_tests.rs#a_file_whose_bytes_are_not_the_announced_ones_never_shows_up",
+        "crates/ardia-sync-protocol/src/drops/quit_tests.rs#a_part_out_of_place_is_never_accepted"
       ]
     },
     {

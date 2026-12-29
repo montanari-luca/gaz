@@ -9,12 +9,13 @@ use ardia_mobile_sync::companion::view::{
     ViewProfile, ViewTab,
 };
 use ardia_mobile_sync::companion::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
-use ardia_mobile_sync::engine::FolderCheck;
+use ardia_mobile_sync::engine::{ArrivedText, CarryNotice, Enclosure, FolderCheck, ParcelToSend};
 use ardia_mobile_sync::relay::{RelayMethod, RelayReply, RelayRequest};
 use ardia_mobile_sync::{
     ChainStatus, FolderEntry, HistoryRemoval, LocalBrowsing, LocalFile, LocalTabRecord,
     LocalVisitRecord, ReceivedTab,
 };
+use ardia_sync_protocol::drops::DropProblem;
 
 #[uniffi::remote(Record)]
 pub struct FolderEntry {
@@ -30,6 +31,7 @@ pub enum RelayMethod {
     Get,
     Put,
     Post,
+    Delete,
 }
 
 #[uniffi::remote(Record)]
@@ -106,6 +108,8 @@ pub struct LocalBrowsing {
     pub fetched_due: Vec<String>,
     #[uniffi(default = false)]
     pub opens_schedules: bool,
+    #[uniffi(default = false)]
+    pub takes_drops: bool,
 }
 
 #[uniffi::remote(Record)]
@@ -142,6 +146,74 @@ pub struct ViewDevice {
     pub can_receive_tabs: bool,
     #[uniffi(default = false)]
     pub opens_schedules: bool,
+    #[uniffi(default = false)]
+    pub takes_drops: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct ArrivedText {
+    pub key: String,
+    pub from_device: Option<String>,
+    pub text: String,
+}
+
+#[uniffi::remote(Enum)]
+pub enum DropProblem {
+    NeedsRelay,
+    TooLarge,
+    NotAFile,
+    Unreadable,
+    NoDevice,
+    Unreachable,
+    DayLimit,
+    Full,
+    Refused,
+    GivenUp,
+    SetUpAnew,
+    Lost,
+    Damaged,
+    Expired,
+    NoSpace,
+    NoFolder,
+    NotNow,
+}
+
+#[uniffi::remote(Enum)]
+pub enum Enclosure {
+    Text { text: String },
+    File { path: String, name: String },
+}
+
+#[uniffi::remote(Record)]
+pub struct ParcelToSend {
+    pub profile_sync_id: String,
+    pub to: Option<Vec<String>>,
+    pub what: Enclosure,
+    #[uniffi(default = None)]
+    pub handed_over: Option<String>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum CarryNotice {
+    Received {
+        key: String,
+        from_device: Option<String>,
+        path: String,
+    },
+    NotReceived {
+        key: String,
+        from_device: Option<String>,
+        name: String,
+        problem: DropProblem,
+    },
+    Sent {
+        name: String,
+        to: Vec<String>,
+    },
+    NotSent {
+        name: String,
+        problem: DropProblem,
+    },
 }
 
 #[uniffi::remote(Record)]

@@ -1,23 +1,15 @@
-mod carry;
 pub(crate) mod ledger;
-#[cfg(test)]
-mod ledger_tests;
-#[cfg(test)]
-mod quit_tests;
 mod sea;
-mod shelf;
-mod steps;
 
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ardia_state::ProfileId;
 use ardia_state::drops::{
-    Contents, DropFile, DropNotice, DropProblem, MOST_DEVICES, Parcel, Parcels, Stage, as_a_file,
-    file_to_send,
+    DropFile, DropNotice, DropProblem, MOST_DEVICES, Parcels, as_a_file, file_to_send,
 };
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{SendTo, SyncEngineView, SyncState, relay_address};
@@ -29,28 +21,12 @@ use crate::adapters::schedules::linked_scope;
 use crate::host::ENGINE_TIMEOUT;
 use crate::relay::Relay;
 use crate::{SyncEngine, now_ms, summary};
-use carry::{Desk, Lane, Pace, Way};
-use ledger::{Card, Ledger, Recent, Sending, Texts as _, text_id};
+pub(crate) use ardia_sync_protocol::drops::carry::LaneKind;
+use ardia_sync_protocol::drops::carry::{self, Desk, Lane, Moves, Pace, Way, dress};
+pub(crate) use ardia_sync_protocol::drops::shelf::SealedTexts;
+use ardia_sync_protocol::drops::shelf::Shelf;
+use ledger::{Card, InDoc as _, Ledger, Recent, Sending, Texts as _};
 use sea::RelaySea;
-pub(crate) use shelf::SealedTexts;
-use shelf::Shelf;
-
-const FIRST_PAUSE: Duration = Duration::from_secs(10);
-const LONGEST_PAUSE: Duration = Duration::from_secs(15 * 60);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LaneKind {
-    Sending,
-    Taking,
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct Moving {
-    done: u64,
-    waits: Option<DropProblem>,
-    tries: u32,
-    not_before: Option<Instant>,
-}
 
 #[derive(Default)]
 struct Turn {
@@ -60,7 +36,7 @@ struct Turn {
 
 pub struct Drops {
     pub(crate) shelf: Shelf,
-    moving: Mutex<HashMap<String, Moving>>,
+    moving: Moves,
     sending: Mutex<Turn>,
     taking: Mutex<Turn>,
 }
@@ -69,14 +45,14 @@ impl Drops {
     pub(crate) fn new(data_dir: &Path) -> Self {
         Self {
             shelf: Shelf::new(data_dir),
-            moving: Mutex::default(),
+            moving: Moves::default(),
             sending: Mutex::default(),
             taking: Mutex::default(),
         }
     }
 
     pub(crate) fn clear(&self) {
-        self.moving.lock().clear();
+        self.moving.clear();
         self.shelf.clear();
     }
 
@@ -105,56 +81,10 @@ impl Drops {
         !turn.is_running
     }
 
-    fn may_try(&self, id: &str) -> bool {
-        let moving = self.moving.lock();
-        let not_before = moving.get(id).and_then(|moving| moving.not_before);
-        not_before.is_none_or(|at| at <= Instant::now())
-    }
-
-    fn wait(&self, id: &str, problem: DropProblem) {
-        let mut all = self.moving.lock();
-        let moving = all.entry(id.to_owned()).or_default();
-        moving.waits = Some(problem);
-        let pause = FIRST_PAUSE.saturating_mul(1 << moving.tries.min(10));
-        moving.not_before = Some(Instant::now() + pause.min(LONGEST_PAUSE));
-        moving.tries += 1;
-    }
-
-    fn progress(&self, id: &str, done: u64) {
-        let mut all = self.moving.lock();
-        let moving = all.entry(id.to_owned()).or_default();
-        if done > moving.done {
-            moving.tries = 0;
-        }
-        moving.done = done;
-        moving.waits = None;
-    }
-
-    fn ended(&self, id: &str) {
-        self.moving.lock().remove(id);
-    }
-
-    fn try_again_now(&self) {
-        for moving in self.moving.lock().values_mut() {
-            moving.not_before = None;
-        }
-    }
-
     pub(crate) fn dress(&self, view: &mut SyncEngineView, keys: Option<&SyncKeys>) {
-        let moving = self.moving.lock();
+        let texts = keys.map(|keys| self.shelf.texts(keys));
         for parcels in view.parcels.values_mut() {
-            parcels.items.retain_mut(|parcel| {
-                if let Stage::Moving { done, waits, .. } = &mut parcel.stage
-                    && let Some(moving) = moving.get(&parcel.id)
-                {
-                    (*done, *waits) = (moving.done, moving.waits);
-                }
-                let Contents::Text(shown) = &mut parcel.what else {
-                    return true;
-                };
-                let text = keys.and_then(|keys| self.shelf.texts(keys).shown(text_id(&parcel.id)));
-                text.map(|text| *shown = text).is_some()
-            });
+            dress(&mut parcels.items, &self.moving, texts.as_ref());
         }
     }
 }
@@ -164,60 +94,9 @@ pub(crate) fn listed(
     scope: &str,
     name_of: impl Fn(&str) -> Option<String>,
 ) -> Parcels {
-    let ledger = Ledger::of(doc, scope);
-    let unnamed = || "Unknown Device".to_owned();
-    let going = ledger.sending.iter().map(|(blob, job)| Parcel {
-        id: blob.clone(),
-        to: job
-            .to
-            .iter()
-            .map(|id| name_of(id).unwrap_or_else(unnamed))
-            .collect(),
-        from: None,
-        at: job.at,
-        what: contents(&job.file, None),
-        stage: job
-            .problem
-            .map_or_else(|| waiting(&job.file), Stage::Failed),
-    });
-    let coming = ledger.taking.iter().map(|(key, taking)| Parcel {
-        id: key.clone(),
-        to: Vec::new(),
-        from: name_of(&taking.from),
-        at: taking.at,
-        what: contents(&taking.file, None),
-        stage: waiting(&taking.file),
-    });
-    let recent = ledger.recent.iter().map(|recent| Parcel {
-        id: recent.key.clone(),
-        to: Vec::new(),
-        from: name_of(&recent.from),
-        at: recent.at,
-        what: match &recent.file {
-            Some(file) => contents(file, recent.path.clone()),
-            None => Contents::Text(Arc::from("")),
-        },
-        stage: recent.problem.map_or(Stage::Here, Stage::Failed),
-    });
     Parcels {
         takes_files: doc.folder.as_deref().and_then(relay_address).is_some(),
-        items: going.chain(coming).chain(recent).collect(),
-    }
-}
-
-fn contents(file: &Card, path: Option<String>) -> Contents {
-    Contents::File {
-        name: file.0.name.clone(),
-        size: file.0.size,
-        path,
-    }
-}
-
-fn waiting(file: &Card) -> Stage {
-    Stage::Moving {
-        done: 0,
-        parts: file.0.parts(),
-        waits: None,
+        items: Ledger::of_doc(doc, scope).parcels(name_of),
     }
 }
 
@@ -249,7 +128,7 @@ impl Desk for EngineDesk<'_> {
     }
 
     fn ledger(&self) -> Ledger {
-        Ledger::of(&self.engine.doc.lock(), &self.scope)
+        Ledger::of_doc(&self.engine.doc.lock(), &self.scope)
     }
 
     fn edit(&self, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool {
@@ -279,7 +158,7 @@ impl Desk for EngineDesk<'_> {
     }
 
     fn progress(&self, id: &str, done: u64) {
-        self.engine.drops.progress(id, done);
+        self.engine.drops.moving.progress(id, done);
         self.engine.publish(None);
     }
 
@@ -341,10 +220,10 @@ impl SyncEngine {
 
     fn edit_drops(&self, scope: &str, change: &mut dyn FnMut(&mut Ledger) -> bool) -> bool {
         self.edit_doc_saved(|doc, _| {
-            let mut ledger = Ledger::of(doc, scope);
+            let mut ledger = Ledger::of_doc(doc, scope);
             let is_changed = change(&mut ledger);
             if is_changed {
-                ledger.store(doc, scope);
+                ledger.store_in(doc, scope);
             }
             is_changed
         })
@@ -462,7 +341,7 @@ impl SyncEngine {
             return Err(job.err().unwrap_or(DropProblem::NotNow));
         }
         self.publish(None);
-        self.drops.try_again_now();
+        self.drops.moving.try_again_now();
         self.carry_drops();
         Ok(())
     }
@@ -477,7 +356,7 @@ impl SyncEngine {
             None => ledger.forget_recent(),
         });
         if let Some(id) = id {
-            self.drops.ended(id);
+            self.drops.moving.ended(id);
         }
         self.publish(None);
         self.carry_drops();
@@ -505,16 +384,8 @@ impl SyncEngine {
     }
 
     fn has_work(&self, kind: LaneKind) -> bool {
-        self.drop_desks().iter().any(|desk| {
-            let ledger = desk.ledger();
-            match kind {
-                LaneKind::Sending => {
-                    ledger.sending.values().any(|job| job.problem.is_none())
-                        || !ledger.unneeded_blobs().is_empty()
-                }
-                LaneKind::Taking => !ledger.taking.is_empty(),
-            }
-        })
+        let desks = self.drop_desks();
+        desks.iter().any(|desk| desk.ledger().has_work(kind))
     }
 
     pub(crate) fn sweep_drops(&self) {
@@ -522,9 +393,10 @@ impl SyncEngine {
             let doc = self.doc.lock();
             let scopes = doc.extra.get("drops").and_then(Value::as_object);
             let scopes = scopes.into_iter().flat_map(|scopes| scopes.keys());
-            scopes
-                .flat_map(|scope| Ledger::of(&doc, scope).files_in_use())
-                .collect::<HashSet<String>>()
+            let in_use = scopes
+                .flat_map(|scope| Ledger::of_doc(&doc, scope).files_in_use())
+                .collect::<HashSet<String>>();
+            Some(in_use)
         });
     }
 
@@ -580,35 +452,12 @@ impl SyncEngine {
                 keys: &keys,
                 way: sea.as_ref().map_or(Way::Folder, |sea| Way::Relay(sea)),
             };
-            let ledger = desk.ledger();
-            match kind {
-                LaneKind::Sending => {
-                    let jobs = ledger.sending.iter();
-                    for (blob, job) in jobs.filter(|(_, job)| job.problem.is_none()) {
-                        self.after(blob, || lane.send(blob, job));
-                    }
-                    lane.delete_unneeded();
+            lane.run(kind, &self.drops.moving, &|pace| {
+                if pace == Pace::Done {
+                    self.schedule(Duration::ZERO);
                 }
-                LaneKind::Taking => {
-                    for (key, taking) in &ledger.taking {
-                        self.after(key, || lane.take(key, taking));
-                    }
-                }
-            }
+                self.publish(None);
+            });
         }
-    }
-
-    fn after(&self, id: &str, carry: impl FnOnce() -> Pace) {
-        if self.stopping() || self.host.quitting() || !self.drops.may_try(id) {
-            return;
-        }
-        match carry() {
-            Pace::Done => {
-                self.drops.ended(id);
-                self.schedule(Duration::ZERO);
-            }
-            Pace::Later(problem) => self.drops.wait(id, problem),
-        }
-        self.publish(None);
     }
 }

@@ -1,8 +1,8 @@
 use super::{APP, CycleInput, float, profile_scope};
 use crate::companion::adapters::{
-    BookmarksAdapter, DeviceAdapter, DeviceTabsAdapter, HISTORY_WINDOW_MS, HistoryAdapter,
-    LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS, SchedulesAdapter, SendsAdapter,
-    Shared, Work, history_expired,
+    BookmarksAdapter, DeviceAdapter, DeviceTabsAdapter, DropsAdapter, HISTORY_WINDOW_MS,
+    HistoryAdapter, LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS, SchedulesAdapter,
+    SendsAdapter, Shared, Work, history_expired,
 };
 use crate::companion::logins::LOGIN_SAVE_LIFETIME_MS;
 use crate::companion::state::{CompanionState, Num};
@@ -310,6 +310,16 @@ pub(super) fn scopes_run(
                 device: device.clone(),
                 scope: scope.clone(),
                 work: Arc::clone(work),
+            }));
+        }
+        if input.can.drops
+            && let Some(texts) = run.host.texts()
+        {
+            adapters.push(Box::new(DropsAdapter {
+                device: device.clone(),
+                scope: scope.clone(),
+                work: Arc::clone(work),
+                texts,
             }));
         }
         if owns_data {

@@ -2,15 +2,15 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use ardia_state::drops::{DropFile, DropProblem, KEPT_MS, PART_BYTES};
-use ardia_state::sync::SyncDoc;
-use ardia_state::sync_engine::sync_core::SyncKeys;
+use ardia_sync_core::SyncKeys;
+use serde_json::{Map, Value};
 use tempfile::TempDir;
 
 use super::carry::{Desk, Lane, Pace, Sea, Way};
 use super::ledger::{Card, Ledger, Recent, Sending, Taking};
 use super::shelf::Shelf;
 use super::steps::{self, point, quits_after};
+use super::{DropFile, DropProblem, KEPT_MS, PART_BYTES};
 use crate::relay::Problem;
 
 const SCOPE: &str = "p:one";
@@ -76,8 +76,8 @@ impl Sea for Relay {
 struct Device {
     data: TempDir,
     downloads: PathBuf,
-    saved: RefCell<SyncDoc>,
-    memory: RefCell<SyncDoc>,
+    saved: RefCell<Map<String, Value>>,
+    memory: RefCell<Map<String, Value>>,
     now: Cell<i64>,
     refuses_to_save: Cell<bool>,
     listed: RefCell<BTreeMap<String, PathBuf>>,
@@ -199,8 +199,8 @@ fn keys() -> SyncKeys {
 }
 
 fn contents() -> Vec<u8> {
-    let size = PART_BYTES as usize + 1_000;
-    (0..size).map(|n| (n % 251) as u8).collect()
+    let size = usize::try_from(PART_BYTES).unwrap() + 1_000;
+    (0..=250).cycle().take(size).collect()
 }
 
 fn lane<'a>(device: &'a Device, shelf: &'a Shelf, keys: &'a SyncKeys, sea: &'a Relay) -> Lane<'a> {
@@ -259,7 +259,7 @@ impl Sent {
         let lane = lane(&self.device, &self.shelf, keys, &self.sea);
         for (blob, job) in &self.device.ledger().sending {
             if job.problem.is_none() {
-                lane.send(blob, job);
+                let _ = lane.send(blob, job);
             }
         }
         lane.delete_unneeded();
@@ -268,7 +268,7 @@ impl Sent {
     fn restart(&self) {
         self.device.reload();
         let in_use = self.device.ledger().files_in_use();
-        self.shelf.sweep(|| in_use);
+        self.shelf.sweep(|| Some(in_use));
     }
 }
 
@@ -361,7 +361,7 @@ fn a_file_that_cannot_be_sent_says_why() {
         sent.run(&keys);
         assert_eq!(problem(&sent), Some(told));
         assert!(sent.device.ledger().blobs.is_empty());
-        assert!(sent.device.leftovers().is_empty());
+        assert_eq!(sent.device.leftovers(), Vec::<PathBuf>::new());
     }
     for (refusal, told) in [
         (Problem::DayLimit, DropProblem::DayLimit),
@@ -410,7 +410,7 @@ impl Received {
     fn run(&self, keys: &SyncKeys) {
         let lane = lane(&self.device, &self.shelf, keys, &self.sea);
         for (key, taking) in &self.device.ledger().taking {
-            lane.take(key, taking);
+            let _ = lane.take(key, taking);
         }
     }
 
@@ -418,7 +418,7 @@ impl Received {
         self.device.reload();
         self.device.has_no_half_file();
         let in_use = self.device.ledger().files_in_use();
-        self.shelf.sweep(|| in_use);
+        self.shelf.sweep(|| Some(in_use));
     }
 
     fn assert_here_once(&self, when: &str) {

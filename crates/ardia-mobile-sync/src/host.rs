@@ -1,4 +1,5 @@
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, Transport, TransportError};
+use ardia_sync_protocol::drops::ledger::Texts;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -37,6 +38,10 @@ pub trait Host {
         known: &[String],
     ) -> Result<RecoveryRead, TransportError> {
         self.read(scope, known).map(RecoveryRead::Listing)
+    }
+
+    fn texts(&self) -> Option<&dyn Texts> {
+        None
     }
 
     fn passed_ms(&self) -> Millis {

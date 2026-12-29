@@ -5,8 +5,8 @@ use ardia_state::tab_commands::{COMMAND, CommandNotice, TabCommand};
 use serde_json::Value;
 
 use super::CycleContext;
-use super::drops::Chain;
 use crate::commands::ledger::Waiting;
+use crate::drops::ledger::Chain;
 use crate::profile_scope;
 
 pub struct CommandsAdapter {

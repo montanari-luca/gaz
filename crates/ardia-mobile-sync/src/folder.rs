@@ -1,4 +1,5 @@
 use ardia_sync_core::vault::file_name;
+use ardia_sync_protocol::drops::carry::Sea;
 use parking_lot::Mutex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
@@ -51,6 +52,10 @@ pub trait SyncFolder: Send + Sync {
             self.remove(&format!("{directory}/.{id}.nns.icloud")).ok();
         }
         first.map_or(Ok(()), Err)
+    }
+
+    fn files(&self) -> Option<&dyn Sea> {
+        None
     }
 
     fn largest_payload(&self) -> Option<usize> {

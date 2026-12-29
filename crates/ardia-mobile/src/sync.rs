@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -8,12 +9,15 @@ use ardia_mobile_sync::{
     ChainStatus, CycleOutcome, EngineOptions, HistoryRemoval, LocalBrowsing, ReceivedTab,
     SyncEngine, SyncError,
 };
+use ardia_sync_protocol::drops::shelf::Shelf;
+use parcels::Parcels;
 use parking_lot::Mutex;
 use zeroize::Zeroizing;
 
 use ardia_mobile_store::now_ms;
 
 mod bridge;
+mod parcels;
 mod records;
 mod relay;
 
@@ -21,9 +25,10 @@ pub(crate) use bridge::{FolderBridge, StoreBridge};
 pub use bridge::{
     LocalStore, LocalStoreError, SyncFolder, SyncFolderError, sync_folder_at, sync_store_at,
 };
+pub use parcels::{ParcelStage, ParcelView, ProfileParcelViews, SharedParcels};
 pub use records::{
-    CachedSyncView, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart, SyncStarted,
-    SyncView,
+    CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,
+    SyncStarted, SyncView,
 };
 pub use relay::{
     RelayCheck, RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire,
@@ -101,6 +106,7 @@ pub struct SyncSession {
     engine: Arc<Mutex<SyncEngine>>,
     cancel: ardia_mobile_sync::CancelToken,
     device_id: String,
+    parcels: Option<Parcels>,
 }
 
 impl SyncSession {
@@ -115,6 +121,7 @@ impl SyncSession {
             secret,
             folder_identity,
             chain_seen,
+            parcels,
         } = start;
         let secret = Zeroizing::new(secret);
         checked_secret(&secret)?;
@@ -122,8 +129,12 @@ impl SyncSession {
         checked_text(&folder_identity, "folder identity")?;
         let options = EngineOptions {
             chain_seen,
+            shelf: parcels
+                .as_ref()
+                .map(|places| Arc::new(Shelf::new(Path::new(&places.shelf)))),
             ..EngineOptions::default()
         };
+        let secret_of_files = secret.clone();
         let opening_device = device_id.clone();
         let (engine, cached) = inner
             .worker
@@ -147,12 +158,16 @@ impl SyncSession {
             inner.spaces.learn(&snapshot.view, &inner.store, &inner.hub);
         }
         let lane = Lane::new("ardia-sync")?;
+        let parcels = parcels
+            .map(|places| Parcels::new(&inner, &engine, &secret_of_files, &places.downloads))
+            .transpose()?;
         let session = Arc::new(Self {
             inner,
             lane,
             engine,
             cancel,
             device_id,
+            parcels,
         });
         Ok(SyncStarted {
             session,

@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod cycle;
+mod drops;
 pub mod legacy;
 pub mod logins;
 pub mod pinned;
@@ -11,8 +12,8 @@ pub mod theme;
 pub mod view;
 
 pub use cycle::{
-    Abilities, BookmarkInput, CycleInput, CycleOutput, Mutation, ProfileKey, Received, Removal,
-    RemovalsDone, SendInput,
+    Abilities, ArrivedDrop, BookmarkInput, CycleInput, CycleOutput, Mutation, ProfileKey, Received,
+    Removal, RemovalsDone, SendInput,
 };
 pub use saves::LoginInput;
 pub use schedules::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};

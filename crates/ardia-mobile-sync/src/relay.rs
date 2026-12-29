@@ -5,6 +5,7 @@ use crate::keys::SyncKeys;
 use ardia_sync_core::vault::{Name, classify, file_name};
 use ardia_sync_merge::Millis;
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
+use ardia_sync_protocol::drops::carry::Sea;
 use ardia_sync_protocol::relay::joining::{LETTER_LIMIT, Letters, Posted, delivered, posted};
 use ardia_sync_protocol::relay::{
     BATCH_LIMIT, Index, MEDIA_LIMIT, METADATA_LIMIT, MOST_IDS, MOST_PAGES, Page, accepted,
@@ -29,12 +30,14 @@ const ASK_WAIT_MS: u32 = 12_000;
 const CARRY_WAIT_MS: u32 = 60_000;
 const SETTLED_LIMIT: usize = 1024;
 const SEALING_ROOM: usize = 4096;
+const LARGEST_PART: usize = 1_900_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RelayMethod {
     Get,
     Put,
     Post,
+    Delete,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -238,6 +241,21 @@ impl RelayFolder {
         most_bytes: usize,
         wait_ms: u32,
     ) -> Result<Vec<u8>, Trouble> {
+        let reply = self.ask(method, url, body, most_bytes, wait_ms)?;
+        if (200..=299).contains(&reply.status) {
+            return Ok(reply.body);
+        }
+        Err(self.refused(&reply).into())
+    }
+
+    fn ask(
+        &self,
+        method: RelayMethod,
+        url: &str,
+        body: Option<&[u8]>,
+        most_bytes: usize,
+        wait_ms: u32,
+    ) -> Result<RelayReply, Trouble> {
         self.admit()?;
         let reply = self.wire.send(RelayRequest {
             method,
@@ -248,21 +266,37 @@ impl RelayFolder {
             most_bytes: most_bytes as u64,
             wait_ms,
         });
-        let reply = match reply {
-            Ok(reply) if reply.body.len() <= most_bytes => reply,
-            Ok(_) | Err(RelayLost::TooLong) => return Err(Problem::Invalid.into()),
-            Err(RelayLost::Stopped) => return Err(Trouble::Stopped),
-            Err(RelayLost::Unreachable) => return Err(Problem::Unavailable.into()),
-        };
-        if (200..=299).contains(&reply.status) {
-            return Ok(reply.body);
+        match reply {
+            Ok(reply) if reply.body.len() <= most_bytes => Ok(reply),
+            Ok(_) | Err(RelayLost::TooLong) => Err(Problem::Invalid.into()),
+            Err(RelayLost::Stopped) => Err(Trouble::Stopped),
+            Err(RelayLost::Unreachable) => Err(Problem::Unavailable.into()),
         }
+    }
+
+    fn refused(&self, reply: &RelayReply) -> Problem {
         let problem = refusal(reply.status, error_code(&reply.body).as_deref());
         let now = (self.clocks)();
         if let Some(wait) = problem.pause_ms(now.wall) {
             *self.paused.lock() = Some((now.passed + wait, problem));
         }
-        Err(problem.into())
+        problem
+    }
+
+    fn settled(
+        &self,
+        method: RelayMethod,
+        path: &[&str],
+        body: Option<&[u8]>,
+        wait_ms: u32,
+    ) -> Result<(), Trouble> {
+        let url = endpoint(&self.address, path)?;
+        let send = || self.call(method, url.as_str(), body, SETTLED_LIMIT, wait_ms);
+        let reply = match send() {
+            Err(Trouble::Relay(Problem::Unavailable)) => send(),
+            reply => reply,
+        };
+        Ok(accepted(&reply?)?)
     }
 
     fn settle(
@@ -272,14 +306,7 @@ impl RelayFolder {
         body: Option<&[u8]>,
         wait_ms: u32,
     ) -> Result<(), FolderError> {
-        let url = endpoint(&self.address, path).map_err(|p| Trouble::from(p).on_the_folder())?;
-        let send = || self.call(method, url.as_str(), body, SETTLED_LIMIT, wait_ms);
-        let reply = match send() {
-            Err(Trouble::Relay(Problem::Unavailable)) => send(),
-            reply => reply,
-        };
-        reply
-            .and_then(|reply| Ok(accepted(&reply)?))
+        self.settled(method, path, body, wait_ms)
             .map_err(|trouble| {
                 let problem = match &trouble {
                     Trouble::Stopped => None,
@@ -496,12 +523,56 @@ impl SyncFolder for RelayFolder {
         Ok(())
     }
 
+    fn files(&self) -> Option<&dyn Sea> {
+        Some(self)
+    }
+
     fn largest_payload(&self) -> Option<usize> {
         Some(MEDIA_LIMIT - SEALING_ROOM)
     }
 
     fn knows_when_it_is_empty(&self) -> bool {
         true
+    }
+}
+
+impl Sea for RelayFolder {
+    fn place(&self) -> String {
+        format!("{}/{}", self.address, self.chain)
+    }
+
+    fn put(&self, blob: &str, part: u64, sealed: Vec<u8>) -> Result<(), Problem> {
+        if sealed.len() > LARGEST_PART {
+            return Err(Problem::TooLarge);
+        }
+        let path = ["drop", blob, &part.to_string()];
+        self.settled(RelayMethod::Put, &path, Some(&sealed), CARRY_WAIT_MS)
+            .map_err(Trouble::problem)
+    }
+
+    fn get(&self, blob: &str, part: u64) -> Result<Option<Vec<u8>>, Problem> {
+        let url = endpoint(&self.address, &["drop", blob, &part.to_string()])?;
+        let reply = self
+            .ask(
+                RelayMethod::Get,
+                url.as_str(),
+                None,
+                LARGEST_PART,
+                CARRY_WAIT_MS,
+            )
+            .map_err(Trouble::problem)?;
+        if (200..=299).contains(&reply.status) {
+            return Ok(Some(reply.body));
+        }
+        if reply.status == 404 && error_code(&reply.body).as_deref() == Some("none") {
+            return Ok(None);
+        }
+        Err(self.refused(&reply))
+    }
+
+    fn delete(&self, blob: &str) -> Result<(), Problem> {
+        self.settled(RelayMethod::Delete, &["drop", blob], None, ASK_WAIT_MS)
+            .map_err(Trouble::problem)
     }
 }
 
