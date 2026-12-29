@@ -42,7 +42,11 @@ struct BarSurface {
 }
 
 fn bar_surface(browser: &Browser, cx: &mut TestAppContext) -> BarSurface {
-    let bar = browser.drawn(cx, "command-panel");
+    surface_of(browser, cx, "command-panel")
+}
+
+fn surface_of(browser: &Browser, cx: &mut TestAppContext, selector: &'static str) -> BarSurface {
+    let bar = browser.drawn(cx, selector);
     cx.in_window(browser.handle.into(), |_, window, _| {
         let bar = bar.scale(window.scale_factor());
         let covers = |bounds: Bounds<ScaledPixels>| {
@@ -246,15 +250,19 @@ fn the_new_tab_search_box_is_glass_before_and_after_it_opens(cx: &mut TestAppCon
         browser.keys(cx, "escape");
         browser.keys(cx, "cmd-t");
         settle(&browser, cx);
-        let tint = GlassRole::CommandBar.opacity(dark);
-        let open = largest_glass(&browser, cx);
-        assert!(close(open, tint), "open, dark {dark}: {open:?}");
-        browser.keys(cx, "escape");
+        let glass = BarSurface {
+            frost: None,
+            glass: Some(GlassRole::CommandBar.opacity(dark)),
+        };
+        assert_eq!(bar_surface(&browser, cx), glass, "open, dark {dark}");
+        browser.open_peek(cx, "https://over-the-new-tab.test/", None);
         settle(&browser, cx);
-        if browser.bounds(cx, "ntp-bar").is_some() {
-            let resting = largest_glass(&browser, cx);
-            assert!(close(resting, tint), "resting, dark {dark}: {resting:?}");
-        }
+        assert!(!browser.view(cx, |view| view.panel.is_hero()));
+        assert_eq!(
+            surface_of(&browser, cx, "ntp-bar"),
+            glass,
+            "at rest, dark {dark}"
+        );
     }
 }
 
