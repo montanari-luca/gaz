@@ -82,6 +82,10 @@ public final class SyncCoordinator {
   @ObservationIgnored var currentSpace: () -> String? = { nil }
   @ObservationIgnored var background: any BackgroundWork = SystemBackgroundWork()
   @ObservationIgnored var onParcels: (([ParcelNotice]) -> Void)?
+  @ObservationIgnored var reasonToKeep: ((String) async -> TabStay?)?
+  @ObservationIgnored var onTabNotice: ((TabNotice) -> Void)?
+  public internal(set) var tabNotice: TabNotice?
+  var closingThere: [String: Set<String>] = [:]
 
   public init(runtime: CoreRuntime, paths: CorePaths, deviceName: String, secrets: SyncSecrets = .live) {
     self.runtime = runtime
@@ -501,6 +505,7 @@ public final class SyncCoordinator {
     cycleTask = nil
     await keepSchedule()
     if deadline == nil { carryParcels() }
+    if lastCycleSucceeded, deadline == nil, await doAsAsked() { Task { await cycleNow() } }
     if folderUnavailable, deadline == nil { await reopenFolder() }
     if lastCycleSucceeded, deadline == nil { await followMove() }
     return lastCycleSucceeded
@@ -575,6 +580,7 @@ public final class SyncCoordinator {
         if !notices.isEmpty { onReceivedTabs?(notices) }
       }
       tell(cycle.texts)
+      tell(cycle.heard)
     } catch {
       guard !isStopping, self.session === session else { return }
       relayProblem = place?.relay?.problem()
@@ -1073,6 +1079,7 @@ public final class SyncCoordinator {
     runtime.setSyncView(nil)
     onViewChanged?(nil)
     parcels = []
+    closingThere = [:]
     await keepSchedule()
     return true
   }
@@ -1105,7 +1112,7 @@ nonisolated enum LocalBrowsingBuilder {
       .prefix(tabLimit)
       .map { LocalTabRecord(url: $0.url, title: $0.title, lastActiveMs: $0.lastActiveMs, profileSyncId: $0.spaceId) }
     let visits = await recentVisits(client: client, since: now.unixMilliseconds - visitWindowMs)
-    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true)
+    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true, takesCommands: true)
   }
 
   static func recentVisits(client: CoreClient, since: Int64) async -> [LocalVisitRecord]? {

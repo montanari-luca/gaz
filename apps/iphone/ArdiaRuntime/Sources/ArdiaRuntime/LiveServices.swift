@@ -197,6 +197,20 @@ public final class LiveServices {
       notifications?.receivedTabs(notices)
     }
     sync.onOpenedScheduled = { [weak self] openings in self?.showOpenedScheduled(openings) }
+    sync.reasonToKeep = { [weak web] id in
+      guard let web else { return .unsaved }
+      return await web.reasonToKeep(tab: id, unsavedWork: unsavedWorkScript())
+    }
+    sync.onTabNotice = { [weak model, weak web] notice in
+      guard let model else { return }
+      switch notice {
+      case .brought, .closedHere:
+        model.refreshTabs()
+        web?.sync(with: model.tabs)
+      case .closing, .silent, .closed, .kept, .failed: break
+      }
+      model.toasts.show(.tabs(notice))
+    }
     sync.onParcels = { [weak notifications] notices in notifications?.received(notices) }
     OutboxObserver.install { [weak model, weak sync] in
       model?.ingestOutbox()

@@ -107,7 +107,7 @@ pub use crate::sync::{
     SyncSnapshot, SyncStart, SyncStarted, SyncView, TabsBrought, sync_check_folder,
     sync_entropy_of, sync_folder_at, sync_generate_entropy, sync_is_invite, sync_material_of,
     sync_new_device_id, sync_phrase_of, sync_prepare_fresh, sync_relay_address, sync_relay_name,
-    sync_store_at,
+    sync_store_at, unsaved_work_script,
 };
 pub use crate::ux::{
     BarFoldInput, BarFoldPolicy, BarGestureKind, BarPresentation, BarSurfaceState, PagerConfig,

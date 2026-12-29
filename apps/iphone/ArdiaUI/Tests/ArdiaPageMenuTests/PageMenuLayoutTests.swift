@@ -77,6 +77,19 @@ import Testing
     #expect(!isShown { _ in })
   }
 
+  @Test func yourDevicesFollowsTheSendRowsAndNeverShowsForPrivatePages() throws {
+    let shown = PageMenuLayout.groups(for: facts {
+      $0.sendsParcels = true
+      $0.listsDeviceTabs = true
+      $0.openLater = OpenLaterOffer()
+    }).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .yourDevices))
+    #expect(shown[index - 1] == .sendTextOrFile && shown[index + 1] == .openLater)
+    let isShown = { (set: (inout PageMenuFacts) -> Void) in PageMenuLayout.groups(for: self.facts(set)).flatMap(\.self).contains(.yourDevices) }
+    #expect(!isShown { $0.listsDeviceTabs = true; $0.isPrivate = true })
+    #expect(!isShown { _ in })
+  }
+
   @Test func openLaterFollowsTheSendRowAndNeverShowsForPrivatePages() throws {
     let offered = facts {
       $0.openLater = OpenLaterOffer()

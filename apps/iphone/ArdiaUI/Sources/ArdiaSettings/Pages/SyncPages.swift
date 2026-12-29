@@ -13,7 +13,9 @@ struct SyncPage: View {
   @State private var nameTask: Task<Void, Never>?
   @State private var editing: PageToOpenLater?
   @State private var isSending = false
+  @State private var isListingDevices = false
   @Environment(\.parcelDesk) private var parcelDesk
+  @Environment(\.deviceTabsDesk) private var deviceTabsDesk
   @State private var changeFailed = false
 
   private var sync: SyncSummary { services.sync }
@@ -130,6 +132,7 @@ struct SyncPage: View {
       }
     }
     sendToDevice
+    yourDevices
     scheduledPages
     Section {
       TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
@@ -189,6 +192,19 @@ struct SyncPage: View {
           .sheet(isPresented: $isSending) { SendSheet(desk: parcelDesk) }
       } footer: {
         Text("What you receive is listed there for 7 days. Files go to Downloads.")
+          .textRole(.tiny)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var yourDevices: some View {
+    if let deviceTabsDesk, !deviceTabsDesk.deviceTabs.isEmpty {
+      Section {
+        SettingsActionRow(title: String(localized: "Your Devices…"), systemImage: "macbook.and.iphone") { isListingDevices = true }
+          .sheet(isPresented: $isListingDevices) { DeviceTabsSheet(desk: deviceTabsDesk) }
+      } footer: {
+        Text("Bring the tabs open on another device here, or close one there.")
           .textRole(.tiny)
       }
     }

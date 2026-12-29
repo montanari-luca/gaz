@@ -197,6 +197,10 @@ public final class DownloadCenter: NSObject {
     ]
   }
 
+  func isDownloading(from webView: WKWebView) -> Bool {
+    downloads.values.contains { $0.download.webView === webView }
+  }
+
   public func acceptCancels(from links: SystemLinkCenter) {
     links.installDownloadCanceler { [weak self] id in self?.cancel(id) }
   }

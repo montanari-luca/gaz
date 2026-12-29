@@ -66,6 +66,18 @@ public final class SyncClient: Sendable {
         try await coreCall { try await session.answerSchedules(pages: pages, at: time) }
     }
 
+    public func commandsToDo() async throws(CoreError) -> [AskedHere] {
+        try await coreCall { try await session.commandsToDo() }
+    }
+
+    public func closeTabThere(url: String, on device: String, profile: String) async throws(CoreError) {
+        try await coreCall { _ = try await session.closeTabThere(url: url, deviceId: device, profileSyncId: profile) }
+    }
+
+    public func bringTabs(from device: String, profile: String) async throws(CoreError) -> TabsBrought {
+        try await coreCall { try await session.bringTabs(deviceId: device, profileSyncId: profile) }
+    }
+
     public func parcels() async throws(CoreError) -> [ProfileParcelViews] {
         try await coreCall { try await session.parcels() }
     }

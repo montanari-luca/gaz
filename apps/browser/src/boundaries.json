@@ -2450,6 +2450,19 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters/commands.rs#CommandsAdapter",
+      "source": "sync",
+      "guard": "The iPhone's half of the cmd: records, with the desktop's rules: Command::from_value reads a record and leaves anything malformed alone, and a request addressed to this phone counts for 10 minutes and once. It can only close tabs, never open or run anything: Store::answer_command closes a tab only if it is a regular tab of that profile that still shows the address, isn't pinned, and was looked at on the live page and found without changed fields, a call or a running download; a tab nobody looked at stays. An answer from a peer only picks one of the fixed notices",
+      "checks": [
+        "crates/ardia-mobile-sync/src/companion/adapters/commands.rs#impl Adapter for CommandsAdapter",
+        "crates/ardia-sync-protocol/src/commands.rs#pub fn from_value",
+        "crates/ardia-sync-protocol/src/commands/ledger_tests.rs#a_brought_tab_is_never_lost_and_closes_once_in_every_order_of_crashes_and_delays",
+        "crates/ardia-mobile-store/src/store_commands.rs#pub fn answer_command",
+        "apps/iphone/ArdiaRuntime/Tests/ArdiaRuntimeTests/DeviceTabsTests.swift#func keeps()",
+        "apps/iphone/ArdiaRuntime/Tests/ArdiaRuntimeTests/LeavingWorkTests.swift#func looksAtTheLivePage()"
+      ]
+    },
+    {
       "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters/history.rs#HistoryAdapter",
       "source": "sync",
       "guard": "Port of sync-adapter:historyAdapter.ts#historyAdapter for the native iPhone: a peer's history value is read only for its visit times (kept_times keeps finite numbers, at most MAX_VISIT_TIMES) to decide whether this phone republishes its own visit, and a tombstone only removes this phone's own entry for that URL; nothing is opened on receipt",

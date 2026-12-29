@@ -16,6 +16,20 @@ pub const OWN_KEPT_MS: i64 = 86_400_000;
 pub const OTHERS_KEPT_MS: i64 = 30 * 86_400_000;
 const MAX_ID: usize = 256;
 
+pub const UNSAVED_WORK: &str = r#"(() => {
+  const fields = Array.from(document.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]), textarea, select"));
+  const isOff = (o) => o.disabled || (o.parentElement.tagName === "OPTGROUP" && o.parentElement.disabled);
+  const repicked = (f) => {
+    const options = Array.from(f.options);
+    const marked = options.filter((o) => o.defaultSelected);
+    if (f.multiple || f.size > 1 || marked.length) return options.some((o) => o.selected !== (f.multiple ? o.defaultSelected : o === marked.at(-1)));
+    return ![options.find((o) => !o.disabled), options.find((o) => !isOff(o))].includes(options.find((o) => o.selected));
+  };
+  const changed = (f) => f.type === "checkbox" || f.type === "radio" ? f.checked !== f.defaultChecked : f.tagName === "SELECT" ? repicked(f) : f.value !== f.defaultValue;
+  const editing = document.activeElement && document.activeElement.isContentEditable;
+  return fields.some(changed) || !!editing;
+})()"#;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Verb {
     Close,

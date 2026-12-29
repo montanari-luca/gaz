@@ -497,20 +497,24 @@ public nonisolated final class CoreRuntime: CoreServices, CoreNavigationServices
   }
 
   @discardableResult
-  func changeTabs(_ change: (CoreClient) throws -> TabsChange) throws(ArdiaShell.CoreError) -> TabsChange {
+  func changeTabs<Change>(_ change: (CoreClient) throws -> Change) throws(ArdiaShell.CoreError) -> Change {
     guard let client else { throw .storage(code: .busy) }
-    let result: TabsChange
+    let result: Change
     do {
       result = try change(client)
     } catch {
       throw CoreMapping.error(folding: error)
     }
+    forgetCachedTabs(of: client)
+    return result
+  }
+
+  func forgetCachedTabs(of client: CoreClient) {
     state.withLock { state in
       guard state.client === client else { return }
       state.cacheGeneration &+= 1
       state.cachedTabs = nil
     }
-    return result
   }
 
   private func applyMobileWithSnapshot(

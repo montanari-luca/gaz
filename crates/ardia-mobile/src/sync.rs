@@ -26,7 +26,9 @@ pub(crate) use bridge::{FolderBridge, StoreBridge};
 pub use bridge::{
     LocalStore, LocalStoreError, SyncFolder, SyncFolderError, sync_folder_at, sync_store_at,
 };
-pub use commands::{AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought};
+pub use commands::{
+    AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, unsaved_work_script,
+};
 pub use parcels::{ParcelStage, ParcelView, ProfileParcelViews, SharedParcels};
 pub use records::{
     CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,

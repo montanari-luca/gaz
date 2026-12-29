@@ -53,6 +53,7 @@ public final class DemoPageMenuSource: PageMenuSource {
     case "devices":
       facts.sync = .paired(devices: [SendDevice(id: "mac", name: "MacBook Pro", kind: .mac), SendDevice(id: "imac", name: "iMac", kind: .mac)], isPinned: true)
       facts.sendsParcels = true
+      facts.listsDeviceTabs = true
       facts.openLater = OpenLaterOffer(places: [.everywhere, OpenPlace(label: OpenPlace.hereLabel, to: ["phone"]), OpenPlace(label: "MacBook Pro", to: ["mac"])], leftOut: "iMac")
     case "everything":
       facts.summarizeOffered = true

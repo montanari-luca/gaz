@@ -195,12 +195,12 @@
     },
     "other-devices-tabs": {
       "title": "Close a tab on another device, or bring all of its tabs here",
-      "core": "ardia-sync, ardia-sync-protocol",
+      "core": "ardia-sync, ardia-sync-protocol, ardia-mobile-sync",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:phones-take-sent-sites-only",
-      "android": "desktop-only:phones-take-sent-sites-only"
+      "iphone": "shared",
+      "android": "desktop-only:android-takes-sent-sites-only"
     },
     "page-translation": {
       "title": "Page translation",

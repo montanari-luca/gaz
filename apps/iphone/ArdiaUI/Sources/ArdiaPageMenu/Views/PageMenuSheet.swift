@@ -14,7 +14,9 @@ struct PageMenuSheet: View {
   @State private var feedbackTask: Task<Void, Never>?
   @State private var later: PageToOpenLater?
   @State private var isSending = false
+  @State private var isListingDevices = false
   @Environment(\.parcelDesk) private var parcelDesk
+  @Environment(\.deviceTabsDesk) private var deviceTabsDesk
 
   var body: some View {
     content
@@ -27,6 +29,9 @@ struct PageMenuSheet: View {
       }
       .sheet(isPresented: $isSending) {
         if let parcelDesk { SendSheet(desk: parcelDesk) }
+      }
+      .sheet(isPresented: $isListingDevices) {
+        if let deviceTabsDesk { DeviceTabsSheet(desk: deviceTabsDesk) }
       }
       .onDisappear {
         feedbackTask?.cancel()
@@ -63,7 +68,8 @@ struct PageMenuSheet: View {
           rows: rows, isLast: index == groups.count - 1, run: run,
           openSite: { if let site = facts.currentSite { openSite(site) } },
           openLater: { later = OpenLater.draft(url: facts.url, title: facts.title) },
-          sendParcel: { isSending = true })
+          sendParcel: { isSending = true },
+          showDevices: { isListingDevices = true })
       }
     }
   }

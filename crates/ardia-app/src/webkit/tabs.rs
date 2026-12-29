@@ -38,12 +38,7 @@ mod sleep;
 pub use back::confirm_for_back;
 use back::{LeftPages, MoveKey};
 
-pub const UNSAVED_WORK: &str = r#"(() => {
-  const fields = Array.from(document.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]), textarea, select"));
-  const changed = (f) => f.type === "checkbox" || f.type === "radio" ? f.checked !== f.defaultChecked : f.tagName === "SELECT" ? Array.from(f.options).some((o) => o.selected !== o.defaultSelected) : f.value !== f.defaultValue;
-  const editing = document.activeElement && document.activeElement.isContentEditable;
-  return fields.some(changed) || !!editing;
-})()"#;
+pub use ardia_state::tab_commands::UNSAVED_WORK;
 
 pub const UNSAVED_DEADLINE: Duration = Duration::from_millis(1500);
 pub const SITE_MOVE_SPACING: Duration = Duration::from_millis(engines::SITE_MOVE_SPACING_MS);

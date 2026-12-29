@@ -106,6 +106,7 @@ nonisolated public struct PageMenuFacts: Hashable, Sendable {
   public var readingList: PageMenuReadingList = .notOffered
   public var openLater: OpenLaterOffer?
   public var sendsParcels = false
+  public var listsDeviceTabs = false
 
   public var currentSite: PageMenuSite? {
     guard isWebPage, !SiteStore.normalize(site.host).isEmpty else { return nil }

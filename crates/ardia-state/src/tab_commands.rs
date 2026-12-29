@@ -1,6 +1,6 @@
 pub use ardia_sync_protocol::commands::{
-    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, TabCommand, Verb, answers_from_value,
-    answers_to_value,
+    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, TabCommand, UNSAVED_WORK, Verb,
+    answers_from_value, answers_to_value,
 };
 
 use crate::ids::{ProfileId, TabId};

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ardia_mobile_store::{Asked, BroughtPage, Store, TabHere, now_ms};
 use ardia_mobile_sync::companion::{CommandAnswers, DeviceCommand, PagesToAsk};
 use ardia_omnibox::safety::{UrlKind, UrlSource, validate_external_url};
-use ardia_sync_protocol::commands::{Command, PageAnswer, Stay, Verb, new_key};
+use ardia_sync_protocol::commands::{Command, PageAnswer, Stay, UNSAVED_WORK, Verb, new_key};
 
 use super::{SyncSession, checked_text};
 use crate::core::{Tabs, TabsChange};
@@ -64,6 +64,12 @@ impl From<DeviceCommand> for HeardBack {
             stays: answers.iter().flatten().filter_map(|a| a.stay).collect(),
         }
     }
+}
+
+#[uniffi::export]
+#[must_use]
+pub fn unsaved_work_script() -> String {
+    format!("return {UNSAVED_WORK}")
 }
 
 pub(super) struct StoredAnswers(pub(super) Arc<Store>);
