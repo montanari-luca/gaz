@@ -266,6 +266,11 @@ impl Palette {
         self.role_panel(id, GlassRole::CommandBar, radius, PanelHits::PassThrough)
     }
 
+    pub(crate) fn resting_command_bar(&self, radius: f32, inset: f32) -> gpui::Div {
+        let tint = GlassRole::CommandBar.tint(self.glass_panel_tint, self.dark);
+        crate::primitives::glass::liquid_glass_shell(radius, tint).p(px(inset))
+    }
+
     pub(crate) fn passive_control_panel(&self, id: impl Into<ElementId>, radius: f32) -> PagePanel {
         self.role_panel(id, GlassRole::Control, radius, PanelHits::PassThrough)
     }
