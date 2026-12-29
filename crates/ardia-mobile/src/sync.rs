@@ -30,7 +30,9 @@ pub use bridge::{
 pub use commands::{
     AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, unsaved_work_script,
 };
-pub use parcels::{ParcelStage, ParcelView, ProfileParcelViews, SharedParcels};
+pub use parcels::{
+    ParcelStage, ParcelView, ProfileParcelViews, SharedParcels, sync_forget_parcels,
+};
 pub use pick_up::{PageToContinue, page_to_continue};
 pub use records::{
     CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,

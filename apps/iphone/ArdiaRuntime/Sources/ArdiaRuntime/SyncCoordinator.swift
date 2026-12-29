@@ -147,6 +147,7 @@ public final class SyncCoordinator {
     await replayLegacyInbox()
     guard !Task.isCancelled else { return }
     guard let pairing = loadPairing() else {
+      if !pairingUnread, SyncStopping.load(directory: paths.sync)?.pending != nil { deleteParcels() }
       Task { await self.retirePending() }
       if !pairingUnread { await keepSchedule() }
       return
@@ -1074,6 +1075,8 @@ public final class SyncCoordinator {
       }
       if !landed { try? await session.retire() }
     }
+    _ = await carrying?.value
+    deleteParcels()
     pairingStore.remove()
     if landed {
       try? SyncStopping.landed(pairing.deviceId, directory: paths.sync)
@@ -1086,7 +1089,6 @@ public final class SyncCoordinator {
     health = .off
     runtime.setSyncView(nil)
     onViewChanged?(nil)
-    parcels = []
     closingThere = [:]
     await keepSchedule()
     return true

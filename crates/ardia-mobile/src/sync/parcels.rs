@@ -349,6 +349,14 @@ impl SyncSession {
 }
 
 #[uniffi::export]
+pub fn sync_forget_parcels(shelf: String, group: Option<String>) {
+    Shelf::new(Path::new(&shelf)).clear();
+    if let Some(group) = group {
+        let _ = std::fs::remove_dir_all(Path::new(&group).join(HANDED_OVER));
+    }
+}
+
+#[uniffi::export]
 impl SyncSession {
     pub async fn parcels(&self) -> CoreResult<Vec<ProfileParcelViews>> {
         self.on_parcels(Vec::new(), |carrier| {

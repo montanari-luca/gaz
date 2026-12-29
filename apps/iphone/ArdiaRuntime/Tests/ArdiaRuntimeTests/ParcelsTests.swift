@@ -294,6 +294,52 @@ struct ParcelsTests {
     await two.close()
   }
 
+  @Test("Turning sync off without a connection deletes what waits, and nothing else ever does")
+  func turnsOffOffline() async throws {
+    let relay = try await LoopbackRelay()
+    defer { relay.stop() }
+    let (one, two) = try await Self.pair(relay)
+    let group = try #require(one.scratch.paths.appGroupSystem)
+    let kept = {
+      [one.scratch.paths.sync.appending(path: "Drops"), group.appending(path: "Parcels")].map { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+    }
+    let leave = { try ParcelHandover(directory: group).leave(text: "Bring bread", for: [two.id]) }
+    relay.answer { _ in .refusal(503, "busy") }
+    let (file, _) = try Self.file(1_000, in: one.scratch)
+    #expect(await one.coordinator.share(.file(file, name: "report.bin"), to: try Self.place(two, in: one.coordinator.sendOffer)) == nil)
+    await one.settle()
+    try leave()
+    #expect(kept() == [true, true])
+
+    await one.die()
+    let unpaired = await Phone(in: one.scratch, items: SyncSecretsTests.Items(), name: "One")
+    await unpaired.coordinator.start()
+    #expect(unpaired.coordinator.session == nil && kept() == [true, true], "a lost key deletes nothing")
+    await unpaired.die()
+
+    let pairing = one.scratch.paths.sync.appending(path: "pairing.json")
+    let aside = pairing.appendingPathExtension("aside")
+    try FileManager.default.moveItem(at: pairing, to: aside)
+    let forgetful = await Phone(in: one.scratch, items: one.items, name: "One")
+    await forgetful.coordinator.start()
+    #expect(forgetful.coordinator.session == nil && kept() == [true, true], "a missing file isn’t the person turning sync off")
+    await forgetful.die()
+    try FileManager.default.moveItem(at: aside, to: pairing)
+
+    let next = await Phone(in: one.scratch, items: one.items, name: "One")
+    await next.coordinator.start()
+    #expect(kept() == [true, true])
+    #expect(await next.coordinator.stop())
+    #expect(kept() == [false, false] && next.coordinator.parcelItems.isEmpty)
+    #expect(SyncStopping.load(directory: one.scratch.paths.sync)?.pending != nil, "the relay hears about it later")
+
+    try leave()
+    let later = await next.again("One")
+    #expect(kept() == [false, false], "what was left while sync was being turned off goes too")
+    await later.close()
+    await two.close()
+  }
+
   @Test("Without a relay a file is refused in words and nothing is kept")
   func needsRelay() async throws {
     let phone = try await ScheduledPagesTests.Phone.connected()

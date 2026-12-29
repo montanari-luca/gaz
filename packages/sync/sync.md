@@ -857,7 +857,8 @@ place that is emptied again, and what one device writes there stays for everyone
   is told each time, on the iPhone also after a failed sync or a restart. A copy that only can't be read right now waits.
 - **Found again.** A device keeps the last 20 things it received for 7 days, texts sealed under `Drops/Texts`, and lists
   them in the sheet with what is on its way. Clear forgets them; a file stays in the download folder. Turning sync off
-  deletes `Drops`.
+  deletes `Drops`, on the iPhone also what the share sheet left, with or without a connection. Nothing else deletes them:
+  being signed out, a missing file or an error isn't turning sync off.
 - **When it can't.** A full relay, Cloudflare's daily limit or no connection only wait, and the sheet says which. After a
   failure a file waits 10 s, then longer each time up to 15 minutes. On the iPhone it goes at once when the person sends
   something or taps Sync Now, or when the network is back or another one. A file

@@ -171,6 +171,11 @@ extension SyncCoordinator {
     await cycleNow()
   }
 
+  func deleteParcels() {
+    syncForgetParcels(shelf: paths.sync.path(percentEncoded: false), group: paths.appGroupSystem?.path(percentEncoded: false))
+    parcels = []
+  }
+
   func loadParcels() async {
     guard let session, let next = try? await session.parcels(), self.session === session, !isStopping else { return }
     if next != parcels { parcels = next }

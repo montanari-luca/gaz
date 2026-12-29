@@ -341,6 +341,36 @@ async fn a_text_goes_out_and_can_be_forgotten_where_it_arrived() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn turning_sync_off_forgets_what_waits_and_what_was_shared_and_nothing_else() {
+    let pair = Pair::new(28).await;
+    pair.meet().await;
+    let phone = &pair.one;
+    phone.hand_over("photo", &letter(false), b"a photo");
+    phone.hand_over(".half", &letter(false), b"half a photo");
+    let local = phone.dir.path().join("Local");
+    let group = phone.dir.path().join("Group");
+    let sealed = local.join("Drops").join("Texts").join("kept");
+    std::fs::create_dir_all(sealed.parent().unwrap()).unwrap();
+    for path in [
+        sealed,
+        local.join("pairing.json"),
+        group.join("Sync").join("snapshot.json"),
+    ] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"kept").unwrap();
+    }
+    for _ in 0..2 {
+        sync_forget_parcels(path_text(&local), Some(path_text(&group)));
+        assert!(!local.join("Drops").exists() && !phone.handed().exists());
+        assert!(local.join("pairing.json").exists());
+        assert!(group.join("Sync").join("snapshot.json").exists());
+    }
+    phone.hand_over("later", &letter(false), b"a photo");
+    sync_forget_parcels(path_text(&local), None);
+    assert_eq!(phone.left(), ["later"]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_folder_leaves_nothing_to_carry_running_or_paused() {
     let pair = Pair::new(24).await;
     pair.meet().await;

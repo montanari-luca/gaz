@@ -105,9 +105,9 @@ pub use crate::sync::{
     RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire, RelayWireError,
     SharedParcels, SyncAttention, SyncCycle, SyncFolder, SyncFolderError, SyncRelay, SyncSearch,
     SyncSession, SyncSnapshot, SyncStart, SyncStarted, SyncView, TabsBrought, page_to_continue,
-    sync_check_folder, sync_entropy_of, sync_folder_at, sync_generate_entropy, sync_is_invite,
-    sync_material_of, sync_new_device_id, sync_phrase_of, sync_prepare_fresh, sync_relay_address,
-    sync_relay_name, sync_store_at, unsaved_work_script,
+    sync_check_folder, sync_entropy_of, sync_folder_at, sync_forget_parcels, sync_generate_entropy,
+    sync_is_invite, sync_material_of, sync_new_device_id, sync_phrase_of, sync_prepare_fresh,
+    sync_relay_address, sync_relay_name, sync_store_at, unsaved_work_script,
 };
 pub use crate::ux::{
     BarFoldInput, BarFoldPolicy, BarGestureKind, BarPresentation, BarSurfaceState, PagerConfig,
