@@ -91,6 +91,8 @@ pub struct LocalTabRecord {
     pub title: String,
     pub last_active_ms: i64,
     pub profile_sync_id: Option<String>,
+    #[uniffi(default = None)]
+    pub used_at_ms: Option<i64>,
 }
 
 #[uniffi::remote(Record)]
@@ -113,6 +115,8 @@ pub struct LocalBrowsing {
     pub takes_drops: bool,
     #[uniffi(default = false)]
     pub takes_commands: bool,
+    #[uniffi(default = false)]
+    pub tells_use: bool,
 }
 
 #[uniffi::remote(Enum)]
@@ -288,6 +292,8 @@ pub struct ViewDeviceTabs {
     pub kind: DeviceKind,
     pub tabs: Vec<ViewTab>,
     pub last_seen: Option<i64>,
+    #[uniffi(default = None)]
+    pub used_at: Option<i64>,
 }
 
 #[uniffi::remote(Enum)]

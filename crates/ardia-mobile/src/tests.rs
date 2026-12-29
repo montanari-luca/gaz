@@ -515,6 +515,7 @@ pub(crate) fn phone_browsing() -> ardia_mobile_sync::LocalBrowsing {
             title: "Phone".to_owned(),
             last_active_ms: 1_790_812_700_000,
             profile_sync_id: None,
+            used_at_ms: None,
         }]),
         visits: None,
         fetched_due: Vec::new(),

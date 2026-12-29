@@ -293,13 +293,16 @@ pub(super) fn scopes_run(
             .as_ref()
             .map(|_| tabs_of.get(id).cloned().unwrap_or_default());
         let mut adapters: Vec<Box<dyn Adapter>> = vec![
-            Box::new(DeviceTabsAdapter::new(
-                (&device, &input.name),
-                tabs,
-                false,
-                &ghosts,
-                (&scope, &c.titles),
-            )),
+            Box::new(
+                DeviceTabsAdapter::new(
+                    (&device, &input.name),
+                    tabs,
+                    false,
+                    &ghosts,
+                    (&scope, &c.titles),
+                )
+                .telling_use(input.can.tells_use),
+            ),
             Box::new(SendsAdapter {
                 scope: scope.clone(),
                 work: Arc::clone(work),

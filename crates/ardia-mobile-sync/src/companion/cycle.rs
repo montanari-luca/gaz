@@ -32,6 +32,7 @@ pub struct Abilities {
     pub schedules: bool,
     pub drops: bool,
     pub commands: bool,
+    pub tells_use: bool,
 }
 
 impl Abilities {

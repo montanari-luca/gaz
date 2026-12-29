@@ -82,6 +82,7 @@ pub struct LocalTabRecord {
     pub title: String,
     pub last_active_ms: i64,
     pub profile_sync_id: Option<String>,
+    pub used_at_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,6 +102,7 @@ pub struct LocalBrowsing {
     pub opens_schedules: bool,
     pub takes_drops: bool,
     pub takes_commands: bool,
+    pub tells_use: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -176,6 +178,7 @@ fn local_tabs(tabs: &[LocalTabRecord]) -> Vec<LocalTab> {
             t: t.title.clone(),
             at: float(t.last_active_ms),
             p: t.profile_sync_id.clone(),
+            used: t.used_at_ms,
         })
         .collect()
 }
@@ -484,6 +487,7 @@ impl SyncEngine {
                 schedules: local.opens_schedules,
                 drops: local.takes_drops && self.options.shelf.is_some(),
                 commands: local.takes_commands && self.options.answers.is_some(),
+                tells_use: local.tells_use,
             },
         };
         let (result, timed_out) = self.with_host(|companion, host, now| {

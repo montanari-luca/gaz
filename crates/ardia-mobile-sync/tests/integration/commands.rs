@@ -84,6 +84,7 @@ impl Phone {
             title: "A page".into(),
             last_active_ms: START,
             profile_sync_id: Some(PROFILE.into()),
+            used_at_ms: None,
         });
         let local = LocalBrowsing {
             tabs: Some(tabs.collect()),

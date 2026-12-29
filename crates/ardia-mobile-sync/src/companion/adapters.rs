@@ -4,8 +4,10 @@ mod history;
 mod outbox;
 mod schedules;
 
+use super::last_use::put_used_first;
 use super::state::{Ack, BookmarkOp, PendingLogin, PendingSend, Stamps};
 use crate::js;
+use ardia_sync_merge::last_use::tell_use;
 use ardia_sync_merge::scope::ApplyRecords;
 use ardia_sync_merge::title_rest::TitleRest;
 use ardia_sync_merge::{Adapter, ExtractContext, Extraction, IndexMap, IndexSet, Millis};
@@ -48,6 +50,8 @@ pub struct LocalTab {
     pub at: f64,
     #[serde(default)]
     pub p: Option<String>,
+    #[serde(default)]
+    pub used: Option<Millis>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -203,6 +207,7 @@ pub struct DeviceTabsAdapter {
     old: Arc<HashSet<String>>,
     scope: String,
     titles: Titles,
+    tells_use: bool,
 }
 
 impl DeviceTabsAdapter {
@@ -221,7 +226,13 @@ impl DeviceTabsAdapter {
             old: Arc::new(ghost_keys("tabs:", ghosts)),
             scope: scope.to_owned(),
             titles: Arc::clone(titles),
+            tells_use: false,
         }
+    }
+
+    #[must_use]
+    pub fn telling_use(self, tells_use: bool) -> DeviceTabsAdapter {
+        DeviceTabsAdapter { tells_use, ..self }
     }
 }
 
@@ -246,19 +257,25 @@ impl Adapter for DeviceTabsAdapter {
         };
         let mut recent: Vec<&LocalTab> = tabs.iter().filter(|t| is_web_url(&t.u)).collect();
         recent.sort_by(|a, z| z.at.total_cmp(&a.at));
+        let (told, now) = (cx.base(&self.key), cx.now);
+        let used = if self.tells_use {
+            put_used_first(&mut recent, told.as_ref(), now)
+        } else {
+            None
+        };
         let list: Vec<Value> = recent
             .into_iter()
             .take(MAX_DEVICE_TABS)
             .map(|t| json!({ "u": t.u, "t": t.t }))
             .collect();
         let mut list = json!({ "n": self.name, "k": "phone", "tabs": list });
-        let (told, now) = (cx.base(&self.key), cx.now);
         let (rests, scope) = (Arc::clone(&self.titles), self.scope.clone());
         let titles = {
             let mut rests = rests.lock();
             let rest = rests.entry(scope.clone()).or_default();
             rest.hold(&mut list, told.as_ref(), now)
         };
+        tell_use(&mut list, told.as_ref(), used);
         let (values, mine) = (
             IndexMap::from_iter([(self.key.clone(), list)]),
             self.key.clone(),

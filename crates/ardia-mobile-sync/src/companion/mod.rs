@@ -2,6 +2,7 @@ pub mod adapters;
 mod commands;
 pub mod cycle;
 mod drops;
+mod last_use;
 pub mod legacy;
 pub mod logins;
 pub mod pinned;

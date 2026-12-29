@@ -26,6 +26,8 @@ pub struct SyncView {
     pub logins_truncated: bool,
     pub search: Option<SyncSearch>,
     pub look: Option<ardia_mobile_sync::companion::view::ViewLook>,
+    #[uniffi(default = None)]
+    pub continues: Option<bool>,
 }
 
 impl From<View> for SyncView {
@@ -50,6 +52,7 @@ impl From<View> for SyncView {
                     .collect(),
             }),
             look: view.look,
+            continues: view.continues,
         }
     }
 }

@@ -1,4 +1,5 @@
 mod asked;
+mod continued;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -106,6 +107,7 @@ pub(crate) fn phone_browsing() -> LocalBrowsing {
             title: "Phone tab".into(),
             last_active_ms: now - 2_000,
             profile_sync_id: None,
+            used_at_ms: None,
         }]),
         visits: Some(vec![LocalVisitRecord {
             url: PHONE_HISTORY.into(),

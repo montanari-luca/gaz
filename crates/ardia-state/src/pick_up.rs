@@ -1,4 +1,5 @@
-use ardia_sync_protocol::commands::CLOCKS_DIFFER_MS;
+pub use ardia_sync_protocol::pick_up::OFFERED_FOR_MS;
+use ardia_sync_protocol::pick_up::{LastUse, used_last};
 pub use ardia_sync_protocol::tabs::sendable_url;
 
 use crate::ids::WindowId;
@@ -6,8 +7,6 @@ use crate::model::Millis;
 use crate::state::BrowserState;
 use crate::sync_api::{DeviceKind, RemoteTabs};
 use crate::windows::WindowKind;
-
-pub const OFFERED_FOR_MS: Millis = 15 * 60_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PickUp {
@@ -17,10 +16,6 @@ pub struct PickUp {
     pub os: Option<String>,
     pub url: String,
     pub title: String,
-}
-
-fn is_recent(used_at: Millis, now: Millis) -> bool {
-    (-CLOCKS_DIFFER_MS..=OFFERED_FOR_MS).contains(&now.saturating_sub(used_at))
 }
 
 pub fn pick_up(
@@ -36,19 +31,24 @@ pub fn pick_up(
     if !may_offer {
         return None;
     }
-    let recent = devices
-        .iter()
-        .filter_map(|device| Some((device.used_at?, device)))
-        .filter(|(used_at, _)| is_recent(*used_at, now));
-    let (used_at, last) = recent.max_by_key(|(used_at, device)| (*used_at, &device.device_id))?;
-    let page = last.tabs.first().filter(|page| sendable_url(&page.url))?;
-    let mut here = state
-        .tabs
-        .values()
-        .filter(|tab| tab.profile_id == window.profile_id && !tab.live.peek && tab.url == page.url);
-    if here.any(|tab| tab.last_active_at >= used_at) {
-        return None;
-    }
+    let used_here_at = |url: &str| {
+        let here = state
+            .tabs
+            .values()
+            .filter(|tab| tab.profile_id == window.profile_id && !tab.live.peek && tab.url == url);
+        here.map(|tab| tab.last_active_at).max()
+    };
+    let last = used_last(
+        devices,
+        |device| LastUse {
+            device_id: &device.device_id,
+            used_at: device.used_at,
+            first_page: device.tabs.first().map(|page| page.url.as_str()),
+        },
+        now,
+        used_here_at,
+    )?;
+    let page = last.tabs.first()?;
     Some(PickUp {
         device_id: last.device_id.clone(),
         device: last.name.clone(),

@@ -19,6 +19,7 @@ use ardia_mobile_store::now_ms;
 mod bridge;
 mod commands;
 mod parcels;
+mod pick_up;
 mod records;
 mod relay;
 
@@ -30,6 +31,7 @@ pub use commands::{
     AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, unsaved_work_script,
 };
 pub use parcels::{ParcelStage, ParcelView, ProfileParcelViews, SharedParcels};
+pub use pick_up::{PageToContinue, page_to_continue};
 pub use records::{
     CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,
     SyncStarted, SyncView,

@@ -13,6 +13,7 @@ pub mod drops;
 pub mod history;
 pub mod local_files;
 pub mod logins;
+pub mod pick_up;
 pub mod place;
 pub mod relay;
 pub mod schedule;
