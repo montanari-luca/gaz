@@ -22,11 +22,16 @@ pub fn page_to_continue(
         let open = here.iter().filter(|tab| tab.url == url);
         open.map(|tab| tab.last_active_ms).max()
     };
-    let last = used_last(&devices, |device| LastUse {
-        device_id: &device.device_id,
-        used_at: device.used_at,
-        first_page: device.tabs.first().map(|page| page.url.as_str()),
-    }, now_ms, used_here_at)?;
+    let last = used_last(
+        &devices,
+        |device| LastUse {
+            device_id: &device.device_id,
+            used_at: device.used_at,
+            first_page: device.tabs.first().map(|page| page.url.as_str()),
+        },
+        now_ms,
+        used_here_at,
+    )?;
     let page = last.tabs.first()?;
     Some(PageToContinue {
         device_id: last.device_id.clone(),
