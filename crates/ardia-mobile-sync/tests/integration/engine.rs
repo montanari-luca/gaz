@@ -90,6 +90,7 @@ pub(crate) fn browsing(name: &str) -> LocalBrowsing {
             profile_sync_id: None,
         }]),
         fetched_due: Vec::new(),
+        ..LocalBrowsing::default()
     }
 }
 
@@ -108,7 +109,7 @@ fn mac_log(keys: &SyncKeys, folder: &MemoryFolder, scope: &str, seq: u64, ops: &
     );
 }
 
-fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
+pub(crate) fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
     let folder = Arc::new(MemoryFolder::new());
     let entropy = entropy(seed);
     let keys = SyncKeys::from_entropy(&entropy).unwrap();

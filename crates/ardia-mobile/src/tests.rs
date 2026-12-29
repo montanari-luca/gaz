@@ -518,6 +518,7 @@ pub(crate) fn phone_browsing() -> ardia_mobile_sync::LocalBrowsing {
         }]),
         visits: None,
         fetched_due: Vec::new(),
+        ..ardia_mobile_sync::LocalBrowsing::default()
     }
 }
 

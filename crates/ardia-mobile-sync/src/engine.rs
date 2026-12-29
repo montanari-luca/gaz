@@ -5,7 +5,7 @@ mod moving;
 
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
-use crate::companion::{Companion, CompanionError, CycleInput, LoadInput, View};
+use crate::companion::{Abilities, Companion, CompanionError, CycleInput, LoadInput, View};
 use crate::error::SyncError;
 use crate::folder::SyncFolder;
 use crate::host::ChainStatus;
@@ -84,6 +84,7 @@ pub struct LocalBrowsing {
     pub tabs: Option<Vec<LocalTabRecord>>,
     pub visits: Option<Vec<LocalVisitRecord>>,
     pub fetched_due: Vec<String>,
+    pub opens_schedules: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -448,6 +449,9 @@ impl SyncEngine {
                 let mut due = local.fetched_due.clone();
                 due.sort();
                 due
+            },
+            can: Abilities {
+                schedules: local.opens_schedules,
             },
         };
         let (result, timed_out) = self.with_host(|companion, host, now| {

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use ardia_omnibox::open_later::Day;
 pub use ardia_sync_protocol::schedule::{
-    ANSWERS_KEPT, DAY, LATE, OPENS_SCHEDULES, SCHEDULE, Scheduled, Turn, WallTime, turn,
+    ANSWERS_KEPT, DAY, Edits, LATE, OPENS_SCHEDULES, SCHEDULE, Scheduled, Turn, WallTime, turn,
 };
 
 use crate::actions::Action;

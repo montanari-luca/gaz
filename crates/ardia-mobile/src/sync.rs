@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ardia_mobile_sync::companion::send_state::SendState;
+use ardia_mobile_sync::companion::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
 use ardia_mobile_sync::engine::{CachedSnapshot, FolderCheck};
 use ardia_mobile_sync::{
     ChainStatus, CycleOutcome, EngineOptions, HistoryRemoval, LocalBrowsing, ReceivedTab,
@@ -279,6 +280,44 @@ impl SyncSession {
             checked_text(profile, "profile")?;
         }
         self.with_engine(move |engine| Ok(engine.send_state(&key, profile_sync_id.as_deref())?))
+            .await
+    }
+
+    pub async fn schedule(&self, page: PageToSchedule) -> CoreResult<()> {
+        for (text, field) in [
+            (&page.key, "key"),
+            (&page.profile_sync_id, "profile"),
+            (&page.url, "url"),
+            (&page.title, "title"),
+            (&page.opens, "time"),
+        ] {
+            checked_text(text, field)?;
+        }
+        for device in page.to.iter().flatten() {
+            checked_text(device, "device")?;
+        }
+        self.with_engine(move |engine| Ok(engine.schedule(&page)?))
+            .await
+    }
+
+    pub async fn cancel_schedule(&self, key: String, profile_sync_id: String) -> CoreResult<()> {
+        checked_text(&key, "key")?;
+        checked_text(&profile_sync_id, "profile")?;
+        self.with_engine(move |engine| Ok(engine.cancel_schedule(&key, &profile_sync_id)?))
+            .await
+    }
+
+    pub async fn scheduled(&self, at: LocalTime) -> CoreResult<Vec<ScheduledPage>> {
+        self.with_engine(move |engine| Ok(engine.scheduled(at)?))
+            .await
+    }
+
+    pub async fn answer_schedules(
+        &self,
+        pages: Vec<AnsweredPage>,
+        at: LocalTime,
+    ) -> CoreResult<()> {
+        self.with_engine(move |engine| Ok(engine.answer_schedules(&pages, at)?))
             .await
     }
 

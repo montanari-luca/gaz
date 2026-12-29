@@ -1,5 +1,6 @@
 mod history;
 mod outbox;
+mod schedules;
 
 use super::state::{Ack, BookmarkOp, PendingLogin, PendingSend, Stamps};
 use crate::js;
@@ -14,6 +15,7 @@ use std::sync::Arc;
 
 pub use history::{HistoryAdapter, ProfileVisit};
 pub use outbox::{BookmarksAdapter, LoginsAdapter, SendsAdapter};
+pub use schedules::SchedulesAdapter;
 
 pub use ardia_sync_protocol::history::{DAY_MS, HISTORY_WINDOW_MS, MAX_VISIT_TIMES};
 pub use ardia_sync_protocol::tabs::{MAX_DEVICE_TABS, SEND_LIFETIME_MS, is_web_url};
@@ -64,6 +66,7 @@ pub struct Work {
     pub visited: IndexMap<String, Stamps>,
     pub due: IndexMap<String, IndexMap<String, bool>>,
     pub removals: IndexMap<String, Vec<String>>,
+    pub schedules: super::schedules::Edits,
     pub(crate) removing: HashMap<String, HashSet<String>>,
 }
 
@@ -134,15 +137,22 @@ fn ghost_keys(prefix: &str, ghosts: &[String]) -> HashSet<String> {
 pub struct DeviceAdapter {
     key: String,
     name: String,
+    features: Vec<&'static str>,
     retiring: bool,
     old: Arc<HashSet<String>>,
 }
 
 impl DeviceAdapter {
-    pub fn new(device: &str, name: &str, retiring: bool, ghosts: &[String]) -> DeviceAdapter {
+    pub fn new(
+        (device, name): (&str, &str),
+        features: Vec<&'static str>,
+        retiring: bool,
+        ghosts: &[String],
+    ) -> DeviceAdapter {
         DeviceAdapter {
             key: format!("dev:{device}"),
             name: name.to_owned(),
+            features,
             retiring,
             old: Arc::new(ghost_keys("dev:", ghosts)),
         }
@@ -159,7 +169,7 @@ impl Adapter for DeviceAdapter {
         if !self.retiring {
             values.insert(
                 self.key.clone(),
-                json!({ "n": self.name, "k": "phone", "f": ["send"], "s": day_of(cx.now) }),
+                json!({ "n": self.name, "k": "phone", "f": self.features, "s": day_of(cx.now) }),
             );
         }
         let key = self.key.clone();

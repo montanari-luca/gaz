@@ -98,6 +98,9 @@ pub struct CompanionState {
     pub ghosts: Vec<Ghost>,
     pub sent: Stamps,
     pub published_sends: Stamps,
+    pub schedules: super::schedules::Edits,
+    pub answered: super::schedules::Answers,
+    pub opens_since: Option<Millis>,
     pub(crate) titles: Titles,
     pub other: Map<String, Value>,
 }
@@ -191,6 +194,9 @@ impl CompanionState {
             ghosts: field(&mut fields, "ghosts")?,
             sent: field(&mut fields, "sent")?,
             published_sends: field(&mut fields, "publishedSends")?,
+            schedules: field(&mut fields, "schedules")?,
+            answered: field(&mut fields, "answered")?,
+            opens_since: field(&mut fields, "opensSince")?,
             titles: Titles::default(),
             other: fields,
         })
@@ -229,6 +235,15 @@ impl CompanionState {
         out.insert("sent".into(), to_json(&self.sent));
         if !self.published_sends.is_empty() {
             out.insert("publishedSends".into(), to_json(&self.published_sends));
+        }
+        if !self.schedules.is_empty() {
+            out.insert("schedules".into(), to_json(&self.schedules));
+        }
+        if !self.answered.is_empty() {
+            out.insert("answered".into(), to_json(&self.answered));
+        }
+        if let Some(since) = self.opens_since {
+            out.insert("opensSince".into(), json!(since));
         }
         for (key, value) in &self.other {
             out.entry(key.clone()).or_insert_with(|| value.clone());
@@ -282,6 +297,9 @@ impl CompanionState {
             to_json(&self.ghosts),
             to_json(&self.sent),
             to_json(&self.published_sends),
+            to_json(&self.schedules),
+            to_json(&self.answered),
+            json!(self.opens_since),
         ]))
     }
 }

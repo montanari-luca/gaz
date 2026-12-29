@@ -1,5 +1,7 @@
+use std::collections::HashSet;
 use std::fmt;
 
+use ardia_sync_merge::{ExtractContext, IndexMap};
 use serde_json::{Map, Value};
 
 use crate::tabs::{MAX_SENT_TITLE, sendable_url};
@@ -9,6 +11,9 @@ pub const OPENS_SCHEDULES: &str = "sched";
 pub const DAY: i64 = 24 * 60;
 pub const LATE: i64 = DAY;
 pub const ANSWERS_KEPT: i64 = 90 * DAY;
+pub const OWN_KEPT: i64 = 8 * DAY;
+pub const OTHERS_KEPT: i64 = 30 * DAY;
+pub const MOST_LISTED: usize = 500;
 const MAX_DEVICES: usize = 64;
 const MAX_ID: usize = 128;
 const YEARS: std::ops::RangeInclusive<i64> = 1970..=9999;
@@ -212,6 +217,67 @@ impl Scheduled {
             .as_ref()
             .is_none_or(|to| to.iter().any(|id| id == device))
     }
+}
+
+pub type Edits = Map<String, Value>;
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Telling {
+    pub values: IndexMap<String, Value>,
+    pub deleted: HashSet<String>,
+}
+
+fn is_past_keeping(record: Option<&Value>, device: &str, now: WallTime) -> bool {
+    record.and_then(Scheduled::from_value).is_some_and(|page| {
+        let kept = if page.from == device {
+            OWN_KEPT
+        } else {
+            OTHERS_KEPT
+        };
+        now.since(page.opens) > kept
+    })
+}
+
+pub fn to_tell(edits: &mut Edits, device: &str, cx: &ExtractContext) -> Telling {
+    edits.retain(|key, edit| {
+        let told = cx.base(key).unwrap_or(Value::Null);
+        cx.queued(key) || told != *edit
+    });
+    let now = WallTime::at(cx.now, 0);
+    let mut telling = Telling::default();
+    for key in cx.base_keys(SCHEDULE) {
+        if !edits.contains_key(&key) && is_past_keeping(cx.base(&key).as_ref(), device, now) {
+            telling.deleted.insert(key);
+        }
+    }
+    for (key, edit) in &*edits {
+        if edit.is_null() {
+            telling.deleted.insert(key.clone());
+        } else {
+            telling.values.insert(key.clone(), edit.clone());
+        }
+    }
+    telling
+}
+
+pub fn forget_told(waiting: &mut Edits, sent: &Edits, keys: &HashSet<String>) {
+    waiting.retain(|key, edit| !keys.contains(key) || sent.get(key.as_str()) != Some(edit));
+}
+
+pub fn listed(
+    records: impl IntoIterator<Item = (String, Value)>,
+    edits: Edits,
+) -> Vec<(String, Scheduled)> {
+    let mut all: IndexMap<String, Value> = records.into_iter().collect();
+    all.extend(edits);
+    let mut pages: Vec<(String, Scheduled)> = all
+        .into_iter()
+        .filter_map(|(key, value)| Some((key, Scheduled::from_value(&value)?)))
+        .collect();
+    pages.sort_by(|a, b| (b.1.opens, &b.0).cmp(&(a.1.opens, &a.0)));
+    pages.truncate(MOST_LISTED);
+    pages.reverse();
+    pages
 }
 
 #[cfg(test)]

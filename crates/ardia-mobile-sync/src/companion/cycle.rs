@@ -8,6 +8,7 @@ use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
+use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,6 +22,20 @@ pub use mutations::{BookmarkInput, Mutation, ProfileKey, RemovalsDone, SendInput
 const APP: &str = "app";
 const GHOST_MS: f64 = 30.0 * 86_400_000.0;
 const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Abilities {
+    pub schedules: bool,
+}
+
+impl Abilities {
+    fn features(self) -> Vec<&'static str> {
+        let mut features = vec!["send"];
+        features.extend(self.schedules.then_some(OPENS_SCHEDULES));
+        features
+    }
+}
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +51,8 @@ pub struct CycleInput {
     pub visits: Option<Vec<LocalVisit>>,
     #[serde(default)]
     pub fetched_due: Vec<String>,
+    #[serde(default)]
+    pub can: Abilities,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -72,7 +89,7 @@ pub struct CycleOutput {
     pub saved: bool,
 }
 
-fn profile_scope(sync_id: &str) -> String {
+pub(super) fn profile_scope(sync_id: &str) -> String {
     format!("p:{sync_id}")
 }
 
@@ -134,6 +151,7 @@ fn take_work(c: &mut CompanionState) -> Shared {
         visited: std::mem::take(&mut c.visited),
         due: std::mem::take(&mut c.due),
         removals: std::mem::take(&mut c.removals),
+        schedules: std::mem::take(&mut c.schedules),
         ..Work::default()
     }))
 }
@@ -148,6 +166,8 @@ fn put_work(c: &mut CompanionState, work: &Shared) {
     c.visited = std::mem::take(&mut w.visited);
     c.due = std::mem::take(&mut w.due);
     c.removals = std::mem::take(&mut w.removals);
+    c.schedules = std::mem::take(&mut w.schedules);
+    c.schedules.retain(|_, edits| !edits.is_empty());
 }
 
 fn received_of(c: &mut CompanionState) -> Vec<Received> {
@@ -222,6 +242,9 @@ impl Companion {
     ) -> Result<CycleOutput, CompanionError> {
         let (now, passed) = (input.now.unwrap_or(now), host.passed_ms());
         let c = self.state_mut()?;
+        if input.can.schedules {
+            c.opens_since.get_or_insert(now);
+        }
         let history_removed = removals_of(c);
         let visits_due = due_of(c);
         let status = host.chain_status();

@@ -1,7 +1,7 @@
 use super::{HistoryRemoval, ReceivedTab, SyncEngine, float};
 use crate::companion::{
-    BookmarkInput, CompanionError, LoginInput, Mutation, ProfileKey, RemovalsDone, Saved,
-    SendInput, SendState,
+    AnsweredPage, BookmarkInput, CompanionError, LocalTime, LoginInput, Mutation, PageToSchedule,
+    ProfileKey, RemovalsDone, Saved, ScheduledPage, SendInput, SendState,
 };
 use crate::error::SyncError;
 use crate::keys::SyncKeys;
@@ -70,6 +70,48 @@ impl SyncEngine {
         self.companion
             .send_submitted(key)
             .map_err(|e| SyncError::Sync(e.to_string()))
+    }
+
+    pub fn schedule(&mut self, page: &PageToSchedule) -> Result<(), SyncError> {
+        self.check_live()?;
+        self.load()?;
+        let (result, _) =
+            self.with_host(|companion, host, now| companion.schedule(page, host, now));
+        mutated(result).map(|_| ())
+    }
+
+    pub fn cancel_schedule(&mut self, key: &str, profile_sync_id: &str) -> Result<(), SyncError> {
+        self.check_live()?;
+        self.load()?;
+        let page = ProfileKey {
+            profile: profile_sync_id.to_owned(),
+            key: key.to_owned(),
+        };
+        let (result, _) =
+            self.with_host(|companion, host, _| companion.cancel_schedule(&page, host));
+        mutated(result).map(|_| ())
+    }
+
+    pub fn scheduled(&mut self, at: LocalTime) -> Result<Vec<ScheduledPage>, SyncError> {
+        self.check_live()?;
+        self.load()?;
+        let (result, _) = self.with_host(|companion, host, _| companion.scheduled(at, host));
+        result.map_err(|e| SyncError::Sync(e.to_string()))
+    }
+
+    pub fn answer_schedules(
+        &mut self,
+        pages: &[AnsweredPage],
+        at: LocalTime,
+    ) -> Result<(), SyncError> {
+        self.check_live()?;
+        if pages.is_empty() {
+            return Ok(());
+        }
+        self.load()?;
+        let (result, _) =
+            self.with_host(|companion, host, _| companion.answer_schedules(pages, at, host));
+        saved(result)
     }
 
     pub fn acknowledge(&mut self, tabs: &[ReceivedTab]) -> Result<(), SyncError> {

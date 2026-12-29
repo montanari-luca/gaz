@@ -1,8 +1,8 @@
 use super::{APP, CycleInput, float, profile_scope};
 use crate::companion::adapters::{
     BookmarksAdapter, DeviceAdapter, DeviceTabsAdapter, HISTORY_WINDOW_MS, HistoryAdapter,
-    LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS, SendsAdapter, Shared, Work,
-    history_expired,
+    LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS, SchedulesAdapter, SendsAdapter,
+    Shared, Work, history_expired,
 };
 use crate::companion::logins::LOGIN_SAVE_LIFETIME_MS;
 use crate::companion::state::{CompanionState, Num};
@@ -201,8 +201,8 @@ pub(super) fn scopes_run(
         c,
         APP,
         vec![Box::new(DeviceAdapter::new(
-            &device,
-            &input.name,
+            (&device, &input.name),
+            input.can.features(),
             run.retiring,
             &ghosts,
         ))],
@@ -305,6 +305,13 @@ pub(super) fn scopes_run(
                 work: Arc::clone(work),
             }),
         ];
+        if input.can.schedules {
+            adapters.push(Box::new(SchedulesAdapter {
+                device: device.clone(),
+                scope: scope.clone(),
+                work: Arc::clone(work),
+            }));
+        }
         if owns_data {
             let mut sharing: Vec<String> = ids
                 .iter()

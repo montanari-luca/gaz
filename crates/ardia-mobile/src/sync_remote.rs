@@ -8,6 +8,7 @@ use ardia_mobile_sync::companion::view::{
     BookmarkRoot, DeviceKind, ViewBookmark, ViewDevice, ViewDeviceTabs, ViewHistory, ViewLook,
     ViewProfile, ViewTab,
 };
+use ardia_mobile_sync::companion::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
 use ardia_mobile_sync::engine::FolderCheck;
 use ardia_mobile_sync::relay::{RelayMethod, RelayReply, RelayRequest};
 use ardia_mobile_sync::{
@@ -103,6 +104,8 @@ pub struct LocalBrowsing {
     pub tabs: Option<Vec<LocalTabRecord>>,
     pub visits: Option<Vec<LocalVisitRecord>>,
     pub fetched_due: Vec<String>,
+    #[uniffi(default = false)]
+    pub opens_schedules: bool,
 }
 
 #[uniffi::remote(Record)]
@@ -137,6 +140,44 @@ pub struct ViewDevice {
     pub last_seen: Option<i64>,
     pub is_current: bool,
     pub can_receive_tabs: bool,
+    #[uniffi(default = false)]
+    pub opens_schedules: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct LocalTime {
+    pub ms: i64,
+    pub utc_offset_seconds: i32,
+}
+
+#[uniffi::remote(Record)]
+pub struct PageToSchedule {
+    pub key: String,
+    pub is_new: bool,
+    pub profile_sync_id: String,
+    pub url: String,
+    pub title: String,
+    pub opens: String,
+    pub to: Option<Vec<String>>,
+}
+
+#[uniffi::remote(Record)]
+pub struct ScheduledPage {
+    pub key: String,
+    pub profile_sync_id: String,
+    pub url: String,
+    pub title: String,
+    pub opens: String,
+    pub to: Option<Vec<String>>,
+    pub from_device_id: String,
+    pub is_for_here: bool,
+    pub is_due: bool,
+}
+
+#[uniffi::remote(Record)]
+pub struct AnsweredPage {
+    pub key: String,
+    pub opens: String,
 }
 
 #[uniffi::remote(Record)]

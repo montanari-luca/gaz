@@ -7,6 +7,7 @@ use crate::collate::locale_compare;
 use crate::js;
 use ardia_sync_merge::order::folder_children;
 use ardia_sync_merge::{IndexMap, ScopeState};
+use ardia_sync_protocol::schedule::OPENS_SCHEDULES;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::cmp::Ordering;
@@ -41,6 +42,8 @@ pub struct ViewDevice {
     pub last_seen: Option<i64>,
     pub is_current: bool,
     pub can_receive_tabs: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub opens_schedules: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -487,6 +490,12 @@ fn space_order(app: &ScopeState, me: &str) -> Vec<String> {
     newest.map_or_default(|(_, _, o)| o)
 }
 
+fn has_feature(device: &Value, feature: &str) -> bool {
+    js::field(device, "f")
+        .and_then(Value::as_array)
+        .is_some_and(|f| f.iter().any(|x| x == feature))
+}
+
 pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
     let Some(app) = scopes.get("app") else {
         return View::default();
@@ -506,9 +515,8 @@ pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
             kind: DeviceKind::of(js::field(v, "k")),
             last_seen: last_seen.get(id.as_str()).copied(),
             is_current: id == me,
-            can_receive_tabs: js::field(v, "f")
-                .and_then(Value::as_array)
-                .is_some_and(|f| f.iter().any(|x| x == "send")),
+            can_receive_tabs: has_feature(v, "send"),
+            opens_schedules: has_feature(v, OPENS_SCHEDULES),
             id: id.clone(),
         };
         devices.insert(id, device);

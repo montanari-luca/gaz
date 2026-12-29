@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use ardia_mobile_sync::companion::View;
+use ardia_mobile_sync::companion::{LocalTime, PageToSchedule, View};
 use ardia_mobile_sync::keys::SyncKeys;
 use ardia_mobile_sync::{
     ChainStatus, CycleOutcome, EngineOptions, FsFolder, LocalBrowsing, LocalStore, LocalTabRecord,
@@ -32,6 +32,7 @@ const FIFTH_PHONE: &str = "iphoneeeeeeeeeeeeeeeeeeeee";
 const SIXTH_PHONE: &str = "iphonegggggggggggggggggggg";
 const COMMANDED_PHONE: &str = "iphoneiiiiiiiiiiiiiiiiiiii";
 const SEVENTH_PHONE: &str = "iphonehhhhhhhhhhhhhhhhhhhh";
+const EIGHTH_PHONE: &str = "iphonejjjjjjjjjjjjjjjjjjjj";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
 const MAC_HISTORY: &str = "https://mac-history.example/";
@@ -111,6 +112,14 @@ pub(crate) fn phone_browsing() -> LocalBrowsing {
             profile_sync_id: None,
         }]),
         fetched_due: Vec::new(),
+        ..LocalBrowsing::default()
+    }
+}
+
+fn able_browsing() -> LocalBrowsing {
+    LocalBrowsing {
+        opens_schedules: true,
+        ..phone_browsing()
     }
 }
 
@@ -118,6 +127,7 @@ struct Phone {
     id: String,
     engine: PhoneEngine,
     entropy: Vec<u8>,
+    browsing: fn() -> LocalBrowsing,
 }
 
 impl Phone {
@@ -144,11 +154,19 @@ impl Phone {
             id: device.to_owned(),
             engine,
             entropy: entropy.to_vec(),
+            browsing: phone_browsing,
+        }
+    }
+
+    fn able(self) -> Phone {
+        Phone {
+            browsing: able_browsing,
+            ..self
         }
     }
 
     fn cycle(&mut self) -> CycleOutcome {
-        let outcome = self.engine.cycle(&phone_browsing(), false, None).unwrap();
+        let outcome = self.engine.cycle(&(self.browsing)(), false, None).unwrap();
         assert_eq!(outcome.status, ChainStatus::Ok);
         outcome
     }
@@ -440,6 +458,95 @@ fn a_phone_that_knows_nothing_of_scheduled_pages_keeps_them_and_opens_none() {
         .iter()
         .find(|d| d.id == FOURTH_PHONE);
     assert!(!target.unwrap().opens_schedules);
+}
+
+#[test]
+fn a_page_scheduled_on_a_phone_or_a_mac_is_listed_moved_and_canceled_on_both() {
+    let (folder, mac) = paired_mac();
+    let home = ProfileId::default_profile();
+    let mut phone = Phone::pair(&mac, folder.path(), EIGHTH_PHONE).able();
+    phone.cycle();
+    mac_cycles(&mac, 1);
+    let (profile, now) = (
+        sync_id_of(&mac),
+        LocalTime {
+            ms: now_ms(),
+            utc_offset_seconds: 0,
+        },
+    );
+    let page = |url: &str, to: Option<Vec<String>>| PageToOpen {
+        url: url.into(),
+        title: "Morning".into(),
+        opens: ardia_state::schedule::WallTime::parse("2099-01-02T06:00").unwrap(),
+        to,
+    };
+    assert!(
+        mac.engine
+            .schedule_page(&home, None, page(MAC_SENT, Some(vec![phone.id.clone()])))
+    );
+    mac_cycles(&mac, 2);
+    phone.cycle();
+    let [from_mac] = phone.engine.scheduled(now).unwrap().try_into().unwrap();
+    assert_eq!(
+        (from_mac.url.as_str(), from_mac.opens.as_str()),
+        (MAC_SENT, "2099-01-02T06:00")
+    );
+    assert!(from_mac.is_for_here && !from_mac.is_due);
+    let target = mac.engine.published().view.send_targets[&home].clone();
+    assert!(
+        target
+            .iter()
+            .any(|d| d.id == EIGHTH_PHONE && d.opens_schedules)
+    );
+
+    let moved = PageToSchedule {
+        key: from_mac.key.clone(),
+        is_new: false,
+        profile_sync_id: profile.clone(),
+        url: from_mac.url,
+        title: from_mac.title,
+        opens: "2099-01-02T08:30".into(),
+        to: from_mac.to,
+    };
+    phone.engine.schedule(&moved).unwrap();
+    phone.cycle();
+    mac_cycles(&mac, 2);
+    let on_the_mac = mac.engine.published().view.scheduled[&home].clone();
+    assert_eq!(on_the_mac.len(), 1);
+    assert_eq!(on_the_mac[0].key, from_mac.key);
+    assert_eq!(on_the_mac[0].page.opens.to_string(), "2099-01-02T08:30");
+    assert!(mac.engine.cancel_schedule(&home, &from_mac.key));
+    mac_cycles(&mac, 2);
+    phone.cycle();
+    assert!(phone.engine.scheduled(now).unwrap().is_empty());
+
+    let own = PageToSchedule {
+        key: "0b0e7a52-1111-4111-8111-000000000001".into(),
+        is_new: true,
+        profile_sync_id: profile.clone(),
+        url: PHONE_SENT.into(),
+        title: "Evening".into(),
+        opens: "2099-01-02T18:00".into(),
+        to: None,
+    };
+    phone.engine.schedule(&own).unwrap();
+    phone.cycle();
+    mac_cycles(&mac, 2);
+    let on_the_mac = mac.engine.published().view.scheduled[&home].clone();
+    let [on_the_mac] = on_the_mac.try_into().unwrap();
+    assert_eq!(on_the_mac.page.url, PHONE_SENT);
+    assert_eq!(
+        (on_the_mac.page.from.as_str(), &on_the_mac.page.to),
+        (EIGHTH_PHONE, &None)
+    );
+    phone
+        .engine
+        .cancel_schedule(&on_the_mac.key, &profile)
+        .unwrap();
+    phone.cycle();
+    mac_cycles(&mac, 2);
+    let left = mac.engine.published().view.scheduled;
+    assert!(left.get(&home).is_none_or(Vec::is_empty), "{left:?}");
 }
 
 #[test]

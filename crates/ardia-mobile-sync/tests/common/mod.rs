@@ -6,6 +6,7 @@
     clippy::indexing_slicing
 )]
 
+pub mod fuse;
 pub mod relay;
 
 use ardia_mobile_sync::host::{ChainStatus, Host};
