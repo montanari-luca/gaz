@@ -257,3 +257,102 @@ fn the_new_tab_search_box_is_glass_before_and_after_it_opens(cx: &mut TestAppCon
         }
     }
 }
+
+#[derive(Debug, PartialEq)]
+struct SettingsGround {
+    blurs_the_desktop: bool,
+    card: f32,
+    navigation: f32,
+}
+
+fn settings_ground(cx: &mut TestAppContext, blurs: bool, style: &str) -> SettingsGround {
+    use crate::UiHost;
+    use crate::mock::MockUiHost;
+    cx.update(crate::bind_global_keybindings);
+    let host = MockUiHost::fresh();
+    host.open_window(
+        ardia_state::windows::WindowKind::Main,
+        Some("https://news.example/story"),
+    )
+    .expect("a main window");
+    host.dispatch(ardia_state::Action::UpdateSettings {
+        patch: SettingsPatch::new().set("interfaceStyle", style),
+        from_sync: false,
+    });
+    let handle = super::support::settings_window(cx, host);
+    let mut visual = gpui::VisualTestContext::from_window(handle.into(), cx);
+    if blurs {
+        crate::look::note_liquid_glass_available(true);
+        visual.composite_mac_glass(true);
+    }
+    visual.update(|window, _| window.refresh());
+    visual.run_until_parked();
+    let card = visual.debug_bounds("settings-card").expect("the pane");
+    let fill_under = |quads: &[gpui::Quad], at: gpui::Point<ScaledPixels>, width: f32| {
+        quads
+            .iter()
+            .filter(|quad| {
+                quad.bounds.contains(&at) && (quad.bounds.size.width.0 - width).abs() <= 2.0
+            })
+            .find_map(|quad| quad.background.as_solid())
+            .map_or(0.0, |fill| fill.a)
+    };
+    let (quads, scale) = visual.update(|window, _| (window.painted_quads(), window.scale_factor()));
+    let card = card.scale(scale);
+    let card_fill = fill_under(
+        &quads,
+        gpui::point(
+            card.right() - ScaledPixels(4.0),
+            card.bottom() - ScaledPixels(4.0),
+        ),
+        card.size.width.0,
+    );
+    let navigation = fill_under(
+        &quads,
+        gpui::point(ScaledPixels(2.0), card.bottom() - ScaledPixels(4.0)),
+        crate::settings::NAV_WIDTH * scale,
+    );
+    let blurs_the_desktop = handle
+        .read_with(cx, |view, _| {
+            view.backdrop.shown().is_some_and(|spec| spec.see_through)
+        })
+        .expect("settings are open");
+    SettingsGround {
+        blurs_the_desktop,
+        card: card_fill,
+        navigation,
+    }
+}
+
+#[gpui::test]
+fn settings_show_the_desktop_only_with_the_glass_style_and_transparency_allowed(
+    cx: &mut TestAppContext,
+) {
+    let solid = SettingsGround {
+        blurs_the_desktop: false,
+        card: 1.0,
+        navigation: 1.0,
+    };
+    let shown = settings_ground(cx, true, "glass");
+    assert!(shown.blurs_the_desktop, "{shown:?}");
+    for wash in [shown.card, shown.navigation] {
+        assert!((0.4..0.8).contains(&wash), "{shown:?}");
+    }
+    assert_eq!(settings_ground(cx, true, "classic"), solid, "classic");
+    reduce_transparency(cx, true);
+    assert_eq!(settings_ground(cx, true, "glass"), solid, "reduced");
+    reduce_transparency(cx, false);
+}
+
+#[gpui::test]
+fn settings_stay_solid_where_the_window_cannot_blur(cx: &mut TestAppContext) {
+    let shown = settings_ground(cx, false, "glass");
+    assert_eq!(
+        shown,
+        SettingsGround {
+            blurs_the_desktop: false,
+            card: 1.0,
+            navigation: 1.0,
+        }
+    );
+}
