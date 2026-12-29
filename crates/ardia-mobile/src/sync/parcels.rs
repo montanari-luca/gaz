@@ -1,3 +1,4 @@
+use std::io::{ErrorKind, Read as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -150,66 +151,87 @@ struct Letter {
 }
 
 enum Handed {
-    Send(Box<ParcelToSend>),
-    Over,
     Later,
+    GivenUp(DropProblem),
+    NotOurs,
 }
 
-fn read_letter(folder: &Path) -> Option<Letter> {
-    let place = folder.join(LETTER);
-    let meta = std::fs::symlink_metadata(&place).ok()?;
-    if !meta.is_file() || meta.len() > LETTER_BYTES {
-        return None;
-    }
-    serde_json::from_slice(&std::fs::read(place).ok()?).ok()
-}
-
-fn open_handed(folder: &Path, id: &str, view: Option<&View>, space: Option<&str>) -> Handed {
-    let Some(letter) = read_letter(folder).filter(|letter| letter.v == 1) else {
-        return Handed::Over;
-    };
-    let content = folder.join(CONTENT);
-    let is_whole = std::fs::symlink_metadata(&content)
-        .is_ok_and(|meta| meta.is_file() && meta.len() <= MAX_FILE_BYTES);
-    let are_clean = letter
-        .to
-        .iter()
-        .flatten()
-        .chain(&letter.space_id)
-        .all(|id| is_clean_id(id));
-    if !is_whole || !are_clean || now_ms().saturating_sub(letter.created_ms) > HANDED_KEPT_MS {
-        return Handed::Over;
-    }
-    let Some(view) = view else {
-        return Handed::Later;
-    };
-    let Some(profile) = profile_to_use(view, letter.space_id.as_deref(), space) else {
-        return Handed::Over;
-    };
-    let what = if letter.is_text {
-        match std::fs::read_to_string(&content) {
-            Ok(text) => Enclosure::Text { text },
-            Err(_) => return Handed::Over,
+impl Handed {
+    fn unread(error: &std::io::Error, folder: &Path) -> Self {
+        match error.kind() {
+            ErrorKind::NotFound => Self::GivenUp(DropProblem::Unreadable),
+            _ if is_older_than(folder, HANDED_KEPT_MS) => Self::GivenUp(DropProblem::Waited),
+            _ => Self::Later,
         }
+    }
+}
+
+fn read_letter(folder: &Path) -> Result<Letter, Handed> {
+    let unread = |error| Handed::unread(&error, folder);
+    if !std::fs::symlink_metadata(folder).map_err(unread)?.is_dir() {
+        return Err(Handed::NotOurs);
+    }
+    let place = folder.join(LETTER);
+    let meta = std::fs::symlink_metadata(&place).map_err(unread)?;
+    if !meta.is_file() || meta.len() > LETTER_BYTES {
+        return Err(Handed::NotOurs);
+    }
+    let letter = std::fs::read(place).map_err(unread)?;
+    let letter = serde_json::from_slice(&letter).ok();
+    letter
+        .filter(|letter: &Letter| letter.v == 1)
+        .ok_or(Handed::GivenUp(DropProblem::Unreadable))
+}
+
+fn open_handed(
+    folder: &Path,
+    id: &str,
+    view: Option<&View>,
+    space: Option<&str>,
+) -> Result<ParcelToSend, Handed> {
+    let unread = |error| Handed::unread(&error, folder);
+    let letter = read_letter(folder)?;
+    let ids = letter.to.iter().flatten().chain(&letter.space_id);
+    let are_clean = ids.into_iter().all(|id| is_clean_id(id));
+    let content = folder.join(CONTENT);
+    let meta = std::fs::symlink_metadata(&content).map_err(unread)?;
+    if !meta.is_file() || !are_clean {
+        return Err(Handed::NotOurs);
+    }
+    if now_ms().saturating_sub(letter.created_ms) > HANDED_KEPT_MS {
+        return Err(Handed::GivenUp(DropProblem::Waited));
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(Handed::GivenUp(DropProblem::TooLarge));
+    }
+    let mut file = std::fs::File::open(&content).map_err(unread)?;
+    let profile = view.and_then(|view| profile_to_use(view, letter.space_id.as_deref(), space));
+    let profile_sync_id = profile.ok_or(Handed::Later)?;
+    let what = if letter.is_text {
+        let mut words = Vec::new();
+        file.read_to_end(&mut words).map_err(unread)?;
+        let text = String::from_utf8(words);
+        let text = text.map_err(|_| Handed::GivenUp(DropProblem::Unreadable))?;
+        Enclosure::Text { text }
     } else {
         Enclosure::File {
             path: content.to_string_lossy().into_owned(),
             name: letter.name,
         }
     };
-    Handed::Send(Box::new(ParcelToSend {
-        profile_sync_id: profile,
+    Ok(ParcelToSend {
+        profile_sync_id,
         to: letter.to,
         what,
         handed_over: Some(id.to_owned()),
-    }))
+    })
 }
 
-fn is_old(folder: &Path) -> bool {
+fn is_older_than(folder: &Path, most_ms: i64) -> bool {
     let changed = std::fs::symlink_metadata(folder).and_then(|meta| meta.modified());
     changed.is_ok_and(|at| {
         at.elapsed()
-            .is_ok_and(|age| age.as_millis() > HALF_MADE_KEPT_MS.unsigned_abs().into())
+            .is_ok_and(|age| age.as_millis() > most_ms.unsigned_abs().into())
     })
 }
 
@@ -236,25 +258,26 @@ fn collect(
     for name in names {
         let folder = handed.join(&name);
         if name.starts_with('.') {
-            if is_old(&folder) {
+            if is_older_than(&folder, HALF_MADE_KEPT_MS) {
                 let _ = std::fs::remove_dir_all(&folder);
             }
             continue;
         }
-        match open_handed(&folder, &name, view, space.as_deref()) {
-            Handed::Later => {
+        let parcel = open_handed(&folder, &name, view, space.as_deref());
+        let sent = parcel.and_then(|parcel| {
+            carrier.send(&parcel).map_err(|problem| match problem {
+                DropProblem::NotNow | DropProblem::NoSpace => Handed::Later,
+                problem => Handed::GivenUp(problem),
+            })
+        });
+        match sent {
+            Ok(()) => report.sent = report.sent.saturating_add(1),
+            Err(Handed::Later) => {
                 report.waiting = report.waiting.saturating_add(1);
                 continue;
             }
-            Handed::Over => {}
-            Handed::Send(parcel) => match carrier.send(&parcel) {
-                Ok(()) => report.sent = report.sent.saturating_add(1),
-                Err(DropProblem::NotNow | DropProblem::NoSpace) => {
-                    report.waiting = report.waiting.saturating_add(1);
-                    continue;
-                }
-                Err(problem) => report.problems.push(problem),
-            },
+            Err(Handed::GivenUp(problem)) => report.problems.push(problem),
+            Err(Handed::NotOurs) => log(LogLevel::Warn, "core.parcels.not_ours", None),
         }
         let _ = std::fs::remove_dir_all(&folder);
     }

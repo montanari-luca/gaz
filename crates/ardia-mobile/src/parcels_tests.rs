@@ -5,11 +5,11 @@ use ardia_mobile_store::{OpenRequest, TabAction, TabOrigin, now_ms};
 use ardia_mobile_sync::LocalBrowsing;
 use ardia_mobile_sync::companion::Abilities;
 use ardia_mobile_sync::engine::{Enclosure, ParcelToSend};
-use ardia_sync_protocol::drops::DropProblem;
+use ardia_sync_protocol::drops::{DropProblem, MAX_FILE_BYTES};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::tests::{config, mac_folder, path_text, phone_browsing, sync_entropy};
+use crate::tests::{config, leave_log, mac_folder, path_text, phone_browsing, sync_entropy};
 
 const PROFILE: &str = "personalaaaaaaaaaaaaaaaa";
 const DAY_MS: i64 = 86_400_000;
@@ -157,44 +157,153 @@ async fn what_the_share_sheet_leaves_is_sent_once_and_cleared_away() {
     );
 }
 
+fn letter_with(key: &str, value: Value) -> Value {
+    let mut letter = letter(true);
+    letter[key] = value;
+    letter
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_damaged_old_or_forged_hand_over_sends_nothing() {
+async fn what_is_given_up_from_the_share_sheet_is_told_one_by_one() {
     let pair = Pair::new(22).await;
     pair.meet().await;
     let phone = &pair.one;
-    let changed = |key: &str, value: Value| {
-        let mut letter = letter(true);
-        letter[key] = value;
-        letter
-    };
-    phone.hand_over("a", &json!("nothing"), b"x");
-    phone.hand_over("b", &changed("v", json!(2)), b"x");
-    phone.hand_over("c", &changed("to", json!(["mac\n"])), b"x");
-    phone.hand_over("d", &changed("spaceId", json!("a\nb")), b"x");
-    phone.hand_over("e", &letter(true), &[0xff, 0xfe]);
-    let old = now_ms() - 8 * DAY_MS;
-    phone.hand_over("f", &changed("createdMs", json!(old)), b"x");
-    phone.hand_over("g", &letter(true), b"");
-    phone.hand_over("h", &letter(false), b"a photo");
-    phone.hand_over(".half-made", &letter(true), b"x");
-    #[cfg(unix)]
-    {
-        let secret = phone.dir.path().join("secret");
-        std::fs::write(&secret, "secret").unwrap();
-        phone.hand_over("i", &letter(true), b"x");
-        let content = phone.handed().join("i").join("content");
-        std::fs::remove_file(&content).unwrap();
-        std::os::unix::fs::symlink(&secret, content).unwrap();
+    let old = json!(now_ms() - 8 * DAY_MS);
+    let too_large = MAX_FILE_BYTES + 1;
+    for (id, letter, content) in [
+        ("a", json!("nothing"), &b"x"[..]),
+        ("b", letter_with("v", json!(2)), b"x"),
+        ("c", letter(true), &[0xff, 0xfe]),
+        ("d", letter_with("createdMs", old), b"x"),
+        ("e", letter(true), b""),
+        ("f", letter(false), b"a photo"),
+        ("g", letter(false), b"a film"),
+        ("h", letter(true), b"x"),
+        ("i", letter(true), b"x"),
+        (".half-made", letter(true), b"x"),
+    ] {
+        phone.hand_over(id, &letter, content);
     }
+    let film = std::fs::File::options()
+        .write(true)
+        .open(phone.handed().join("g").join("content"));
+    film.unwrap().set_len(too_large).unwrap();
+    std::fs::remove_file(phone.handed().join("h").join("content")).unwrap();
+    std::fs::remove_file(phone.handed().join("i").join("parcel.json")).unwrap();
     let report = phone.session.collect_shared_parcels().await.unwrap();
     assert_eq!((report.sent, report.waiting), (0, 0));
+    let unreadable = DropProblem::Unreadable;
     assert_eq!(
         report.problems,
-        [DropProblem::Unreadable, DropProblem::NeedsRelay]
+        [
+            unreadable,
+            unreadable,
+            unreadable,
+            DropProblem::Waited,
+            unreadable,
+            DropProblem::NeedsRelay,
+            DropProblem::TooLarge,
+            unreadable,
+            unreadable,
+        ]
     );
     assert_eq!(phone.left(), [".half-made"]);
+    let again = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!(again, SharedParcels::default());
     phone.cycle().await;
     assert_eq!(pair.two.cycle().await.texts, Vec::new());
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_forged_hand_over_and_one_that_is_not_ours_go_unsent_and_untold() {
+    let pair = Pair::new(27).await;
+    pair.meet().await;
+    let phone = &pair.one;
+    let secret = phone.dir.path().join("secret");
+    std::fs::write(&secret, "secret").unwrap();
+    phone.hand_over("a", &letter_with("to", json!(["mac\n"])), b"x");
+    phone.hand_over("b", &letter_with("spaceId", json!("a\nb")), b"x");
+    phone.hand_over("c", &letter(true), b"x");
+    phone.hand_over("d", &letter(true), b"x");
+    phone.hand_over("e", &letter_with("name", json!("a".repeat(70_000))), b"x");
+    for (id, name) in [("c", "content"), ("d", "parcel.json")] {
+        let place = phone.handed().join(id).join(name);
+        std::fs::remove_file(&place).unwrap();
+        std::os::unix::fs::symlink(&secret, place).unwrap();
+    }
+    std::os::unix::fs::symlink(phone.dir.path(), phone.handed().join("f")).unwrap();
+    let report = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!(report, SharedParcels::default());
+    assert_eq!(phone.left(), Vec::<String>::new());
+    assert_eq!(std::fs::read_to_string(&secret).unwrap(), "secret");
+    phone.cycle().await;
+    assert_eq!(pair.two.cycle().await.texts, Vec::new());
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_cannot_be_read_right_now_waits_and_is_sent_later() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let pair = Pair::new(28).await;
+    pair.meet().await;
+    let phone = &pair.one;
+    let locked = |path: &Path, mode: u32| {
+        let mode = std::fs::Permissions::from_mode(mode);
+        std::fs::set_permissions(path, mode).unwrap();
+    };
+    for (id, name) in [("a", "parcel.json"), ("b", "content")] {
+        phone.hand_over(id, &letter(true), id.as_bytes());
+        locked(&phone.handed().join(id).join(name), 0o000);
+    }
+    let waiting = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!((waiting.sent, waiting.waiting), (0, 2));
+    assert_eq!((phone.left().len(), waiting.problems.len()), (2, 0));
+    for (id, name) in [("a", "parcel.json"), ("b", "content")] {
+        locked(&phone.handed().join(id).join(name), 0o600);
+    }
+    let sent = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!((sent.sent, sent.waiting, sent.problems.len()), (2, 0, 0));
+
+    phone.hand_over("c", &letter(true), b"c");
+    let folder = phone.handed().join("c");
+    locked(&folder.join("parcel.json"), 0o000);
+    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_hours(8 * 24);
+    let folder = std::fs::File::open(folder).unwrap();
+    folder.set_modified(long_ago).unwrap();
+    let over = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!(over.problems, [DropProblem::Waited]);
+    phone.cycle().await;
+    let texts = pair.two.cycle().await.texts.into_iter();
+    let mut texts: Vec<_> = texts.map(|text| text.text).collect();
+    texts.sort();
+    assert_eq!(texts, ["a", "b"]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_is_shared_before_the_first_profile_is_known_waits() {
+    let shared = tempfile::tempdir().unwrap();
+    let entropy = sync_entropy(29);
+    let phone = Phone::new(shared.path(), &entropy).await;
+    let first = "firstaaaaaaaaaaaaaaaaaaaaa";
+    let device = format!(
+        r#"[{{"k":"dev:{first}","h":"0muorpc00.0000.{first}","v":{{"n":"iPad","k":"ipad","f":["drop"]}}}}]"#
+    );
+    let log = ("app", "faaaaaaaaaaaaaaaaaaaaaaaab", device);
+    leave_log(shared.path(), &entropy, first, log);
+    let view = phone.cycle().await.snapshot.unwrap().view;
+    assert_eq!((view.profiles.len(), view.devices.len()), (0, 2));
+    phone.hand_over("a", &letter(true), b"Bring milk");
+    let waiting = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!((waiting.sent, waiting.waiting), (0, 1));
+    assert_eq!((phone.left().len(), waiting.problems.len()), (1, 0));
+    mac_folder(shared.path(), &entropy);
+    let other = Phone::new(shared.path(), &entropy).await;
+    for phone in [&phone, &other, &phone] {
+        phone.cycle().await;
+    }
+    let sent = phone.session.collect_shared_parcels().await.unwrap();
+    assert_eq!((sent.sent, sent.problems.len()), (1, 0));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

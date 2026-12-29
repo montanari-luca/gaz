@@ -852,7 +852,9 @@ place that is emptied again, and what one device writes there stays for everyone
   receiving, and `ardia-mobile-sync/tests/integration/drops.rs` does the same with two phones, also with one that fails,
   goes on and is stopped while it fails again.
 - **After 7 days** a text or a file that wasn't taken is given up: the record goes, then the blob, and the relay deletes
-  whatever is older by itself. A file that couldn't be uploaded for two days is given up too, and the person is told.
+  whatever is older by itself. A file that couldn't be uploaded for two days is given up too, and so is a text or a file
+  whose record couldn't be written for 7 days and a queued text whose sealed copy is gone or damaged. The person who sent it
+  is told each time, on the iPhone also after a failed sync or a restart. A copy that only can't be read right now waits.
 - **Found again.** A device keeps the last 20 things it received for 7 days, texts sealed under `Drops/Texts`, and lists
   them in the sheet with what is on its way. Clear forgets them; a file stays in the download folder. Turning sync off
   deletes `Drops`.
@@ -867,7 +869,9 @@ place that is emptied again, and what one device writes there stays for everyone
 - **From the share sheet.** The extension has little memory, no keys and no network of its own here. It copies each text or
   file into `Parcels/<id>/` in the App Group (`parcel.json` and `content`), with the system's file copy and never through
   memory, under a hidden name that is made visible in one step. The app takes what is whole the next time it runs, sends it
-  once and deletes it; what is damaged or older than 7 days is deleted unsent and the person is told.
+  once and deletes it; what is damaged or older than 7 days is deleted unsent and the person is told. It waits while it can't
+  be read or no synced profile is known yet. A folder the extension can't have made (a symbolic link, an id with characters
+  that no id has, a letter over 64 KB) is deleted without a word.
 
 ### Extensions
 

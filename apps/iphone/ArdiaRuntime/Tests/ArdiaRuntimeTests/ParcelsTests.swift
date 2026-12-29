@@ -139,6 +139,34 @@ struct ParcelsTests {
     await two.close()
   }
 
+  @Test("A queued text that was lost and a damaged share are each told to the person who sent them")
+  func tellsWhatIsNotSent() async throws {
+    let relay = try await LoopbackRelay()
+    defer { relay.stop() }
+    let (one, two) = try await Self.pair(relay)
+    let profile = try #require(one.coordinator.view?.profiles.first).syncId
+    let parcel = ParcelToSend(profileSyncId: profile, to: [two.id], what: .text(text: "Bring milk"), handedOver: nil)
+    #expect(try await one.coordinator.session?.send(parcel) == nil)
+    let texts = one.scratch.paths.sync.appending(path: "Drops/Texts")
+    for text in try FileManager.default.contentsOfDirectory(at: texts, includingPropertiesForKeys: nil) {
+      try FileManager.default.removeItem(at: text)
+    }
+    let parcels = try #require(one.scratch.paths.appGroupSystem).appending(path: "Parcels")
+    try ParcelHandover(directory: one.scratch.paths.appGroupSystem).leave(text: "Bring bread", for: nil)
+    for parcel in try FileManager.default.contentsOfDirectory(at: parcels, includingPropertiesForKeys: nil) {
+      try FileManager.default.removeItem(at: parcel.appending(path: "content"))
+    }
+    let next = await one.again("One")
+    for _ in 0..<2 { await next.settle() }
+    let lost = ParcelNotice.notSent(name: nil, why: DropCopy.text(.textLost))
+    let damaged = ParcelNotice.notSent(name: "", why: DropCopy.text(.unreadable))
+    #expect(next.notices.count == 2 && Set(next.notices) == [lost, damaged])
+    for _ in 0..<2 { await two.settle() }
+    #expect(two.notices.isEmpty)
+    await next.close()
+    await two.close()
+  }
+
   @Test("A file stopped halfway goes on from there, and one the relay lost says so")
   func goesOn() async throws {
     let relay = try await LoopbackRelay()
