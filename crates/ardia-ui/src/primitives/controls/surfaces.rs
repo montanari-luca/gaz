@@ -246,7 +246,7 @@ impl Palette {
         hits: PanelHits,
     ) -> PagePanel {
         let mut palette = *self;
-        palette.glass_panel_tint = role.tint(self.glass_panel_tint);
+        palette.glass_panel_tint = role.tint(self.glass_panel_tint, self.dark);
         panel_shell(id, self.glass, radius, &palette, hits, PanelGlass::Underlay)
     }
 

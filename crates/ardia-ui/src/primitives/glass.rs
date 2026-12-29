@@ -16,7 +16,7 @@ use crate::primitives::theme_bridge::{neutral_ink, rgba};
 use crate::scale::px;
 
 pub const PROFILE_SHARE: f32 = 0.15;
-pub const TINT_LIFT_PER_SHARE: f32 = GlassRole::Control.opacity() - CONTROL_FILL_SHARE;
+pub const TINT_LIFT_PER_SHARE: f32 = GlassRole::CONTROL - CONTROL_FILL_SHARE;
 pub const CONTROL_FILL_SHARE: f32 = 0.15;
 pub const CONTROL_GLASS_STRENGTH: f32 = 0.5;
 
@@ -96,7 +96,10 @@ pub fn control_glass_tint_of(
 }
 
 pub fn panel_glass_tint(theme: &Theme, fill: RgbaColor, tint: f32) -> RgbaColor {
-    let opacity = dev_token(TokenSlot::GlassPanelTintShare, GlassRole::Popover.opacity());
+    let opacity = dev_token(
+        TokenSlot::GlassPanelTintShare,
+        GlassRole::Popover.opacity(theme.dark()),
+    );
     let alpha = 0.5 + fill.a * (opacity - 0.5);
     profile_tinted(
         fill.with_alpha(alpha),
@@ -704,7 +707,7 @@ mod tests {
         let theme = Theme::preset(ThemeFamily::Preset(ProfileColor::Blue), true);
         let fill = RgbaColor::new(0.15, 0.15, 0.15, 0.94);
         let plain = panel_glass_tint(&theme, fill, 0.0);
-        assert!(close(plain.a, 0.641));
+        assert!(close(plain.a, 0.359));
         assert!(close(plain.r, 0.15));
         let toward = theme.backdrop.tint.color;
         let tinted = panel_glass_tint(&theme, fill, 1.0);
@@ -719,7 +722,7 @@ mod tests {
             let plain = panel_glass_tint(&theme, fill, 0.);
             let half = panel_glass_tint(&theme, fill, 0.5);
             let full = panel_glass_tint(&theme, fill, 1.);
-            assert!(close(plain.a, 0.65));
+            assert!(close(plain.a, GlassRole::Popover.opacity(dark)));
             assert_eq!(plain, fill.with_alpha(plain.a));
             assert_eq!(plain.a, half.a);
             assert_eq!(plain.a, full.a);
@@ -915,7 +918,8 @@ mod tests {
             ("TINT_LIFT_PER_SHARE", 0.25, TINT_LIFT_PER_SHARE),
             ("CONTROL_FILL_SHARE", 0.15, CONTROL_FILL_SHARE),
             ("CONTROL_GLASS_STRENGTH", 0.5, CONTROL_GLASS_STRENGTH),
-            ("Popover", 0.65, GlassRole::Popover.opacity()),
+            ("Popover, dark", 0.35, GlassRole::Popover.opacity(true)),
+            ("Popover, light", 0.15, GlassRole::Popover.opacity(false)),
         ] {
             assert!(close(expected, ours), "{name}");
         }
@@ -997,7 +1001,8 @@ mod tests {
             for region in &scene.liquid_glass_regions {
                 if region.style == LiquidGlassStyle::Regular {
                     panels += 1;
-                    assert!(region.tint.is_some_and(|tint| close(tint.a, 0.65)));
+                    let tint = region.tint.expect("a tinted panel");
+                    assert!(close(tint.a, GlassRole::Popover.opacity(look.dark)));
                 } else {
                     assert!(close(region.alpha, 0.5));
                 }

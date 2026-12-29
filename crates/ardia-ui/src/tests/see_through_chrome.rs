@@ -89,7 +89,7 @@ fn the_command_bar_lets_the_page_show_through_in_both_interface_styles(cx: &mut 
         let browser = open_bar(cx, true, "glass", dark);
         let shown = bar_surface(&browser, cx);
         assert!(
-            close(shown.glass, GlassRole::CommandBar.opacity()) && shown.frost.is_none(),
+            close(shown.glass, GlassRole::CommandBar.opacity(dark)) && shown.frost.is_none(),
             "glass, dark {dark}: {shown:?}"
         );
     }
@@ -174,6 +174,67 @@ fn the_floating_sidebar_frosts_the_page_under_it_and_is_solid_with_reduce_transp
                 );
             }
         });
+    }
+    reduce_transparency(cx, false);
+}
+
+fn largest_glass(browser: &Browser, cx: &mut TestAppContext) -> Option<f32> {
+    cx.in_window(browser.handle.into(), |_, window, _| {
+        window
+            .rendered_scene()
+            .liquid_glass_regions
+            .iter()
+            .max_by(|a, b| {
+                let area = |region: &gpui::LiquidGlassRegion| {
+                    region.bounds.size.width.0 * region.bounds.size.height.0
+                };
+                area(a).total_cmp(&area(b))
+            })
+            .map(|region| region.tint.unwrap().a)
+    })
+}
+
+#[gpui::test]
+fn floating_panels_let_the_page_show_through_as_the_command_bar_does(cx: &mut TestAppContext) {
+    for dark in [true, false] {
+        for (name, keys) in [
+            ("command bar", "cmd-l"),
+            ("find bar", "cmd-f"),
+            ("tab search", "cmd-shift-a"),
+            ("downloads", "alt-cmd-l"),
+        ] {
+            let browser = open_bar(cx, true, "glass", dark);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            let shown = largest_glass(&browser, cx);
+            assert!(
+                close(shown, GlassRole::CommandBar.opacity(dark)),
+                "{name}, dark {dark}: {shown:?}"
+            );
+        }
+    }
+}
+
+#[gpui::test]
+fn floating_panels_have_no_glass_with_reduce_transparency_or_the_classic_style(
+    cx: &mut TestAppContext,
+) {
+    for (style, reduce) in [("glass", true), ("classic", false), ("classic", true)] {
+        reduce_transparency(cx, reduce);
+        for keys in ["cmd-f", "cmd-shift-a", "alt-cmd-l"] {
+            let browser = open_bar(cx, true, style, true);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            assert_eq!(
+                largest_glass(&browser, cx),
+                None,
+                "{style}, reduce {reduce}, {keys}"
+            );
+        }
     }
     reduce_transparency(cx, false);
 }

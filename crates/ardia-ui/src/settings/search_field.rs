@@ -127,7 +127,7 @@ impl SettingsWindowView {
                     .absolute()
                     .inset_0()
                     .rounded(px(capsule(field_metrics::TEXT_HEIGHT))),
-                GlassRole::Command.style(p.glass_panel_tint),
+                GlassRole::Command.style(p.glass_panel_tint, p.dark),
             ))
             .child(field)
             .into_any_element()

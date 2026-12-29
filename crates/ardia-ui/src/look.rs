@@ -517,8 +517,16 @@ impl Look {
         if counted && ink.dark() != look.dark {
             ardia_telemetry::counts::count("sidebar_ink_flips");
         }
-        if ink != look.theme {
-            let mut tinted = Look::painted(state, key, ink);
+        let shows_glass_window = look.shows_glass_window();
+        let sidebar = if ink != look.theme {
+            Some(Look::painted(state, key, ink))
+        } else {
+            shows_glass_window.then(|| look.clone())
+        };
+        if shows_glass_window {
+            see_through::strengthen_quiet_inks(&mut look.p);
+        }
+        if let Some(mut tinted) = sidebar {
             tinted.p.surface_dark = look.p.surface_dark;
             tinted.p.tooltip_fill = look.p.tooltip_fill;
             tinted.p.tooltip_text = look.p.tooltip_text;
