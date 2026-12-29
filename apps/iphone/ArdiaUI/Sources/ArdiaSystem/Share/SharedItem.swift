@@ -4,6 +4,7 @@ public nonisolated struct SharedItem: Hashable, Sendable {
   public enum Content: Hashable, Sendable {
     case page(CheckedLink)
     case links([CheckedLink])
+    case parcels([SharedParcel])
     case refused(scheme: String)
     case nothing
   }
@@ -23,8 +24,15 @@ public nonisolated struct SharedItem: Hashable, Sendable {
     return nil
   }
 
+  public var parcels: [SharedParcel] {
+    if case .parcels(let parcels) = content { return parcels }
+    return []
+  }
+
   public var displayTitle: String {
-    title.isEmpty ? (link?.host ?? "") : title
+    if parcels.count > 1 { return String(localized: "\(parcels.count) Files") }
+    if let parcel = parcels.first { return parcel.label }
+    return title.isEmpty ? (link?.host ?? "") : title
   }
 
   public func choosing(_ link: CheckedLink) -> SharedItem {

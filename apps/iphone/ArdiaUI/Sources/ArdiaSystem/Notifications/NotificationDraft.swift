@@ -6,6 +6,8 @@ public nonisolated struct NotificationDraft: Hashable, Sendable {
     case download = "ardia.download"
     case macTabs = "ardia.mac-tabs"
     case scheduled = "ardia.scheduled"
+    case text = "ardia.text"
+    case parcel = "ardia.parcel"
   }
 
   public var id: String

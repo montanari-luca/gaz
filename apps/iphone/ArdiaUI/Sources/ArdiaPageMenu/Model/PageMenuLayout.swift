@@ -55,6 +55,7 @@ nonisolated public enum PageMenuLayout {
         rows.append(.sendToDevices(devices))
       }
     }
+    if !facts.isPrivate, facts.sendsParcels { rows.append(.sendTextOrFile) }
     if !facts.isPrivate, facts.openLater != nil { rows.append(.openLater) }
     if !facts.isPrivate, case .offered(let isSaved) = facts.readingList { rows.append(.readingList(isSaved: isSaved)) }
     if facts.canPrint, !facts.shareOffersPrint { rows.append(.print) }

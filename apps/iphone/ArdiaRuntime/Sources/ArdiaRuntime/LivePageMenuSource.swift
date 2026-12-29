@@ -122,6 +122,7 @@ public final class LivePageMenuSource: PageMenuSource {
     facts.hiddenItemCount = isWeb ? info?.hiddenItemCount ?? 0 : 0
     facts.readingList = isWeb && !tab.isPrivate ? readingList.offer(for: readingKey(facts.url)) : .notOffered
     facts.openLater = isWeb && !tab.isPrivate && sync.session != nil ? sync.openLater : nil
+    facts.sendsParcels = !tab.isPrivate && sync.sendOffer != nil
     return facts
   }
 

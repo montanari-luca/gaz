@@ -29,6 +29,8 @@ errors, iOS 26 minimum, iPhone only.
   display names, background task ids and quick action types all come from `ARDIA_IDENTITY` (see App identity).
 - `Extensions/Share`, `Extensions/Action`, `Extensions/Widgets`: each extension writes to the App Group outbox
   (`CoreOutboxWriter.swift`) and checks links with `CoreLinkGate.swift`. None of them opens the database.
+  Share also leaves texts and files for another device in the App Group (`ParcelHandover`), copied on disk and never
+  loaded into its small memory; `ardia-mobile/src/sync/parcels.rs` reads and sends them.
 - `ArdiaUI/`: a local Swift package with one module per feature. It builds for iOS and macOS, so most tests run with
   `swift test`.
   - `ArdiaDesign`: tokens, glass, motion, haptics, components, the cross-module contracts in `Contracts/` and

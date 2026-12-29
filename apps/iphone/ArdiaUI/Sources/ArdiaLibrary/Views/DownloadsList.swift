@@ -14,6 +14,8 @@ struct DownloadsList: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var items: [DownloadItem]?
   @State private var previewing: URL?
+  @State private var sending: FileToSend?
+  @Environment(\.parcelDesk) private var parcelDesk
 
   var body: some View {
     Group {
@@ -33,7 +35,8 @@ struct DownloadsList: View {
                     },
                     onCancel: { cancel(item) },
                     onRetry: { retry(item) },
-                    onDelete: { delete([item.id]) }
+                    onDelete: { delete([item.id]) },
+                    onSend: sends ? { sending = item.fileURL.map(FileToSend.init) } : nil
                   )
                 }
                 .onDelete { offsets in delete(offsets.map { section.items[$0].id }) }
@@ -51,6 +54,9 @@ struct DownloadsList: View {
     }
     .preference(key: LibraryHasFilesKey.self, value: items?.contains { $0.state == .finished } ?? false)
     .quickLookPreview($previewing)
+    .sheet(item: $sending) { file in
+      if let parcelDesk { SendSheet(desk: parcelDesk, file: file.url) }
+    }
     .onChange(of: scenePhase) { _, phase in
       if app.hidesPrivateContent(in: phase) { dismissPrivatePreview() }
     }
@@ -65,6 +71,8 @@ struct DownloadsList: View {
     }
     .task(id: DownloadsLoadKey(version: version, isPrivate: app.isShowingPrivate)) { await load() }
   }
+
+  private var sends: Bool { !app.isShowingPrivate && parcelDesk?.sendOffer?.takesFiles == true }
 
   private func dismissPrivatePreview() {
     if previewing != nil {
@@ -134,6 +142,11 @@ struct DownloadsList: View {
   }
 }
 
+private struct FileToSend: Identifiable {
+  let url: URL
+  var id: URL { url }
+}
+
 private struct DownloadsLoadKey: Equatable {
   let version: Int
   let isPrivate: Bool
@@ -145,6 +158,7 @@ struct DownloadRow: View {
   let onCancel: () -> Void
   let onRetry: () -> Void
   let onDelete: () -> Void
+  var onSend: (() -> Void)?
 
   @ScaledMetric(relativeTo: .title2) private var glyph: CGFloat = 32
 
@@ -165,6 +179,7 @@ struct DownloadRow: View {
       if let url = finishedFile {
         Button("Open", systemImage: "eye", action: onOpen)
         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+        if let onSend { Button("Send to Device…", systemImage: "paperplane", action: onSend) }
         Divider()
       }
       Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)

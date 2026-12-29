@@ -112,6 +112,7 @@ public nonisolated enum CoreEvent: Hashable, Sendable {
   case bookmarksChanged
   case downloadsChanged
   case settingsChanged
+  case parcelsChanged
   case outboxIngested(count: UInt32)
   case outboxWaiting(count: UInt32)
   case outboxDropped(refused: UInt32, expired: UInt32)

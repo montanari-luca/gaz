@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaSettings
 import ArdiaShell
 import ArdiaSystem
@@ -20,6 +21,7 @@ public final class LiveNotifications: NSObject {
   private var wanted: ScheduledNotices?
   private var planning: Task<Void, Never>?
   public var openScheduled: ((ScheduledTap) async -> String?)?
+  public var receivedText: ((String) async -> (from: String?, text: String)?)?
   private var preview: FilePreview?
   private weak var privatePreviewController: UIViewController?
 
@@ -31,7 +33,7 @@ public final class LiveNotifications: NSObject {
     super.init()
     center.delegate = self
     center.setNotificationCategories(SystemNotices.categories())
-    state = NotificationsState(access: .notAsked, downloads: preferences.isOn(.downloads), macTabs: preferences.isOn(.macTabs), scheduled: preferences.isOn(.scheduled))
+    state = NotificationsState(access: .notAsked, downloads: preferences.isOn(.downloads), macTabs: preferences.isOn(.macTabs), scheduled: preferences.isOn(.scheduled), received: preferences.isOn(.received))
     NotificationCenter.default.addObserver(self, selector: #selector(appWillResignActive), name: UIApplication.willResignActiveNotification, object: nil)
   }
 
@@ -69,6 +71,7 @@ public final class LiveNotifications: NSObject {
       case .downloads: $0.downloads = on
       case .macTabs: $0.macTabs = on
       case .scheduled: $0.scheduled = on
+      case .received: $0.received = on
       }
     }
     if kind == .scheduled { Task { await plan() } }
@@ -81,6 +84,29 @@ public final class LiveNotifications: NSObject {
     } else {
       post(SystemNotices.macTabs(notices), topic: .macTabs)
     }
+  }
+
+  public func received(_ notices: [ParcelNotice]) {
+    guard isActive else { return post(notices.compactMap(\.draft), topic: .received) }
+    for notice in notices { show(notice) }
+    if notices.contains(where: \.isReceived) { askIfUseful(.received) }
+  }
+
+  private func show(_ notice: ParcelNotice) {
+    guard let model else { return }
+    var toast = Toast(
+      key: "parcel-" + UUID().uuidString, title: notice.title, detail: notice.detail, systemImage: "paperplane",
+      tone: notice.isProblem ? .warning : .neutral, outcome: notice.isProblem ? .error : .success)
+    switch notice {
+    case .text(_, _, let text):
+      toast.action = Toast.Action(title: String(localized: "Copy")) { [weak model] in ReceivedText.copy(text, core: model?.core) }
+    case .file:
+      toast.action = Toast.Action(title: String(localized: "Show")) { [weak self, weak model] in
+        if let model { self?.showDownloads(model) }
+      }
+    case .notReceived, .sent, .notSent: break
+    }
+    model.toasts.show(toast)
   }
 
   public func showFinishedDownload(id: UUID, name: String, isPrivate: Bool) {
@@ -165,6 +191,7 @@ public final class LiveNotifications: NSObject {
     case .downloads: .downloads
     case .macTabs: .macTabs
     case .scheduled: .scheduled
+    case .received: .received
     }
   }
 
@@ -211,6 +238,14 @@ public final class LiveNotifications: NSObject {
       model.send(.dismissAll)
       model.refreshTabs()
       model.selectTab(id: tab)
+    case .showText(let key):
+      guard let received = await receivedText?(key) else { return }
+      model.send(.dismissAll)
+      show(.text(key: key, from: received.from, text: received.text))
+    case .copyText(let key):
+      guard let received = await receivedText?(key) else { return }
+      ReceivedText.copy(received.text, core: model.core)
+      model.toasts.show(Toast(key: "parcel-copied", title: String(localized: "Copied"), systemImage: "doc.on.doc", outcome: .success))
     case .showTabs:
       model.isIncognito = false
       model.send(.dismissAll)

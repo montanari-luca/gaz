@@ -66,6 +66,39 @@ public final class SyncClient: Sendable {
         try await coreCall { try await session.answerSchedules(pages: pages, at: time) }
     }
 
+    public func parcels() async throws(CoreError) -> [ProfileParcelViews] {
+        try await coreCall { try await session.parcels() }
+    }
+
+    public func send(_ parcel: ParcelToSend) async throws(CoreError) -> DropProblem? {
+        try await coreCall { try await session.sendParcel(parcel: parcel) }
+    }
+
+    @discardableResult
+    public func forgetParcel(_ id: String?, profile: String) async throws(CoreError) -> Bool {
+        try await coreCall { try await session.forgetParcel(profileSyncId: profile, id: id) }
+    }
+
+    public func collectSharedParcels() async throws(CoreError) -> SharedParcels {
+        try await coreCall { try await session.collectSharedParcels() }
+    }
+
+    public func carryParcelsOut() async throws(CoreError) -> [CarryNotice] {
+        try await coreCall { try await session.carryParcelsOut() }
+    }
+
+    public func carryParcelsIn() async throws(CoreError) -> [CarryNotice] {
+        try await coreCall { try await session.carryParcelsIn() }
+    }
+
+    public func pauseParcels() {
+        session.pauseParcels()
+    }
+
+    public func resumeParcels() {
+        session.resumeParcels()
+    }
+
     public func addBookmark(url: String, title: String, profile: String) async throws(CoreError) -> Bool {
         try await coreCall { try await session.addBookmark(url: url, title: title, profileSyncId: profile) }
     }

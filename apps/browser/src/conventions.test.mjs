@@ -1571,6 +1571,7 @@ if (ARGS.includes("--expired")) {
       "PageMenu.kt putExtra(Intent.EXTRA_TEXT, cleaned",
       "PageMenuRoot.swift ShareActivityView( cleaned",
       "PageOverlayLayers.swift TextShare.present(",
+      "ReceivedText.swift asteboard.general.string =",
       "ResearchView.swift asteboard.general.string =",
       "SearchPinsRow.swift .draggableLink( cleaned",
       "SearchStage.swift asteboard.general.string =",

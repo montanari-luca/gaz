@@ -17,6 +17,7 @@ public nonisolated struct SystemSnapshot: Codable, Hashable, Sendable {
   public var exportedMs: Int64?
   public var recentTabs: [SystemTab]
   public var pinnedSites: [SystemTab]
+  public var takers: SystemTakers
 
   public init(
     isSyncEnabled: Bool = false,
@@ -26,7 +27,8 @@ public nonisolated struct SystemSnapshot: Codable, Hashable, Sendable {
     color: String? = nil,
     exportedMs: Int64? = nil,
     recentTabs: [SystemTab] = [],
-    pinnedSites: [SystemTab] = []
+    pinnedSites: [SystemTab] = [],
+    takers: SystemTakers = SystemTakers()
   ) {
     version = Self.currentVersion
     self.isSyncEnabled = isSyncEnabled
@@ -37,6 +39,7 @@ public nonisolated struct SystemSnapshot: Codable, Hashable, Sendable {
     self.exportedMs = exportedMs
     self.recentTabs = recentTabs
     self.pinnedSites = pinnedSites
+    self.takers = takers
   }
 
   public init(from decoder: any Decoder) throws {
@@ -50,6 +53,7 @@ public nonisolated struct SystemSnapshot: Codable, Hashable, Sendable {
     exportedMs = try container.decodeIfPresent(Int64.self, forKey: .exportedMs)
     recentTabs = try container.decodeIfPresent([SystemTab].self, forKey: .recentTabs) ?? []
     pinnedSites = try container.decodeIfPresent([SystemTab].self, forKey: .pinnedSites) ?? []
+    takers = try container.decodeIfPresent(SystemTakers.self, forKey: .takers) ?? SystemTakers()
   }
 
   public static let empty = SystemSnapshot()
@@ -77,6 +81,7 @@ public nonisolated struct SystemSnapshot: Codable, Hashable, Sendable {
     copy.color = color.flatMap(SystemText.color)
     copy.recentTabs = Array(SystemText.unique(recentTabs.compactMap { $0.sanitized() }.filter { $0.tabID != nil }).prefix(Self.recentTabLimit))
     copy.pinnedSites = Array(SystemText.unique(pinnedSites.compactMap { $0.sanitized() }.map { SystemTab(title: $0.title, url: $0.url) }).prefix(Self.pinnedSiteLimit))
+    copy.takers = takers.sanitized()
     return copy
   }
 }

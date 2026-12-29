@@ -10,6 +10,7 @@ nonisolated public enum NotificationKind: String, CaseIterable, Hashable, Sendab
   case downloads
   case macTabs
   case scheduled
+  case received
 
   public var id: String { rawValue }
 
@@ -18,6 +19,7 @@ nonisolated public enum NotificationKind: String, CaseIterable, Hashable, Sendab
     case .downloads: String(localized: "Downloads")
     case .macTabs: String(localized: "Tabs From Your Mac")
     case .scheduled: String(localized: "Scheduled Pages")
+    case .received: String(localized: "Texts and Files")
     }
   }
 }
@@ -27,12 +29,14 @@ nonisolated public struct NotificationsState: Hashable, Sendable {
   public var downloads: Bool
   public var macTabs: Bool
   public var scheduled: Bool
+  public var received: Bool
 
-  public init(access: NotificationAccess = .notAsked, downloads: Bool = true, macTabs: Bool = true, scheduled: Bool = true) {
+  public init(access: NotificationAccess = .notAsked, downloads: Bool = true, macTabs: Bool = true, scheduled: Bool = true, received: Bool = true) {
     self.access = access
     self.downloads = downloads
     self.macTabs = macTabs
     self.scheduled = scheduled
+    self.received = received
   }
 
   public func isOn(_ kind: NotificationKind) -> Bool {
@@ -40,6 +44,7 @@ nonisolated public struct NotificationsState: Hashable, Sendable {
     case .downloads: downloads
     case .macTabs: macTabs
     case .scheduled: scheduled
+    case .received: received
     }
   }
 

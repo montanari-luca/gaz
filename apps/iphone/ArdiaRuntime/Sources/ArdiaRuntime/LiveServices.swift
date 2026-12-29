@@ -114,6 +114,8 @@ public final class LiveServices {
     notifications.stateChanged = { [weak settings] state in settings?.notifications = state }
     settings.notifications = notifications.state
     notifications.openScheduled = { [weak sync] tap in await sync?.openScheduled(tap) }
+    notifications.receivedText = { [weak sync] key in await sync?.receivedText(key) }
+    sync.currentSpace = currentSpace
     sync.onScheduled = { [weak notifications] scheduled in await notifications?.keep(scheduled) }
     clearOnExit = ClearOnLeaving(
       runtime: runtime, model: model, web: web, background: SystemBackgroundWork(),
@@ -195,7 +197,11 @@ public final class LiveServices {
       notifications?.receivedTabs(notices)
     }
     sync.onOpenedScheduled = { [weak self] openings in self?.showOpenedScheduled(openings) }
-    OutboxObserver.install { [weak model] in model?.ingestOutbox() }
+    sync.onParcels = { [weak notifications] notices in notifications?.received(notices) }
+    OutboxObserver.install { [weak model, weak sync] in
+      model?.ingestOutbox()
+      sync?.carryParcels()
+    }
     WidgetRefresh.install()
     Task {
       guard await runtime.openedClient() != nil else { return }
@@ -361,7 +367,7 @@ public final class LiveServices {
   }
 
   private func writeWidgets(_ view: SyncView?) {
-    var snapshot = ViewMapping.widgetSnapshot(view: view, currentSpace: deckSource.snapshot.currentSpaceId)
+    var snapshot = ViewMapping.widgetSnapshot(view: view, currentSpace: deckSource.snapshot.currentSpaceId, takesFiles: sync.relayName != nil)
     snapshot.recentTabs = recentTabs
     write(snapshot, kinds: nil)
   }

@@ -4,7 +4,7 @@ import ArdiaSystem
 import Foundation
 
 nonisolated enum ViewMapping {
-  static func widgetSnapshot(view: SyncView?, currentSpace: String?, now: Date = .now) -> SystemSnapshot {
+  static func widgetSnapshot(view: SyncView?, currentSpace: String?, takesFiles: Bool = false, now: Date = .now) -> SystemSnapshot {
     guard let view else { return SystemSnapshot(isSyncEnabled: false) }
     let macs = view.devices.filter { $0.kind == .mac && !$0.isCurrent }.map { SystemMac(id: $0.id, name: $0.name, lastSeenMs: $0.lastSeen) }
     let spaces = view.profiles.map { profile in
@@ -19,8 +19,12 @@ nonisolated enum ViewMapping {
         tabs: device.tabs.prefix(SystemSnapshot.tabLimitPerDevice).map { SystemTab(title: $0.title, url: $0.url) })
     }
     let pinned = (profile?.pinned.tiles ?? []).filter { $0.folder == nil }.map { SystemTab(title: $0.tab.title, url: $0.tab.url) }
+    let takers = view.devices.filter { !$0.isCurrent && $0.takesDrops && profile?.sendTargets.contains($0.id) == true }.map {
+      SystemTaker(id: $0.id, name: $0.name, isPhone: $0.kind == .phone)
+    }
     return SystemSnapshot(
-      isSyncEnabled: true, macs: macs, spaces: spaces, macTabs: macTabs, color: profile?.color, exportedMs: now.unixMilliseconds, pinnedSites: pinned)
+      isSyncEnabled: true, macs: macs, spaces: spaces, macTabs: macTabs, color: profile?.color, exportedMs: now.unixMilliseconds, pinnedSites: pinned,
+      takers: SystemTakers(devices: takers, takesFiles: takesFiles))
   }
 
   static func link(_ url: String, title: String, key: String) -> SpaceLink {

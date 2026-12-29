@@ -1,0 +1,10 @@
+#[path = "../arrival/unix.rs"]
+pub(crate) mod arrival;
+#[path = "../atomic/macos.rs"]
+pub(crate) mod atomic;
+#[path = "../beneath/platform.rs"]
+pub(crate) mod beneath;
+#[path = "../file_coordination/platform.rs"]
+pub(crate) mod file_coordination;
+#[path = "../posix/macos.rs"]
+pub(crate) mod posix;

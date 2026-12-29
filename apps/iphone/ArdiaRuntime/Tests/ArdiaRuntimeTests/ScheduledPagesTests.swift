@@ -16,6 +16,14 @@ struct ScheduledPagesTests {
   static let profile = "profileoneaaaaaaaaaaaaaaaa"
   static let day: TimeInterval = 24 * 60 * 60
 
+  static func fixture() throws -> (chain: URL, entropy: Data) {
+    let vectors = try #require(Bundle.module.url(forResource: "ts-folder", withExtension: nil)).resolvingSymlinksInPath()
+    let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: vectors.appending(path: "manifest.json")))
+    let digits = Array(manifest.entropy)
+    let entropy = Data(stride(from: 0, to: digits.count, by: 2).compactMap { UInt8(String(digits[$0...$0 + 1]), radix: 16) })
+    return (vectors.appending(path: manifest.chainTag), entropy)
+  }
+
   final class Phone {
     let scratch: Scratch
     let items: SyncSecretsTests.Items
@@ -37,15 +45,12 @@ struct ScheduledPagesTests {
     }
 
     static func connected() async throws -> Phone {
-      let vectors = try #require(Bundle.module.url(forResource: "ts-folder", withExtension: nil)).resolvingSymlinksInPath()
-      let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: vectors.appending(path: "manifest.json")))
+      let fixture = try ScheduledPagesTests.fixture()
       let phone = await Phone(in: try Scratch(), items: SyncSecretsTests.Items())
       let folder = phone.scratch.root.appending(path: "Gaz Sync", directoryHint: .isDirectory)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-      try FileManager.default.copyItem(at: vectors.appending(path: manifest.chainTag), to: folder.appending(path: manifest.chainTag))
-      let digits = Array(manifest.entropy)
-      let entropy = Data(stride(from: 0, to: digits.count, by: 2).compactMap { UInt8(String(digits[$0...$0 + 1]), radix: 16) })
-      try #require(phone.coordinator.usePhrase(try syncPhraseOf(entropy: entropy)))
+      try FileManager.default.copyItem(at: fixture.chain, to: folder.appending(path: fixture.chain.lastPathComponent))
+      try #require(phone.coordinator.usePhrase(try syncPhraseOf(entropy: fixture.entropy)))
       try #require(await phone.coordinator.useFolder(folder))
       return phone
     }

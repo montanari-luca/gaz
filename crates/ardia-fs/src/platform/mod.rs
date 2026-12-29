@@ -7,6 +7,7 @@ pub(crate) mod arrival;
 pub(crate) mod atomic;
 #[cfg(unix)]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
+#[cfg_attr(target_os = "android", path = "android.rs")]
 mod backend;
 #[cfg(unix)]
 pub(crate) use backend::{beneath, posix, rename};

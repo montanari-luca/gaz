@@ -26,6 +26,7 @@ struct NotificationsPage: View {
             case .downloads: TileLabel(title: kind.title, systemImage: "arrow.down.circle.fill", tint: SettingsTint.green)
             case .macTabs: TileLabel(title: kind.title, systemImage: "macbook", tint: SettingsTint.blue)
             case .scheduled: TileLabel(title: kind.title, systemImage: "clock.fill", tint: SettingsTint.orange)
+            case .received: TileLabel(title: kind.title, systemImage: "paperplane.fill", tint: SettingsTint.blue)
             }
           }
         }

@@ -4,6 +4,7 @@ public nonisolated enum NotificationTopic: String, CaseIterable, Hashable, Senda
   case downloads
   case macTabs
   case scheduled
+  case received
 
   var key: String { "notifications." + rawValue }
 }

@@ -130,6 +130,10 @@ struct ArdiaApp: App {
     )
   }
 
+  private var parcelDesk: (any ParcelDesk)? {
+    live?.sync ?? (launch.demo ? DemoParcelDesk.shared : nil)
+  }
+
   private var barPreferences: BarPreferences {
     BarPreferences(matchesPage: settings.bool(.barMatchesPage), tinted: settings.choice(.barTint, as: BarTint.self) == .bar)
   }
@@ -165,6 +169,7 @@ struct ArdiaApp: App {
             .environment(\.collapseBottomBar, settings.bool(.collapseBottomBar))
             .environment(\.onboardingSettings, live?.onboarding)
             .environment(\.pageMenuSource, live?.pageMenu)
+            .environment(\.parcelDesk, parcelDesk)
             .environment(\.designSystemGallery, BuildFlags.isTestBuild ? .designSystemGallery : nil)
             .environment(\.spaceDirectory, spaces)
             .environment(\.tabCleanup, deck.deck)

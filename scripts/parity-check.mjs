@@ -20,6 +20,7 @@ const GENERAL_MOBILE_ACTIONS = new Set(["Open", "Update"]);
 const WORKSPACE_CRATE_DIRS = ["crates", "packages/core-rs/crates"];
 
 export const ALLOWED_DESKTOP_ONLY_REASONS = new Set([
+  "android-takes-sent-sites-only",
   "control-socket",
   "desktop-cli-and-automation",
   "desktop-devtools-and-engine",

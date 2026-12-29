@@ -2292,8 +2292,8 @@
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "desktop-only:phones-take-sent-sites-only",
-      "android": "desktop-only:phones-take-sent-sites-only"
+      "iphone": "implemented",
+      "android": "desktop-only:android-takes-sent-sites-only"
     },
     "setAppearance": {
       "macos": "implemented",

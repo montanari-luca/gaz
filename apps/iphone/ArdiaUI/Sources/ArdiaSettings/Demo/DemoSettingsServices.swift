@@ -103,6 +103,7 @@ public final class DemoSettingsServices: SettingsServices {
       case .downloads: notifications.downloads = on
       case .macTabs: notifications.macTabs = on
       case .scheduled: notifications.scheduled = on
+      case .received: notifications.received = on
       }
     case .saveScheduledPage(let page):
       if let index = sync.scheduled.firstIndex(where: { $0.key == page.key }) { sync.scheduled[index] = page }

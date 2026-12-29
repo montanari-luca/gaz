@@ -12,6 +12,8 @@ struct SyncPage: View {
   @State private var name: String?
   @State private var nameTask: Task<Void, Never>?
   @State private var editing: PageToOpenLater?
+  @State private var isSending = false
+  @Environment(\.parcelDesk) private var parcelDesk
   @State private var changeFailed = false
 
   private var sync: SyncSummary { services.sync }
@@ -127,6 +129,7 @@ struct SyncPage: View {
         }
       }
     }
+    sendToDevice
     scheduledPages
     Section {
       TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
@@ -175,6 +178,19 @@ struct SyncPage: View {
     } footer: {
       Text("This iPhone stops syncing. Its tabs stay here.")
         .textRole(.tiny)
+    }
+  }
+
+  @ViewBuilder
+  private var sendToDevice: some View {
+    if let parcelDesk, parcelDesk.sendOffer != nil || !parcelDesk.parcelItems.isEmpty {
+      Section {
+        SettingsActionRow(title: String(localized: "Send Text or File…"), systemImage: "paperplane.fill") { isSending = true }
+          .sheet(isPresented: $isSending) { SendSheet(desk: parcelDesk) }
+      } footer: {
+        Text("What you receive is listed there for 7 days. Files go to Downloads.")
+          .textRole(.tiny)
+      }
     }
   }
 

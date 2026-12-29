@@ -12,11 +12,15 @@ public final class ShareSheetModel {
     case notPaired
     case macOffline
     case noNetwork
+    case noTaker
+    case needsRelay
   }
 
   public enum Row: Hashable, Sendable {
     case space(String)
     case mac(String)
+    case taker(String)
+    case everyone
     case phone
     case open
   }
@@ -34,6 +38,7 @@ public final class ShareSheetModel {
   public private(set) var saveNote: ShareNote?
   public private(set) var isOffline = false
   public private(set) var opensLater = false
+  public private(set) var leaving: Row?
   public var macId: String?
   public var query = ""
 
@@ -43,6 +48,7 @@ public final class ShareSheetModel {
   @ObservationIgnored private let finish: () -> Void
   @ObservationIgnored public let cancel: () -> Void
   @ObservationIgnored private let signal: () -> Void
+  @ObservationIgnored private let leave: ([SharedParcel], [String]?) async throws(ParcelFailure) -> Void
   @ObservationIgnored private let nowMs: () -> Int64
   @ObservationIgnored private let dismissDelay: Duration
 
@@ -53,6 +59,7 @@ public final class ShareSheetModel {
     finish: @escaping () -> Void,
     cancel: @escaping () -> Void,
     signal: @escaping () -> Void = OutboxSignal.post,
+    leave: @escaping ([SharedParcel], [String]?) async throws(ParcelFailure) -> Void = { _, _ in throw .couldNotSave },
     nowMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
     dismissDelay: Duration = ShareSheetModel.dismissDelay
   ) {
@@ -62,6 +69,7 @@ public final class ShareSheetModel {
     self.finish = finish
     self.cancel = cancel
     self.signal = signal
+    self.leave = leave
     self.nowMs = nowMs
     self.dismissDelay = dismissDelay
   }
@@ -92,7 +100,17 @@ public final class ShareSheetModel {
 
   public var phoneSpaces: [SystemSpace] { snapshot.isSyncEnabled ? snapshot.spaces : [] }
 
+  public var takers: [SystemTaker] { snapshot.isSyncEnabled ? snapshot.takers.devices : [] }
+
+  public var canLeave: Bool {
+    !takers.isEmpty && (snapshot.takers.takesFiles || !item.parcels.contains(where: \.needsRelay))
+  }
+
   public var status: Status? {
+    if !item.parcels.isEmpty {
+      if takers.isEmpty { return .noTaker }
+      return canLeave ? isOffline ? .noNetwork : nil : .needsRelay
+    }
     guard item.link != nil else { return nil }
     if macs.isEmpty { return .notPaired }
     if isOffline { return .noNetwork }
@@ -100,9 +118,10 @@ public final class ShareSheetModel {
     return nil
   }
 
-  public var isFinished: Bool { done != nil }
+  public var isFinished: Bool { done != nil || leaving != nil }
 
   public var title: ShareTitle {
+    guard item.parcels.isEmpty else { return .anyDevice }
     guard item.link != nil else { return .app }
     guard phase == .ready, let mac else { return .anyMac }
     return .mac(ShareTargets.titleName(mac.name))
@@ -134,6 +153,22 @@ public final class ShareSheetModel {
     guard write(request) else { return fail() }
     signal()
     complete(.phone)
+  }
+
+  public func leave(for taker: SystemTaker?) async {
+    guard !isFinished, canLeave else { return }
+    let row = taker.map { Row.taker($0.id) } ?? .everyone
+    leaving = row
+    defer { leaving = nil }
+    do {
+      try await leave(item.parcels, taker.map { [$0.id] })
+    } catch {
+      saveNote = ShareNote(error)
+      failures += 1
+      return
+    }
+    signal()
+    complete(row)
   }
 
   public func openInArdia() async {

@@ -17,6 +17,7 @@ pub mod fs_modes;
 pub mod listing;
 pub mod opened_file;
 #[cfg_attr(target_os = "macos", path = "platform/macos.rs")]
+#[cfg_attr(target_os = "ios", path = "platform/ios.rs")]
 mod platform;
 #[cfg(unix)]
 pub mod posix;

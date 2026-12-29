@@ -38,6 +38,7 @@ public final class SyncCoordinator {
   public internal(set) var joining = RelayJoining()
   public private(set) var lastSyncedAtMs: Int64?
   var scheduled: [ScheduledPage] = []
+  var parcels: [ProfileParcelViews] = []
   private(set) var isHeldByLegacyInbox = false
 
   @ObservationIgnored let runtime: CoreRuntime
@@ -75,6 +76,12 @@ public final class SyncCoordinator {
   @ObservationIgnored var scheduleTimer: Task<Void, Never>?
   @ObservationIgnored var onScheduled: ((ScheduledNotices) async -> Void)?
   @ObservationIgnored var onOpenedScheduled: (([String]) -> Void)?
+  @ObservationIgnored var carrying: Task<Bool, Never>?
+  @ObservationIgnored var carriesAgain = false
+  @ObservationIgnored var parcelWatch: Task<Void, Never>?
+  @ObservationIgnored var currentSpace: () -> String? = { nil }
+  @ObservationIgnored var background: any BackgroundWork = SystemBackgroundWork()
+  @ObservationIgnored var onParcels: (([ParcelNotice]) -> Void)?
 
   public init(runtime: CoreRuntime, paths: CorePaths, deviceName: String, secrets: SyncSecrets = .live) {
     self.runtime = runtime
@@ -122,7 +129,10 @@ public final class SyncCoordinator {
     guard await runtime.openedClient() != nil, !Task.isCancelled else { return false }
     if session == nil { await start() }
     guard session != nil, !Task.isCancelled else { return false }
-    return await cycleNow(deadline: deadline)
+    let ends = ContinuousClock.now + deadline
+    let isDone = await cycleNow(deadline: deadline)
+    await carryParcels(until: ends)
+    return isDone
   }
 
   private func performStart() async {
@@ -365,7 +375,7 @@ public final class SyncCoordinator {
     let store = ProtectedLocalStore(directory: paths.sync)
     do {
       let started = try await opened.start(
-        SyncStart(deviceId: pairing.deviceId, secret: secret, folderIdentity: pairing.folderIdentity, chainSeen: pairing.chainSeen),
+        SyncStart(deviceId: pairing.deviceId, secret: secret, folderIdentity: pairing.folderIdentity, chainSeen: pairing.chainSeen, parcels: parcelPlaces),
         client: client,
         store: store
       )
@@ -404,6 +414,7 @@ public final class SyncCoordinator {
 
   public func sceneEnteredBackground() {
     isForeground = false
+    finishCarryingInBackground()
     place?.folder?.watcher.stop()
     live.stop()
     folderSettling?.cancel()
@@ -448,6 +459,7 @@ public final class SyncCoordinator {
 
   public func cancelCycle() {
     session?.session.cancel()
+    pauseParcels()
     cycleTask?.cancel()
     place?.stopSending()
     moveConnection.stop()
@@ -488,6 +500,7 @@ public final class SyncCoordinator {
     await task.value
     cycleTask = nil
     await keepSchedule()
+    if deadline == nil { carryParcels() }
     if folderUnavailable, deadline == nil { await reopenFolder() }
     if lastCycleSucceeded, deadline == nil { await followMove() }
     return lastCycleSucceeded
@@ -561,6 +574,7 @@ public final class SyncCoordinator {
         await remove(cycle.historyRemoved, session: session, client: client)
         if !notices.isEmpty { onReceivedTabs?(notices) }
       }
+      tell(cycle.texts)
     } catch {
       guard !isStopping, self.session === session else { return }
       relayProblem = place?.relay?.problem()
@@ -1058,6 +1072,7 @@ public final class SyncCoordinator {
     health = .off
     runtime.setSyncView(nil)
     onViewChanged?(nil)
+    parcels = []
     await keepSchedule()
     return true
   }
@@ -1090,7 +1105,7 @@ nonisolated enum LocalBrowsingBuilder {
       .prefix(tabLimit)
       .map { LocalTabRecord(url: $0.url, title: $0.title, lastActiveMs: $0.lastActiveMs, profileSyncId: $0.spaceId) }
     let visits = await recentVisits(client: client, since: now.unixMilliseconds - visitWindowMs)
-    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true)
+    return LocalBrowsing(deviceName: deviceName, tabs: Array(tabs), visits: visits, fetchedDue: fetchedDue, opensSchedules: true, takesDrops: true)
   }
 
   static func recentVisits(client: CoreClient, since: Int64) async -> [LocalVisitRecord]? {

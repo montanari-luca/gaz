@@ -40,6 +40,7 @@ nonisolated public final class RelayConnection: RelayWire {
       case .get: "GET"
       case .put: "PUT"
       case .post: "POST"
+      case .delete: "DELETE"
       }
     if let token = request.token { asked.setValue("Bearer \(token)", forHTTPHeaderField: "authorization") }
     if let device = request.device { asked.setValue(device, forHTTPHeaderField: "x-gaz-device") }

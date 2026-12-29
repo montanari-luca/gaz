@@ -30,6 +30,7 @@ nonisolated final class LoopbackRelay: Sendable {
 
   private struct State {
     var files: [File] = []
+    var parts: [String: [Int: Data]] = [:]
     var asked: [Asked] = []
     var connections: [NWConnection] = []
     var instead: (@Sendable (Asked) -> Answer?)?
@@ -58,6 +59,17 @@ nonisolated final class LoopbackRelay: Sendable {
   var address: String { "127.0.0.1:\(listener.port?.rawValue ?? 0)" }
   var asked: [Asked] { state.withLock { $0.asked } }
   var stored: Int { state.withLock { $0.files.count { $0.bytes != nil } } }
+
+  var heldParts: [String: [Int: Data]] { state.withLock { $0.parts } }
+
+  func fill(from chain: URL) throws {
+    for scope in try FileManager.default.contentsOfDirectory(at: chain, includingPropertiesForKeys: nil) {
+      for file in (try? FileManager.default.contentsOfDirectory(at: scope, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "nns" {
+        let (scope, id, bytes) = (scope.lastPathComponent, file.deletingPathExtension().lastPathComponent, try Data(contentsOf: file))
+        state.withLock { $0.files.append(File(scope: scope, id: id, bytes: bytes)) }
+      }
+    }
+  }
 
   func answer(instead: (@Sendable (Asked) -> Answer?)?) { state.withLock { $0.instead = instead } }
   func onAsked(_ action: (@Sendable (Asked) -> Void)?) { state.withLock { $0.onAsked = action } }
@@ -141,6 +153,17 @@ nonisolated final class LoopbackRelay: Sendable {
         return Answer(status: 200, body: body)
       case ("POST", "remove"):
         for index in state.files.indices where ids.contains(state.files[index].id) { state.files[index].bytes = nil }
+        return .json(["ok": true])
+      case ("PUT", "drop"):
+        guard parts.count == 4, let part = Int(parts[3]) else { return .refusal(400, "bad-request") }
+        state.parts[parts[2], default: [:]][part] = asked.body
+        return .json(["ok": true])
+      case ("GET", "drop"):
+        guard parts.count == 4, let part = Int(parts[3]), let bytes = state.parts[parts[2]]?[part] else { return .refusal(404, "none") }
+        return Answer(status: 200, body: bytes)
+      case ("DELETE", "drop"):
+        guard parts.count == 3 else { return .refusal(400, "bad-request") }
+        state.parts[parts[2]] = nil
         return .json(["ok": true])
       case ("PUT", "chain"): return .json(["ok": true])
       default: return .refusal(404, "none")

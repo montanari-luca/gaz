@@ -14,6 +14,7 @@ public nonisolated enum ShareInput {
     case page(url: String, title: String)
     case url(String)
     case text(String)
+    case file(name: String, provider: Int)
   }
 
   public static func resolve(_ loaded: [Loaded], contextTitle: String, source: ExternalSource, gate: some ExternalLinkGate) -> SharedItem {
@@ -21,6 +22,7 @@ public nonisolated enum ShareInput {
     var refused: String?
     var title = ""
     var texts: [String] = []
+    var files: [SharedParcel] = []
     func take(_ text: String) {
       if let checked = gate.check(text, source: source) {
         if !web.contains(checked) { web.append(checked) }
@@ -37,6 +39,8 @@ public nonisolated enum ShareInput {
         take(url)
       case .text(let text):
         texts.append(text)
+      case .file(let name, let provider):
+        files.append(.file(name: name, provider: provider))
       }
     }
     if web.isEmpty {
@@ -55,7 +59,9 @@ public nonisolated enum ShareInput {
     let cleanTitle = LinkRules.title(title)
     switch web.count {
     case 0:
-      return SharedItem(content: refused.map { .refused(scheme: $0) } ?? .nothing)
+      if let refused { return SharedItem(content: .refused(scheme: refused)) }
+      let parcels = files.isEmpty ? texts.filter { !$0.allSatisfy(\.isWhitespace) }.map(SharedParcel.text) : files
+      return SharedItem(content: parcels.isEmpty ? .nothing : .parcels(parcels))
     case 1:
       let shown = cleanTitle == web[0].url || looksLikeLink(cleanTitle) ? "" : cleanTitle
       return SharedItem(content: .page(web[0]), title: shown)
@@ -105,7 +111,7 @@ public nonisolated enum ShareInput {
 
   public static func text(from raw: String) -> Loaded? {
     guard !raw.isEmpty, raw.utf8.count <= rawTextLimit else { return nil }
-    return .text(prefix(raw, bytes: textLimit))
+    return .text(raw)
   }
 
   public static func prefix(_ text: String, bytes limit: Int) -> String {

@@ -154,6 +154,7 @@ nonisolated enum CoreMapping {
     case .downloadsChanged: .downloadsChanged
     case .spacesChanged: .spacesChanged
     case .settingsChanged: .settingsChanged
+    case .parcelsChanged: .parcelsChanged
     case .outboxIngested(let count): .outboxIngested(count: count)
     case .outboxWaiting(let count): .outboxWaiting(count: count)
     case .outboxDropped(let refused, let expired): .outboxDropped(refused: refused, expired: expired)

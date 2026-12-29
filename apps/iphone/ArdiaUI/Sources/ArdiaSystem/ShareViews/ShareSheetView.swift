@@ -31,6 +31,7 @@
       switch model.title {
       case .app: Text("Gaz")
       case .anyMac: Text("Send to Mac")
+      case .anyDevice: Text("Send to Device")
       case .mac(let name): Text("Send to \(name)")
       }
     }
@@ -74,6 +75,14 @@
           } header: {
             Text("Choose a Link")
           }
+        case .parcels:
+          Section {
+            SharePageHeader(item: model.item, icon: nil)
+              .listRowInsets(EdgeInsets())
+          }
+          if let note = model.saveNote { Section { ShareNoteRow(note: note) } }
+          if let status = model.status { Section { ShareNoteRow(note: ShareNote(status)) } }
+          if model.canLeave { takerSection }
         case .refused:
           Section { ShareNoteRow(note: .refused) }
         case .nothing:
@@ -111,6 +120,28 @@
               .accessibilityHint(Text("Sends to \(mac.name)"))
             }
           }
+        }
+      }
+    }
+
+    private var takerSection: some View {
+      Section {
+        if model.takers.count > 1 { takerRow(nil, title: Text("All Devices"), symbol: "macbook.and.iphone", row: .everyone) }
+        ForEach(model.takers) { taker in
+          takerRow(taker, title: Text(verbatim: taker.name), symbol: taker.symbol, row: .taker(taker.id))
+        }
+      } footer: {
+        Text("Goes out the next time Gaz is open.")
+      }
+    }
+
+    private func takerRow(_ taker: SystemTaker?, title: Text, symbol: String, row: ShareSheetModel.Row) -> some View {
+      Button {
+        Task { await model.leave(for: taker) }
+      } label: {
+        HStack(spacing: Spacing.small) {
+          ShareTargetRow(title: title, done: model.done == row) { Image(systemName: symbol) }
+          if model.leaving == row { ProgressView() }
         }
       }
     }

@@ -10,6 +10,8 @@ final class ShareViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
+    let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
+    let request = ShareInputLoader.Request(items: items)
     let model = ShareSheetModel(
       outbox: CoreOutboxWriter(),
       recentsStore: DefaultsShareRecentsStore(),
@@ -20,11 +22,12 @@ final class ShareViewController: UIViewController {
       finish: { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) },
       cancel: { [weak self] in
         self?.extensionContext?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
+      },
+      leave: { parcels, devices throws(ParcelFailure) in
+        try await ParcelLoader.leave(parcels, from: request, for: devices, at: ParcelHandover())
       }
     )
     self.model = model
-    let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-    let request = ShareInputLoader.Request(items: items)
     let icon = SharePreviewIconBox()
     SharePreviewIcon.load(from: items, into: icon)
     let host = UIHostingController(rootView: ShareSheetHost(model: model, icon: icon))

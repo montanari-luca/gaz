@@ -64,6 +64,19 @@ import Testing
     #expect(source.performed == [.setBlockers(false), .setNightShade(true), .translate])
   }
 
+  @Test func aTextOrFileFollowsTheSendRowsAndNeverShowsForPrivatePages() throws {
+    let shown = PageMenuLayout.groups(for: facts {
+      $0.sendsParcels = true
+      $0.openLater = OpenLaterOffer()
+    }).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .sendTextOrFile))
+    #expect(shown.firstIndex(of: .openLater) == index + 1)
+    #expect(PageMenuRow.sendTextOrFile.title == "Send Text or File…")
+    let isShown = { (set: (inout PageMenuFacts) -> Void) in PageMenuLayout.groups(for: self.facts(set)).flatMap(\.self).contains(.sendTextOrFile) }
+    #expect(!isShown { $0.sendsParcels = true; $0.isPrivate = true })
+    #expect(!isShown { _ in })
+  }
+
   @Test func openLaterFollowsTheSendRowAndNeverShowsForPrivatePages() throws {
     let offered = facts {
       $0.openLater = OpenLaterOffer()
