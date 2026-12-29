@@ -82,9 +82,11 @@ mod tests {
             assert!(GlassRole::Sheet.opacity(dark) < bar);
             assert!(bar < GlassRole::Sidebar.opacity(dark));
         }
-        assert!(
-            GlassRole::FLOATING_LIGHT < GlassRole::FLOATING_DARK,
-            "native light glass is already close to white"
-        );
+        const {
+            assert!(
+                GlassRole::FLOATING_LIGHT < GlassRole::FLOATING_DARK,
+                "native light glass is already close to white"
+            )
+        };
     }
 }
