@@ -27,6 +27,23 @@ nonisolated extension InboxLedger {
 
 extension SyncCoordinator {
   static let scheduleSettle = Duration.seconds(3)
+  static let noticeWait = Duration.seconds(3)
+
+  func opensByItself(_ opening: String, within wait: Duration = noticeWait) async -> Bool {
+    guard isForeground, session != nil else { return false }
+    let (looked, look) = AsyncStream<Void>.makeStream()
+    Task {
+      await self.keepSchedule()
+      look.finish()
+    }
+    let timer = Task {
+      try? await Task.sleep(for: wait)
+      look.finish()
+    }
+    for await _ in looked {}
+    timer.cancel()
+    return loadInboxLedger()?.contains(InboxLedger.tab(opening)) == true
+  }
 
   func keepSchedule() async {
     let task = Task { [previous = scheduling] in

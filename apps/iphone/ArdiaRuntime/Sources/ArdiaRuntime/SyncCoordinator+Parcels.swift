@@ -246,9 +246,29 @@ extension SyncCoordinator: ParcelDesk {
   }
 
   func receivedText(_ key: String) async -> (from: String?, text: String)? {
-    if session == nil { await start() }
+    await sessionOpens()
+    if let known = knownText(key) { return known }
     await loadParcels()
+    return knownText(key)
+  }
+
+  private func knownText(_ key: String) -> (from: String?, text: String)? {
     let item = parcels.lazy.flatMap(\.items).first { $0.id == key }
     return item.flatMap { item in item.text.map { (item.from, $0) } }
+  }
+
+  private func sessionOpens() async {
+    guard session == nil else { return }
+    Task {
+      await start()
+      sessionOpened()
+    }
+    await withCheckedContinuation { waitsForSession.append($0) }
+  }
+
+  func sessionOpened() {
+    let waits = waitsForSession
+    waitsForSession = []
+    for wait in waits { wait.resume() }
   }
 }

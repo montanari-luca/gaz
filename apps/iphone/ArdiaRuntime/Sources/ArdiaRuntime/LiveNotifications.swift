@@ -22,6 +22,7 @@ public final class LiveNotifications: NSObject {
   private var planning: Task<Void, Never>?
   public var openScheduled: ((ScheduledTap) async -> String?)?
   public var receivedText: ((String) async -> (from: String?, text: String)?)?
+  public var opensByItself: ((String) async -> Bool)?
   private var preview: FilePreview?
   private weak var privatePreviewController: UIViewController?
 
@@ -87,9 +88,27 @@ public final class LiveNotifications: NSObject {
   }
 
   public func received(_ notices: [ParcelNotice]) {
-    guard isActive else { return post(notices.compactMap(\.draft), topic: .received) }
-    for notice in notices { show(notice) }
-    if notices.contains(where: \.isReceived) { askIfUseful(.received) }
+    let isActive = isActive
+    let canPost = state.access == .allowed && preferences.isOn(.received)
+    let split = Self.split(notices, isActive: isActive, isCovered: isActive && isCovered, canPost: canPost)
+    post(split.posted, topic: .received)
+    for notice in split.shown { show(notice) }
+    if isActive, notices.contains(where: \.isReceived) { askIfUseful(.received) }
+  }
+
+  nonisolated static func split(_ notices: [ParcelNotice], isActive: Bool, isCovered: Bool, canPost: Bool) -> (posted: [NotificationDraft], shown: [ParcelNotice]) {
+    guard isActive else { return (notices.compactMap(\.draft), []) }
+    guard isCovered, canPost else { return ([], notices) }
+    return (notices.compactMap(\.draft), notices.filter { $0.draft == nil })
+  }
+
+  private func isShown(category: String, info: [String: String]) async -> Bool {
+    await Self.isShown(category: category, info: info) { await opensByItself?($0) == true }
+  }
+
+  static func isShown(category: String, info: [String: String], opensByItself: (String) async -> Bool) async -> Bool {
+    guard category == NotificationDraft.Category.scheduled.rawValue, let opening = info[SystemNotices.scheduledKey] else { return true }
+    return await !opensByItself(opening)
   }
 
   private func show(_ notice: ParcelNotice) {
@@ -151,6 +170,7 @@ public final class LiveNotifications: NSObject {
   }
 
   private var isActive: Bool { UIApplication.shared.applicationState == .active }
+  private var isCovered: Bool { model?.shell.isPresenting == true || FolderPicker.topController()?.presentingViewController != nil }
 
   private func update(_ change: (inout NotificationsState) -> Void) {
     var next = state
@@ -239,9 +259,8 @@ public final class LiveNotifications: NSObject {
       model.refreshTabs()
       model.selectTab(id: tab)
     case .showText(let key):
-      guard let received = await receivedText?(key) else { return }
-      model.send(.dismissAll)
-      show(.text(key: key, from: received.from, text: received.text))
+      guard let notice = await Self.open(text: key, in: model, read: { await self.receivedText?(key) }) else { return }
+      show(notice)
     case .copyText(let key):
       guard let received = await receivedText?(key) else { return }
       ReceivedText.copy(received.text, core: model.core)
@@ -251,6 +270,16 @@ public final class LiveNotifications: NSObject {
       model.send(.dismissAll)
       model.send(.openDeck)
     }
+  }
+
+  static func open(text key: String, in model: AppModel, read: () async -> (from: String?, text: String)?) async -> ParcelNotice? {
+    model.send(.dismissAll)
+    guard let received = await read() else {
+      model.toasts.show(
+        Toast(key: "parcel-missing", title: String(localized: "Couldn’t Show This Text"), systemImage: "paperplane", tone: .warning, outcome: .error))
+      return nil
+    }
+    return .text(key: key, from: received.from, text: received.text)
   }
 
   private func showDownloads(_ model: AppModel) {
@@ -327,7 +356,9 @@ extension LiveNotifications: UNUserNotificationCenterDelegate {
   }
 
   nonisolated public func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-    []
+    let content = notification.request.content
+    let info = NotificationResponse.strings(content.userInfo)
+    return await isShown(category: content.categoryIdentifier, info: info) ? [.banner, .list, .sound] : []
   }
 
   nonisolated public func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {

@@ -740,7 +740,8 @@ to edit or cancel).
   (`companion/schedules.rs`). An iPhone app can't open itself, so each page for this iPhone also waits as a local
   notification for its time on this iPhone's clock, and a tap opens the page in front. The nearest 40 wait at once,
   under iOS's limit of 64, and every sync refills them (`ScheduledNotices`). While Gaz is in front a page opens as a
-  background tab at its time, with a toast. A page that syncs in after its time, while Gaz is in the background, notifies
+  background tab at its time, with a toast; if it can't within 3 s, the notification shows there too. A page that syncs in
+  after its time, while Gaz is in the background, notifies
   at once, one time. A tab holds the page's key and time (`sched:<uuid>@<time>`), and so does the ledger that keeps sent
   tabs from opening twice, so an app that dies between the tab, the ledger and the answer opens it once
   (`ScheduledPagesTests`). iOS is asked for permission only when a page first waits for this iPhone. With notifications
@@ -867,8 +868,9 @@ place that is emptied again, and what one device writes there stays for everyone
   `engine/parcels.rs`), with the shelf in the app's private sync folder. Parts move while the app is open, for the short
   time iOS gives it after it is left if anything still has to go out, and in its background refresh; iOS decides when that
   is, so a file for an iPhone that isn't in use usually arrives when Gaz is next opened. A file goes into Downloads. A text
-  shows with a Copy button; in the background both are a notification, for which iOS is asked only once something has
-  arrived while the app was open. The words are never on the pasteboard until Copy is tapped.
+  shows with a Copy button; in the background, or while a sheet or a full screen page covers the app, both are a
+  notification, for which iOS is asked only once something has arrived while the app was open. A tap on a text shows it as
+  soon as sync's saved state is read, without waiting for a sync. The words are never on the pasteboard until Copy is tapped.
 - **From the share sheet.** The extension has little memory, no keys and no network of its own here. It copies each text or
   file into `Parcels/<id>/` in the App Group (`parcel.json` and `content`), with the system's file copy and never through
   memory, under a hidden name that is made visible in one step. The app takes what is whole the next time it runs, sends it

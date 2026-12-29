@@ -263,6 +263,51 @@ struct ParcelsTests {
     #expect(news == [false, false, false, false, true, true])
   }
 
+  @Test("A tapped text shows while the first sync after a launch still runs")
+  func showsBeforeTheSync() async throws {
+    let relay = try await LoopbackRelay()
+    defer { relay.stop() }
+    let (one, two) = try await Self.pair(relay)
+    #expect(await one.coordinator.share(.text("Bring milk"), to: try Self.place(two, in: one.coordinator.sendOffer)) == nil)
+    await one.settle()
+    for _ in 0..<2 { await two.settle() }
+    let key = try #require(two.coordinator.parcelItems.first?.id)
+    await two.die()
+    let gate = Gate()
+    relay.answer { _ in
+      gate.pass()
+      return nil
+    }
+    let opened = Task {
+      try? await Task.sleep(for: .seconds(8))
+      gate.open()
+    }
+    let next = await Phone(in: two.scratch, items: two.items, name: "Two")
+    let text = await next.coordinator.receivedText(key)
+    #expect(text?.text == "Bring milk" && text?.from == "One")
+    #expect(!gate.isOpen, "the text doesn't wait for the relay")
+    opened.cancel()
+    gate.open()
+    #expect(await next.coordinator.receivedText("drop:unknown") == nil)
+    await next.coordinator.start()
+    await one.close()
+    await next.close()
+  }
+
+  @Test("Showing a tapped text closes what was open, never what is opened while it is looked up")
+  func dismissesOnlyWhatWasOpen() async {
+    let model = AppModel(core: PreviewCoreServices())
+    model.send(.present(.library(.downloads)))
+    let notice = await LiveNotifications.open(text: "drop:a", in: model) {
+      #expect(!model.shell.isPresenting)
+      model.send(.present(.settings(page: "sync")))
+      return (from: "Mac", text: "Bring milk")
+    }
+    #expect(notice == .text(key: "drop:a", from: "Mac", text: "Bring milk"))
+    #expect(model.shell.sheet == .settings(page: "sync"))
+    #expect(await LiveNotifications.open(text: "drop:a", in: model) { nil } == nil)
+  }
+
   @Test("A text queued before the first sync ends goes out after the app is left")
   func sendsAfterLeaving() async throws {
     let relay = try await LoopbackRelay()
@@ -338,6 +383,20 @@ struct ParcelsTests {
     #expect(kept() == [false, false], "what was left while sync was being turned off goes too")
     await later.close()
     await two.close()
+  }
+
+  @Test("A notice is posted when the app is away or covered, and shown on the page otherwise")
+  func splitsNotices() {
+    let notices: [ParcelNotice] = [.text(key: "drop:a", from: "Mac", text: "Bring milk"), .sent(name: "a.pdf", to: ["Mac"])]
+    let split = { (isActive: Bool, isCovered: Bool, canPost: Bool) in
+      let split = LiveNotifications.split(notices, isActive: isActive, isCovered: isCovered, canPost: canPost)
+      return [split.posted.map(\.title), split.shown.map(\.title)]
+    }
+    let (text, sent) = (notices[0].title, notices[1].title)
+    #expect(split(false, false, true) == [[text], []])
+    #expect(split(true, false, true) == [[], [text, sent]])
+    #expect(split(true, true, true) == [[text], [sent]])
+    #expect(split(true, true, false) == [[], [text, sent]], "without permission the page is the only place")
   }
 
   @Test("Without a relay a file is refused in words and nothing is kept")

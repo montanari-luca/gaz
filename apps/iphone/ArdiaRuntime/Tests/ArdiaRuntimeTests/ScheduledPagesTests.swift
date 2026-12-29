@@ -154,6 +154,35 @@ struct ScheduledPagesTests {
     await phone.close()
   }
 
+  @Test("In front a page's notification shows unless the page opens by itself")
+  func showsWhatDoesNotOpen() async throws {
+    let phone = try await Phone.connected()
+    _ = try await phone.schedule(in: Self.day)
+    let notice = try #require(phone.plans.last?.waiting.first)
+    let draft = try #require(SystemNotices.scheduled(notice))
+    let isShown = { (coordinator: SyncCoordinator) in
+      await LiveNotifications.isShown(category: draft.category.rawValue, info: draft.info) { await coordinator.opensByItself($0) }
+    }
+    await phone.inFront()
+    #expect(await isShown(phone.coordinator), "nothing has opened yet")
+    phone.now += Self.day + 60
+    #expect(await !isShown(phone.coordinator))
+    #expect(phone.scheduledTabs.count == 1)
+    #expect(await !isShown(phone.coordinator) && phone.scheduledTabs.count == 1)
+    await phone.die()
+
+    let locked = await Phone(in: phone.scratch, items: SyncSecretsTests.Items())
+    locked.now = phone.now
+    await locked.coordinator.start()
+    await locked.inFront()
+    #expect(locked.coordinator.session == nil)
+    #expect(await isShown(locked.coordinator), "without a session no page opens")
+    for category in NotificationDraft.Category.allCases where category != .scheduled {
+      #expect(await LiveNotifications.isShown(category: category.rawValue, info: draft.info) { _ in true })
+    }
+    await locked.close()
+  }
+
   @Test("A tap opens the page in front, and coming back to the front opens nothing more")
   func opensFromTap() async throws {
     let phone = try await Phone.connected()

@@ -82,6 +82,7 @@ public final class SyncCoordinator {
   @ObservationIgnored var currentSpace: () -> String? = { nil }
   @ObservationIgnored var background: any BackgroundWork = SystemBackgroundWork()
   @ObservationIgnored var network: any NetworkWatching = NetworkWatch()
+  @ObservationIgnored var waitsForSession: [CheckedContinuation<Void, Never>] = []
   @ObservationIgnored var onParcels: (([ParcelNotice]) -> Void)?
   @ObservationIgnored var reasonToKeep: ((String) async -> TabStay?)?
   @ObservationIgnored var onTabNotice: ((TabNotice) -> Void)?
@@ -388,11 +389,14 @@ public final class SyncCoordinator {
         client: client,
         store: store
       )
+      let known = try? await started.client.parcels()
       guard canStart(pairing) else {
         try? await started.client.retire()
         return
       }
       self.session = started.client
+      if let known { parcels = known }
+      sessionOpened()
       use(opened)
       if case .read(let snapshot) = started.cached {
         apply(view: snapshot.view, syncedAtMs: snapshot.syncedAtMs)

@@ -115,6 +115,7 @@ public final class LiveServices {
     settings.notifications = notifications.state
     notifications.openScheduled = { [weak sync] tap in await sync?.openScheduled(tap) }
     notifications.receivedText = { [weak sync] key in await sync?.receivedText(key) }
+    notifications.opensByItself = { [weak sync] opening in await sync?.opensByItself(opening) == true }
     sync.currentSpace = currentSpace
     sync.onScheduled = { [weak notifications] scheduled in await notifications?.keep(scheduled) }
     clearOnExit = ClearOnLeaving(
