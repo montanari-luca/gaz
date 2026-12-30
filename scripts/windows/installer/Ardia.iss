@@ -2,6 +2,7 @@
 #define ShellMarker "ArdiaApp.dll"
 #define LoginItemName "Ardia"
 #define RetiredLoginItemName "Ardia WebUI"
+#define EarlierName "Ardia"
 #ifndef CompressionLevel
 #define CompressionLevel "lzma2/max"
 #endif
@@ -17,7 +18,8 @@ AppVerName=Gaz {#Version}
 AppPublisher=Gaz
 AppPublisherURL=https://ardia.dev
 AppSupportURL=https://github.com/ardia-browser/ardia/issues
-DefaultDirName={localappdata}\Programs\Ardia
+DefaultDirName={code:InstallFolder}
+UsePreviousAppDir=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -50,7 +52,7 @@ Source: "{#RetiredList}"; DestName: "retired-shell.txt"; Flags: dontcopy
 #ifdef KeptList
 Source: "{#KeptList}"; DestName: "kept-files.txt"; Flags: dontcopy
 #endif
-Source: "{#Source}\Ardia.exe"; Flags: dontcopy
+Source: "{#Source}\Gaz.exe"; Flags: dontcopy
 Source: "{#Source}\ArdiaApp.dll"; Flags: dontcopy
 Source: "{#Source}\chrome_elf.dll"; Flags: dontcopy
 Source: "{#Source}\chrome.dll"; Flags: dontcopy
@@ -68,24 +70,24 @@ Type: dirifempty; Name: "{app}"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM"; ValueType: string; ValueName: ""; ValueData: "Gaz HTML Document"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Gaz.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
-Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Gaz.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaHTM\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Gaz.exe"" --single-argument %1"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF"; ValueType: string; ValueName: ""; ValueData: "Gaz PDF Document"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Gaz.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
-Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Gaz.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Gaz.exe"" --single-argument %1"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia"; ValueType: string; ValueName: ""; ValueData: "Gaz"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Gaz.exe,0"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Browse the web"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "ArdiaHTM"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\FileAssociations"; ValueType: string; ValueName: ".html"; ValueData: "ArdiaHTM"
@@ -98,8 +100,8 @@ Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\FileA
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\StartMenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Ardia"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "ArdiaHTM"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "ArdiaHTM"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"""
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Gaz.exe,0"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Gaz.exe"""
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Ardia"; ValueData: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; ValueName: "ArdiaHTM"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueType: string; ValueName: "ArdiaHTM"; ValueData: ""; Flags: uninsdeletevalue
@@ -111,12 +113,12 @@ Root: HKCU; Subkey: "Software\Classes\.xht\OpenWithProgids"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\.xhtml\OpenWithProgids"; ValueType: string; ValueName: "ArdiaHTM"; ValueData: ""; Flags: uninsdeletevalue
 
 [Icons]
-Name: "{autoprograms}\Gaz"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"
-Name: "{autodesktop}\Gaz"; Filename: "{app}\Ardia.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"; Tasks: desktopicon
+Name: "{autoprograms}\Gaz"; Filename: "{app}\Gaz.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"
+Name: "{autodesktop}\Gaz"; Filename: "{app}\Gaz.exe"; IconFilename: "{app}\Ardia.ico"; AppUserModelID: "Ardia.Browser"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Ardia.exe"; Description: "Open Gaz"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\Ardia.exe"; Flags: nowait skipifnotsilent; Check: RelaunchAsked
+Filename: "{app}\Gaz.exe"; Description: "Open Gaz"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Gaz.exe"; Flags: nowait skipifnotsilent; Check: RelaunchAsked
 
 [Code]
 function CreateFile(Name: String; Access, Share, Security, Disposition, Flags, Template: Cardinal): Cardinal;
@@ -131,6 +133,56 @@ function CreateHardLink(NewName, ExistingName: String; Security: Cardinal): Bool
   external 'CreateHardLinkW@kernel32.dll stdcall';
 function GetSystemMetrics(Index: Integer): Integer;
   external 'GetSystemMetrics@user32.dll stdcall';
+
+const
+  UninstallEntryKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{47A92F18-32B0-4548-A1EF-72C217FE1836}_is1';
+  MovingKey = 'Software\Gaz';
+  MovingValue = 'EarlierFolder';
+
+var
+  EarlierFolder: String;
+
+function PreviousFolder: String;
+begin
+  if not RegQueryStringValue(HKCU, UninstallEntryKey, 'Inno Setup: App Path', Result) then Result := '';
+  Result := RemoveBackslashUnlessRoot(Result);
+end;
+
+function EarlierDefaultFolder: String;
+begin
+  Result := ExpandConstant('{localappdata}\Programs\{#EarlierName}');
+end;
+
+function InstallFolder(Param: String): String;
+begin
+  Result := PreviousFolder;
+  if (Result = '') or (CompareText(Result, EarlierDefaultFolder) = 0) then
+    Result := ExpandConstant('{localappdata}\Programs\Gaz');
+end;
+
+function InitializeSetup: Boolean;
+var
+  Name, Unfinished: String;
+begin
+  Result := True;
+  EarlierFolder := '';
+  if not DirExists(EarlierDefaultFolder) then Exit;
+  if (CompareText(PreviousFolder, EarlierDefaultFolder) = 0) and RegQueryStringValue(HKCU, UninstallEntryKey, 'DisplayName', Name) and (Name = 'Gaz') then
+    EarlierFolder := EarlierDefaultFolder
+  else if RegQueryStringValue(HKCU, MovingKey, MovingValue, Unfinished) and (CompareText(Unfinished, EarlierDefaultFolder) = 0) then
+    EarlierFolder := EarlierDefaultFolder;
+end;
+
+function EarlierLauncher: String;
+begin
+  Result := EarlierFolder + '\{#EarlierName}.exe';
+end;
+
+function InstalledLauncher: String;
+begin
+  Result := ExpandConstant('{app}\Gaz.exe');
+  if (EarlierFolder <> '') and not FileExists(Result) then Result := EarlierLauncher;
+end;
 
 function RelaunchAsked: Boolean;
 begin
@@ -172,7 +224,9 @@ end;
 
 function AppBlocksUpdate: Boolean;
 begin
-  Result := BlocksUpdate(ExpandConstant('{app}\Ardia.exe')) or BlocksUpdate(ExpandConstant('{app}\chrome.dll')) or BlocksUpdate(ExpandConstant('{app}\ArdiaApp.dll'));
+  Result := BlocksUpdate(ExpandConstant('{app}\Gaz.exe')) or BlocksUpdate(ExpandConstant('{app}\chrome.dll')) or BlocksUpdate(ExpandConstant('{app}\ArdiaApp.dll'));
+  if not Result and (EarlierFolder <> '') then
+    Result := BlocksUpdate(EarlierLauncher) or BlocksUpdate(EarlierFolder + '\chrome.dll') or BlocksUpdate(EarlierFolder + '\ArdiaApp.dll');
 end;
 
 function FolderBlocksUpdate(Folder: String): Boolean;
@@ -244,7 +298,7 @@ var
   I: Integer;
 begin
   Result := 0;
-  Names := ['Ardia.exe', 'ArdiaApp.dll', 'chrome_elf.dll', 'chrome.dll'];
+  Names := ['Gaz.exe', 'ArdiaApp.dll', 'chrome_elf.dll', 'chrome.dll'];
   try
     for I := 0 to GetArrayLength(Names) - 1 do
     begin
@@ -267,14 +321,16 @@ end;
 function ArdiaRuns(Launcher: String; IfUnknown: Boolean): Boolean;
 var
   Locator, Service, Found: Variant;
+  ExeName: String;
 begin
   Result := IfUnknown;
   try
+    ExeName := ExtractFileName(Launcher);
     StringChangeEx(Launcher, '\', '\\', True);
     StringChangeEx(Launcher, '''', '\''', True);
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE ExecutablePath = ''' + Launcher + ''' AND NOT CommandLine LIKE ''%Ardia.exe" --type=[a-z]%'' AND NOT CommandLine LIKE ''%Ardia.exe --type=[a-z]%''');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE ExecutablePath = ''' + Launcher + ''' AND NOT CommandLine LIKE ''%' + ExeName + '" --type=[a-z]%'' AND NOT CommandLine LIKE ''%' + ExeName + ' --type=[a-z]%''');
     Result := Found.Count > 0;
   except
     Log('Whether Ardia still runs could not be checked: ' + GetExceptionMessage);
@@ -288,7 +344,7 @@ var
 begin
   Result := False;
   if RelaunchAsked or WizardSilent then Exit;
-  Launcher := ExpandConstant('{app}\Ardia.exe');
+  Launcher := InstalledLauncher;
   while AppBlocksUpdate and ArdiaRuns(Launcher, False) do
   begin
     if MsgBox('Gaz is open, so setup can''t install this version yet.' + #13#10#13#10 + 'Choose Quit Gaz in Gaz''s menu, then click Retry. Or click Cancel to install nothing.', mbInformation, MB_RETRYCANCEL) <> IDRETRY then
@@ -311,7 +367,7 @@ var
   Launcher: String;
   Code: Integer;
 begin
-  Launcher := ExpandConstant('{app}\Ardia.exe');
+  Launcher := InstalledLauncher;
   if GetSystemMetrics($2000) <> 0 then
     Log('Windows is shutting down, so Ardia stays closed')
   else if ArdiaRuns(Launcher, True) then
@@ -378,12 +434,11 @@ begin
   Result := Lowercase(ExpandConstant('{app}'));
 end;
 
-function LaunchesThisArdia(Command: String): Boolean;
+function Launches(Command, Exe: String): Boolean;
 var
-  Exe, Rest, Next: String;
+  Rest, Next: String;
 begin
   Result := False;
-  Exe := ExpandConstant('{app}\Ardia.exe');
   Command := Trim(Command);
   if CompareText(Copy(Command, 1, Length(Exe) + 2), '"' + Exe + '"') = 0 then
     Rest := Copy(Command, Length(Exe) + 3, Length(Command))
@@ -397,6 +452,11 @@ begin
   Result := (Rest = '') or (CompareText(Rest, '--ardia-shell=webui') = 0) or (CompareText(Rest, '--ardia-shell=rnw') = 0);
 end;
 
+function LaunchesThisArdia(Command: String): Boolean;
+begin
+  Result := Launches(Command, ExpandConstant('{app}\Gaz.exe')) or ((EarlierFolder <> '') and Launches(Command, EarlierLauncher));
+end;
+
 function LoginItemLaunchesThisArdia(Name: String): Boolean;
 var
   Command: String;
@@ -408,7 +468,7 @@ function WriteLoginItem(Name: String): Boolean;
 var
   Command, Wanted: String;
 begin
-  Wanted := '"' + ExpandConstant('{app}\Ardia.exe') + '"';
+  Wanted := '"' + ExpandConstant('{app}\Gaz.exe') + '"';
   Result := RegQueryStringValue(HKCU, LoginItemsKey, Name, Command) and (Command = Wanted);
   if Result then Exit;
   Result := RegWriteStringValue(HKCU, LoginItemsKey, Name, Wanted);
@@ -787,6 +847,79 @@ begin
   end;
 end;
 
+procedure ListFiles(Folder, Relative: String; Files: TStringList);
+var
+  Found: TFindRec;
+begin
+  if not FindFirst(Folder + '\' + Relative + '*', Found) then Exit;
+  try
+    repeat
+      if (Found.Attributes and ReparsePointAttribute) <> 0 then
+        Continue
+      else if (Found.Attributes and DirectoryAttribute) = 0 then
+        Files.Add(Relative + Found.Name)
+      else if (Found.Name <> '.') and (Found.Name <> '..') then
+        ListFiles(Folder, Relative + Found.Name + '\', Files);
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+end;
+
+procedure RemoveEarlierFolder;
+var
+  Owned: TArrayOfString;
+  Files, Removed, Failed: TStringList;
+  Entry: String;
+  Attempt, I: Integer;
+begin
+  if (EarlierFolder = '') or (CompareText(EarlierFolder, ExpandConstant('{app}')) = 0) then Exit;
+  if IsReparsePoint(EarlierFolder) then
+  begin
+    Log('Earlier folder: ' + EarlierFolder + ' is a link, so it stays');
+    Exit;
+  end;
+  Files := TStringList.Create;
+  Removed := TStringList.Create;
+  Failed := TStringList.Create;
+  try
+    if ReadManifest(EarlierFolder, 'ardia-{#Shell}-files.txt', Owned) then
+      for I := 0 to GetArrayLength(Owned) - 1 do
+      begin
+        Entry := Trim(Owned[I]);
+        if ExactEntryValid(Entry) then Files.Add(Entry);
+      end;
+    ListFiles(ExpandConstant('{app}'), '', Files);
+    Files.Add('{#EarlierName}.exe');
+    Files.Add('debug.log');
+    for Attempt := 1 to 5 do
+    begin
+      Failed.Clear;
+      for I := 0 to Files.Count - 1 do
+        RemoveOwnedFile(EarlierFolder, Files[I], Removed, Failed);
+      if Failed.Count = 0 then Break;
+      Sleep(1000);
+    end;
+    RemoveEmptyFolders(EarlierFolder, Removed);
+    if Failed.Count > 0 then
+    begin
+      Log('Earlier folder: ' + IntToStr(Failed.Count) + ' files in ' + EarlierFolder + ' are in use, so the next install removes them');
+      Exit;
+    end;
+    if RemoveDir(EarlierFolder) then
+      Log('Earlier folder: Gaz moved from ' + EarlierFolder + ' to ' + ExpandConstant('{app}'))
+    else
+      Log('Earlier folder: ' + EarlierFolder + ' holds other files, so it stays');
+    RegDeleteValue(HKCU, PendingOwnKey, Lowercase(EarlierFolder));
+    RegDeleteValue(HKCU, MovingKey, MovingValue);
+    RegDeleteKeyIfEmpty(HKCU, MovingKey);
+  finally
+    Files.Free;
+    Removed.Free;
+    Failed.Free;
+  end;
+end;
+
 procedure NoteInstalledShells;
 var
   Folder: String;
@@ -832,8 +965,58 @@ end;
 
 #endif
 
+procedure RepointShortcut(Path: String);
+var
+  Shell, Link: Variant;
+  Target, Icon: String;
+begin
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Path);
+    Target := Link.TargetPath;
+    if CompareText(Target, EarlierLauncher) <> 0 then Exit;
+    Icon := Link.IconLocation;
+    Link.TargetPath := ExpandConstant('{app}\Gaz.exe');
+    Link.WorkingDirectory := ExpandConstant('{app}');
+    if CompareText(Copy(Icon, 1, Length(EarlierFolder) + 1), EarlierFolder + '\') = 0 then
+      Link.IconLocation := ExpandConstant('{app}\Ardia.ico,0');
+    Link.Save;
+    Log('Shortcut: ' + Path + ' now opens ' + ExpandConstant('{app}\Gaz.exe'));
+  except
+    Log('Shortcut: ' + Path + ' could not be read or changed: ' + GetExceptionMessage);
+  end;
+end;
+
+procedure RepointShortcuts(Folder: String);
+var
+  Found: TFindRec;
+begin
+  if not FindFirst(Folder + '\*.lnk', Found) then Exit;
+  try
+    repeat
+      RepointShortcut(Folder + '\' + Found.Name);
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+end;
+
+procedure RepointEarlierShortcuts;
+var
+  Pinned: String;
+begin
+  if EarlierFolder = '' then Exit;
+  Pinned := ExpandConstant('{userappdata}\Microsoft\Internet Explorer\Quick Launch\User Pinned\');
+  RepointShortcuts(Pinned + 'TaskBar');
+  RepointShortcuts(Pinned + 'StartMenu');
+  RepointShortcuts(ExpandConstant('{userdesktop}'));
+  RepointShortcuts(ExpandConstant('{userprograms}'));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if (CurStep = ssInstall) and (EarlierFolder <> '') then
+    RegWriteStringValue(HKCU, MovingKey, MovingValue, EarlierFolder);
 #ifdef RetiredList
   if CurStep = ssInstall then
     NoteInstalledShells
@@ -841,7 +1024,13 @@ begin
     RemoveFilesNoLongerShipped;
 #endif
   if CurStep = ssPostInstall then
+  begin
     UpdateLoginItems;
+    RepointEarlierShortcuts;
+#ifdef RetiredList
+    RemoveEarlierFolder;
+#endif
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -852,6 +1041,8 @@ begin
       ForgetLoginItem('{#LoginItemName}');
     if LoginItemLaunchesThisArdia('{#RetiredLoginItemName}') then
       ForgetLoginItem('{#RetiredLoginItemName}');
+    RegDeleteValue(HKCU, MovingKey, MovingValue);
+    RegDeleteKeyIfEmpty(HKCU, MovingKey);
     RegDeleteValue(HKCU, PendingOwnKey, PendingOwnValue);
     RegDeleteKeyIfEmpty(HKCU, PendingOwnKey);
     RegDeleteKeyIfEmpty(HKCU, PendingOwnParentKey);

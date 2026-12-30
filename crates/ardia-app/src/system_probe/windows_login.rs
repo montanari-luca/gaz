@@ -121,12 +121,12 @@ pub(crate) fn windows_browser_registered(
 pub(crate) fn installed_browser_values(exe: &str) -> [(String, String, String); 4] {
     let values: [(String, String, String); 4] =
         serde_json::from_str(include_str!("windows_browser_registration.json")).unwrap();
-    values.map(|(key, name, value)| (key, name, value.replace(r"{app}\Ardia.exe", exe)))
+    values.map(|(key, name, value)| (key, name, value.replace(r"{app}\Gaz.exe", exe)))
 }
 
 #[test]
 fn only_the_registered_copy_can_be_chosen_for_both_schemes() {
-    let exe = r"C:\Program Files\Ardia\Ardia.exe";
+    let exe = r"C:\Program Files\Ardia\Gaz.exe";
     let values = installed_browser_values(exe);
     for mask in 0..16 {
         let read = |key: &str, name: &str| {
@@ -139,6 +139,6 @@ fn only_the_registered_copy_can_be_chosen_for_both_schemes() {
                 })
         };
         assert_eq!(windows_browser_registered(exe, read), mask == 15);
-        assert!(!windows_browser_registered(r"C:\Temp\Ardia.exe", read));
+        assert!(!windows_browser_registered(r"C:\Temp\Gaz.exe", read));
     }
 }

@@ -259,7 +259,7 @@ $wanted = [ordered]@{
   ProductName = "Gaz"
   ProductShortName = "Gaz"
   InternalName = "Ardia"
-  OriginalFilename = "Ardia.exe"
+  OriginalFilename = "Gaz.exe"
   LegalCopyright = "Ardia, built on Chromium. Copyright The Chromium Authors and Ardia's contributors."
 }
 

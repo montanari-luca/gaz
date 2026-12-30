@@ -4129,7 +4129,7 @@ test("Windows packaging overlaps Defender with setup and bounds the wait before 
     }
     assert.match(steps[start].run, /Add-MpPreference -ExclusionPath \$paths -ExclusionProcess \$processes/);
     const installer = steps[start].run.match(/if \(\$env:FULL -eq "true"\) \{([^}]+)\}/)?.[1];
-    for (const item of ["[System.IO.Path]::GetTempPath()", "Programs\\Ardia", "ISCC.exe", "Ardia-Setup-$env:SLUG.exe", "Ardia-Setup-$env:SLUG.tmp", "unins000.exe"]) {
+    for (const item of ["[System.IO.Path]::GetTempPath()", "Programs\\Gaz", "ISCC.exe", "Ardia-Setup-$env:SLUG.exe", "Ardia-Setup-$env:SLUG.tmp", "unins000.exe"]) {
       assert.ok(installer?.includes(item), item);
     }
     assert.doesNotMatch(steps[join].run, /powershell/i);

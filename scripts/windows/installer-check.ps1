@@ -8,8 +8,13 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "gpui-layout.ps1")
 
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{47A92F18-32B0-4548-A1EF-72C217FE1836}_is1"
-$folder = Join-Path $env:LOCALAPPDATA "Programs\Ardia"
+$folder = Join-Path $env:LOCALAPPDATA "Programs\Gaz"
 $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Gaz.lnk"
+$earlier = @{ Name = "Ardia"; Folder = Join-Path $env:LOCALAPPDATA "Programs"; Moving = "HKCU:\Software\Gaz" }
+$earlier.Folder = Join-Path $earlier.Folder $earlier.Name
+$earlier.Launcher = Join-Path $earlier.Folder "$($earlier.Name).exe"
+$earlier.Pin = Join-Path $env:APPDATA "Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\ardia-installer-check.lnk"
+$earlier.Files = @("$($earlier.Name).exe", "chrome.dll", "ArdiaApp.dll", "Ardia.ico", "locales\en-US.pak", "Resources\no-longer-shipped.txt", "debug.log", "unins000.exe", "unins000.dat")
 $appUserModelId = $GpuiLayout.AppUserModelId
 $progIds = "ArdiaHTM", "ArdiaPDF"
 $client = "HKCU:\Software\Clients\StartMenuInternet\Ardia"
@@ -65,6 +70,32 @@ function Invoke-Quietly([string]$program, [string]$what) {
   if ($run.ExitCode -ne 0) { throw "$what exited with $($run.ExitCode)" }
 }
 
+function Add-EarlierCopy {
+  foreach ($file in $earlier.Files) {
+    $path = Join-Path $earlier.Folder $file
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+    [System.IO.File]::WriteAllText($path, "earlier")
+  }
+  [System.IO.File]::WriteAllText((Join-Path $earlier.Folder $GpuiLayout.Manifest), "Resources\no-longer-shipped.txt`r`n", (New-Object System.Text.UTF8Encoding $true))
+  Write-RegistryValue $entry "DisplayName" String "Gaz"
+  Write-RegistryValue $entry "Inno Setup: App Path" String $earlier.Folder
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $earlier.Pin) | Out-Null
+  $pin = (New-Object -ComObject WScript.Shell).CreateShortcut($earlier.Pin)
+  $pin.TargetPath = $earlier.Launcher
+  $pin.IconLocation = "$(Join-Path $earlier.Folder "Ardia.ico"),0"
+  $pin.Save()
+}
+
+function Check-EarlierCopyMoved([string]$launcher) {
+  if (Test-Path -LiteralPath $earlier.Folder) { throw "the install left $(@(Get-ChildItem -LiteralPath $earlier.Folder -Recurse -File | ForEach-Object { $_.Name }) -join ', ') in $($earlier.Folder)" }
+  if (Test-Path -LiteralPath $earlier.Moving) { throw "the install left $($earlier.Moving) after it moved the earlier copy" }
+  $path = (Get-ItemProperty -LiteralPath $entry)."Inno Setup: App Path"
+  if ($path -ne $folder) { throw "the uninstall entry's folder is '$path', not $folder" }
+  $pin = (New-Object -ComObject WScript.Shell).CreateShortcut($earlier.Pin)
+  if ($pin.TargetPath -ne $launcher -or -not $pin.IconLocation.StartsWith("$folder\", [StringComparison]::OrdinalIgnoreCase)) { throw "the pinned shortcut opens '$($pin.TargetPath)' with the icon '$($pin.IconLocation)'" }
+  Write-Host "installer-check: the copy in $($earlier.Folder) moved to $folder, with its pinned shortcut"
+}
+
 function Stop-InstalledCopy {
   $deadline = (Get-Date).AddSeconds(30)
   do {
@@ -76,9 +107,9 @@ function Stop-InstalledCopy {
 }
 
 function Get-InstalledArdia([switch]$Main) {
-  $path = (Join-Path $folder "Ardia.exe").Replace("\", "\\").Replace("'", "\'")
+  $path = (Join-Path $folder "Gaz.exe").Replace("\", "\\").Replace("'", "\'")
   $query = "ExecutablePath = '$path'"
-  if ($Main) { $query += " AND NOT CommandLine LIKE '%Ardia.exe`" --type=[a-z]%' AND NOT CommandLine LIKE '%Ardia.exe --type=[a-z]%'" }
+  if ($Main) { $query += " AND NOT CommandLine LIKE '%Gaz.exe`" --type=[a-z]%' AND NOT CommandLine LIKE '%Gaz.exe --type=[a-z]%'" }
   return @(Get-CimInstance -ClassName Win32_Process -Filter $query)
 }
 
@@ -91,7 +122,7 @@ function Invoke-Update([string]$installer, [bool]$ardiaRuns) {
     $env:ARDIA_DATA_DIR = $data
     $env:ARDIA_BACKGROUND = "1"
     if ($ardiaRuns) {
-      $ardia = Start-Process -FilePath (Join-Path $folder "Ardia.exe") -ArgumentList "--single-argument", "https://ardia.invalid/?q=--type=text" -PassThru
+      $ardia = Start-Process -FilePath (Join-Path $folder "Gaz.exe") -ArgumentList "--single-argument", "https://ardia.invalid/?q=--type=text" -PassThru
       $deadline = (Get-Date).AddSeconds(60)
       while (-not (Get-ChildItem -LiteralPath $data) -and -not $ardia.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
       if ($ardia.HasExited -or -not (Get-ChildItem -LiteralPath $data)) { throw "Ardia didn't start for the update check" }
@@ -124,16 +155,16 @@ function Invoke-Update([string]$installer, [bool]$ardiaRuns) {
 }
 
 function Check-UpdateWhileFilesAreOpen([string]$installer) {
-  $launcher = Join-Path $folder "Ardia.exe"
+  $launcher = Join-Path $folder "Gaz.exe"
   $stamp = [DateTime]::new(2001, 2, 3, 4, 5, 6, [DateTimeKind]::Utc)
   $load = @'
 $load = Add-Type -PassThru -Name Load -Namespace InstallerCheck -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibraryExW(string name, IntPtr unused, uint flags);'
 if ($load::LoadLibraryExW($env:ARDIA_CHECK_LAUNCHER, [IntPtr]::Zero, 1) -eq [IntPtr]::Zero) { exit 3 }
 '@
   $cases = @(
-    @{ Shard = "2"; Who = "a program keeps Ardia.exe from being replaced"; Installs = $false; Code = 7; Opened = "again"; Hold = '$held = [System.IO.File]::Open($env:ARDIA_CHECK_LAUNCHER, "Open", "Read", "Read")' }
-    @{ Shard = "7"; Who = "a scanner reads Ardia.exe"; Installs = $true; Code = 0; Opened = "as installed"; Hold = '$held = [System.IO.File]::Open($env:ARDIA_CHECK_LAUNCHER, "Open", "Read", "Read, Delete")' }
-    @{ Shard = "3"; Who = "another program has Ardia.exe loaded"; Installs = $false; Code = 7; Opened = "again"; Hold = $load }
+    @{ Shard = "2"; Who = "a program keeps Gaz.exe from being replaced"; Installs = $false; Code = 7; Opened = "again"; Hold = '$held = [System.IO.File]::Open($env:ARDIA_CHECK_LAUNCHER, "Open", "Read", "Read")' }
+    @{ Shard = "7"; Who = "a scanner reads Gaz.exe"; Installs = $true; Code = 0; Opened = "as installed"; Hold = '$held = [System.IO.File]::Open($env:ARDIA_CHECK_LAUNCHER, "Open", "Read", "Read, Delete")' }
+    @{ Shard = "3"; Who = "another program has Gaz.exe loaded"; Installs = $false; Code = 7; Opened = "again"; Hold = $load }
     @{ Shard = "4"; Who = "Ardia itself still runs"; Installs = $false; Code = 7; Opened = "it still runs"; ArdiaRuns = $true; Hold = "" }
   )
   $cases = @($cases | Where-Object { Test-InShard $_.Shard })
@@ -152,7 +183,7 @@ if ($load::LoadLibraryExW($env:ARDIA_CHECK_LAUNCHER, [IntPtr]::Zero, 1) -eq [Int
       $update = Invoke-Update $installer ([bool]$case.ArdiaRuns)
       $code = $update.Code
       $replaced = [System.IO.File]::GetLastWriteTimeUtc($launcher) -ne $stamp
-      if ($code -ne $case.Code -or $replaced -ne $case.Installs) { throw "while $($case.Who), the update exited with $code and replaced Ardia.exe: $replaced" }
+      if ($code -ne $case.Code -or $replaced -ne $case.Installs) { throw "while $($case.Who), the update exited with $code and replaced Gaz.exe: $replaced" }
       if (-not $case.Installs -and $update.Waited -lt $WaitLimitMs) { throw "while $($case.Who), the update gave up after $($update.Waited) ms instead of waiting $WaitLimitMs ms" }
       if ($update.Opened -ne $case.Opened) { throw "while $($case.Who), the update opened Ardia '$($update.Opened)', expected '$($case.Opened)'" }
       if ($holder.HasExited) { throw "while $($case.Who), the update closed that program" }
@@ -166,14 +197,14 @@ if ($load::LoadLibraryExW($env:ARDIA_CHECK_LAUNCHER, [IntPtr]::Zero, 1) -eq [Int
 }
 
 if (-not (Test-Path -LiteralPath $Setup -PathType Leaf)) { throw "'$Setup' does not exist" }
-if ((Test-Path -LiteralPath $entry) -or (Test-Path -LiteralPath $folder)) { throw "Ardia is already installed for this user" }
+if ((Test-Path -LiteralPath $entry) -or (Test-Path -LiteralPath $folder) -or (Test-Path -LiteralPath $earlier.Folder)) { throw "Ardia is already installed for this user" }
 if (Test-Path -LiteralPath $shortcut) { throw "a Start Menu shortcut is already at $shortcut, and the uninstall would remove it" }
 $before = Browser-Leftovers
 if ($before.Count) { throw "Ardia's browser registration is already here before the install: $($before -join ', ')" }
 
 if (Test-InShard "6") { & (Join-Path $PSScriptRoot "installer\blocked.test.ps1") }
 
-$seededExe = Join-Path $folder "Ardia.exe"
+$seededExe = $earlier.Launcher
 $loginSeed = @{ Retired = "Ardia WebUI"; RetiredCommand = "`"$seededExe`" --ardia-shell=webui"; Item = "Ardia" }
 $loginSeed.ExtraName = "Ardia installer-check extra arguments"
 $loginSeed.ExtraCommand = "`"$seededExe`" --start-maximized"
@@ -196,8 +227,10 @@ try {
   Write-RegistryValue $loginItems $unrelatedLoginItem String $loginSeed.UnrelatedCommand
   Write-RegistryValue $loginApprovals $loginSeed.Retired Binary $loginSeed.Approval
 
+  Add-EarlierCopy
   $installedByCheck = $true
   Invoke-Quietly (Resolve-Path -LiteralPath $Setup).Path "the installer"
+  Check-EarlierCopyMoved (Join-Path $folder "Gaz.exe")
   $shipped = Get-GpuiInstalledFiles
   $missing = @($shipped | Where-Object { -not (Test-Path -LiteralPath (Join-Path $folder $_) -PathType Leaf) })
   if ($missing.Count) { throw "the install in $folder lacks $($missing -join ', ')" }
@@ -214,11 +247,11 @@ try {
   if (-not $linkIcon -or -not (Test-Path -LiteralPath $linkIcon -PathType Leaf)) { throw "the Start Menu shortcut's icon '$($link.IconLocation)' is not a file" }
   $linkId = (New-Object -ComObject Shell.Application).NameSpace((Split-Path -Parent $shortcut)).ParseName((Split-Path -Leaf $shortcut)).ExtendedProperty("System.AppUserModel.ID")
   if ($linkId -ne $appUserModelId) { throw "the Start Menu shortcut's AppUserModelID is '$linkId', not $appUserModelId" }
-  $installedLauncher = Join-Path $folder "Ardia.exe"
+  $installedLauncher = Join-Path $folder "Gaz.exe"
   if (-not $link.TargetPath -or -not (Test-Path -LiteralPath $link.TargetPath -PathType Leaf) -or -not [string]::Equals([System.IO.Path]::GetFullPath($link.TargetPath), [System.IO.Path]::GetFullPath($installedLauncher), [StringComparison]::OrdinalIgnoreCase) -or (Get-FileHash -LiteralPath $link.TargetPath).Hash -ne (Get-FileHash -LiteralPath $installedLauncher).Hash) { throw "the Start Menu shortcut opens '$($link.TargetPath)', not the installed $installedLauncher" }
   if ($link.Arguments -ne "") { throw "the Start Menu shortcut passes '$($link.Arguments)', expected empty arguments for GPUI" }
   & (Join-Path $PSScriptRoot "launcher-identity.ps1") -Icon $displayIcon -To $installedLauncher -Check
-  if ($LASTEXITCODE -ne 0) { throw "the installed Ardia.exe does not carry Ardia's icon and name" }
+  if ($LASTEXITCODE -ne 0) { throw "the installed Gaz.exe does not carry Ardia's icon and name" }
   Write-Host "installer-check: GPUI shortcut has Ardia's icon, AppUserModelID $linkId and no WebUI switch; uninstall icon is $displayIcon"
 
   $exe = $installedLauncher
@@ -332,6 +365,8 @@ try {
   if ($installedByCheck -and (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
     try { Invoke-Quietly $uninstaller "the uninstaller" } catch { Write-Warning "installer-check: cleanup uninstall failed: $($_.Exception.Message)" }
   }
+  foreach ($path in $earlier.Folder, $earlier.Pin, $earlier.Moving) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+  if ((Get-ItemProperty -LiteralPath $entry -ErrorAction SilentlyContinue)."Inno Setup: App Path" -eq $earlier.Folder) { Remove-Item -LiteralPath $entry -Recurse -Force -ErrorAction SilentlyContinue }
   $restoreFailures = @()
   foreach ($name in $loginSeed.Runs) {
     try { Restore-RegistryValue $loginItems $name $loginSeed.SavedRuns[$name] } catch { $restoreFailures += "Run\$name`: $($_.Exception.Message)" }

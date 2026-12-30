@@ -429,31 +429,31 @@ fn windows_run_command_quotes_valid_paths_and_rejects_unsafe_paths() {
 
 #[test]
 fn windows_run_value_matching_handles_quoting_case_and_rejects_mismatches() {
-    let exe = r"C:\Users\Alice\AppData\Local\Programs\Ardia\Ardia.exe";
+    let exe = r"C:\Users\Alice\AppData\Local\Programs\Gaz\Gaz.exe";
     assert!(windows_run_value_matches(
-        r#""C:\Users\Alice\AppData\Local\Programs\Ardia\Ardia.exe""#,
+        r#""C:\Users\Alice\AppData\Local\Programs\Gaz\Gaz.exe""#,
         exe,
     ));
     assert!(windows_run_value_matches(
-        r#"  "c:\users\alice\appdata\local\programs\ardia\ardia.exe"  "#,
+        r#"  "c:\users\alice\appdata\local\programs\gaz\gaz.exe"  "#,
         exe,
     ));
     assert!(windows_run_value_matches(exe, exe));
     assert!(windows_run_value_matches(
-        r#""\\?\C:\Users\Alice\AppData\Local\Programs\Ardia\Ardia.exe""#,
+        r#""\\?\C:\Users\Alice\AppData\Local\Programs\Gaz\Gaz.exe""#,
         exe,
     ));
     assert!(!windows_run_value_matches(
-        r#""C:\Users\Alice\AppData\Local\Programs\Ardia\Ardia.exe" --other"#,
+        r#""C:\Users\Alice\AppData\Local\Programs\Gaz\Gaz.exe" --other"#,
         exe,
     ));
     assert!(!windows_run_value_matches(
-        r#""C:\Users\Alice\AppData\Local\Programs\Ardia\Ardia.exe"#,
+        r#""C:\Users\Alice\AppData\Local\Programs\Gaz\Gaz.exe"#,
         exe,
     ));
-    assert!(!windows_run_value_matches(r#""C:\Other\Ardia.exe""#, exe,));
+    assert!(!windows_run_value_matches(r#""C:\Other\Gaz.exe""#, exe,));
     assert!(!windows_run_value_matches(
-        "\"C:\\Users\\Alice\\AppData\\Local\\Programs\\Ardia\\Ardia.exe\"\n",
+        "\"C:\\Users\\Alice\\AppData\\Local\\Programs\\Gaz\\Gaz.exe\"\n",
         exe,
     ));
     assert!(!windows_run_value_matches(

@@ -10,8 +10,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Ardia.exe" }
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Gaz.exe"
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Gaz.exe" }
 if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $exe) "ArdiaApp.dll") -PathType Leaf)) { throw "'$App' has no ArdiaApp.dll" }
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -21,7 +21,7 @@ if (-not $NoFeatures) {
   . (Join-Path $PSScriptRoot "gpui-layout.ps1")
   if (Test-PathInside $outRoot (Split-Path -Parent $exe)) { throw "-Out '$outRoot' is inside -App, so the test copy's marker would land in the build the installer packs" }
   $testCopy = New-GpuiTestCopy (Split-Path -Parent $exe) (Join-Path $outRoot "test-build") -Replace
-  $exe = Join-Path $testCopy "Ardia.exe"
+  $exe = Join-Path $testCopy "Gaz.exe"
 }
 $dataDir = Join-Path $outRoot "scratch-data"
 New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
@@ -178,12 +178,12 @@ try {
   $pipeName = $null
   while ((Get-Date) -lt $deadline) {
     Pump-Http
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) before opening its GPUI control pipe" }
+    if ($proc.HasExited) { throw "Gaz.exe exited early with code $($proc.ExitCode) before opening its GPUI control pipe" }
     $pipeName = Find-ControlPipe $dataDir $sid
     if ($pipeName) { break }
     Start-Sleep -Milliseconds 250
   }
-  if (-not $pipeName) { throw "Ardia.exe did not expose a GPUI control pipe within $TimeoutSeconds s" }
+  if (-not $pipeName) { throw "Gaz.exe did not expose a GPUI control pipe within $TimeoutSeconds s" }
   $results.Add("PASS  GPUI ArdiaApp.dll loaded and bound control pipe ($pipeName)")
 
   $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", $pipeName, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
@@ -222,7 +222,7 @@ try {
   $reqId = 4
   while ((Get-Date) -lt $loadDeadline) {
     Pump-Http
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) while waiting for $smokeUrl to load" }
+    if ($proc.HasExited) { throw "Gaz.exe exited early with code $($proc.ExitCode) while waiting for $smokeUrl to load" }
     $tabs = @(Invoke-PipeRequest $writer $reader $reqId "list_tabs" @{})
     $reqId += 1
     $tab = $tabs | Where-Object { $_.id -eq $opened.tab } | Select-Object -First 1
@@ -258,7 +258,7 @@ try {
       $report = Get-Content -LiteralPath $featureReport -Raw | ConvertFrom-Json
       foreach ($result in $report.results) { $results.Add(("{0,-5} feature {1}: {2}" -f $result.status, $result.id, $result.detail)) }
     }
-    if ($proc.HasExited) { throw "Ardia.exe exited early with code $($proc.ExitCode) during the packaged feature checks" }
+    if ($proc.HasExited) { throw "Gaz.exe exited early with code $($proc.ExitCode) during the packaged feature checks" }
     if ($featureCode -ne 0) { throw "packaged feature checks failed (exit $featureCode, features\features.md)" }
   }
 
@@ -269,8 +269,8 @@ try {
     Pump-Http
     Start-Sleep -Milliseconds 200
   }
-  if (-not $proc.HasExited) { throw "Ardia.exe did not exit within 30 s after quit" }
-  if ($proc.ExitCode -ne 0) { throw "Ardia.exe exited with code $($proc.ExitCode) after quit" }
+  if (-not $proc.HasExited) { throw "Gaz.exe did not exit within 30 s after quit" }
+  if ($proc.ExitCode -ne 0) { throw "Gaz.exe exited with code $($proc.ExitCode) after quit" }
   $results.Add("PASS  quit -> exited cleanly with code 0")
 
   $launchLog = Join-Path $dataDir "logs\launch.log"

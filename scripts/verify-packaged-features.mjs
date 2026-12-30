@@ -43,7 +43,7 @@ whole process family to exit and removes the scratch folder. macOS takes an expo
 launch.
 
 Options:
-  --app PATH             the packaged app: a Gaz.app outside /Applications, a Windows folder holding Ardia.exe
+  --app PATH             the packaged app: a Gaz.app outside /Applications, a Windows folder holding Gaz.exe
                          (or the exe), or a Linux package root or runtime directory (or its launcher)
   --platform P           macos, windows or linux (default: this machine's)
   --out DIR              where the report and screenshots go
@@ -57,7 +57,7 @@ Options:
                          so a build signed for distribution, which never remembers node, lets the check in
   --expect-updates E     auto (default), configured or off: whether this build should carry update config.
                          auto expects it on macOS and Linux, and on Windows only for an installed copy
-                         (unins000.exe beside Ardia.exe)
+                         (unins000.exe beside Gaz.exe)
   --expected-version V   require the updater's version to be V
   --only IDS             run only these comma-separated checks
   --known ID             treat ID as a known gap on top of KNOWN_GAPS (repeatable)
@@ -1015,7 +1015,7 @@ export function launcherOf(app, platform, exists = existsSync, isFile = (path) =
   if (platform === "macos") return app;
   if (exists(app) && isFile(app)) return app;
   const candidates = platform === "windows"
-    ? ["Ardia.exe"]
+    ? ["Gaz.exe"]
     : ["bin/ardia", "ardia-launch", "lib/ardia/ardia-launch", "usr/lib/ardia/ardia-launch", "AppRun", "ardia"];
   const found = candidates.map((candidate) => join(app, candidate)).find((candidate) => exists(candidate));
   if (!found) throw new Error(`${app} has none of ${candidates.join(", ")}`);

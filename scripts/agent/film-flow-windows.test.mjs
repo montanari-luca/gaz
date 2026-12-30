@@ -143,9 +143,9 @@ test("an installer runs only when it matches its published checksum", (t) => {
   const setup = join(scratch(t), "Ardia-1.2.3-windows-x64-setup.exe");
   writeFileSync(setup, "installer");
   assert.throws(() => checkPublishedSum(setup), /needs its published/);
-  writeFileSync(`${setup}.sha256`, `${"0".repeat(64)}  Ardia.exe\n`);
+  writeFileSync(`${setup}.sha256`, `${"0".repeat(64)}  Gaz.exe\n`);
   assert.throws(() => checkPublishedSum(setup), /doesn't match/);
-  writeFileSync(`${setup}.sha256`, `${createHash("sha256").update("installer").digest("hex")}  Ardia.exe\n`);
+  writeFileSync(`${setup}.sha256`, `${createHash("sha256").update("installer").digest("hex")}  Gaz.exe\n`);
   checkPublishedSum(setup);
 });
 
@@ -153,10 +153,10 @@ test("Windows takes an installer or a copied folder, never an installed Ardia", 
   const app = join(scratch(t), "Ardia");
   mkdirSync(app);
   assert.throws(() => checkAppPath(app, { platform: "win32" }), UsageError);
-  writeFileSync(join(app, "Ardia.exe"), "");
+  writeFileSync(join(app, "Gaz.exe"), "");
   assert.ok(checkAppPath(app, { platform: "win32" }));
   assert.ok(checkAppPath("/x/Ardia-1.2.3-windows-x64-setup.exe", { platform: "win32" }));
-  const installed = "C:\\Users\\me\\AppData\\Local\\Programs\\Ardia";
+  const installed = "C:\\Users\\me\\AppData\\Local\\Programs\\Gaz";
   assert.throws(() => checkAppPath(installed, { platform: "win32", real: () => installed }), /installed/);
 });
 

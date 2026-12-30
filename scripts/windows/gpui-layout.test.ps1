@@ -18,7 +18,7 @@ function Check-Throws([string]$Name, [string]$Pattern, [scriptblock]$Action) {
 
 function New-ValidLayout([string]$Path) {
   New-Item -ItemType Directory -Force -Path (Join-Path $Path "Resources\Extensions\ublock") | Out-Null
-  foreach ($name in "Ardia.exe", "ArdiaApp.dll", "chrome.dll", "Ardia.build.json", "ardia-update-verify.exe", "windows-update.pem") {
+  foreach ($name in "Gaz.exe", "ArdiaApp.dll", "chrome.dll", "Ardia.build.json", "ardia-update-verify.exe", "windows-update.pem") {
     [System.IO.File]::WriteAllText((Join-Path $Path $name), "stub")
   }
   [System.IO.File]::WriteAllText((Join-Path $Path "Resources\Extensions\ublock\manifest.json"), "{}")
@@ -77,7 +77,7 @@ try {
   $testCopy = New-GpuiTestCopy $copySource (Join-Path $scratch "test-copy")
   Check "a test copy carries the test-build marker" $true (Test-Path -LiteralPath (Join-Path $testCopy $GpuiLayout.TestMarker) -PathType Leaf)
   Check "the shippable source stays unmarked" 0 (Find-TestMarkers $copySource).Count
-  Check "a test copy holds every file of the source" "stub" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Ardia.exe")))
+  Check "a test copy holds every file of the source" "stub" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Gaz.exe")))
   Check "a test copy keeps nested folders" "{}" ([System.IO.File]::ReadAllText((Join-Path $testCopy "Resources\Extensions\ublock\manifest.json")))
   Check "a test copy passes the test-build layout check" 0 (Get-GpuiLayoutProblems $testCopy -AllowTestBuild).Count
   Check "a test copy fails the shippable layout check" 1 (Get-GpuiLayoutProblems $testCopy).Count
@@ -93,7 +93,7 @@ try {
   Check "refusing a copy inside the source leaves the source unmarked" 0 (Find-TestMarkers $copySource).Count
   Remove-GpuiTestCopy $replaced
   Check "Remove-GpuiTestCopy removes the test copy" $false (Test-Path -LiteralPath $replaced)
-  Check "removing a hard-linked test copy keeps the source's files" "stub" ([System.IO.File]::ReadAllText((Join-Path $copySource "Ardia.exe")))
+  Check "removing a hard-linked test copy keeps the source's files" "stub" ([System.IO.File]::ReadAllText((Join-Path $copySource "Gaz.exe")))
 
   $markedSource = New-ValidLayout (Join-Path $scratch "marked-source")
   [System.IO.File]::WriteAllText((Join-Path $markedSource $GpuiLayout.TestMarker), "keep")
@@ -103,7 +103,7 @@ try {
 
   $missingExe = Join-Path $scratch "no-exe"
   New-Item -ItemType Directory -Force -Path $missingExe | Out-Null
-  Check-Throws "make-installer refuses folder without Ardia.exe" "no Ardia\.exe" {
+  Check-Throws "make-installer refuses folder without Gaz.exe" "no Gaz\.exe" {
     & (Join-Path $PSScriptRoot "make-installer.ps1") -Source $missingExe -Out (Join-Path $scratch "out") -Cpu x64
   }
 } finally {

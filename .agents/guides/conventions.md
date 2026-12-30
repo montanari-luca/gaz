@@ -198,7 +198,7 @@ any other read in those files still counts:
   the mock keychain.
 - On Windows the engine's test gate (`scripts/windows/engine/src/ardia/win/test_gate.cc`) decides. Windows builds aren't signed,
   so a test instance there is an absolute scratch `ARDIA_DATA_DIR` that isn't, inside or around the real profile
-  folders (compared by final path) and an `Ardia.test-build` marker beside `Ardia.exe`, which only test harnesses
+  folders (compared by final path) and an `Ardia.test-build` marker beside `Gaz.exe`, which only test harnesses
   write and no installer ships. The test-only `ARDIA_INSTANCE` keys need it too
   (`scripts/windows/windows.md` › Test instances).
 - An experiment ends by keeping the winning path and deleting the other branch and its toggle.
