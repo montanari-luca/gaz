@@ -182,6 +182,6 @@ Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#t
 ## 12. Not done yet
 
 - Code boxes inside another site's embedded frame aren't noticed. The panel covers those.
-- The Android app.
+- Android, left out for now by choice. Its Gaz has no authenticator, and doesn't open setup links.
 - Filling codes in other Mac apps (section 10).
 - Setup links clicked on a Chromium page while Gaz is the desktop's own choice for them (section 9).

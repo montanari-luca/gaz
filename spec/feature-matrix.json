@@ -56,7 +56,7 @@
       "windows": "shared",
       "linux": "shared",
       "iphone": "shared",
-      "android": "desktop-only:desktop-specific-command"
+      "android": "desktop-only:gaz-android-has-no-authenticator"
     },
     "auto-archive-tabs": {
       "title": "Auto-archive inactive tabs",
@@ -1919,7 +1919,7 @@
       "windows": "shared",
       "linux": "shared",
       "iphone": "implemented",
-      "android": "desktop-only:desktop-specific-command"
+      "android": "desktop-only:gaz-android-has-no-authenticator"
     },
     "manageBookmarks": {
       "macos": "shared",
@@ -2076,7 +2076,7 @@
       "windows": "shared",
       "linux": "shared",
       "iphone": "implemented",
-      "android": "desktop-only:desktop-specific-command"
+      "android": "desktop-only:gaz-android-has-no-authenticator"
     },
     "openBookmark": {
       "macos": "shared",
