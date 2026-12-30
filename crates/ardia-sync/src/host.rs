@@ -8,6 +8,7 @@ use ardia_state::actions::{Action, ActionError, Outcome};
 use ardia_state::drops::DropNotice;
 use ardia_state::tab_commands::CommandNotice;
 use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId, WindowId};
+use ardia_sync_protocol::items::shelf::Items;
 use ardia_sync_protocol::place::Place;
 use serde_json::Value;
 
@@ -76,6 +77,7 @@ pub struct SyncHost {
     main: Option<Weak<dyn MainThread>>,
     quitting: Arc<AtomicBool>,
     open_writes: Arc<open_writes::OpenWrites>,
+    items: Arc<std::sync::OnceLock<Arc<Items>>>,
     #[cfg(any(test, feature = "test-hooks"))]
     pub before_install: BeforeInstall,
     #[cfg(test)]
@@ -99,6 +101,7 @@ impl SyncHost {
             main,
             quitting,
             open_writes: Arc::default(),
+            items: Arc::default(),
             #[cfg(any(test, feature = "test-hooks"))]
             before_install: BeforeInstall::default(),
             #[cfg(test)]
@@ -118,6 +121,7 @@ impl SyncHost {
             main: None,
             quitting: Arc::new(AtomicBool::new(false)),
             open_writes: Arc::default(),
+            items: Arc::default(),
             #[cfg(any(test, feature = "test-hooks"))]
             before_install: BeforeInstall::default(),
             #[cfg(test)]
@@ -133,6 +137,14 @@ impl SyncHost {
 
     pub fn store(&self) -> &Arc<BrowserStore> {
         &self.store
+    }
+
+    pub fn share_items(&self, items: Arc<Items>) {
+        let _ = self.items.set(items);
+    }
+
+    pub fn items(&self) -> Option<Arc<Items>> {
+        self.items.get().cloned()
     }
 
     pub fn state(&self) -> Arc<BrowserState> {

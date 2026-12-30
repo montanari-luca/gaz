@@ -18,6 +18,8 @@ use ardia_state::sync_api::SendTo;
 use ardia_state::tab_commands::{COMMAND, Command, Verb};
 use ardia_state::windows::WindowKind;
 use ardia_state::{ProfileId, TabId};
+use ardia_sync_protocol::items::shelf::Items;
+use serde_json::json;
 
 use super::adapters::tabs::{Place, SentPage};
 use super::commands;
@@ -36,6 +38,7 @@ const SIXTH_PHONE: &str = "iphonegggggggggggggggggggg";
 const COMMANDED_PHONE: &str = "iphoneiiiiiiiiiiiiiiiiiiii";
 const SEVENTH_PHONE: &str = "iphonehhhhhhhhhhhhhhhhhhhh";
 const EIGHTH_PHONE: &str = "iphonejjjjjjjjjjjjjjjjjjjj";
+const NINTH_PHONE: &str = "iphonekkkkkkkkkkkkkkkkkkkk";
 const MAC_TAB: &str = "https://mac-tab.example/";
 const MAC_SENT: &str = "https://mac-sent.example/";
 const MAC_HISTORY: &str = "https://mac-history.example/";
@@ -445,6 +448,33 @@ fn a_phone_that_knows_nothing_of_places_still_takes_the_page() {
     let outcome = phone.cycle();
     let received: Vec<&str> = outcome.received.iter().map(|r| r.url.as_str()).collect();
     assert_eq!(received, [MAC_SENT]);
+}
+
+#[test]
+fn a_phone_that_knows_nothing_of_notes_leaves_them_for_the_next_computer() {
+    let (folder, mac) = paired_mac();
+    let notes = tempfile::tempdir().unwrap();
+    let share = |name: &str, node: &Node| {
+        let items = Arc::new(Items::new(&notes.path().join(name), name));
+        node.engine.share_items(items.clone());
+        items.open("notes-chat", |_| {}).unwrap()
+    };
+    let here = share("mac", &mac);
+    here.put("one", json!("Milk"), None, now_ms()).unwrap();
+    mac_cycles(&mac, 2);
+    let mut phone = Phone::pair(&mac, folder.path(), NINTH_PHONE);
+    for _ in 0..3 {
+        phone.cycle();
+        mac_cycles(&mac, 1);
+    }
+    let next = node("Office Mac mini");
+    let there = share("next", &next);
+    let words = mac.engine.recovery_words().unwrap().join(" ");
+    let path = folder.path().to_string_lossy();
+    next.engine.enter_phrase(&path, &words).unwrap();
+    mac_cycles(&next, 2);
+    assert_eq!(there.get("one").unwrap().value, json!("Milk"));
+    assert_eq!(here.list().len(), 1);
 }
 
 #[test]

@@ -48,6 +48,8 @@ Code:
   - `crates/ardia-sync/src/adapters/drops.rs` and `crates/ardia-sync/src/drops/` (Rust only): `drop:` records, and the
     texts and files they name. The rules, the shelf and the carrying are in `crates/ardia-sync-protocol/src/drops/`, which
     the phones use too.
+  - `crates/ardia-sync/src/adapters/items.rs` (Rust only): `item:` records. The rules and the files on disk are in
+    `crates/ardia-sync-protocol/src/items/`.
   - `sentTabsAdapter.ts` and `sentTabs.ts`: `send:` records, and opening the tabs sent to this Mac.
   - `openTabs.ts`, `openTabsApply.ts`, `openTabsLocal.ts`, `openTabCloses.ts` and `openTabRecords.ts`: a profile's
     regular tabs when it syncs all open tabs (`otab:`), and the closes that go out with them.
@@ -592,6 +594,7 @@ Profiles).
 | `share:<sync id>` | app | `{ o }`: the sync id of the profile whose data this one shares | its own key, not a field of `prof:`, so Macs before 0.2.39 keep it untouched instead of republishing `prof:` without it on every cycle; written once while both sync, retained on local deletion and cleared on explicit removal from Sync |
 | `ptab:<sync id>` | app | `{ on }`: whether the profile syncs all open tabs | modelled on `pta:` (adopted on joining, by pairing and by Add to This Mac). No released adapter's prefix starts it (`pta:` needs the colon), so older Macs keep it unapplied |
 | `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"], "sched" where scheduled pages open, "drop" where sent texts and files arrive, "cmd" where another device may close tabs) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
+| `item:<plugin>/<key>/<writer>` | app | `{ e: [writer, at (ms)], k: { writer: at }, v? (the value; without it the item was deleted), n? (the computer that made the edit), c? (the key this is a copy of) }`: one computer's version of something a plugin keeps in sync | Notes; see Notes and plugin data. Versions before it and the phones have no adapter for `item:`, so they keep the records untouched (tested with the phone core) |
 | `bm:<sync key>` | profile | `{ k, p (parent: its sync key, "bar" or "other"), t, u, a (added), pos }` | Bookmarks are Chrome's (BookmarkModel). A node's sync key is its Chrome UUID, or, for a bookmark synced before 0.2.20, its old id (`bm-…`, kept on Chrome's node as meta info `ac_sync_key`); every Mac makes an old key the node `bookmarkUuidFor` gives it, so Macs on either version name a bookmark alike (no renames, no duplicates; tested). Favicons stay local. A node whose folder was deleted elsewhere lands in Other Bookmarks; a cycle from two concurrent moves is broken the same way on every Mac (tested). Nothing is published or applied until the tree has been read from Chrome |
 | `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`ardia://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
 | `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }], a? }`: that device's 30 most recent open http and https tabs, and in `a` when the first of them was last in use, to the minute | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:`. Computers add `a`; see Continue from another device. The phones and older versions neither write nor read it |
@@ -892,6 +895,31 @@ place that is emptied again, and what one device writes there stays for everyone
   be read or no synced profile is known yet. A folder the extension can't have made (a symbolic link, an id with characters
   that no id has, a letter over 64 KB) is deleted without a word.
 
+### Notes and plugin data
+
+A plugin with the `sync` capability keeps items through `ardia/sync` (`spec/plugins-v3.md`). Notes & Chat keeps its notes there.
+Its chats and API keys stay on the computer. The phones have no plugins: they carry the records and show nothing.
+- **One version per computer.** Each computer writes only records that end in its own writer id, a random name kept in
+  `<data>/PluginStorage/<plugin>/synced/writer.json`, so no computer can overwrite what another one wrote. `e` is the edit
+  that made the value, and `k` every edit it was made with knowledge of.
+- **Which one shows.** A version that knows the other's edit replaces it. When neither knew the other's, the later edit
+  stays and the other text becomes an item of its own (`c`), so both are kept. An edit wins over a deletion that didn't know
+  it. Every computer works this out alone and gets the same answer: a copy's key is a hash of the key and the edit.
+- **Saving over something unseen** counts as such a meeting too. A plugin passes the version it last read, and a version
+  it hadn't read is kept as a copy.
+- **Cleaning up.** Once another computer carries the same version, only the lowest writer id keeps its record and the
+  others withdraw theirs. A deletion stays as a record without `v`, so a computer that was off for a year can't bring
+  the item back. A file missing from the disk is never read as a deletion.
+- **A copied profile** has the writer id of the first. A computer that meets a record under its own id that it didn't
+  write takes a new one and sends its unsent edits again under it.
+- **Limits.** An item of more than 500 KB, or one past 2 MB for all of them, stays on its computer and the note says so: a relay
+  takes files of at most 4 MB, and a snapshot has to fit in one. Copies and deletions go out regardless.
+- A plugin that is off keeps its records in the chain and gets them when it is turned on. An edit goes out 10 seconds
+  after it was made, not 3, because typing makes many.
+- `items/every_order_tests.rs` walks every order of typing, deleting, sending, hearing and stopping halfway on two and
+  three computers with clocks that differ (`ARDIA_ITEM_ORDERS=<n>` goes deeper). `ardia-sync/src/adapters/items/engine_tests.rs` runs
+  whole engines over a folder.
+
 ### Extensions
 
 What Chrome Sync does for extensions, through our folder (`crates/ardia-sync/src/adapters/extensions.rs`,
@@ -1067,7 +1095,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
     never touches the old folder (`state/sync/folderMove.ts`, `scripts/linux/linux-port.md` › Sync).
   - Then Profiles (toggles, and Add to This Mac), All Open Tabs (a switch per synced profile: "Every open tab syncs, not
     just pinned ones. Closing a tab closes it on your other Macs too."), What Syncs (Bookmarks, History, Open Tabs,
-    Pinned Tabs and Groups, Passwords, Extensions, Settings) and Devices (each with "last synced …").
+    Pinned Tabs and Groups, Passwords, Extensions, Settings, Notes and Plugin Data) and Devices (each with "last synced …").
 - **Stop Syncing This Device?** Dia's copy, reworded so it also fits setting sync up afresh: "To sync with your
   other devices again, you'll need one that is still syncing, or the recovery phrase from your Recovery Kit. You
   can also set up sync from scratch in an empty folder. Everything on this Mac stays as it is.", with Save

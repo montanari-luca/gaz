@@ -191,7 +191,7 @@ mod tests {
                         .replace("gaz://", "ardia://")
                 )
             ),
-            "531bd3ee309226939262377808c6e0d72cf98f46c976d7b95de52988c93369f5",
+            "66716f656f18f1512b4347dfff6d89f350b5c05632bf4b26ec5f1c90b142de95",
             "review changes to the ordered socket catalog and its schemas before updating the digest"
         );
     }

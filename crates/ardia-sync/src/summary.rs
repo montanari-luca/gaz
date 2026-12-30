@@ -259,6 +259,7 @@ pub(super) fn oversized_by_kind(doc: &SyncDoc, scopes: &Scopes) -> BTreeMap<&'st
                 (Some("sched"), _) => "scheduled page",
                 (Some("drop"), _) => "sent text or file",
                 (Some("cmd"), _) => "request to another device",
+                (Some("item"), _) => "note",
                 (Some("dev"), _) => "device",
                 (Some("ext"), _) => "extension",
                 (Some("pw" | "pws"), _) => "password",

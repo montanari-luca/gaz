@@ -5,6 +5,7 @@ pub mod data_engine;
 pub(crate) mod drops;
 pub mod extensions;
 pub mod history;
+pub mod items;
 pub mod passwords;
 pub mod pinned;
 pub(crate) mod schedules;
@@ -574,6 +575,9 @@ fn app_adapter_list(cx: &CycleContext) -> Vec<Box<dyn Adapter>> {
         cx,
     ))));
     list.push(Box::new(app::DeviceAdapter::new(cx, false)));
+    if cx.types_synced("pluginData") {
+        list.extend(items::adapter(cx));
+    }
     list
 }
 
