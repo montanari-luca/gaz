@@ -1,5 +1,7 @@
 #[path = "../secrets/backend.rs"]
 pub(crate) mod account_secrets;
+#[path = "../authenticator/device_lock/none.rs"]
+pub(crate) mod authenticator_device_lock;
 #[cfg(test)]
 #[path = "../child_cpu/counters.rs"]
 pub(crate) mod child_counters;

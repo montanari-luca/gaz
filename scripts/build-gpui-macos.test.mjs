@@ -174,6 +174,7 @@ read -r ready < icons
 if [[ "$CARGO_RESULT" != 0 ]]; then exit "$CARGO_RESULT"; fi
 printf fresh > release/ardia
 printf popovers > release/libardia_popovers.dylib
+printf unlock > release/libardia_unlock.dylib
 `);
   const build = (code, args = ["--release", "--brand", "release", "--no-framework", "--out", out], defer = "1") =>
     spawnSync("bash", [bundler, ...args], {
@@ -188,6 +189,7 @@ printf popovers > release/libardia_popovers.dylib
   const contents = join(out, "Gaz.app/Contents");
   assert.equal(readFileSync(join(contents, "MacOS/ardia"), "utf8"), "fresh");
   assert.equal(readFileSync(join(contents, "Frameworks/libardia_popovers.dylib"), "utf8"), "popovers");
+  assert.equal(readFileSync(join(contents, "Frameworks/libardia_unlock.dylib"), "utf8"), "unlock");
   assert.equal(readFileSync(join(contents, "Resources/Assets.car"), "utf8"), "fake-car-AppIcon");
   const devOut = swapOut(t, join(work, "dev-out"));
   const devBinary = join(target, "debug/ardia");

@@ -127,6 +127,8 @@ string_enum!(Command {
     ManageExtensions = "manageExtensions",
     PinExtensions = "pinExtensions",
     ManagePlugins = "managePlugins",
+    OpenAuthenticator = "openAuthenticator",
+    LockAuthenticator = "lockAuthenticator",
     PluginInspector = "pluginInspector",
     Autofill = "autofill",
     OpenFile = "openFile",
@@ -718,6 +720,12 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::ManageExtensions, "Manage Extensions…"),
     spec(Command::PinExtensions, "Pin Extensions…"),
     spec(Command::ManagePlugins, "Plugins…").symbol("puzzlepiece.extension"),
+    spec(Command::OpenAuthenticator, "Open Authenticator")
+        .symbol("lock.shield")
+        .window_off(),
+    spec(Command::LockAuthenticator, "Lock Authenticator")
+        .symbol("lock")
+        .window(),
     spec(Command::PluginInspector, "Plugin Inspector")
         .symbol("ladybug")
         .keys(&["⌥⇧⌘P"]),

@@ -883,7 +883,7 @@ Autofill prompts are answered as described below.
 them reach plugins.
 
 **Commands that need the person.** `run` never starts a command that opens a picker, dialog, wizard or sheet only the
-person can finish: they are `NeedsPerson` in `AUTOMATION` (`control_methods.rs`), so `commands` leaves them out and
+person can finish: they are `NeedsPerson` in `AUTOMATION` (`control_methods/decisions.rs`), so `commands` leaves them out and
 `plan_run` refuses them before any window is resolved (never `no_window`), with "<command> needs the person to finish it", in
 every instance. They are `openFile`, `exportBookmarks`, `savePage`, `print`, `printWithSystemDialog`, `newProfile`,
 `clearBrowsingData` (its dialog), `importBrowserData` (the import wizard), `cast` (the device picker), `pinExtensions`

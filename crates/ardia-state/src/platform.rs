@@ -122,6 +122,10 @@ impl PlatformCapabilities {
         self.0.is_mac()
     }
 
+    pub const fn unlocks_with_the_device(self) -> bool {
+        matches!(self.0, Platform::Mac | Platform::Windows)
+    }
+
     pub const fn copies_recovery_words(self) -> bool {
         matches!(self.0, Platform::Mac | Platform::Windows)
     }

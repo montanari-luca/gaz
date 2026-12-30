@@ -186,6 +186,24 @@
       ],
       "docs": ["packages/sync/sync.md", "crates/ardia-sync-merge/README.md"]
     },
+    {
+      "id": "authenticator",
+      "files": {
+        "packages/core-rs/crates/ardia-otp/src/vault.rs": "encrypted accounts and the keys that open them",
+        "packages/core-rs/crates/ardia-otp/src/formats/mod.rs": "reads other apps' exports",
+        "packages/core-rs/crates/ardia-otp/src/sites.rs": "which account belongs to which site",
+        "crates/ardia-app/src/authenticator/keeper.rs": "locking, unlocking and saving",
+        "crates/ardia-app/src/authenticator/desk.rs": "answers the interface, off the main thread",
+        "crates/ardia-app/src/authenticator/device_lock.rs": "Touch ID and Windows Hello",
+        "crates/ardia-ui/src/authenticator/panel.rs": "the panel"
+      },
+      "invariants": [
+        "Locking drops the vault key and every decrypted account; work that began before a lock can't open it again.",
+        "No page, plugin, control method or log ever receives an account, and a page receives a code only when the person clicks it.",
+        "A vault file that is damaged or from a newer version is never overwritten."
+      ],
+      "docs": ["spec/authenticator.md"]
+    },
     { "id": "release",
       "files": {
         ".github/workflows/release.yml": "builds, signs, tests and publishes",

@@ -161,6 +161,7 @@ pub struct AppCoordinator {
     pub(crate) background_executor: OnceLock<gpui::BackgroundExecutor>,
     pub(crate) auto_clean_up: OnceLock<crate::auto_clean_up::AutoCleanUp>,
     pub(crate) web_notifier: OnceLock<Arc<dyn crate::notifications::Notifier>>,
+    pub(crate) authenticator: OnceLock<Arc<crate::authenticator::desk::Desk>>,
     pub(crate) side: MainThread<RefCell<EngineSide>>,
     pub(crate) bridge: ardia_profile::strict::Mutex<Bridge>,
     pub(crate) engine_windows: crate::maps::RightIndex<WindowId, EngineWindowId>,
@@ -294,6 +295,7 @@ impl AppCoordinator {
             background_executor: OnceLock::new(),
             auto_clean_up: OnceLock::new(),
             web_notifier: OnceLock::new(),
+            authenticator: OnceLock::new(),
             side: MainThread::new(RefCell::new(EngineSide {
                 engine,
                 hosted: HashMap::new(),

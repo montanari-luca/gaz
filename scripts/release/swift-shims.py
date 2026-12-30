@@ -41,8 +41,8 @@ def prepare(folder):
         subprocess.run(["xcrun", *args[:len(args) - len(sources)], *copies], check=True)
         output.rename(folder / key)
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(compile_shim, ("translate", "popovers")))
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(compile_shim, ("translate", "popovers", "unlock")))
 
 
 def dispatch(folder, args):

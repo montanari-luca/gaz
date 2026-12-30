@@ -1187,6 +1187,10 @@ impl BrowserWindowView {
                 window,
                 cx,
             ),
+            Command::OpenAuthenticator => {
+                send(self, crate::authenticator::panel::toggle(), window, cx)
+            }
+            Command::LockAuthenticator => self.host.lock_authenticator(),
             Command::ToggleMute => {
                 if let Some(active) = &active {
                     let actions =

@@ -77,7 +77,7 @@ pub fn site_of_origin(origin: &str) -> Option<String> {
     }
 }
 
-pub(crate) fn site_of_address(address: &str) -> Option<String> {
+pub fn site_of_address(address: &str) -> Option<String> {
     let address = address.trim().to_ascii_lowercase();
     let rest = match address.split_once("://") {
         Some(("https" | "http", rest)) => rest,

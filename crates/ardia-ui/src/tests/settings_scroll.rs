@@ -29,6 +29,10 @@ fn open_on(
 ) -> WindowHandle<SettingsWindowView> {
     host.open_window(WindowKind::Main, Some("https://example.com"))
         .expect("main");
+    host.set_authenticator(super::authenticator_panel::shown(
+        crate::authenticator::Phase::Open,
+        PLUGINS,
+    ));
     host.set_plugin_details(
         (0..PLUGINS)
             .map(|ix| PluginDetail {

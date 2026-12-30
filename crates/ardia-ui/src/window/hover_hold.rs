@@ -387,7 +387,11 @@ pub fn address_field_buttons_held(c: &Chrome) -> bool {
     let popover_held = match &c.window.chrome.popover {
         Some(Popover::SiteControls | Popover::BlockedPopups | Popover::Extensions) => true,
         Some(Popover::Zoom) => !c.ui.zoom_bubble,
-        Some(Popover::Custom(name)) if name == crate::site::render::HIDDEN_ELEMENTS_POPOVER => true,
+        Some(Popover::Custom(name)) => [
+            crate::site::render::HIDDEN_ELEMENTS_POPOVER,
+            crate::authenticator::AUTHENTICATOR_POPOVER,
+        ]
+        .contains(&name.as_str()),
         Some(Popover::Cast(..)) => sidebar,
         _ => false,
     };

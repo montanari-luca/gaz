@@ -1,5 +1,7 @@
 #[path = "../secrets/windows.rs"]
 pub(crate) mod account_secrets;
+#[path = "../authenticator/device_lock/windows.rs"]
+pub(crate) mod authenticator_device_lock;
 #[path = "../child_cpu/counters.rs"]
 pub(crate) mod child_counters;
 #[path = "../child_cpu/windows.rs"]

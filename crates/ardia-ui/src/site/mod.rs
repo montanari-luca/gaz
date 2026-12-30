@@ -16,9 +16,11 @@ use std::time::{Duration, Instant};
 
 use ardia_state::TabId;
 use ardia_state::windows::Popover;
-use gpui::{Context, Task, Window};
+use gpui::{AppContext, Context, Entity, Task, Window};
 
 use crate::HostCommand;
+use crate::authenticator::AUTHENTICATOR_POPOVER;
+use crate::authenticator::panel::AuthenticatorPanel;
 use crate::msg::Msg;
 use crate::popovers::closing::SitePanelAnimation;
 use crate::sidebar::motion_clock;
@@ -89,6 +91,7 @@ pub struct SiteUi {
     selection_timer: Option<Task<()>>,
     born: Option<Instant>,
     guarded: bool,
+    pub(crate) authenticator: Option<Entity<AuthenticatorPanel>>,
 }
 
 impl SiteUi {
@@ -102,6 +105,12 @@ impl SiteUi {
             guarded,
             ..SiteUi::default()
         }
+    }
+
+    pub(crate) fn authenticator_keeps_open(&self, cx: &gpui::App) -> bool {
+        self.authenticator
+            .as_ref()
+            .is_some_and(|panel| panel.read(cx).keeps_open())
     }
 
     pub(crate) fn zoom_target(&self) -> Option<&TabId> {
@@ -449,6 +458,33 @@ impl BrowserWindowView {
         if *popover == Popover::SiteControls {
             self.site.note_panel_closed();
         }
+    }
+
+    pub(crate) fn follow_authenticator(
+        &mut self,
+        shown: Option<&Popover>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = matches!(shown, Some(Popover::Custom(name)) if name == AUTHENTICATOR_POPOVER);
+        let tab = self.active_tab().map(|tab| tab.id.clone());
+        let Some(tab) = tab.filter(|_| open) else {
+            if let Some(panel) = &self.site.authenticator {
+                panel.update(cx, |panel, cx| panel.hide(cx));
+            }
+            return;
+        };
+        let panel = match &self.site.authenticator {
+            Some(panel) => panel.clone(),
+            None => {
+                let host = std::sync::Arc::clone(&self.host);
+                let (window_id, emit) = (self.window_id.clone(), self.emit.clone());
+                let panel = cx.new(|cx| AuthenticatorPanel::new(host, window_id, emit, window, cx));
+                self.site.authenticator = Some(panel.clone());
+                panel
+            }
+        };
+        panel.update(cx, |panel, cx| panel.show(&tab, window, cx));
     }
 
     pub(crate) fn selection_changed(&mut self, cx: &mut Context<Self>) {

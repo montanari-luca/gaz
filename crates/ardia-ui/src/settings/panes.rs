@@ -3559,6 +3559,9 @@ pub fn block_index(
     if pane == Pane::Automations {
         return crate::settings::automations::block_index(id);
     }
+    if pane == Pane::Authenticator {
+        return crate::settings::authenticator::block_index(id);
+    }
     let id = if rows::find(id).is_some_and(rows::Row::inside_sync_section) {
         "general.sync"
     } else {
@@ -3589,6 +3592,9 @@ pub(super) fn page_blocks(
 ) -> Vec<Block> {
     if pane == Pane::Automations {
         return crate::settings::automations::blocks(view);
+    }
+    if pane == Pane::Authenticator {
+        return crate::settings::authenticator::blocks(view);
     }
     let p = view.look.p;
     let gap = |spaced: bool| px(if spaced { space::XXL } else { 0. });

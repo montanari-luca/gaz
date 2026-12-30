@@ -19,6 +19,7 @@ impl AppCoordinator {
         crate::mouse_gestures::shut_down();
         crate::window_frames::flush_all();
         self.flush_all_deferred_visits();
+        self.lock_authenticator();
         if first {
             self.invalidate_autoplay();
             crate::control_events::emit_quitting();

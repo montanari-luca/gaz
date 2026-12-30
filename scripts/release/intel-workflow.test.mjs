@@ -88,7 +88,7 @@ test("Developer ID seals the app only after its unsigned Chromium framework and 
   const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
   assert.match(read("export-sign.sh"), /export-developer-id\.sh" .*\\\n.*com\.gaz\.browser "\$dist"/);
   const exporter = read("../lib/export-developer-id.sh");
-  assert.match(exporter, /libardia_translate\.dylib.*libardia_popovers\.dylib.*continue/);
+  assert.match(exporter, /libardia_translate\.dylib.*libardia_popovers\.dylib.*libardia_unlock\.dylib.*continue/);
   assert.match(exporter, /prepare-export\.sh[\s\S]*sign --options runtime --entitlements[\s\S]*codesign --verify --strict/);
   assert.match(read("prepare-export.sh"), /sign_as "\$identity" "\$fw"[\s\S]*sign_as "\$identity" --options runtime "\$shim_dylib"/);
   assert.match(read("verify.sh"), /codesign --verify --deep --strict "\$app"/);

@@ -63,6 +63,7 @@ BUILT_WITHOUT = {
     "uBlock Origin": "Resources/Extensions/ublock/manifest.json",
     "the translation library": "Frameworks/libardia_translate.dylib",
     "the popover library": "Frameworks/libardia_popovers.dylib",
+    "the Touch ID library": "Frameworks/libardia_unlock.dylib",
 }
 
 sys.dont_write_bytecode = True

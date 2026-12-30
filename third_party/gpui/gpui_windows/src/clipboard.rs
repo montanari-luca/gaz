@@ -30,6 +30,14 @@ static CLIPBOARD_HASH_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("GPUI internal text hash")));
 static CLIPBOARD_METADATA_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("GPUI internal metadata")));
+static PRIVATE_TEXT_FORMATS: LazyLock<[u32; 3]> = LazyLock::new(|| {
+    [
+        windows::core::w!("ExcludeClipboardContentFromMonitorProcessing"),
+        windows::core::w!("CanIncludeInClipboardHistory"),
+        windows::core::w!("CanUploadToCloudClipboard"),
+    ]
+    .map(register_clipboard_format)
+});
 static CLIPBOARD_SVG_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("image/svg+xml")));
 static CLIPBOARD_GIF_FORMAT: LazyLock<u32> =
@@ -76,6 +84,11 @@ pub(crate) fn write_to_clipboard(item: ClipboardItem) -> bool {
 
     let result: Result<bool> = (|| {
         unsafe { EmptyClipboard()? };
+        if item.is_private() {
+            for format in PRIVATE_TEXT_FORMATS.iter() {
+                set_clipboard_bytes(&[0u32], *format)?;
+            }
+        }
         let mut written = false;
         let has_png = item.entries().iter().any(
             |entry| matches!(entry, ClipboardEntry::Image(image) if image.format == ImageFormat::Png),

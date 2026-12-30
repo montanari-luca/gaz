@@ -23,6 +23,7 @@ impl AppCoordinator {
         if self.is_shutting_down() {
             return;
         }
+        self.lock_authenticator();
         if let Some(clean_up) = self.auto_clean_up.get() {
             clean_up.on_system_wake();
         }
@@ -82,6 +83,16 @@ pub fn notify_wake_in_every_scope() {
     }
 }
 
+fn lock_authenticators_in_every_scope() {
+    for (scope, group) in live_in_every_scope() {
+        scope.run(|| {
+            for coordinator in &group {
+                coordinator.lock_authenticator();
+            }
+        });
+    }
+}
+
 fn check_health_in_every_scope() {
     for (scope, group) in live_in_every_scope() {
         scope.run(|| {
@@ -111,7 +122,9 @@ pub fn note_app_active(active: bool) {
 
 pub fn note_sleep(asleep: bool) {
     let changed = ASLEEP.swap(asleep, Ordering::AcqRel) != asleep;
-    if !asleep {
+    if asleep {
+        lock_authenticators_in_every_scope();
+    } else {
         notify_wake_in_every_scope();
     }
     if !changed {

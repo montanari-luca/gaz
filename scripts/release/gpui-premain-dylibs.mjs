@@ -31,7 +31,7 @@ export const PREMAIN_FORBIDDEN = [
   {
     id: "swift-runtime",
     name: /(?:^|\/)libswift[^/]*\.dylib$/,
-    why: "the Swift shims are Contents/Frameworks/libardia_translate.dylib and libardia_popovers.dylib, opened with dlopen on first use, so the Swift runtime never loads before main()",
+    why: "the Swift shims are Contents/Frameworks/libardia_translate.dylib, libardia_popovers.dylib and libardia_unlock.dylib, opened with dlopen on first use, so the Swift runtime never loads before main()",
   },
   {
     id: "translation-shim",

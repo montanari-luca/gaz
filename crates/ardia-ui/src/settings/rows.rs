@@ -2,121 +2,19 @@ mod command_bar;
 mod default_apps;
 mod link_options;
 mod little_ardia;
+mod pane;
 
 use crate::host::ProfileFlagKind as Flag;
 use crate::host::UtilityWindowKind;
-use crate::primitives::icons::Icon;
 use ardia_state::settings::{OnLaunch, Settings};
 
 #[cfg(test)]
 use std::collections::HashSet;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Pane {
-    General,
-    Profiles,
-    Tabs,
-    Appearance,
-    Automations,
-    Plugins,
-    Shortcuts,
-    Advanced,
-}
-
-const SECTION_ALIASES: [(&str, Pane); 19] = [
-    ("people", Pane::Profiles),
-    ("manageprofile", Pane::Profiles),
-    ("syncsetup", Pane::General),
-    ("sync", Pane::General),
-    ("privacy", Pane::General),
-    ("addresses", Pane::Profiles),
-    ("payments", Pane::Profiles),
-    ("cards", Pane::Profiles),
-    ("autofill", Pane::Profiles),
-    ("passwords", Pane::Profiles),
-    ("extensions", Pane::Profiles),
-    ("sites", Pane::Profiles),
-    ("sitesettings", Pane::Profiles),
-    ("search", Pane::General),
-    ("searchengines", Pane::General),
-    ("airtraffic", Pane::Automations),
-    ("livefolders", Pane::Automations),
-    ("calendar", Pane::Automations),
-    ("engines", Pane::Advanced),
-];
-
-impl Pane {
-    pub fn from_section(section: &str) -> Option<Pane> {
-        let section = section.to_lowercase();
-        SECTION_ALIASES
-            .iter()
-            .find(|(alias, _)| *alias == section)
-            .map(|(_, pane)| *pane)
-            .or_else(|| {
-                Pane::ALL
-                    .into_iter()
-                    .find(|pane| pane.title().eq_ignore_ascii_case(&section))
-            })
-    }
-
-    pub const ALL: [Pane; 8] = [
-        Pane::General,
-        Pane::Profiles,
-        Pane::Tabs,
-        Pane::Appearance,
-        Pane::Automations,
-        Pane::Plugins,
-        Pane::Shortcuts,
-        Pane::Advanced,
-    ];
-
-    pub const fn title(self) -> &'static str {
-        match self {
-            Pane::General => "General",
-            Pane::Profiles => "Profiles",
-            Pane::Tabs => "Tabs",
-            Pane::Appearance => "Appearance",
-            Pane::Automations => "Automations",
-            Pane::Plugins => "Plugins",
-            Pane::Shortcuts => "Shortcuts",
-            Pane::Advanced => "Advanced",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        crate::i18n::t(self.title())
-    }
-
-    pub(super) const fn tile_svg(self) -> &'static [u8] {
-        match self {
-            Pane::General => include_bytes!("../../assets/settings/general.svg"),
-            Pane::Profiles => include_bytes!("../../assets/settings/profiles.svg"),
-            Pane::Tabs => include_bytes!("../../assets/settings/tabs.svg"),
-            Pane::Appearance => include_bytes!("../../assets/settings/appearance.svg"),
-            Pane::Automations => include_bytes!("../../assets/settings/automations.svg"),
-            Pane::Plugins => include_bytes!("../../assets/settings/plugins.svg"),
-            Pane::Shortcuts => include_bytes!("../../assets/settings/shortcuts.svg"),
-            Pane::Advanced => include_bytes!("../../assets/settings/advanced.svg"),
-        }
-    }
-
-    pub const fn icon(self) -> Icon {
-        match self {
-            Pane::General => Icon::Gear,
-            Pane::Profiles => Icon::PersonPair,
-            Pane::Tabs => Icon::Tabs,
-            Pane::Appearance => Icon::HalfCircle,
-            Pane::Automations => Icon::Wand,
-            Pane::Plugins => Icon::Puzzle,
-            Pane::Shortcuts => Icon::Keyboard,
-            Pane::Advanced => Icon::Sliders,
-        }
-    }
-
-    pub fn index(self) -> usize {
-        Pane::ALL.iter().position(|p| *p == self).unwrap_or(0)
-    }
-}
+const DEVICE_UNLOCK: &str = match ardia_state::platform::PlatformProfile::current().platform {
+    ardia_state::platform::Platform::Windows => "Unlock with Windows Hello",
+    _ => "Unlock with Touch ID",
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Act {
@@ -129,6 +27,7 @@ pub enum Act {
 
 mod custom;
 pub use custom::Custom;
+pub use pane::Pane;
 
 pub type Options = &'static [(&'static str, &'static str)];
 pub type Cards = &'static [(&'static str, &'static str, &'static str)];
@@ -434,7 +333,9 @@ impl Row {
 
 use Control::{Button, Cards as CardChoice, Checklist, Link, Note, Popup, Segmented, Toggle};
 use Custom as C;
-use Pane::{Advanced, Appearance, Automations, General, Plugins, Profiles, Shortcuts, Tabs};
+use Pane::{
+    Advanced, Appearance, Authenticator, Automations, General, Plugins, Profiles, Shortcuts, Tabs,
+};
 
 pub const CLI_PRIVATE_WINDOWS_LINE: &str = "A program can open a private window only it can see, which closes when it disconnects. It shares sign-ins with your other private windows.";
 
@@ -1134,6 +1035,34 @@ pub const ROWS: &[Row] = &[
     row("automations.appLinks", Automations, "Link routing", "Sites allowed to open apps", Note)
         .says("Sites that open another app without asking first.")
         .keys("external apps protocol handlers zoom links apps allowed to open links"),
+    row("authenticator.codes", Authenticator, "Codes", "Two-factor codes", Note)
+        .says("Gaz can make the codes sites ask for when you sign in, encrypted with a password only you know.")
+        .keys("authenticator two factor two step verification 2fa mfa totp otp one time password code codes google authenticator authy security code add account set up qr code setup key unlock lock"),
+    row("authenticator.deviceUnlock", Authenticator, "Unlocking", DEVICE_UNLOCK, Note)
+        .says("Your password always works too.")
+        .keys("touch id fingerprint biometrics face windows hello pin unlock authenticator")
+        .when(if ardia_state::platform::PlatformProfile::current().capabilities.unlocks_with_the_device() { When::Always } else { When::Unavailable }, ""),
+    row("authenticator.lockAfter", Authenticator, "Unlocking", "Lock after", Note)
+        .says("How long the codes stay open when you’re not using them.")
+        .keys("auto lock timeout idle minutes authenticator codes"),
+    row("authenticator.offers", Authenticator, "Websites", "Offer codes on websites", Note)
+        .says("When a site asks for a code, Gaz shows it under the box. One click fills it in.")
+        .keys("autofill fill codes two factor suggestions detect sites verification code"),
+    row("authenticator.import", Authenticator, "Import and export", "Import codes", Note)
+        .says("From Google Authenticator, Apple Passwords, Aegis, 2FAS, Bitwarden, Ente or a Gaz backup.")
+        .keys("transfer accounts move codes restore backup csv json qr code screenshot"),
+    row("authenticator.export", Authenticator, "Import and export", "Export codes", Note)
+        .says("To an encrypted backup, Google Authenticator, Apple Passwords or another app.")
+        .keys("transfer accounts move codes back up backup csv qr code"),
+    row("authenticator.password", Authenticator, "Password and recovery", "Authenticator password", Note)
+        .says("Only for your codes. It isn’t your computer’s password.")
+        .keys("change password master password"),
+    row("authenticator.recoveryKey", Authenticator, "Password and recovery", "Recovery key", Note)
+        .says("The only way back in if you forget your password. A new one replaces the old one.")
+        .keys("forgot password recover lost password"),
+    row("authenticator.erase", Authenticator, "Password and recovery", "Delete all codes", Note)
+        .says("Deletes every code from this computer.")
+        .keys("erase reset remove authenticator start over"),
     row("plugins.official", Plugins, "Official", "Official plugins", Control::Custom(C::OfficialPlugins))
         .keys("official plugins built in first party ardia plugins install")
         .when(When::OfficialPlugins, ""),
@@ -1602,6 +1531,7 @@ mod tests {
                 "Tabs",
                 "Appearance",
                 "Automations",
+                "Authenticator",
                 "Plugins",
                 "Shortcuts",
                 "Advanced"
@@ -2409,6 +2339,7 @@ mod tests {
                 "Tabs",
                 "Appearance",
                 "Automations",
+                "Authenticator",
                 "Plugins",
                 "Shortcuts",
                 "Advanced"
@@ -2426,6 +2357,7 @@ mod tests {
                 "标签页",
                 "外观",
                 "自动化",
+                "验证器",
                 "插件",
                 "快捷键",
                 "高级"

@@ -340,6 +340,10 @@ impl AppCoordinator {
         })
     }
 
+    pub(crate) fn document_origin(&self, tab: &TabId) -> Option<String> {
+        self.tab_document(tab).map(|document| document.origin)
+    }
+
     fn tab_document_version(&self, tab: &TabId) -> Option<(u64, i32)> {
         if self.is_webkit_page(tab) {
             let count = crate::webkit::page::document_count(tab);

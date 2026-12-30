@@ -2,8 +2,10 @@ use std::sync::Arc;
 
 use ardia_state::commands::Command;
 use ardia_state::tabs::Tab;
+use ardia_state::windows::Popover;
 use gpui::Image;
 
+use crate::authenticator::{AUTHENTICATOR_POPOVER, Phase};
 use crate::msg::{FindMsg, MenuTarget, Msg};
 use crate::settings::SettingsDestination;
 use crate::site::SiteMsg;
@@ -182,6 +184,26 @@ fn extensions(c: &Chrome, tab: &Tab) -> Vec<ExtensionSpec> {
     cells
 }
 
+fn authenticator_row(c: &Chrome) -> Option<RowSpec> {
+    let shown = c.host.authenticator()?;
+    let value = match shown.phase {
+        Phase::Missing => "Set Up",
+        Phase::Locked => "Locked",
+        Phase::Open => "Unlocked",
+        Phase::Loading | Phase::Damaged | Phase::TooNew => "",
+    };
+    Some(RowSpec {
+        id: "site-authenticator".to_owned(),
+        symbol: "lock.shield",
+        title: "Authenticator".to_owned(),
+        value: value.to_owned(),
+        on: shown.phase == Phase::Open,
+        run: Some(Run::Msgs(vec![Msg::TogglePopover(Popover::Custom(
+            AUTHENTICATOR_POPOVER.to_owned(),
+        ))])),
+    })
+}
+
 fn rows(c: &Chrome, ui: &SiteUi, tab: &Tab, data: &SitePanel) -> Vec<RowSpec> {
     let url = &tab.url;
     let settings = &c.state.settings;
@@ -241,6 +263,9 @@ fn rows(c: &Chrome, ui: &SiteUi, tab: &Tab, data: &SitePanel) -> Vec<RowSpec> {
                 tab.id.clone(),
             ))])),
         });
+    }
+    if let Some(row) = authenticator_row(c) {
+        rows.push(row);
     }
     if engine_choice && switchable {
         let choice = crate::site::menus::EngineChoice::of(c.state, tab);

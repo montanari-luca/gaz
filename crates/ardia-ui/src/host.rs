@@ -16,12 +16,14 @@ pub use companion::CompanionPage;
 pub use dispatched_new_tab::DispatchedNewTab;
 pub use extension_command::ExtensionCommand;
 pub use onboarding_choice::OnboardingSystemChoice;
+pub use screen_share_command::ScreenShareCommand;
 pub use window_corner::WindowCorner;
 
 mod companion;
 mod dispatched_new_tab;
 mod extension_command;
 mod onboarding_choice;
+mod screen_share_command;
 mod window_corner;
 
 pub type PipTabs = smallvec::SmallVec<[TabId; 1]>;
@@ -118,37 +120,6 @@ pub enum ImportCommand {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ScreenShareCommand {
-    AnswerRequest {
-        tab: TabId,
-        request: String,
-        source: Option<String>,
-        audio: bool,
-    },
-    ShareTabWith {
-        tab: TabId,
-        request: String,
-        shared: TabId,
-        audio: bool,
-    },
-    RequestRecording,
-    StopSharing {
-        capturer: TabId,
-        share: crate::media::share::TabShare,
-    },
-    ShareInstead {
-        capturer: TabId,
-        share: crate::media::share::TabShare,
-        tab: TabId,
-    },
-    DismissBar {
-        capturer: TabId,
-        share: crate::media::share::TabShare,
-        tab: TabId,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SyncCommand {
     Refresh,
     SetType { data_type: String, on: bool },
@@ -239,7 +210,13 @@ pub enum HostCommand {
 pub type ConditionalDispatch =
     Box<dyn FnOnce(Action, Box<dyn FnOnce(&ardia_state::BrowserState) -> bool>) -> bool>;
 
-pub trait UiHost: crate::primitives::favicon::SiteIcons + Send + Sync + 'static {
+pub trait UiHost:
+    crate::primitives::favicon::SiteIcons
+    + crate::authenticator::AuthenticatorHost
+    + Send
+    + Sync
+    + 'static
+{
     fn store(&self) -> &Arc<BrowserStore>;
     fn dispatch(&self, action: Action);
     fn dispatch_batch(&self, actions: Vec<Action>) {

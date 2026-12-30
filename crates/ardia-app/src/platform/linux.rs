@@ -1,5 +1,7 @@
 #[path = "../secrets/linux.rs"]
 pub(crate) mod account_secrets;
+#[path = "../authenticator/device_lock/none.rs"]
+pub(crate) mod authenticator_device_lock;
 #[cfg(test)]
 #[path = "../capture/memory_tests.rs"]
 mod capture_memory_tests;

@@ -83,6 +83,10 @@ impl SettingsDestination {
         }
     }
 
+    pub fn authenticator() -> Self {
+        Self::pane(Pane::Authenticator)
+    }
+
     pub fn engine_mode() -> Self {
         SettingsDestination {
             reveal: Some(ENGINE_MODE_ROW),
@@ -308,6 +312,7 @@ impl SettingsDestination {
                 Pane::Tabs => "settings_opens_to_tabs",
                 Pane::Appearance => "settings_opens_to_appearance",
                 Pane::Automations => "settings_opens_to_automations",
+                Pane::Authenticator => "settings_opens_to_authenticator",
                 Pane::Plugins => "settings_opens_to_plugins",
                 Pane::Shortcuts => "settings_opens_to_shortcuts",
                 Pane::Advanced => "settings_opens_to_advanced",

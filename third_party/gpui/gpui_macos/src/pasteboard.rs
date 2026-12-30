@@ -227,6 +227,7 @@ impl Pasteboard {
             return self.write_image(image);
         }
 
+        let private = item.is_private();
         let mut filenames = Vec::new();
         let mut text: Option<ClipboardString> = None;
         for entry in item.entries {
@@ -259,6 +260,12 @@ impl Pasteboard {
         }
         let files_written = filenames.is_empty() || self.write_files(&filenames);
         let text_written = text.is_none_or(|text| self.write_plaintext(&text));
+        if private {
+            for kind in PRIVATE_TEXT_TYPES {
+                self.inner
+                    .setData_forType(Some(&NSData::new()), &NSString::from_str(kind));
+            }
+        }
         files_written && text_written
     }
 
@@ -304,6 +311,11 @@ impl Pasteboard {
             .setData_forType(Some(&bytes), UTType::from(image.format).inner())
     }
 }
+
+const PRIVATE_TEXT_TYPES: [&str; 2] = [
+    "org.nspasteboard.ConcealedType",
+    "org.nspasteboard.TransientType",
+];
 
 const ATTACHMENT_CHARACTER: char = '\u{fffc}';
 
@@ -572,6 +584,26 @@ mod tests {
             pasteboard.write(item.clone());
             assert_eq!(pasteboard.read(), Some(item));
         }
+    }
+
+    #[test]
+    fn private_text_asks_clipboard_managers_not_to_keep_it() {
+        let pasteboard = autoreleasepool(|_| Pasteboard::unique());
+        let marked = |pasteboard: &Pasteboard| {
+            super::PRIVATE_TEXT_TYPES.map(|kind| {
+                pasteboard
+                    .data_for_type(&NSString::from_str(kind))
+                    .is_some()
+            })
+        };
+        pasteboard.write(ClipboardItem::new_private_string("123456".to_string()));
+        assert_eq!(marked(&pasteboard), [true, true]);
+        assert_eq!(
+            pasteboard.read().and_then(|item| item.text()).as_deref(),
+            Some("123456")
+        );
+        pasteboard.write(ClipboardItem::new_string("hello".to_string()));
+        assert_eq!(marked(&pasteboard), [false, false]);
     }
 
     #[test]

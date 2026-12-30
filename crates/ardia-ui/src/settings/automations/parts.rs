@@ -302,6 +302,7 @@ pub fn popup_styled(
                         "auto:fallback" => "Links no rule catches",
                         "auto:fallbackGroup" | "auto:ruleGroup" => "Tab group",
                         "auto:appLinksProfile" => "Profile",
+                        crate::settings::authenticator::LOCK_AFTER_MENU => "Lock after",
                         _ => "",
                     })
                     .min_width(min_width)

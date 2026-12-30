@@ -5698,6 +5698,7 @@ impl BrowserWindowView {
             self.pane_hover = None;
         }
         let popover = browser.chrome.popover.clone();
+        self.follow_authenticator(popover.as_ref(), window, cx);
         let command_bar_open = self.panel.is_open() && !self.panel.is_hero();
         let catcher_occludes = self.ui.menu.is_some()
             || self.overlays.history_open()

@@ -1,3 +1,4 @@
+mod authenticator;
 mod command_bar;
 mod containers;
 mod copy_url;
@@ -593,6 +594,8 @@ pub fn main() {
             "overlay-split-film",
             overlay_stage::film_handoffs_in_both_split_panes,
         ),
+        ("authenticator-panel", authenticator::shoot_the_panel),
+        ("authenticator-settings", authenticator::shoot_settings),
         (
             "middle-click-autoscroll-settings",
             settings::shoot_middle_click_autoscroll_in_settings,

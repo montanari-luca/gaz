@@ -3818,6 +3818,8 @@ pub enum ClipboardEntry {
     ExternalPaths(crate::ExternalPaths),
 }
 
+const PRIVATE_TEXT: &str = "private-text";
+
 impl ClipboardItem {
     /// Create a new ClipboardItem::String with no associated metadata
     pub fn new_string(text: String) -> Self {
@@ -3834,6 +3836,18 @@ impl ClipboardItem {
                 metadata: Some(metadata),
             })],
         }
+    }
+
+    #[allow(missing_docs)]
+    pub fn new_private_string(text: String) -> Self {
+        Self::new_string_with_metadata(text, PRIVATE_TEXT.to_owned())
+    }
+
+    #[allow(missing_docs)]
+    pub fn is_private(&self) -> bool {
+        self.entries.iter().any(|entry| {
+            matches!(entry, ClipboardEntry::String(string) if string.metadata.as_deref() == Some(PRIVATE_TEXT))
+        })
     }
 
     /// Create a new ClipboardItem::String with the given text and associated metadata

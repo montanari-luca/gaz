@@ -69,6 +69,8 @@ pub fn home_on(platform: ardia_state::platform::Platform, command: Command) -> C
         | FindPrevious
         | HideElement
         | ShowHiddenElements
+        | OpenAuthenticator
+        | LockAuthenticator
         | Capture
         | SetAppearance
         | Reload

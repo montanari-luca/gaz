@@ -16,6 +16,8 @@ pub(crate) mod app_commands;
 pub(crate) mod app_icons;
 #[path = "../little_handoff/app_links.rs"]
 mod app_links;
+#[path = "../authenticator/device_lock/macos.rs"]
+pub(crate) mod authenticator_device_lock;
 #[cfg(test)]
 #[path = "avif_tests.rs"]
 mod avif_tests;

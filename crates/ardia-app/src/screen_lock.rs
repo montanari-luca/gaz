@@ -17,6 +17,7 @@ pub fn install(coordinator: &Arc<AppCoordinator>) {
 }
 
 pub fn locked(coordinator: &AppCoordinator, cx: &mut App) {
+    coordinator.lock_authenticator();
     let bars = open_bars(&coordinator.store().snapshot());
     let close = cx.default_global::<BarKeyLoss>().screen_locked(&bars);
     for window in close {

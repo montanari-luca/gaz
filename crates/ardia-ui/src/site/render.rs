@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::HostCommand;
+use crate::authenticator::AUTHENTICATOR_POPOVER;
 use crate::site::controls::{
     hidden_elements_panel, site_button_place, site_controls_panel, zoom_panel,
 };
@@ -86,7 +87,7 @@ pub fn page_layer(
     };
     let panel_open = c.window.chrome.popover.as_ref().is_some_and(|popover| {
         *popover == Popover::SiteControls
-            || matches!(popover, Popover::Custom(name) if name == HIDDEN_ELEMENTS_POPOVER)
+            || matches!(popover, Popover::Custom(name) if [HIDDEN_ELEMENTS_POPOVER, AUTHENTICATOR_POPOVER].contains(&name.as_str()))
     });
     if !panel_open {
         ui.note_panel_closed();
@@ -252,6 +253,9 @@ pub fn panel_width(popover: &Popover) -> f32 {
         Popover::Zoom => ZOOM_WIDTH,
         Popover::BlockedPopups => BLOCKED_POPUPS_WIDTH,
         _ if add_pane::is_add_pane(popover) => add_pane::WIDTH,
+        Popover::Custom(name) if name == AUTHENTICATOR_POPOVER => {
+            crate::authenticator::panel::WIDTH
+        }
         _ => HIDDEN_ELEMENTS_WIDTH,
     }
 }
@@ -328,6 +332,9 @@ pub fn popover_layer(
         Popover::Custom(name) if name == HIDDEN_ELEMENTS_POPOVER => {
             Some(origin(HIDDEN_ELEMENTS_WIDTH))
         }
+        Popover::Custom(name) if name == AUTHENTICATOR_POPOVER => {
+            Some(origin(crate::authenticator::panel::WIDTH))
+        }
         _ => None,
     };
     let mut upward = false;
@@ -363,6 +370,9 @@ pub fn popover_layer(
             let data = c.host.site_panel(&tab.id);
             hidden_elements_panel(c, tab, &data, at(HIDDEN_ELEMENTS_WIDTH))
         }
+        Popover::Custom(name) if name == AUTHENTICATOR_POPOVER => {
+            at(crate::authenticator::panel::WIDTH).hold(ui.authenticator.clone()?)
+        }
         _ if add_pane::is_add_pane(popover) => {
             let placed = add_pane::placed(c, &tab.id, toolbar_anchor);
             upward = placed.upward;
@@ -392,7 +402,12 @@ pub fn popover_layer(
 pub fn fades_when_closed(popover: &Popover) -> bool {
     match popover {
         Popover::SiteControls | Popover::Zoom => true,
-        Popover::Custom(name) => [HIDDEN_ELEMENTS_POPOVER, ADD_PANE_POPOVER].contains(&&**name),
+        Popover::Custom(name) => [
+            HIDDEN_ELEMENTS_POPOVER,
+            ADD_PANE_POPOVER,
+            AUTHENTICATOR_POPOVER,
+        ]
+        .contains(&name.as_str()),
         _ => false,
     }
 }
@@ -433,7 +448,12 @@ pub fn closes_on_outside_press(popover: &Popover, zoom_bubble: bool) -> bool {
     match popover {
         Popover::SiteControls | Popover::BlockedPopups => true,
         Popover::Zoom => !zoom_bubble,
-        Popover::Custom(name) => [HIDDEN_ELEMENTS_POPOVER, ADD_PANE_POPOVER].contains(&&**name),
+        Popover::Custom(name) => [
+            HIDDEN_ELEMENTS_POPOVER,
+            ADD_PANE_POPOVER,
+            AUTHENTICATOR_POPOVER,
+        ]
+        .contains(&name.as_str()),
         _ => false,
     }
 }

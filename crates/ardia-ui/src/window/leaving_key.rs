@@ -9,6 +9,7 @@ pub fn closes_on_leaving_key(popover: &Popover) -> bool {
         Popover::SiteControls | Popover::Zoom | Popover::Downloads | Popover::BlockedPopups => true,
         Popover::Custom(name) => {
             name == crate::site::render::HIDDEN_ELEMENTS_POPOVER
+                || name == crate::authenticator::AUTHENTICATOR_POPOVER
                 || crate::popovers::add_pane::is_add_pane(popover)
         }
         _ => false,
@@ -24,7 +25,8 @@ impl BrowserWindowView {
             .state
             .window(self.window_id.as_str())
             .and_then(|w| w.chrome.popover.clone())
-            .filter(closes_on_leaving_key);
+            .filter(closes_on_leaving_key)
+            .filter(|_| !self.site.authenticator_keeps_open(cx));
         let popover = shown.is_some_and(|shown| self.close_popover_still_shown(&shown));
         let menus = self.close_menus_left_open(cx);
         if !popover && !menus {

@@ -61,7 +61,7 @@ cp "$profile" "$app/Contents/embedded.provisionprofile"
 while IFS= read -r -d '' code; do
   if [ -n "${7:-}" ]; then
     case "$code" in
-      "$app/Contents/Frameworks/libardia_translate.dylib"|"$app/Contents/Frameworks/libardia_popovers.dylib") continue ;;
+      "$app/Contents/Frameworks/libardia_translate.dylib"|"$app/Contents/Frameworks/libardia_popovers.dylib"|"$app/Contents/Frameworks/libardia_unlock.dylib") continue ;;
       "$app/Contents/Frameworks/Sparkle.framework"|"$app/Contents/Frameworks/Sparkle.framework/"*) ;;
       *) die "unexpected nested code in the archive: $code" ;;
     esac

@@ -29,6 +29,7 @@ pub fn section_id(pane: Pane) -> &'static str {
         Pane::Tabs => "tabs",
         Pane::Appearance => "appearance",
         Pane::Automations => "automations",
+        Pane::Authenticator => "authenticator",
         Pane::Plugins => "plugins",
         Pane::Shortcuts => "shortcuts",
         Pane::Advanced => "advanced",
@@ -96,6 +97,7 @@ mod tests {
                 "tabs",
                 "appearance",
                 "automations",
+                "authenticator",
                 "plugins",
                 "shortcuts",
                 "advanced"

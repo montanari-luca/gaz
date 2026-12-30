@@ -354,7 +354,7 @@ profile goes where the store puts moved tabs.
 
 ### Which commands
 
-Every catalog command carries an explicit automation decision (`AUTOMATION` in `crates/ardia-app/src/control_methods.rs`). One
+Every catalog command carries an explicit automation decision (`AUTOMATION` in `crates/ardia-app/src/control_methods/decisions.rs`). One
 without a decision is refused, so a new command is never automatable by accident. Only catalog ids are accepted, never
 native selectors. Refused (`refused`), and left out of `commands`:
 

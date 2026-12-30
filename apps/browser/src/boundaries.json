@@ -990,6 +990,32 @@
       "detected": false
     },
     {
+      "id": "import:authenticator",
+      "source": "import",
+      "guard": "A file or picture chosen in Settings > Authenticator is read up to 32 MB, off the main thread, and only while the authenticator is unlocked. A picture is measured before it is decoded, at most 16,384 pixels a side and 512 MB of memory. Text goes to ardia-otp, which refuses links over 4 KB, more than 100,000 CSV rows and secrets over 512 bytes, trims names to 200 characters, and lists what it can't read with a fixed reason. Password columns are never kept. Nothing is saved until the person picks accounts from the preview, and locking forgets the preview.",
+      "checks": [
+        "packages/core-rs/crates/ardia-otp/src/tests/hostile.rs#fn damaged_exports_never_panic",
+        "packages/core-rs/crates/ardia-otp/src/tests/hostile.rs#fn a_damaged_backup_never_opens",
+        "packages/core-rs/crates/ardia-otp/src/tests/formats.rs#fn files_that_are_not_exports_are_named_as_such",
+        "packages/core-rs/crates/ardia-otp/src/tests/formats.rs#fn apple_passwords_gives_codes_and_ignores_passwords",
+        "crates/ardia-app/src/authenticator/pictures.rs#pub fn setup_links_in(",
+        "crates/ardia-app/src/authenticator/tests/desk.rs#fn nothing_is_read_while_it_is_locked_and_locking_forgets_what_was_read"
+      ],
+      "detected": false
+    },
+    {
+      "id": "page:authenticator-setup",
+      "source": "page",
+      "guard": "Only when the person adds an account from the page, Gaz asks it for up to 16 otpauth links from an isolated world, and for a picture of what is on screen if it has none. Both are parsed like an import and shown in a preview. The page's site is saved with the account only when exactly one account was found and the page is still at the same address afterwards. The page is never told that Gaz looked or what it found.",
+      "checks": [
+        "crates/ardia-app/src/authenticator/host.rs#async fn setup_code_on(",
+        "crates/ardia-app/src/authenticator/tests/desk.rs#fn a_code_shown_on_a_page_is_kept_for_that_site_only_when_it_is_the_only_one",
+        "packages/core-rs/crates/ardia-otp/src/tests/codes.rs#fn setup_links_gaz_cannot_use_say_why",
+        "packages/core-rs/crates/ardia-otp/src/tests/pictures.rs#fn pictures_with_wrong_sizes_are_refused"
+      ],
+      "detected": false
+    },
+    {
       "id": "import:chromium-bookmarks-rust",
       "source": "import",
       "guard": "Rust Chromium bookmarks parser behind libardia_import, which the Mac reads every Chrome-family Bookmarks and AccountBookmarks file through (ChromiumBookmarks.swift, linked as libardia_apple in ArdiaCoreRS.xcframework): a Bookmarks file over 64 MiB is refused before it is read, RFC JSON only with at most 200 nested containers, 64 folder levels and 250,000 nodes; titles and URLs reach the tree verbatim and scheme policy stays with import:bookmarks; the shared hostile list runs through the static library and every vector through the Swift caller",

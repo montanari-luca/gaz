@@ -49,6 +49,15 @@
         "stub:ardia-app.link_sources#current_sender"
       ]
     },
+    "authenticator": {
+      "title": "Authenticator for two-factor codes",
+      "core": "ardia-otp",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-specific-command",
+      "android": "desktop-only:desktop-specific-command"
+    },
     "auto-archive-tabs": {
       "title": "Auto-archive inactive tabs",
       "core": "ardia-browsing-core",
@@ -1905,6 +1914,13 @@
       "iphone": "desktop-only:desktop-specific-command",
       "android": "desktop-only:desktop-specific-command"
     },
+    "lockAuthenticator": {
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-specific-command",
+      "android": "desktop-only:desktop-specific-command"
+    },
     "manageBookmarks": {
       "macos": "shared",
       "windows": "shared",
@@ -2054,6 +2070,13 @@
       "linux": "implemented",
       "iphone": "implemented",
       "android": "implemented"
+    },
+    "openAuthenticator": {
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-specific-command",
+      "android": "desktop-only:desktop-specific-command"
     },
     "openBookmark": {
       "macos": "shared",

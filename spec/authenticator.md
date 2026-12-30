@@ -1,0 +1,101 @@
+# Authenticator: two-factor codes in the browser
+
+Gaz keeps the accounts that make two-factor codes and shows their codes once it is unlocked. `packages/core-rs/crates/ardia-otp`
+holds the codes, the encryption, the import and export formats and the site matching for every platform.
+`crates/ardia-app/src/authenticator/` is the desktop host and `crates/ardia-ui/src/authenticator/` the panel and dialogs.
+
+## 1. What protects what
+
+**Protects against** someone who copies the data folder or a backup, another person at an unlocked computer once the
+authenticator has locked itself, web pages, plugins, AI Chat and the `ardia` command.
+
+- Someone with the files learns how many accounts there are, their random ids, when each was added or changed, roughly
+  how long each record is, the password's cost settings, and the settings in `device.json`. Names, sites and keys are
+  encrypted.
+- A page never learns that an authenticator exists. It is asked only for setup links and a picture of itself, and only
+  when the person chooses to add an account from the page.
+- Plugins, AI Chat, the control socket and logs have no call that reads an account or a code. `openAuthenticator` waits
+  for the person at the computer, and `lockAuthenticator` can only lock.
+
+**Out of scope:** malware running as the same user while the authenticator is open, someone watching the screen, and
+offline guessing of a weak password from a copied file (slowed by Argon2id only).
+
+If both the password and the recovery key are lost, the accounts can't be recovered.
+
+## 2. Encryption
+
+| Step | Construction |
+| --- | --- |
+| Password key | Argon2id over the NFKC password, 16-byte salt, 64 MiB, 3 passes, 1 lane. Files asking for less than 19 MiB or more than 256 MiB are refused |
+| Vault key | 32 random bytes, sealed once under the password key and once under the recovery key. Never stored any other way, apart from the device key below |
+| Account | One AES-256-GCM record each, under a key derived from the vault key with HKDF-SHA256 |
+| Recovery key | 24 random bytes and one check byte, in base32 groups of five |
+| Backup file | One AES-256-GCM record under its own password's Argon2id key |
+
+- Each record has a fresh random 96-bit nonce, and its associated data names the vault, the record and its purpose. A
+  record moved to another account, or a key slot given another cost, fails to open.
+- Plain text is padded to 128 bytes, so a record's length says little about a name.
+- Locking drops the vault key and every decrypted account, and wipes them from memory.
+- **Changing the password doesn't change the vault key.** It seals the same key again and writes the file twice, so the
+  spare copy no longer opens with the old password. Someone who has an older copy of the file and the old password can
+  still open that copy, and the key inside it opens later copies too. Someone in that position should delete the
+  authenticator and set up the accounts again on each site.
+
+### Unlocking with the device
+
+| Platform | How |
+| --- | --- |
+| Mac | A Secure Enclave key that only a currently enrolled fingerprint releases (`biometryCurrentSet`). The Mac's password doesn't open it |
+| Windows | A Windows Hello key signs a random challenge, and the vault key is sealed under that signature. Hello also accepts the Windows PIN |
+| Linux | None: its fingerprint check answers yes or no and can't protect a key |
+
+If the fingerprints change, the shortcut turns off until the authenticator password is typed.
+
+## 3. Locking
+
+It locks after 5 minutes without use (adjustable), when Gaz quits, and on a Mac when the screen locks or the Mac
+sleeps. Windows and Linux report neither event yet (`tracked:#13149`), so there the idle delay does the work.
+
+Time spent asleep counts towards the delay. Every request for a code checks the delay first, so nothing is shown between
+the computer waking and the timer firing. On Linux, whose timers stop during sleep, the vault key can stay in memory
+until that first request, or until the rest of the delay has passed.
+
+Five wrong passwords are free. After that each one adds a wait, from 5 seconds up to 5 minutes. Restarting Gaz starts the
+count again. This slows someone at the keyboard, not someone with the file.
+
+## 4. What stays readable while it is locked
+
+To know whether to offer a code on a site before it is unlocked, Gaz keeps a keyed fingerprint of each site
+(HMAC-SHA256, 16 bytes) in `device.json`. The key is in the system's secret store. Someone who can read both can test
+whether a given site is in the list. Turning site suggestions off removes both.
+
+## 5. Copying
+
+A copied code, key or recovery key is marked private, so clipboard managers that respect the mark skip it. It is
+cleared after 30 seconds if it is still what the clipboard holds. Copying something else first leaves the newer copy
+alone.
+
+## 6. Files
+
+`<data folder>/Authenticator/vault.json` holds the encrypted accounts and `device.json` this device's settings. Each has a
+spare copy beside it, and a crash in the middle of a save leaves the last good one. A file from a newer Gaz is never
+overwritten.
+
+## 7. Import and export
+
+| App | In | Out |
+| --- | --- | --- |
+| Google Authenticator | Export pictures, joined across several | Pictures to scan |
+| Apple Passwords | CSV; passwords in it are ignored | CSV |
+| Aegis, 2FAS, Bitwarden | Their readable and password-protected exports are recognised; only readable ones are opened | |
+| Ente and others | A list of `otpauth://` links | The same list |
+| Gaz | Backup file | Backup file |
+
+- Every import is previewed first, with accounts already saved left unticked and unreadable ones listed with a reason.
+- A readable source file can be moved to the Trash afterwards. That doesn't erase it from backups or from the disk.
+- Every export asks for the authenticator password again.
+- A setup code read from a page is saved with that page's site only when it is the only account found.
+
+## 8. Not done yet
+
+- Offering and filling codes on a page, sync, the phone apps, and opening `otpauth://` links from other apps.

@@ -54,7 +54,7 @@ for pid in "${sign_pids[@]}"; do
 done
 [ "$sign_failed" = 0 ] || die "signing Chrome's framework inner binaries failed"
 sign_as "$identity" "$fw"
-for shim in libardia_translate.dylib libardia_popovers.dylib; do
+for shim in libardia_translate.dylib libardia_popovers.dylib libardia_unlock.dylib; do
   shim_dylib="$app/Contents/Frameworks/$shim"
   [ ! -e "$shim_dylib" ] || sign_as "$identity" --options runtime "$shim_dylib"
 done

@@ -3,7 +3,7 @@ mod connect;
 mod landing;
 mod links;
 pub(crate) mod live_folders;
-mod parts;
+pub(in crate::settings) mod parts;
 mod rule_order;
 mod rules;
 #[cfg(test)]

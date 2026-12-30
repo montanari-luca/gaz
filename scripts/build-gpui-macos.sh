@@ -771,7 +771,7 @@ stage_binary() {
   if [[ $dry -eq 1 ]] || ! cp -c "$binary" "$contents/MacOS/ardia" 2>/dev/null; then
     run cp "$binary" "$contents/MacOS/ardia"
   fi
-  for shim in libardia_translate.dylib libardia_popovers.dylib; do
+  for shim in libardia_translate.dylib libardia_popovers.dylib libardia_unlock.dylib; do
     shim_dylib="$(dirname "$binary")/$shim"
     if [[ -f "$shim_dylib" ]]; then
       run cp "$shim_dylib" "$contents/Frameworks/$shim"

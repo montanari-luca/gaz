@@ -51,6 +51,7 @@ fn switching_to_another_app_closes_each_site_panel_and_downloads_and_it_stays_cl
         Popover::Zoom,
         Popover::BlockedPopups,
         Popover::Custom(crate::site::render::HIDDEN_ELEMENTS_POPOVER.into()),
+        Popover::Custom(crate::authenticator::AUTHENTICATOR_POPOVER.into()),
     ] {
         come_back(&browser, cx);
         toggle(&browser, cx, shown.clone());

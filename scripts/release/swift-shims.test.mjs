@@ -28,7 +28,7 @@ test("Swift shims compiled in the background survive the source timestamp restor
   const tree = realpathSync(mkdtempSync(join(tmpdir(), "swift-shims-")));
   t.after(() => rmSync(tree, { recursive: true, force: true }));
   const swift = join(tree, "crates/ardia-app/swift");
-  for (const module of ["translate", "popovers"]) {
+  for (const module of ["translate", "popovers", "unlock"]) {
     mkdirSync(join(swift, module), { recursive: true });
     writeFileSync(join(swift, module, "A.swift"), `${module} source`);
   }

@@ -8,6 +8,8 @@ mod activation_cost;
 mod adaptive_dark_tint;
 mod add_pane;
 pub(crate) mod ambient_frames;
+mod authenticator_panel;
+mod authenticator_settings;
 mod backdrop_fallback;
 mod bar_key_loss;
 mod bars_motion;

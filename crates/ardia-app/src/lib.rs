@@ -10,6 +10,7 @@ pub mod app_icons;
 pub mod app_link_tabs;
 pub mod approval_notices;
 pub mod arc_themes;
+pub mod authenticator;
 pub mod auto_clean_up;
 pub mod automation_rules;
 pub mod automations;

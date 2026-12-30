@@ -16,6 +16,7 @@ pub mod qr;
 pub mod recovery;
 mod seal;
 mod services;
+pub mod signed;
 pub mod sites;
 pub mod uri;
 pub mod vault;

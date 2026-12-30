@@ -76,6 +76,7 @@ x11rb::atom_manager! {
         // See: https://tronche.com/gui/x/icccm/sec-2.html#s-2.6.2
         TEXT,
         TEXT_MIME_UNKNOWN: b"text/plain",
+        PRIVATE_TEXT: b"x-kde-passwordManagerHint",
 
         // HTML: b"text/html",
         // URI_LIST: b"text/uri-list",
@@ -990,7 +991,7 @@ impl Clipboard {
         wait: WaitConfig,
     ) -> Result<ClipboardItem> {
         let text_format = self.inner.atoms.UTF8_STRING;
-        let data = clipboard_data(
+        let mut data = clipboard_data(
             &item,
             selection,
             |format| self.image_format_atom(format),
@@ -1000,6 +1001,12 @@ impl Clipboard {
         if data.iter().all(|data| data.format == text_format) {
             item.entries
                 .retain(|entry| !matches!(entry, ClipboardEntry::Image(_)));
+        }
+        if item.is_private() {
+            data.push(ClipboardData {
+                bytes: b"secret".to_vec(),
+                format: self.inner.atoms.PRIVATE_TEXT,
+            });
         }
         self.inner.write(data, selection, wait)?;
         Ok(item)

@@ -18,6 +18,9 @@ pub(crate) const TEXT_MIME_TYPES: [&str; 3] =
     ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
 pub(crate) const FILE_LIST_MIME_TYPE: &str = "text/uri-list";
 
+pub(crate) const PRIVATE_TEXT_MIME_TYPE: &str = "x-kde-passwordManagerHint";
+pub(crate) const PRIVATE_TEXT_HINT: &[u8] = b"secret";
+
 /// Text mime types that we'll accept from other programs.
 pub(crate) const ALLOWED_TEXT_MIME_TYPES: [&str; 2] = ["text/plain;charset=utf-8", "UTF8_STRING"];
 
@@ -184,6 +187,9 @@ impl Clipboard {
         if item.text().is_some() {
             types.extend(TEXT_MIME_TYPES.map(str::to_owned));
         }
+        if item.is_private() {
+            types.push(PRIVATE_TEXT_MIME_TYPE.to_owned());
+        }
         types
     }
 
@@ -196,6 +202,8 @@ impl Clipboard {
             && let Some(text) = contents.text()
         {
             self.send_bytes(fd, text.into_bytes());
+        } else if mime_type == PRIVATE_TEXT_MIME_TYPE && contents.is_private() {
+            self.send_bytes(fd, PRIVATE_TEXT_HINT.to_vec());
         }
     }
 
@@ -339,6 +347,12 @@ mod tests {
         assert_eq!(Clipboard::mime_types(&image), [png.format.mime_type()]);
         let text = ClipboardItem::new_string("hello".into());
         assert_eq!(Clipboard::mime_types(&text), TEXT_MIME_TYPES);
+        let private = Clipboard::mime_types(&ClipboardItem::new_private_string("123456".into()));
+        assert_eq!(private[..TEXT_MIME_TYPES.len()], TEXT_MIME_TYPES);
+        assert_eq!(
+            private[TEXT_MIME_TYPES.len()..],
+            [super::PRIVATE_TEXT_MIME_TYPE]
+        );
         let mixed = ClipboardItem {
             entries: vec![png.clone().into(), "hello".to_owned().into()],
         };

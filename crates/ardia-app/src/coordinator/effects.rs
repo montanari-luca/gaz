@@ -69,6 +69,8 @@ pub enum ShellEffect {
     Copy(String),
     CopyDiagnostics(String),
     CopyImage(crate::capture::ImageCopy),
+    CopySecret(ardia_ui::authenticator::Secret),
+    ClearCopiedSecret(ardia_ui::authenticator::Secret),
     Quit,
     WindowsRanOut,
     SyntheticInput {

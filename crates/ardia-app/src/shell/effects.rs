@@ -208,6 +208,21 @@ impl Shell {
                 cx.write_to_clipboard(ClipboardItem::new_string(format!("{text}\n{graphics}")));
             }
             ShellEffect::CopyImage(copy) => copy.write(|item| cx.write_to_clipboard(item)),
+            ShellEffect::CopySecret(text) => {
+                cx.write_to_clipboard(ClipboardItem::new_private_string(text.expose().to_owned()));
+            }
+            ShellEffect::ClearCopiedSecret(text) => {
+                ardia_ui::primitives::text_input::read_clipboard_text(cx, move |copied, cx| {
+                    if copied
+                        .map(zeroize::Zeroizing::new)
+                        .is_some_and(|copied| *copied == text.expose())
+                    {
+                        cx.write_to_clipboard(ClipboardItem {
+                            entries: Vec::new(),
+                        });
+                    }
+                });
+            }
             ShellEffect::SyntheticInput { window, steps } => {
                 let found = if window.as_str() == crate::synthetic_input::IMPORT_WINDOW {
                     cx.windows().into_iter().find(|handle| {

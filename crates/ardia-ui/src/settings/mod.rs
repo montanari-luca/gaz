@@ -1,4 +1,5 @@
 pub mod add_extension;
+pub mod authenticator;
 pub mod automations;
 mod confirmations;
 pub mod containers;
@@ -24,6 +25,7 @@ mod platform_rows;
 pub mod profiles;
 pub mod reveal_targets;
 pub mod rows;
+mod search_counts;
 mod search_field;
 pub mod section_telemetry;
 mod secure_dns;
@@ -150,6 +152,11 @@ pub use delete_profile::{
     DeletedData, DeletedReply, delete_profile_question, delete_profile_question_on,
 };
 pub use destination::{SettingsDestination, request};
+#[cfg(test)]
+pub(crate) use search_counts::KEYWORD_SETTLE_MS;
+use search_counts::{
+    count_keyword_find_when_settled, count_when_settled, note_search_reveal, note_search_typed,
+};
 
 pub fn request_pane(pane: Pane, cx: &mut App) {
     request(SettingsDestination::pane(pane), cx);
@@ -235,6 +242,7 @@ pub struct SettingsWindowView {
     pub(crate) site_sheet: SiteSheet,
     pub(crate) clean_up_sheet: Option<(&'static str, bool)>,
     pub(crate) automations: automations::Automations,
+    pub(crate) authenticator: Entity<crate::authenticator::sheets::AuthenticatorSheets>,
     pub(crate) extras: extras::Extras,
     profile_name_for: Option<ardia_state::ProfileId>,
     profile_name_shown: String,
@@ -298,6 +306,7 @@ impl SettingsWindowView {
         let style = Self::input_style(&look);
         let automations = automations::Automations::new(style, window, cx);
         let extras = extras::Extras::new(style, window, cx);
+        let authenticator = authenticator::new_sheets(&host, window, cx);
         let people = cx.new(|_| {
             crate::profiles::layer::PeopleLayer::new(
                 Arc::clone(&host),
@@ -393,7 +402,8 @@ impl SettingsWindowView {
                 | HostTopics::PLUGINS
                 | HostTopics::PEOPLE
                 | HostTopics::UPDATES
-                | HostTopics::SITE,
+                | HostTopics::SITE
+                | HostTopics::AUTHENTICATOR,
             window,
             cx,
             Self::on_host_data,
@@ -449,6 +459,7 @@ impl SettingsWindowView {
             container_name,
             container_sheet: None,
             people,
+            authenticator,
             dns,
             new_tab_url,
             new_tab_typed: String::new(),
@@ -517,6 +528,7 @@ impl SettingsWindowView {
             ardia_telemetry::counts::count("settings_searches_dropped");
         }
         self.drop_searches(cx);
+        authenticator::close_sheet(self, cx);
         if self.automations.has_sheet() {
             automations::close_sheet(self, cx);
             window.focus(&self.focus, cx);
@@ -565,6 +577,7 @@ impl SettingsWindowView {
         if let Some(row) = destination.reveal {
             self.reveal(row, cx);
         }
+        authenticator::open_wanted_sheet(self, destination.pane, window, cx);
         if destination.pane == Pane::Automations && (place_changed || profile_changed) {
             crate::settings::automations::live_folders::check_github_session(self);
         }
@@ -584,6 +597,7 @@ impl SettingsWindowView {
         if let Some(row) = destination.reveal {
             self.reveal(row, cx);
         }
+        authenticator::open_wanted_sheet(self, destination.pane, window, cx);
         self.sync_theme_key_look(cx);
         cx.notify();
     }
@@ -672,6 +686,7 @@ impl SettingsWindowView {
     }
 
     pub fn go_to(&mut self, pane: Pane, cx: &mut Context<Self>) {
+        authenticator::close_sheet(self, cx);
         if pane == Pane::General && self.pane != Pane::General {
             self.host.sync_command(crate::host::SyncCommand::Refresh);
         }
@@ -722,6 +737,7 @@ impl SettingsWindowView {
             if pane == Pane::General {
                 self.host.sync_command(crate::host::SyncCommand::Refresh);
             }
+            authenticator::close_sheet(self, cx);
             self.pane = pane;
             if let Some(profile) = profile.filter(|id| self.state.profile(id.as_str()).is_some()) {
                 self.profile = Some(profile);
@@ -843,7 +859,7 @@ impl SettingsWindowView {
     }
 
     pub fn reveal(&mut self, id: &str, cx: &mut Context<Self>) {
-        let id = reveal_targets::stand_in(id, &self.state);
+        let id = authenticator::stand_in(self, reveal_targets::stand_in(id, &self.state));
         let system = self.rows_system();
         let Some(row) = reveal_targets::target(id, &self.state.settings, &system) else {
             return;
@@ -1819,6 +1835,9 @@ impl SettingsWindowView {
 
     fn run_command(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         match id {
+            other if other.starts_with(authenticator::COMMAND) => {
+                authenticator::run(self, other, window, cx)
+            }
             other if other.starts_with(sync_sheets::PREFIX) => {
                 sync_sheets::run(self, other, window, cx)
             }
@@ -2219,7 +2238,7 @@ impl SettingsWindowView {
     }
 
     pub(crate) fn dismiss_top(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if automations::cancel_rule_drag(window, cx) {
+        if automations::cancel_rule_drag(window, cx) || authenticator::dismiss_sheet(self, cx) {
             cx.notify();
         } else if self.sync.sheet.is_some() && self.menu.is_none() && !self.scale_menu {
             sync_sheets::close(self, window, cx);
@@ -2744,6 +2763,7 @@ impl SettingsWindowView {
             .children(subpages::sheet(self, cx))
             .children(sync_sheets::sheet(self, cx))
             .child(self.people.clone())
+            .child(self.authenticator.clone())
             .child(self.popup.clone())
             .map(|root| crate::window::client_frame::decorate(root, window))
     }
@@ -2827,84 +2847,6 @@ impl PaneHistory {
             scroll,
         });
         Some(stop)
-    }
-}
-
-const SEARCH_SETTLE_MS: u64 = 600;
-
-fn note_search_typed(
-    view: &mut SettingsWindowView,
-    started: bool,
-    cx: &mut Context<SettingsWindowView>,
-) {
-    let query = view.query.trim();
-    if query.is_empty() {
-        return;
-    }
-    if started {
-        view.search_empty_noted = false;
-        ardia_telemetry::counts::count("settings_searches");
-    }
-    let keys = panes::key_hits(view);
-    if keys.is_empty()
-        && query.chars().count() >= 2
-        && panes::result_rows(view).is_empty()
-        && !std::mem::replace(&mut view.search_empty_noted, true)
-    {
-        ardia_telemetry::counts::count("settings_searches_empty");
-    }
-    if !keys.is_empty() {
-        count_when_settled(view, cx, "settings_search_key_searches", false);
-    }
-}
-
-pub(crate) const KEYWORD_SETTLE_MS: u64 = 1000;
-
-fn count_keyword_find_when_settled(
-    view: &mut SettingsWindowView,
-    cx: &mut Context<SettingsWindowView>,
-    found: bool,
-) {
-    view.keyword_settle = found.then(|| {
-        cx.spawn(async move |_, cx| {
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(KEYWORD_SETTLE_MS))
-                .await;
-            ardia_telemetry::counts::count("shortcuts_keyword_finds");
-        })
-    });
-}
-
-fn count_when_settled(
-    view: &mut SettingsWindowView,
-    cx: &mut Context<SettingsWindowView>,
-    field: &'static str,
-    empty: bool,
-) {
-    view.search_settle = Some(cx.spawn(async move |_, cx| {
-        cx.background_executor()
-            .timer(std::time::Duration::from_millis(SEARCH_SETTLE_MS))
-            .await;
-        ardia_telemetry::counts::count(field);
-        if empty {
-            ardia_telemetry::counts::count("shortcuts_key_searches_empty");
-        }
-    }));
-}
-
-fn note_search_reveal(keyboard: bool, rank: usize, unshown: bool) {
-    ardia_telemetry::counts::count(if keyboard {
-        "settings_search_keyboard_reveals"
-    } else {
-        "settings_search_click_reveals"
-    });
-    ardia_telemetry::counts::count(match rank {
-        0 => "settings_search_top_picks",
-        1 | 2 => "settings_search_top3_picks",
-        _ => "settings_search_lower_picks",
-    });
-    if unshown {
-        ardia_telemetry::counts::count("settings_search_unshown_reveals");
     }
 }
 

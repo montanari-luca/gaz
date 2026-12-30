@@ -1,3 +1,4 @@
+mod authenticator;
 mod extensions;
 pub(crate) mod keyboard;
 mod menus;
@@ -350,6 +351,7 @@ pub struct Staged {
 
 #[derive(Default)]
 struct Recorded {
+    authenticator: authenticator::MockAuthenticator,
     tracks_page_slots: bool,
     page_views_never_attach: bool,
     window_corner: Option<crate::host::WindowCorner>,
@@ -614,10 +616,6 @@ impl MockUiHost {
 
     pub fn take_finished_tab_switches(&self) -> Vec<(WindowId, TabId)> {
         std::mem::take(&mut self.recorded.lock().finished_tab_switches)
-    }
-
-    pub fn set_native_menu_open(&self, open: bool) {
-        self.recorded.lock().menus.native_menu_open = open;
     }
 
     pub fn note_launch(&self) {

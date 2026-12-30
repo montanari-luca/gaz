@@ -54,6 +54,15 @@ fn modules() -> Vec<SwiftModule> {
             weak_frameworks: &[],
             failure: "swiftc couldn't build the native popovers, so they fall back to the built-in panels",
         },
+        SwiftModule {
+            directory: "swift/unlock",
+            module: "ArdiaUnlock",
+            library: "ardia_unlock",
+            cfg: "unlock_shim",
+            env: "ARDIA_UNLOCK_DYLIB",
+            weak_frameworks: &[],
+            failure: "swiftc couldn't build the Touch ID helper, so the authenticator opens with its password only",
+        },
     ]
 }
 
@@ -158,8 +167,10 @@ fn dev_dylib_rpaths() {
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(translate_shim)");
     println!("cargo:rustc-check-cfg=cfg(popover_shim)");
+    println!("cargo:rustc-check-cfg=cfg(unlock_shim)");
     println!("cargo:rerun-if-changed=swift/translate");
     println!("cargo:rerun-if-changed=swift/popovers");
+    println!("cargo:rerun-if-changed=swift/unlock");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=ARDIA_LINK_CHROMIUM_FRAMEWORK");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
