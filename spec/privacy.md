@@ -88,6 +88,9 @@ Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`
 The iPhone app does the same when it syncs: the time counts only while Gaz is in front, never for a private tab, and Settings ›
 Sync › Continue From Your Other Devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
 tab there, or to bring tabs here, holds the addresses of those tabs, sealed like the rest, and is deleted once it is answered.
+So that such a request can't close a tab with a draft in it, every page remembers which of its fields someone typed in, until it
+is closed or left. What was typed never leaves the page, and the device that asked hears only that the tab has unsaved work
+(`crates/ardia-sync-protocol/src/commands/watch_work.js`).
 
 The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as
 a computer: sealed files, a live connection while the app is in front, no cookies and no redirects

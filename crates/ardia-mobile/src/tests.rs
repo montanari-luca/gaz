@@ -412,6 +412,20 @@ fn a_copied_or_shared_link_loses_only_its_trackers() {
 }
 
 #[test]
+fn a_page_is_watched_for_everything_someone_can_put_into_it() {
+    let scripts = unsaved_work_scripts();
+    let events = r#"["beforeinput", "input", "change", "paste", "drop"]"#;
+    assert!(scripts.watch.contains(events));
+    let handler = format!("messageHandlers.{}.postMessage", scripts.handler);
+    assert!(scripts.watch.contains(&handler));
+    let asked = scripts.ask.strip_prefix("return ").unwrap();
+    assert_eq!(
+        scripts.watch.strip_suffix(".watch()"),
+        asked.strip_suffix(".ask()")
+    );
+}
+
+#[test]
 fn the_core_version_is_the_crate_version() {
     assert_eq!(core_version(), env!("CARGO_PKG_VERSION"));
 }

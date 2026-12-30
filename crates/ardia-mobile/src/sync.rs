@@ -28,7 +28,8 @@ pub use bridge::{
     LocalStore, LocalStoreError, SyncFolder, SyncFolderError, sync_folder_at, sync_store_at,
 };
 pub use commands::{
-    AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, unsaved_work_script,
+    AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, UnsavedWorkScripts,
+    unsaved_work_scripts,
 };
 pub use parcels::{
     ParcelStage, ParcelView, ProfileParcelViews, SharedParcels, sync_forget_parcels,

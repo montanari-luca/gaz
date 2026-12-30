@@ -780,11 +780,20 @@ and a swipe or a long press has Close Tab There.
   after 30 days, and forgets its own answers then.
 - **On the iPhone.** The same rules run in `ardia-sync-protocol/src/commands/` and `ardia-mobile-sync`
   (`companion/commands.rs`). The iPhone always has `"cmd"` in `f`, but acts only while Gaz is in front: a request that is over
-  10 minutes old by then is never acted on, and the asker hears that the iPhone didn't answer. It looks at the live page for a
-  changed field, a call or a running download (`WebSession.reasonToKeep`); a tab that isn't loaded holds none of them. Its
+  10 minutes old by then is never acted on, and the asker hears that the iPhone didn't answer. It looks at the live page for
+  unsaved work, a call or a running download (`WebSession.reasonToKeep`); a tab that isn't loaded holds none of them. Its
   answers are in SQLite (`answered_commands`, no address or title, kept 30 days), written by the transaction that closes the
   tabs. Tabs brought here are flushed to disk before the request is written. The iPhone keeps no place on a page, so it
   answers without one and opens a brought tab at the top.
+- **Unsaved work on the iPhone.** A page also counts as `unsaved` if someone typed, pasted, dropped or picked something in any
+  of its frames since it loaded, and that field or editor is still in the page and not empty. A password or a
+  tick box counts once touched, without looking at it. `commands/watch_work.js` runs from document start in every frame, in a
+  world the page can't reach, and keeps only which elements a real input event reached: open shadow roots, frames of
+  other sites and editors written into a frame included. When asked, every frame is asked at once, and one that doesn't
+  answer within 1.5 s counts as `unsaved`. In a frame that may not run scripts no touch can be seen, so every filled field
+  or editor there counts. A search left in its box counts too. Closing a tab on the iPhone itself never asks.
+  The Mac looks only at the main frame, for a field that differs from the page's own value or an editor in focus, and at
+  whether the page asks before leaving (`UNSAVED_WORK`).
 - An untouched drop-down never counts as a changed field, also when no option is marked as chosen in the page's HTML.
 - `ardia-sync-protocol/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
   reopened tabs with an injected clock; `ardia-app/tests/integration/device_commands.rs` runs two devices over a folder. The iPhone's half is in

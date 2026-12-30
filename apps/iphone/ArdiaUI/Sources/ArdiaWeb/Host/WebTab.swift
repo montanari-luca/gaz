@@ -43,6 +43,7 @@ public final class WebTab: NSObject {
   private let mediaProxy = ScriptMessageProxy()
   let loginProxy = ScriptMessageProxy()
   let zapProxy = ScriptMessageProxy()
+  let work = PageWork()
   var zapTask: Task<Void, Never>?
   var zapWrites: Task<Void, Never>?
   var zapEdits = 0
@@ -683,6 +684,7 @@ public final class WebTab: NSObject {
     controller.addUserScript(WKUserScript(source: PageScripts.mediaReporter, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: world))
     controller.add(mediaProxy, contentWorld: world, name: PageScripts.mediaHandler)
     controller.add(zapProxy, contentWorld: .world(name: ElementZapScript.worldName), name: ElementZapScript.handler)
+    work.watch(controller, with: session.pageWork)
     if !isPrivate {
       let passwords = WKContentWorld.world(name: PasswordScripts.worldName)
       controller.addUserScript(
@@ -738,6 +740,7 @@ public final class WebTab: NSObject {
     view.scrollView.delegate = nil
     view.configuration.userContentController.removeScriptMessageHandler(forName: PageScripts.mediaHandler, contentWorld: .world(name: PageScripts.mediaWorldName))
     view.configuration.userContentController.removeScriptMessageHandler(forName: ElementZapScript.handler, contentWorld: .world(name: ElementZapScript.worldName))
+    work.stop(view.configuration.userContentController)
     zapTask?.cancel()
     if state.zap != nil { state.zap = nil }
     if !isPrivate {

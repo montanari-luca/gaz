@@ -144,6 +144,7 @@ public final class LiveServices {
     web.loginVault = vault
     web.hiddenElements = LiveHiddenElements(runtime: runtime)
     web.sites = sites
+    web.pageWork = PageWorkScripts(unsavedWorkScripts())
     web.configureWebView = { [weak nightShade] webView, isPrivate in
       nightShade?.install(in: webView, host: nil, isPrivate: isPrivate)
     }
@@ -200,7 +201,7 @@ public final class LiveServices {
     sync.onOpenedScheduled = { [weak self] openings in self?.showOpenedScheduled(openings) }
     sync.reasonToKeep = { [weak web] id in
       guard let web else { return .unsaved }
-      return await web.reasonToKeep(tab: id, unsavedWork: unsavedWorkScript())
+      return await web.reasonToKeep(tab: id)
     }
     sync.onTabNotice = { [weak model, weak web] notice in
       guard let model else { return }

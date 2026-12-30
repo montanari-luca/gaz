@@ -1,6 +1,7 @@
 import ArdiaCoreKit
 import ArdiaDesign
 import ArdiaShell
+import ArdiaWeb
 import Foundation
 import os
 
@@ -28,6 +29,12 @@ nonisolated extension TabStay {
     case .program: .program
     case .shared: .shared
     }
+  }
+}
+
+extension PageWorkScripts {
+  init(_ scripts: UnsavedWorkScripts) {
+    self.init(handler: scripts.handler, watch: scripts.watch, ask: scripts.ask)
   }
 }
 

@@ -362,7 +362,7 @@ Security (every external input is untrusted)
   Reader images load only through `PageImageFetcher`, which allows public addresses on every redirect and DNS answer and
   caps sizes. `FaviconLoaderTests` fails on `URLSession.shared`, `AsyncImage` or a new file that opens a `URLSession`.
 - Pasted and fetched sizes are capped. Research fetches check the resolved IP.
-- `ardiaMedia` and the password scripts run in isolated content worlds. Password fill is main frame only, https
+- `ardiaMedia`, `ardiaWork` (which fields someone typed in, `PageWork`) and the password scripts run in isolated content worlds. Password fill is main frame only, https
   only, origin checked, fills on tap, and is off in private tabs.
 - Download names lose control, bidi and path characters and are length capped. https to http redirects are refused.
 - Ids come from the system random source. Secrets are zeroized in Rust and never logged. The log bridge passes only
