@@ -14,6 +14,7 @@ pub mod secrets;
 pub mod shortcuts;
 pub mod state;
 pub mod storage;
+pub mod sync;
 pub mod theme;
 pub mod worker;
 
@@ -449,6 +450,7 @@ pub fn modules(
         cdp::module(ctx),
         shortcuts::module(ctx),
         chrome::module(ctx),
+        sync::module(ctx),
     ]);
     out
 }

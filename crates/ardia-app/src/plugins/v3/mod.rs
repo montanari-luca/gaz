@@ -86,6 +86,8 @@ mod staging_tests;
 #[cfg(test)]
 mod suspension_tests;
 #[cfg(test)]
+mod sync_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod tests;

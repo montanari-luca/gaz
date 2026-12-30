@@ -84,7 +84,7 @@ a lost file never undoes your Off.
   `ardia/clipboard`, `ardia/worker`, `ardia/storage`, `ardia/theme`) without per-capability grant
   sub-toggles, path jails, or capability-hash re-review. `capabilities` in `plugin.json` remains
   parsed for manifest compatibility and **What it gets** disclosure. **Enabled** can always be
-  turned off while a plugin runs.
+  turned off while a plugin runs. Only `ardia/sync` refuses a plugin whose manifest doesn't name it.
 - The official Command Line plugin's switch is also the control switch: turning it on (or installing
   it) lets the `ardia` command and the programs you let in reach the control socket, and turning it
   off or removing it shuts the socket. Its switch shows whether control is on, so control left on
@@ -113,6 +113,7 @@ a lost file never undoes your Off.
 | `ardia/net` | `fetchToFile`, streaming `fetch` (events `chunk`, `end`), `websocket` (events `message`, `closed`), `connect` to TCP or Unix sockets (events `data`, `closed`), `send`, `close`. |
 | `ardia/storage` | Per-profile (validated against existing browser profiles) or global KV (`get`, `set`, `remove`, `keys`, `clear`, up to 64 MB per store) plus private file and append-log APIs (`readFile`, `writeFile`, `append`, `listFiles`, `removeFile`, `path`, up to 256 MB per scope, 512 MB total per plugin) under `<data>/PluginStorage/<id>/` with private permissions. When a profile is deleted, Ardia automatically wipes `<data>/PluginStorage/<id>/profiles/<profile>/` for every plugin. If `kv.json` can't be read, calls fail and nothing is replaced. If it is damaged, storage starts empty and the damaged file is kept beside it as `kv-unreadable-*.json` (newest three, outside the storage limit) until `clear` or the profile is deleted. Local-only and excluded from Ardia Sync by default. |
 | `ardia/secrets` | `get`, `set`, `remove`, `keys` in the system keychain under `v3.<id>`, a name no manifest 2 plugin can take; in memory for hidden and scratch instances. |
+| `ardia/sync` | `list`, `get`, `put(key, value, { version, edited })`, `remove`; event `changed` with `{ keys }` for what another computer changed. Items of JSON kept under `<data>/PluginStorage/<id>/synced/` and, while Sync is on with Notes and Plugin Data, the same on the person's other computers, end-to-end encrypted. Needs `"sync": true` in `capabilities`, which `fullAccess` does not include. Pass the `version` you last read: a version you hadn't read is kept as an item with `copyOf`, never lost. `edited` dates an item moved in from older storage. Keys are 1 to 64 lowercase letters, digits and dashes, and should be random, because two computers that pick the same key are taken to mean the same item. An item over 500 KB, or past 2 MB in all, stays on this computer and says so in `stays`. Call `list` once before you count on `changed`. See `packages/sync/sync.md` › Notes and plugin data. |
 | `ardia/clipboard` | `readText`, `writeText`; a private clipboard for hidden and scratch instances. |
 | `ardia/worker` | `start(module)`, `post`, `terminate`; event `message`. Workers run with a 512 MB heap, 10 s turn budget, and 16 MB messages, and can import `ardia/worker/self`, `ardia/storage`, `ardia/process`, `ardia/fs`, `ardia/net`, `ardia/secrets`, `ardia/clipboard`, `ardia/tabs`, `ardia/browser`, `ardia/state`, and `ardia/engine` (each gated by the plugin's declared capabilities; `ardia/cdp`, `ardia/theme`, `ardia/shortcuts`, and `ardia/chrome` run on the main plugin VM). |
 | `ardia/state` | `snapshot({ include })`, `windowLayout(windowId?)`, `eventsSince(cursor?, { limit, types })`, `latestCursor()`, `apiVersion()`; events `changed`, `historyDeleted`, `profileDeleted`. Exposes full browser state (windows, tabs, groups, folders, splits, profiles, settings, bookmarks, history, downloads, closed tabs) filtered by the Private Windows grant, plus a durable host-maintained event journal (`<data>/PluginsV3/event-journal.jsonl`, non-private windows only) for catch-up across plugin restarts, crashes, hot reloads, and Safe Mode. Clearing a profile's history or deleting a profile purges prior `navigation` entries for that profile from the journal. |
@@ -398,7 +399,8 @@ sidebar drops. OS menus and system gestures remain under platform control.
   profile emits `profileDeleted`, purges the journal, and causes the host to immediately delete
   `<data>/PluginStorage/<id>/profiles/<profile>/` across all plugins.
 - **Sync policy:** Plugin storage (`<data>/PluginStorage/`) and the plugin event journal
-  (`<data>/PluginsV3/event-journal.jsonl`) are local-only and excluded from Ardia Sync by default.
+  (`<data>/PluginsV3/event-journal.jsonl`) are local-only and excluded from Ardia Sync. The one exception is what a
+  plugin with the `sync` capability puts in `ardia/sync`.
 
 ## Bundled extensions and page scripts
 

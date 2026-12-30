@@ -295,6 +295,7 @@ fn warm(coordinator: &AppCoordinator) {
     let scratch = coordinator.config.scratch;
     let store = coordinator.store.clone();
     let me = coordinator.weak();
+    let items = Arc::clone(&coordinator.plugin_items);
     let consent = ardia_telemetry::counts::consent_in_scope();
     let finish = FinishColdStart(cold_start);
     #[cfg(test)]
@@ -316,6 +317,7 @@ fn warm(coordinator: &AppCoordinator) {
                 super::device_name(),
                 super::this_device_details(crate::cli::current_app_version()),
             );
+            engine.share_items(super::plugin_items::in_folder(&items, &data_dir));
             ardia_telemetry::counts::counting_under(consent.clone(), || {
                 engine.prepare();
                 folder_watch.start(&engine);

@@ -60,6 +60,7 @@ impl World {
         let env = Arc::new(StoreEnv {
             store: Arc::clone(host.store()),
             toasts: Arc::default(),
+            items: None,
         });
         let sink = Arc::new(Recorded::default());
         let data = tempfile::tempdir().unwrap();
