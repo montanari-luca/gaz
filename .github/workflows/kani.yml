@@ -168,6 +168,7 @@ jobs:
             /Cargo.lock
             /rust-toolchain.toml
             /apps/browser/official-plugins.json
+            /apps/relay/src/relay.mjs
             /crates/
             /engine/ardiacore/src/ardia/core/
             /engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js

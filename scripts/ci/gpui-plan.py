@@ -55,7 +55,7 @@ GPUI_INPUTS = (
     "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_crash.h",
     "engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_tab_observer.cc",
     "engine/ardiacore-linux/src/ardia/linux/ac_linux_page_status.cc",
-    "engine/patches/build/env.sh", "apps/browser/official-plugins.json",
+    "engine/patches/build/env.sh", "apps/browser/official-plugins.json", "apps/relay/src/relay.mjs",
     "packages/core/src/tlds.ts", "packages/core/src/bangList.json",
     "extras/plugins/notes-chat/*",
     "extras/plugins/opencode-sidechat/plugin.json", "extras/plugins/zen-tiling-shell/plugin.json",
@@ -948,6 +948,8 @@ def code_changes(base, paths):
 
 def input_roots(packages, path, platform):
     owners = {pkg for pkg in packages if path.startswith(pkg + "/")}
+    if path.startswith("crates/ardia-sync-protocol/src/commands/") and path.endswith(".js"):
+        owners.add("crates/ardia-engine")
     if owners:
         return owners
     if platform and not path.startswith("engine/ardiacore-linux/"):
@@ -960,6 +962,8 @@ def input_roots(packages, path, platform):
         return {"crates/ardia-engine"}
     if path.startswith(("apps/browser/", "extras/plugins/")):
         return {"crates/ardia-app"}
+    if path.startswith("apps/relay/"):
+        return {"crates/ardia-sync"}
     if path.startswith("third_party/"):
         return set(packages)
     return set()
