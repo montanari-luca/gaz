@@ -7,10 +7,12 @@ files:
   - crates/ardia-browsing-core/src/**/*.rs
   - packages/core-rs/crates/ardia-crypto/src/**/*.rs
   - packages/core-rs/crates/ardia-import-core/src/**/*.rs
+  - packages/core-rs/crates/ardia-otp/src/**/*.rs
 ignores:
   - "**/proofs.rs"
   - "**/proofs/**"
   - "**/tests.rs"
+  - "packages/core-rs/crates/ardia-otp/src/tests/**"
   - "**/suggest/state_space.rs"
 rule:
   any:

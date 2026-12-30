@@ -29,7 +29,7 @@ CHECKS_SCRIPTS = (
 MAC_BUNDLE_ONLY = ("scripts/release/gpui-premain-dylibs.mjs",)
 GPUI_INPUTS = (
     "crates/*", "third_party/*",
-    "packages/core-rs/crates/ardia-crypto/*", "packages/core-rs/crates/ardia-sync-core/*",
+    "packages/core-rs/crates/ardia-crypto/*", "packages/core-rs/crates/ardia-sync-core/*", "packages/core-rs/crates/ardia-otp/*",
     "packages/core-rs/crates/ardia-import-core/*", "packages/core-rs/crates/ardia-update-core/*",
     "packages/core-rs/crates/ardia-shell-migration/*",
     "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",

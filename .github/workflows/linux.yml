@@ -17,6 +17,7 @@ on:
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-shell-migration/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
+      - "packages/core-rs/crates/ardia-otp/**"
       - "packages/core-rs/crates/ardia-update-core/**"
       - "packages/core-rs/crates/ardia-update-verify/**"
       - "packages/ardiacore/prebuilt-engines-linux.tsv"

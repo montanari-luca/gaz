@@ -14,9 +14,15 @@ ardia-sync-core = { path = "crates/ardia-sync-core", default-features = false }
 ardia-update-core = { path = "crates/ardia-update-core", default-features = false }
 aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "zeroize"] }
 aes = { version = "0.8", features = ["zeroize"] }
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }
 hkdf = "0.12"
 hmac = "0.12"
+psl = { version = "2", default-features = false, features = ["helpers"] }
+qrcodegen = "1.8"
+rqrr = { version = "0.10", default-features = false }
+sha1 = { version = "0.10", default-features = false }
 sha2 = { version = "0.10", default-features = false }
+unicode-normalization = { version = "0.1", default-features = false, features = ["std"] }
 ed25519-dalek = { version = "2", default-features = false }
 getrandom = "0.2"
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }

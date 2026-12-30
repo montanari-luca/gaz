@@ -11,6 +11,7 @@ on:
       - "third_party/liquid-glass/**"
       - "third_party/phosphor-icons/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
+      - "packages/core-rs/crates/ardia-otp/**"
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-shell-migration/**"
       - "Cargo.toml"
