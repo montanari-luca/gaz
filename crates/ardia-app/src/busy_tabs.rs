@@ -282,7 +282,7 @@ impl AppCoordinator {
             .collect()
     }
 
-    fn is_private_tab(state: &BrowserState, tab: &Tab) -> bool {
+    pub(crate) fn is_private_tab(state: &BrowserState, tab: &Tab) -> bool {
         tab.is_incognito()
             || state
                 .window(tab.window_id.as_str())

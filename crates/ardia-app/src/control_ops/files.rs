@@ -322,7 +322,7 @@ impl AppCoordinator {
         }
     }
 
-    fn tab_document(&self, tab: &TabId) -> Option<Document> {
+    pub(crate) fn tab_document(&self, tab: &TabId) -> Option<Document> {
         if self.is_webkit_page(tab) {
             let (count, origin) = crate::webkit::page::committed_document(tab)?;
             return Some(Document {

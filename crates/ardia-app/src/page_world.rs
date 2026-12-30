@@ -71,3 +71,25 @@ pub(crate) async fn evaluate_in_world(
     }
     (None, None)
 }
+
+pub(crate) async fn evaluate_waiting(
+    engine: &dyn BrowserEngine,
+    (engine_tab, context): (EngineTabId, i64),
+    deadline: Duration,
+    code: &str,
+) -> Option<Value> {
+    let asked = json!({
+        "expression": code,
+        "contextId": context,
+        "returnByValue": true,
+        "awaitPromise": true,
+    });
+    let answer = engine
+        .devtools_call(engine_tab, "Runtime.evaluate", Some(asked), deadline)
+        .await
+        .ok()?;
+    match answer.get("exceptionDetails") {
+        Some(_) => None,
+        None => answer.pointer("/result/value").cloned(),
+    }
+}

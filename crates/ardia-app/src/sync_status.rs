@@ -290,6 +290,7 @@ impl AppCoordinator {
                             )
                         };
                         coordinator.set_sync_status(status);
+                        coordinator.sync_was_read();
                         if again {
                             coordinator.refresh_sync();
                         }

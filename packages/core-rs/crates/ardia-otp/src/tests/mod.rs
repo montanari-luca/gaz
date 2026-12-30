@@ -3,6 +3,7 @@ mod formats;
 mod hostile;
 mod pictures;
 mod sites;
+mod synced;
 mod vaults;
 
 use crate::account::{Account, Draft};

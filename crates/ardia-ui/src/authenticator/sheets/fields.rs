@@ -7,6 +7,7 @@ use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
     Current,
+    OtherDevice,
     Password,
     Again,
     Backup,
@@ -19,8 +20,9 @@ pub enum Field {
 }
 
 impl Field {
-    pub const ALL: [Field; 10] = [
+    pub const ALL: [Field; 11] = [
         Field::Current,
+        Field::OtherDevice,
         Field::Password,
         Field::Again,
         Field::Backup,
@@ -35,6 +37,7 @@ impl Field {
     pub fn label(self) -> &'static str {
         match self {
             Field::Current => "Authenticator password",
+            Field::OtherDevice => "Your other device’s authenticator password",
             Field::Password => "New password",
             Field::Again => "New password again",
             Field::Backup => "Backup password",
@@ -60,7 +63,7 @@ impl Field {
     fn hides(self) -> bool {
         matches!(
             self,
-            Field::Current | Field::Password | Field::Again | Field::Backup
+            Field::Current | Field::OtherDevice | Field::Password | Field::Again | Field::Backup
         )
     }
 }

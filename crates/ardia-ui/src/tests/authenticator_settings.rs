@@ -5,8 +5,9 @@ use gpui::{Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext, WindowH
 use super::authenticator_panel::shown;
 use super::support::{leak, open_settings};
 use crate::authenticator::{
-    AuthenticatorAnswer, AuthenticatorCall, AuthenticatorProblem, DeviceUnlock, DeviceUnlockState,
-    ExportKind, Found, LockAfter, Phase, Preview, Secret, SheetKind,
+    AuthenticatorAnswer, AuthenticatorCall, AuthenticatorProblem, AuthenticatorView, DeviceUnlock,
+    DeviceUnlockState, ExportKind, Found, LockAfter, OtherAuthenticator, Phase, Preview, Secret,
+    SheetKind,
 };
 use crate::mock::MockUiHost;
 use crate::msg::Msg;
@@ -281,4 +282,72 @@ fn a_setting_that_could_not_be_saved_says_so(cx: &mut TestAppContext) {
     assert!(page.bounds("authenticator-problem").is_some());
     page.keys("escape");
     assert!(!page.sheet_open());
+}
+
+#[gpui::test]
+fn another_devices_codes_can_be_combined_or_left_out(cx: &mut TestAppContext) {
+    let mut page = Page::open(cx, Phase::Open);
+    assert_eq!(page.bounds("authenticator-combine"), None);
+    page.host.set_authenticator(AuthenticatorView {
+        other: Some(OtherAuthenticator {
+            accounts: 3,
+            its_password_stays: true,
+        }),
+        ..shown(Phase::Open, 2)
+    });
+    page.click("authenticator-combine");
+    page.typed("their password");
+    page.host
+        .queue_authenticator(Err(AuthenticatorProblem::WrongPassword));
+    page.keys("enter");
+    assert!(page.sheet_open());
+    page.host
+        .queue_authenticator(Ok(AuthenticatorAnswer::Added {
+            ids: vec!["new".into()],
+            already: 2,
+            file_left: false,
+        }));
+    page.keys("enter");
+    let combine = AuthenticatorCall::Combine {
+        password: Secret::new("their password"),
+    };
+    assert_eq!(page.host.authenticator_calls(), [combine.clone(), combine]);
+    assert!(page.sheet_open());
+    page.click("authenticator-go");
+    assert!(!page.sheet_open());
+
+    page.host.set_confirm_answer(false);
+    page.click("authenticator-leave-out");
+    assert_eq!(page.host.authenticator_calls().len(), 2);
+    page.host.set_confirm_answer(true);
+    page.click("authenticator-leave-out");
+    assert_eq!(page.last(), Some(AuthenticatorCall::LeaveOtherOut));
+}
+
+#[gpui::test]
+fn combining_while_locked_asks_to_unlock_first(cx: &mut TestAppContext) {
+    let mut page = Page::open(cx, Phase::Locked);
+    page.host.set_authenticator(AuthenticatorView {
+        other: Some(OtherAuthenticator {
+            accounts: 1,
+            its_password_stays: false,
+        }),
+        ..shown(Phase::Locked, 0)
+    });
+    page.click("authenticator-combine");
+    page.typed("our password");
+    page.keys("enter");
+    page.typed("their password");
+    page.keys("enter");
+    assert_eq!(
+        page.host.authenticator_calls(),
+        [
+            AuthenticatorCall::Unlock {
+                password: Secret::new("our password"),
+            },
+            AuthenticatorCall::Combine {
+                password: Secret::new("their password"),
+            },
+        ]
+    );
 }

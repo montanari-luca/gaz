@@ -1016,6 +1016,19 @@
       "detected": false
     },
     {
+      "id": "page:authenticator-code-field",
+      "source": "page",
+      "guard": "On an https page whose registrable site matches a saved account, an isolated world tells Gaz where a code box is and whether it holds text, and nothing else is read from the page. The box must be a finite rectangle with a size, and the suggestion is kept inside the page. A code is sent only after a click, only while the tab, its page and its address are the ones the suggestion was made for, and the script checks the address again. The page can't choose the account.",
+      "checks": [
+        "crates/ardia-app/src/authenticator/code_pages.rs#pub fn heard(",
+        "crates/ardia-app/src/authenticator/tests/code_pages.rs#fn a_page_can_only_describe_a_box_of_a_believable_size(",
+        "crates/ardia-app/src/authenticator/tests/filling.rs#fn a_page_that_left_gets_nothing(",
+        "crates/ardia-app/src/authenticator/tests/filling.rs#fn nothing_is_run_on_a_site_no_code_belongs_to(",
+        "crates/ardia-ui/src/authenticator/offer.rs#pub fn offer_place("
+      ],
+      "detected": false
+    },
+    {
       "id": "import:chromium-bookmarks-rust",
       "source": "import",
       "guard": "Rust Chromium bookmarks parser behind libardia_import, which the Mac reads every Chrome-family Bookmarks and AccountBookmarks file through (ChromiumBookmarks.swift, linked as libardia_apple in ArdiaCoreRS.xcframework): a Bookmarks file over 64 MiB is refused before it is read, RFC JSON only with at most 200 nested containers, 64 folder levels and 250,000 nodes; titles and URLs reach the tree verbatim and scheme policy stays with import:bookmarks; the shared hostile list runs through the static library and every vector through the Swift caller",
@@ -2247,6 +2260,18 @@
         "crates/ardia-ui/src/bookmarks_bar/mod.rs#pub fn drop_links"
       ],
       "count": 2
+    },
+    {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/authenticator.rs#AuthenticatorAdapter",
+      "source": "sync",
+      "guard": "Two-factor accounts and key slots arrive as ciphertext and are saved without being opened. Record keys must hold ids of the exact length and alphabet, a vault of another version is neither read nor written, an account only opens under its own vault key and id, and a password slot's cost is bounded before it is stretched. A missing account counts as deleted only when this device recorded the deletion",
+      "checks": [
+        "crates/ardia-sync/src/adapters/authenticator.rs#impl Adapter for AuthenticatorAdapter",
+        "packages/core-rs/crates/ardia-otp/src/synced.rs#pub fn read(text",
+        "packages/core-rs/crates/ardia-otp/src/synced.rs#fn vault_of",
+        "packages/core-rs/crates/ardia-otp/src/synced.rs#pub fn receive",
+        "packages/core-rs/crates/ardia-otp/src/tests/synced.rs#fn records_that_make_no_sense_change_nothing"
+      ]
     },
     {
       "id": "rust-sync-adapter:ardia-sync/src/adapters/app.rs#DeviceAdapter",

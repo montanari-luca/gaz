@@ -8,7 +8,8 @@ use gpui::{
 use crate::authenticator::face::account_face;
 use crate::authenticator::sheets::{AuthenticatorSheets, SheetKind};
 use crate::authenticator::{
-    AuthenticatorCall, AuthenticatorView, DeviceUnlock, DeviceUnlockState, Entry, LockAfter, Phase,
+    AuthenticatorCall, AuthenticatorView, DeviceUnlock, DeviceUnlockState, Entry, LockAfter,
+    OtherAuthenticator, Phase,
 };
 use crate::host::UiHost;
 use crate::msg::Msg;
@@ -138,6 +139,7 @@ pub fn run(
         }
         "edit" => sheets.edit(argument, window, cx),
         "lock" => sheets.lock(),
+        "leaveOtherOut" => sheets.leave_other_out(window, cx),
         "device" => sheets.set(AuthenticatorCall::UseDevice(on), window, cx),
         "offers" => sheets.set(AuthenticatorCall::Offers(on), window, cx),
         "lockAfter" => {
@@ -279,8 +281,40 @@ fn account_row(view: &SettingsWindowView, entry: &Entry) -> AnyElement {
         .render(view)
 }
 
+fn other_row(view: &SettingsWindowView, other: OtherAuthenticator) -> AnyElement {
+    let words = match other.accounts {
+        1 => crate::i18n::t(
+            "It has 1 code under its own password. Combine them to use one password everywhere.",
+        )
+        .to_owned(),
+        count => crate::i18n::tf(
+            "It has {count} codes under its own password. Combine them to use one password everywhere.",
+            &[("count", &count.to_string())],
+        ),
+    };
+    RowSpec::new("authenticator-other")
+        .title("Another device has its own authenticator")
+        .description(Some(words))
+        .control(button(
+            view,
+            "authenticator-leave-out",
+            "Leave Out…",
+            ButtonKind::Plain,
+            command("leaveOtherOut", ""),
+        ))
+        .control(button(
+            view,
+            "authenticator-combine",
+            "Combine…",
+            ButtonKind::Primary,
+            command("open", SheetKind::Combine.name()),
+        ))
+        .render(view)
+}
+
 fn codes(view: &SettingsWindowView, shown: &AuthenticatorView) -> AnyElement {
     let p = view.look.p;
+    let other = shown.other.map(|other| other_row(view, other));
     let accounts = shown.entries.iter().map(|entry| account_row(view, entry));
     div()
         .child(section_header(
@@ -289,7 +323,10 @@ fn codes(view: &SettingsWindowView, shown: &AuthenticatorView) -> AnyElement {
             "Codes",
             is_set_up(shown).then_some("Open them from the site panel, under Authenticator."),
         ))
-        .child(group(&p, vec![state_row(view, shown)]))
+        .child(group(
+            &p,
+            [state_row(view, shown)].into_iter().chain(other).collect(),
+        ))
         .when(!shown.entries.is_empty(), |this| {
             this.child(
                 div()

@@ -195,7 +195,10 @@
         "crates/ardia-app/src/authenticator/keeper.rs": "locking, unlocking and saving",
         "crates/ardia-app/src/authenticator/desk.rs": "answers the interface, off the main thread",
         "crates/ardia-app/src/authenticator/device_lock.rs": "Touch ID and Windows Hello",
-        "crates/ardia-ui/src/authenticator/panel.rs": "the panel"
+        "crates/ardia-app/src/authenticator/filling.rs": "notices a code box on a page and fills it",
+        "crates/ardia-sync/src/adapters/authenticator.rs": "sends and takes sealed accounts through Gaz Sync",
+        "crates/ardia-ui/src/authenticator/panel.rs": "the panel",
+        "crates/ardia-ui/src/site/code_offer.rs": "the suggestion under a code box"
       },
       "invariants": [
         "Locking drops the vault key and every decrypted account; work that began before a lock can't open it again.",

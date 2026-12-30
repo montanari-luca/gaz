@@ -3,6 +3,7 @@ use std::sync::Arc;
 use ardia_state::TabId;
 use futures::channel::oneshot;
 
+use crate::authenticator::offer::CodeOffer;
 use crate::authenticator::{
     AuthenticatorCall, AuthenticatorReply, AuthenticatorView, Secret, ShownCode,
 };
@@ -35,6 +36,15 @@ pub trait AuthenticatorHost {
     fn authenticator_accounts_for(&self, tab: &TabId) -> Vec<String> {
         let _ = tab;
         Vec::new()
+    }
+
+    fn code_offer(&self, tab: &TabId) -> Option<CodeOffer> {
+        let _ = tab;
+        None
+    }
+
+    fn put_code_offer_aside(&self, tab: &TabId) {
+        let _ = tab;
     }
 
     fn authenticator_call(&self, call: AuthenticatorCall) -> AuthenticatorReply {

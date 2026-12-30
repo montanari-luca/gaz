@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use crate::coordinator::AppCoordinator;
 use ardia_engine::{SecretValue, Services};
 use ardia_state::actions::Outcome;
 use ardia_state::{Action, ActionError, BrowserStore, ProfileId};
+use ardia_sync::adapters::authenticator::SyncedVault;
 pub use ardia_sync::host::*;
 use serde_json::Value;
 
@@ -43,6 +46,10 @@ impl MainThread for AppCoordinator {
 
     fn data_dir(&self) -> Option<std::path::PathBuf> {
         self.data_dir()
+    }
+
+    fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
+        self.authenticator_for_sync()
     }
 
     fn call(

@@ -12,8 +12,9 @@ authenticator has locked itself, web pages, plugins, AI Chat and the `ardia` com
 - Someone with the files learns how many accounts there are, their random ids, when each was added or changed, roughly
   how long each record is, the password's cost settings, and the settings in `device.json`. Names, sites and keys are
   encrypted.
-- A page never learns that an authenticator exists. It is asked only for setup links and a picture of itself, and only
-  when the person chooses to add an account from the page.
+- A page is told nothing until the person clicks. Gaz looks for a code box from an isolated world the page's own
+  scripts can't see into, and the page then receives the one code that was clicked. It is asked for setup links and a
+  picture of itself only when the person chooses to add an account from the page.
 - Plugins, AI Chat, the control socket and logs have no call that reads an account or a code. `openAuthenticator` waits
   for the person at the computer, and `lockAuthenticator` can only lock.
 
@@ -81,7 +82,26 @@ alone.
 spare copy beside it, and a crash in the middle of a save leaves the last good one. A file from a newer Gaz is never
 overwritten.
 
-## 7. Import and export
+## 7. Offering and filling a code on a page
+
+`crates/ardia-app/src/authenticator/filling.rs` runs `code_field.js` in an isolated world, only on a page whose address
+matches a saved account. The script answers when a code box appears, moves, fills up or goes, so nothing polls.
+
+- **What counts as a code box:** `autocomplete="one-time-code"`, a field whose name or label says so, or a row of six to
+  eight one-digit boxes. Fields for cards, coupons, postcodes, recovery codes and phone numbers are left out.
+- **Which account:** a site saved with the account, or a well-known service of that name on that service's own address
+  (`packages/core-rs/crates/ardia-otp/src/sites.rs`). Only https, and only the same registrable site.
+- **First time:** a match made from the name is offered as a first use. Filling it saves the site with the account, except
+  in a private window.
+- **Before filling,** the tab, the page and its address are checked again in Gaz, and the address once more by the script
+  in the page. If any of them changed, nothing is sent.
+- **A code with 2 seconds or less left** isn't sent. Gaz waits for the next one.
+- **If the page doesn't take the code,** Gaz copies it instead and says so.
+- **A page can lie about its box.** It can move the suggestion around inside its own area, or make it appear where there
+  is no box. It can't draw it over the browser's controls, choose the account or press it. A suggestion that has just
+  appeared or moved ignores clicks for half a second, so a page can't slide it under a click.
+
+## 8. Import and export
 
 | App | In | Out |
 | --- | --- | --- |
@@ -96,6 +116,18 @@ overwritten.
 - Every export asks for the authenticator password again.
 - A setup code read from a page is saved with that page's site only when it is the only account found.
 
-## 8. Not done yet
+## 9. Sync
 
-- Offering and filling codes on a page, sync, the phone apps, and opening `otpauth://` links from other apps.
+Codes sync with Gaz Sync under Settings › General › Sync › What syncs › Two-Factor Codes, on by default once Sync is set up.
+Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#two-factor-codes` has the rules.
+
+- Someone who opens the sync folder with Sync's keys learns what someone with `vault.json` learns, and still needs the
+  authenticator password or recovery key.
+- `device.json` never syncs: biometric unlock, the lock delay, site suggestions and their fingerprints are set per device.
+- Sites added by another device are offered while locked only after the next unlock here, because the fingerprints need
+  the readable names.
+
+## 10. Not done yet
+
+- Code boxes inside another site's embedded frame aren't noticed. The panel covers those.
+- The phone apps, and opening `otpauth://` links from other apps.

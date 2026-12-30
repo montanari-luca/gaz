@@ -1,9 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use ardia_otp::Cost;
 use ardia_state::TabId;
+use ardia_ui::authenticator::offer::CodeOffer;
 use ardia_ui::authenticator::{
     AuthenticatorAnswer as Answer, AuthenticatorCall as Call, AuthenticatorHost,
     AuthenticatorProblem as Problem, AuthenticatorReply, AuthenticatorView, Secret, ShownCode,
@@ -74,7 +75,7 @@ impl AppCoordinator {
         Some(desk.clone())
     }
 
-    fn authenticator_in_use(&self) -> Option<Arc<Desk>> {
+    pub(super) fn authenticator_in_use(&self) -> Option<Arc<Desk>> {
         let desk = self.authenticator.get()?.clone();
         if desk.keeper.lock_if_idle() {
             let desk = desk.clone();
@@ -112,10 +113,12 @@ impl AppCoordinator {
         });
     }
 
-    fn publish_authenticator(&self, desk: &Arc<Desk>) {
+    pub(super) fn publish_authenticator(&self, desk: &Arc<Desk>) {
         if desk.refresh_view() {
             self.signal.emit(HostTopics::AUTHENTICATOR);
+            self.watch_pages_for_codes();
         }
+        self.sync_authenticator(desk);
         self.lock_authenticator_when_idle(desk);
     }
 
@@ -167,8 +170,8 @@ impl AppCoordinator {
     }
 
     pub(crate) fn authenticator_code(&self, id: &str) -> Option<ShownCode> {
-        let seconds = u64::try_from(now_ms() / 1000).ok()?;
-        self.authenticator_in_use()?.code(id, seconds)
+        let since = self.clock().wall().duration_since(SystemTime::UNIX_EPOCH);
+        self.authenticator_in_use()?.code(id, since.ok()?.as_secs())
     }
 
     pub(crate) fn authenticator_ids_for(&self, tab: &TabId) -> Vec<String> {
@@ -255,6 +258,7 @@ impl AppCoordinator {
                     .await,
                 )
             }
+            Call::Fill { tab, id } => Self::fill_code_on(me, desk, &tab, &id).await,
             Call::ReadPage(tab) => {
                 let shown = || me.upgrade().and_then(|me| me.document_origin(&tab));
                 let site = shown();
@@ -414,6 +418,14 @@ impl AuthenticatorHost for AppCoordinator {
 
     fn authenticator_accounts_for(&self, tab: &TabId) -> Vec<String> {
         self.authenticator_ids_for(tab)
+    }
+
+    fn code_offer(&self, tab: &TabId) -> Option<CodeOffer> {
+        self.code_offer_on(tab)
+    }
+
+    fn put_code_offer_aside(&self, tab: &TabId) {
+        AppCoordinator::put_code_offer_aside(self, tab);
     }
 
     fn authenticator_call(&self, call: Call) -> AuthenticatorReply {

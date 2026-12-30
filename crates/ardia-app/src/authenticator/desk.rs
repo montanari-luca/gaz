@@ -12,6 +12,7 @@ use ardia_ui::authenticator::{
 use parking_lot::Mutex;
 use zeroize::Zeroizing;
 
+use crate::authenticator::code_pages::CodePages;
 use crate::authenticator::intake::{self, Intake, Taken};
 use crate::authenticator::keeper::Keeper;
 use crate::authenticator::{pictures, told};
@@ -20,6 +21,7 @@ type Outcome = Result<Answer, Problem>;
 
 pub struct Desk {
     pub keeper: Keeper,
+    pub(super) pages: CodePages,
     cost: Cost,
     intake: Mutex<Intake>,
     view: Mutex<Arc<AuthenticatorView>>,
@@ -91,6 +93,7 @@ impl Desk {
     pub fn new(keeper: Keeper, cost: Cost) -> Desk {
         Desk {
             keeper,
+            pages: CodePages::default(),
             cost,
             intake: Mutex::default(),
             view: Mutex::default(),
@@ -98,6 +101,12 @@ impl Desk {
             timing: AtomicBool::new(false),
             copies: AtomicU64::new(0),
         }
+    }
+
+    pub fn remember_site(&self, id: &str, origin: &str, now: i64) -> Result<(), Problem> {
+        self.keeper.edit(id, now, |account| {
+            sites::remember(account, origin);
+        })
     }
 
     pub fn view(&self) -> Arc<AuthenticatorView> {
@@ -116,6 +125,7 @@ impl Desk {
             unreadable: shown.unreadable,
             lock_after: shown.lock_after,
             offers: shown.offers,
+            other: shown.other,
         };
         let mut view = self.view.lock();
         if **view == next {
@@ -301,11 +311,23 @@ impl Desk {
             }),
             Call::Import { chosen, trash_file } => self.import(&chosen, trash_file, now),
             Call::Pictures { password } => self.pictures(&password),
+            Call::Combine { password } => {
+                keeper
+                    .combine(password.expose(), now)
+                    .map(|added| Answer::Added {
+                        ids: added.ids,
+                        already: added.already,
+                        file_left: false,
+                    })
+            }
+            Call::LeaveOtherOut => keeper.leave_other_out().map(done),
             Call::Erase { password } => keeper.erase(password.expose()).map(done),
             Call::StartOver => keeper.start_over().map(done),
-            Call::ReadFile | Call::ReadPage(_) | Call::SaveRecoveryKey(_) | Call::Export { .. } => {
-                Err(Problem::Stopped)
-            }
+            Call::ReadFile
+            | Call::ReadPage(_)
+            | Call::Fill { .. }
+            | Call::SaveRecoveryKey(_)
+            | Call::Export { .. } => Err(Problem::Stopped),
         }
     }
 }

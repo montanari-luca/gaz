@@ -795,6 +795,7 @@ dependencies = [
  "ardia-engine",
  "ardia-fs",
  "ardia-mobile-sync",
+ "ardia-otp",
  "ardia-platform",
  "ardia-profile",
  "ardia-state",

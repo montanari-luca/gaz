@@ -1,4 +1,5 @@
 pub mod choices;
+pub mod code_offer;
 pub mod controls;
 pub mod menus;
 pub mod model;
@@ -42,6 +43,7 @@ pub enum SiteMsg {
     OpenIn(TabId, Option<ardia_state::model::PageEngine>),
     TogglePageEngine(TabId),
     ToggleAdaptiveDarkMode(TabId),
+    CodeOffer(code_offer::CodeOfferMsg),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -92,6 +94,8 @@ pub struct SiteUi {
     born: Option<Instant>,
     guarded: bool,
     pub(crate) authenticator: Option<Entity<AuthenticatorPanel>>,
+    pub(crate) code_work: Option<code_offer::CodeWork>,
+    code_places: RefCell<HashMap<TabId, (f32, f32)>>,
 }
 
 impl SiteUi {
@@ -275,6 +279,7 @@ impl SiteUi {
                 host.page_engine_command(crate::host::PageEngineCommand::Toggle(tab));
             }
             SiteMsg::ToggleAdaptiveDarkMode(_)
+            | SiteMsg::CodeOffer(_)
             | SiteMsg::ZoomHover(_)
             | SiteMsg::ZoomChanged(_)
             | SiteMsg::ZoomCommand(_) => return SiteStep::Window(msg),
@@ -311,6 +316,7 @@ impl BrowserWindowView {
                     }
                 }
             }
+            SiteMsg::CodeOffer(msg) => self.code_offer_msg(msg, window, cx),
             SiteMsg::ZoomHover(over) => {
                 self.site.zoom_hovered = over;
                 if over {

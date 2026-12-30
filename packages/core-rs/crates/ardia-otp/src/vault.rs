@@ -168,10 +168,8 @@ impl Vault {
             _ => return Err(Error::Format),
         }
         let vault: Vault = serde_json::from_value(raw).map_err(|_| Error::Format)?;
-        if !is_id(&vault.id) || !vault.accounts.keys().all(|id| is_id(id)) {
-            return Err(Error::Format);
-        }
-        Ok(vault)
+        let known = is_id(&vault.id) && vault.accounts.keys().all(|id| is_id(id));
+        known.then_some(vault).ok_or(Error::Format)
     }
 
     pub fn to_bytes(&self) -> Result<Vec<u8>, Error> {
@@ -263,31 +261,41 @@ impl Vault {
     }
 
     pub fn add(&mut self, key: &VaultKey, drafts: Vec<Draft>, now: i64) -> Result<Added, Error> {
-        let mut known = self.list(key)?.accounts;
         let mut next = self.clone();
         let mut added = Added::default();
-        for draft in drafts {
-            if let Some(same) = known.iter_mut().find(|account| account.generator == draft.generator) {
-                let before = same.sites.len();
-                let sites = crate::account::clean_sites(same.sites.iter().chain(&draft.sites).map(String::as_str));
-                if sites.len() > before {
-                    same.sites = sites;
-                    next.put(key, same, now)?;
-                }
-                added.already += 1;
-                continue;
-            }
-            let account = draft.save_as(new_id()?, now);
-            next.put(key, &account, now)?;
-            added.ids.push(account.id.clone());
-            known.push(account);
-        }
+        let accounts = drafts.into_iter().map(|draft| Ok(draft.save_as(new_id()?, now)));
+        next.keep_all(key, accounts.collect::<Result<_, Error>>()?, now, &mut added)?;
         *self = next;
         Ok(added)
     }
 
+    fn keep_all(&mut self, key: &VaultKey, accounts: Vec<Account>, now: i64, added: &mut Added) -> Result<(), Error> {
+        let mut known = self.list(key)?.accounts;
+        for account in accounts {
+            if let Some(same) = known.iter_mut().find(|known| known.generator == account.generator) {
+                let before = same.sites.len();
+                let sites = same.sites.iter().chain(&account.sites).map(String::as_str);
+                let sites = crate::account::clean_sites(sites);
+                if sites.len() > before {
+                    same.sites = sites;
+                    self.put(key, same, now)?;
+                }
+                added.already += 1;
+                continue;
+            }
+            self.put(key, &account, now)?;
+            added.ids.push(account.id.clone());
+            known.push(account);
+        }
+        Ok(())
+    }
+
     pub fn remove(&mut self, id: &str) -> bool {
-        self.accounts.remove(id).is_some()
+        let removed = self.accounts.remove(id).is_some();
+        if removed {
+            crate::synced::note_removed(self, id);
+        }
+        removed
     }
 
     pub fn absorb(&mut self, key: &VaultKey, other: &Vault, other_key: &VaultKey, now: i64) -> Result<Added, Error> {
@@ -295,17 +303,17 @@ impl Vault {
         if !listing.unreadable.is_empty() {
             return Err(Error::Authentication);
         }
-        let drafts = listing
-            .accounts
-            .into_iter()
-            .map(|account| Draft {
-                issuer: account.issuer,
-                name: account.name,
-                generator: account.generator,
-                sites: account.sites,
-            })
-            .collect();
-        self.add(key, drafts, now)
+        let mut next = self.clone();
+        let mut added = Added::default();
+        let mut accounts = listing.accounts;
+        for account in &mut accounts {
+            if self.accounts.contains_key(&account.id) {
+                account.id = new_id()?;
+            }
+        }
+        next.keep_all(key, accounts, now, &mut added)?;
+        *self = next;
+        Ok(added)
     }
 }
 

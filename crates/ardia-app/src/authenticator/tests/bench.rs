@@ -60,8 +60,8 @@ impl DeviceLock for Fake {
         }
     }
 
-    fn forget(&self, _: &str) {
-        *self.held.lock() = None;
+    fn forget(&self, vault: &str) {
+        self.held.lock().take_if(|(held, _)| held == vault);
     }
 }
 

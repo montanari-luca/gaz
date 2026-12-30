@@ -287,6 +287,15 @@ pub fn stop_finding(tab: &TabId) {
 }
 
 pub fn evaluate(tab: &TabId, script: &str, done: Evaluated) {
+    evaluate_body_in(tab, &evaluate_body(script), done);
+}
+
+pub fn evaluate_waiting(tab: &TabId, script: &str, longest: std::time::Duration, done: Evaluated) {
+    let longest = u32::try_from(longest.as_millis()).unwrap_or(u32::MAX);
+    evaluate_body_in(tab, &waiting_body(script, longest), done);
+}
+
+fn evaluate_body_in(tab: &TabId, body: &str, done: Evaluated) {
     let Some(web) = with_page(tab, |p| p.web.clone()) else {
         done(None);
         return;
@@ -312,7 +321,7 @@ pub fn evaluate(tab: &TabId, script: &str, done: Evaluated) {
         let world = WKContentWorld::worldWithName(&NSString::from_str("ardia"), mtm);
         let arguments = NSDictionary::<NSString, AnyObject>::new();
         web.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler(
-            &NSString::from_str(&evaluate_body(script)),
+            &NSString::from_str(body),
             Some(&arguments),
             None,
             &world,

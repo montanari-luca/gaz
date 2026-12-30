@@ -35,12 +35,13 @@ pub enum SheetKind {
     Export,
     ChangePassword,
     NewRecoveryKey,
+    Combine,
     Erase,
     StartOver,
 }
 
 impl SheetKind {
-    pub const ALL: [SheetKind; 10] = [
+    pub const ALL: [SheetKind; 11] = [
         SheetKind::Unlock,
         SheetKind::Create,
         SheetKind::Recover,
@@ -49,6 +50,7 @@ impl SheetKind {
         SheetKind::Export,
         SheetKind::ChangePassword,
         SheetKind::NewRecoveryKey,
+        SheetKind::Combine,
         SheetKind::Erase,
         SheetKind::StartOver,
     ];
@@ -63,6 +65,7 @@ impl SheetKind {
             SheetKind::Export => "export",
             SheetKind::ChangePassword => "changePassword",
             SheetKind::NewRecoveryKey => "newRecoveryKey",
+            SheetKind::Combine => "combine",
             SheetKind::Erase => "erase",
             SheetKind::StartOver => "startOver",
         }
@@ -146,6 +149,7 @@ pub(crate) enum Sheet {
     },
     ChangePassword,
     NewRecoveryKey,
+    Combine,
     Erase,
     StartOver {
         understood: bool,
@@ -164,26 +168,30 @@ impl Sheet {
             SheetKind::Export => Sheet::Export(ExportTo::default()),
             SheetKind::ChangePassword => Sheet::ChangePassword,
             SheetKind::NewRecoveryKey => Sheet::NewRecoveryKey,
+            SheetKind::Combine => Sheet::Combine,
             SheetKind::Erase => Sheet::Erase,
             SheetKind::StartOver => Sheet::StartOver { understood: false },
         }
     }
 
-    fn once_unlocked(&self) -> Option<Option<SheetKind>> {
-        match self {
-            Sheet::Add => Some(Some(SheetKind::Add)),
+    fn unlock_first(&self) -> Option<Sheet> {
+        let then = match self {
+            Sheet::Add => Some(SheetKind::Add),
             Sheet::Import | Sheet::Paste | Sheet::BackupPassword | Sheet::Preview { .. } => {
-                Some(Some(SheetKind::Import))
+                Some(SheetKind::Import)
             }
-            Sheet::Export(_) | Sheet::Pictures { .. } => Some(Some(SheetKind::Export)),
-            Sheet::Edit(_) | Sheet::DeviceOffer | Sheet::Ready => Some(None),
-            _ => None,
-        }
+            Sheet::Export(_) | Sheet::Pictures { .. } => Some(SheetKind::Export),
+            Sheet::Combine => Some(SheetKind::Combine),
+            Sheet::Edit(_) | Sheet::DeviceOffer | Sheet::Ready => None,
+            _ => return None,
+        };
+        Some(Sheet::Unlock { then })
     }
 
     fn fields(&self) -> &'static [Field] {
         match self {
             Sheet::Unlock { .. } | Sheet::NewRecoveryKey | Sheet::Erase => &[Field::Current],
+            Sheet::Combine => &[Field::OtherDevice],
             Sheet::Create => &[Field::Password, Field::Again],
             Sheet::Recover => &[Field::RecoveryKey, Field::Password, Field::Again],
             Sheet::Add => &[Field::Issuer, Field::Name, Field::Key, Field::Site],
@@ -296,8 +304,8 @@ impl AuthenticatorSheets {
 
     pub(super) fn show(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
         let locked = self.view().phase == Phase::Locked;
-        let sheet = match sheet.once_unlocked() {
-            Some(then) if locked => Sheet::Unlock { then },
+        let sheet = match sheet.unlock_first() {
+            Some(unlock) if locked => unlock,
             _ => sheet,
         };
         self.turn += 1;
@@ -330,9 +338,9 @@ impl AuthenticatorSheets {
 
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let phase = self.view().phase;
-        let then = self.sheet.as_ref().and_then(Sheet::once_unlocked);
-        if let (Phase::Locked, Some(then)) = (phase, then) {
-            self.show(Sheet::Unlock { then }, window, cx);
+        let unlock = self.sheet.as_ref().and_then(Sheet::unlock_first);
+        if let (Phase::Locked, Some(unlock)) = (phase, unlock) {
+            self.show(unlock, window, cx);
         }
         if let (Phase::Open, Some(Sheet::Unlock { then })) = (phase, &self.sheet)
             && !self.busy
@@ -414,6 +422,7 @@ impl AuthenticatorSheets {
             } => self.pictures_sheet(pictures, skipped, *at, p, cx),
             Sheet::ChangePassword => self.change_password_sheet(p, cx),
             Sheet::NewRecoveryKey => self.new_recovery_key_sheet(p, cx),
+            Sheet::Combine => self.combine_sheet(p, cx),
             Sheet::Erase => self.erase_sheet(p, cx),
             Sheet::StartOver { understood } => self.start_over_sheet(*understood, p, cx),
             Sheet::Trouble => self.trouble_sheet(p, cx),

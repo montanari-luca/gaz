@@ -6,6 +6,7 @@ use crate::authenticator::{
     AuthenticatorAnswer as Answer, AuthenticatorCall as Call, AuthenticatorProblem as Problem,
     DeviceUnlockState, NewAccount, Preview, SHORTEST_PASSWORD, Secret,
 };
+use crate::host::Confirmation;
 
 fn new_password(password: &Secret, again: &Secret) -> Result<(), Problem> {
     if password.expose().chars().count() < SHORTEST_PASSWORD {
@@ -147,6 +148,10 @@ impl AuthenticatorSheets {
                     cx,
                     |view, answer, window, cx| view.show_key(answer, false, window, cx),
                 );
+            }
+            Sheet::Combine => {
+                let password = self.fields.secret(Field::OtherDevice, cx);
+                self.ask(Call::Combine { password }, window, cx, Self::note_added);
             }
             Sheet::Erase => {
                 let password = self.fields.secret(Field::Current, cx);
@@ -305,21 +310,39 @@ impl AuthenticatorSheets {
         let Some(entry) = view.entry(&id) else {
             return;
         };
-        let question = crate::host::Confirmation {
+        let question = Confirmation {
             title: crate::i18n::tf("Remove “{account}”?", &[("account", &entry.title)]),
             message: crate::i18n::t("Turn off two-factor sign-in on the site first, or you could be locked out of that account. This can’t be undone.").to_owned(),
             confirm: crate::i18n::t("Remove").to_owned(),
             destructive: true,
         };
+        self.ask_after(question, Call::Remove(id), window, cx);
+    }
+
+    pub fn leave_other_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let question = Confirmation {
+            title: crate::i18n::t("Leave the other codes out of Gaz Sync?").to_owned(),
+            message: crate::i18n::t("Gaz deletes them from your sync folder. A device that still has them keeps them, and you can combine them there.").to_owned(),
+            confirm: crate::i18n::t("Leave Out").to_owned(),
+            destructive: true,
+        };
+        self.ask_after(question, Call::LeaveOtherOut, window, cx);
+    }
+
+    fn ask_after(
+        &self,
+        question: Confirmation,
+        call: Call,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let answer = self.host.confirm_attached(window, cx, question);
         cx.spawn_in(window, async move |view, cx| {
             if !answer.await.unwrap_or(false) {
                 return;
             }
             let _ = view.update_in(cx, |view, window, cx| {
-                view.ask(Call::Remove(id), window, cx, |view, _, _, cx| {
-                    view.close(cx)
-                });
+                view.ask(call, window, cx, |view, _, _, cx| view.close(cx));
             });
         })
         .detach();

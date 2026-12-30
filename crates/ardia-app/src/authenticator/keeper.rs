@@ -1,11 +1,13 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use ardia_otp::sites::{self, Match};
 use ardia_otp::vault::Added;
 use ardia_otp::{Account, Code, Cost, Draft, Error, Vault, VaultKey, kdf};
 use ardia_ui::authenticator::{
-    AuthenticatorProblem as Problem, DeviceUnlock, DeviceUnlockState, LockAfter, Phase,
+    AuthenticatorProblem as Problem, DeviceUnlock, DeviceUnlockState, LockAfter,
+    OtherAuthenticator, Phase,
 };
 use parking_lot::Mutex;
 use zeroize::Zeroizing;
@@ -16,6 +18,9 @@ use crate::authenticator::marks::{MarkKey, MarkKeys};
 use crate::authenticator::told;
 use crate::authenticator::tries::Tries;
 use crate::clock::Clock;
+
+mod erasing;
+mod synced;
 
 enum Stored {
     Unread,
@@ -40,6 +45,8 @@ struct Used {
 
 struct State {
     stored: Stored,
+    other: Option<Box<Vault>>,
+    leaving_sync: bool,
     opened: Option<Opened>,
     device: DeviceDoc,
     mark_key: Option<MarkKey>,
@@ -55,6 +62,7 @@ pub struct Shown {
     pub unreadable: usize,
     pub lock_after: LockAfter,
     pub offers: bool,
+    pub other: Option<OtherAuthenticator>,
 }
 
 pub enum Offer {
@@ -68,10 +76,10 @@ pub struct Keeper {
     marks: Box<dyn MarkKeys>,
     device: Option<Arc<dyn DeviceLock>>,
     clock: Clock,
-    wall: fn() -> SystemTime,
     cost: Cost,
     writing: Mutex<()>,
     writing_device: Mutex<()>,
+    edited: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -97,12 +105,14 @@ impl Keeper {
             marks,
             device,
             clock,
-            wall: SystemTime::now,
             cost,
             writing: Mutex::new(()),
             writing_device: Mutex::new(()),
+            edited: AtomicBool::new(false),
             state: Mutex::new(State {
                 stored: Stored::Unread,
+                other: None,
+                leaving_sync: false,
                 opened: None,
                 device: DeviceDoc::default(),
                 mark_key: None,
@@ -124,7 +134,13 @@ impl Keeper {
             SavedVault::TooNew => Stored::TooNew,
             SavedVault::Good(vault) => Stored::Ready(vault),
         };
-        let device = self.files.read_device();
+        let mut device = self.files.read_device();
+        if let (Stored::Ready(vault), Some(unlock)) = (&stored, &device.unlock)
+            && unlock.vault != vault.id
+        {
+            device.unlock = None;
+            device.unlock_changed = true;
+        }
         let mark_key = match &stored {
             Stored::Ready(vault) => self.marks.read(&vault.id),
             _ => None,
@@ -168,6 +184,7 @@ impl Keeper {
             unreadable: state.opened.as_ref().map_or(0, |opened| opened.unreadable),
             lock_after: LockAfter::of_seconds(state.device.lock_after),
             offers: state.device.offers,
+            other: synced::other_shown(&state),
         }
     }
 
@@ -285,6 +302,7 @@ impl Keeper {
             state.device = device;
             state.mark_key = None;
         }
+        self.edited.store(true, Ordering::Release);
         if self.opened_with(made.key, &made.vault, locks).is_err() {
             log::info!("[authenticator] it locked while it was being made");
         }
@@ -398,6 +416,7 @@ impl Keeper {
             return Err(Problem::CouldNotSave);
         }
         self.state.lock().stored = Stored::Ready(Box::new(vault));
+        self.edited.store(true, Ordering::Release);
         Ok(made)
     }
 
@@ -435,7 +454,7 @@ impl Keeper {
     fn moment(&self) -> Used {
         Used {
             at: self.clock.now(),
-            wall: (self.wall)(),
+            wall: self.clock.wall(),
         }
     }
 
@@ -459,11 +478,6 @@ impl Keeper {
         awake.max(slept_too) >= limit && self.lock()
     }
 
-    #[cfg(test)]
-    pub fn with_wall_clock(self, wall: fn() -> SystemTime) -> Keeper {
-        Keeper { wall, ..self }
-    }
-
     fn opened_vault(&self) -> Result<(Vault, VaultKey), Problem> {
         let state = self.state.lock();
         match (&state.stored, &state.opened) {
@@ -483,6 +497,7 @@ impl Keeper {
             return Err(Problem::CouldNotSave);
         }
         self.state.lock().stored = Stored::Ready(Box::new(vault));
+        self.edited.store(true, Ordering::Release);
         self.refresh_accounts()?;
         self.refresh_marks();
         self.touch();
@@ -597,42 +612,5 @@ impl Keeper {
             true => Offer::Locked,
             false => Offer::Nothing,
         }
-    }
-
-    pub fn erase(&self, password: &str) -> Result<(), Problem> {
-        self.check_password(password)?;
-        let _turn = self.writing.lock();
-        let vault = self.ready()?.0.id;
-        if !self.files.erase() {
-            return Err(Problem::CouldNotSave);
-        }
-        self.forget_everything(&vault);
-        Ok(())
-    }
-
-    fn forget_everything(&self, vault: &str) {
-        self.marks.forget(vault);
-        if let Some(device) = &self.device {
-            device.forget(vault);
-        }
-        let mut state = self.state.lock();
-        state.locks += 1;
-        state.opened = None;
-        state.stored = Stored::Missing;
-        state.device = DeviceDoc::default();
-        state.mark_key = None;
-        state.tries = Tries::default();
-    }
-
-    pub fn start_over(&self) -> Result<(), Problem> {
-        let _turn = self.writing.lock();
-        if !matches!(self.state.lock().stored, Stored::Damaged) {
-            return Err(Problem::Stopped);
-        }
-        if !self.files.keep_damaged_vault_aside() {
-            return Err(Problem::CouldNotSave);
-        }
-        self.state.lock().stored = Stored::Missing;
-        Ok(())
     }
 }

@@ -9,6 +9,7 @@ use ardia_state::{BrowserState, BrowserStore, ProfileId};
 use serde_json::Value;
 
 use super::COMPUTER_TITLE;
+use super::adapters::authenticator::SyncedVault;
 
 mod open_writes;
 mod platform;
@@ -30,6 +31,9 @@ pub trait MainThread: Send + Sync {
     fn history_ready(&self, profile: &ProfileId) -> bool;
     fn bookmarks_read(&self, engine: &str) -> bool;
     fn data_dir(&self) -> Option<std::path::PathBuf>;
+    fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
+        None
+    }
     fn call(
         &self,
         profile: &ProfileId,
@@ -146,6 +150,10 @@ impl SyncHost {
             .as_ref()
             .and_then(Weak::upgrade)
             .is_none_or(|app| app.bookmarks_read(engine))
+    }
+
+    pub fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
+        self.main.as_ref()?.upgrade()?.authenticator()
     }
 
     pub fn has_main(&self) -> bool {

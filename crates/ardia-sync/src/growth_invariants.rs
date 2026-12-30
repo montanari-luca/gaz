@@ -55,13 +55,14 @@ fn reset_monotonic() {
 fn advance_monotonic(ms: f64) {
     TEST_MONOTONIC_MS.with(|clock| clock.set(clock.get() + ms));
 }
-const ALL_SYNC_TYPES: [&str; 7] = [
+const ALL_SYNC_TYPES: [&str; 8] = [
     "settings",
     "pinned",
     "bookmarks",
     "history",
     "tabs",
     "passwords",
+    "authenticator",
     "extensions",
 ];
 

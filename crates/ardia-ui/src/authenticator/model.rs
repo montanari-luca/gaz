@@ -104,6 +104,25 @@ pub struct Entry {
     pub sites: Vec<String>,
 }
 
+impl Entry {
+    pub fn detail(&self) -> Option<&str> {
+        (self.name != self.title && !self.name.is_empty()).then_some(self.name.as_str())
+    }
+
+    pub fn spoken(&self) -> String {
+        match self.detail() {
+            Some(name) => format!("{}, {name}", self.title),
+            None => self.title.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OtherAuthenticator {
+    pub accounts: usize,
+    pub its_password_stays: bool,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AuthenticatorView {
     pub phase: Phase,
@@ -112,6 +131,7 @@ pub struct AuthenticatorView {
     pub unreadable: usize,
     pub lock_after: LockAfter,
     pub offers: bool,
+    pub other: Option<OtherAuthenticator>,
 }
 
 impl AuthenticatorView {
@@ -203,6 +223,10 @@ pub enum AuthenticatorCall {
         sites: Vec<String>,
     },
     Remove(String),
+    Fill {
+        tab: ardia_state::TabId,
+        id: String,
+    },
     ReadText(Secret),
     ReadFile,
     ReadPage(ardia_state::TabId),
@@ -222,6 +246,10 @@ pub enum AuthenticatorCall {
     Pictures {
         password: Secret,
     },
+    Combine {
+        password: Secret,
+    },
+    LeaveOtherOut,
     Erase {
         password: Secret,
     },
@@ -288,6 +316,8 @@ pub enum AuthenticatorProblem {
     CouldNotRead,
     NothingFound,
     NoCodeOnPage,
+    PageChanged,
+    CouldNotFill,
     Encrypted,
     BadKey,
     BadSite,
@@ -339,6 +369,8 @@ impl AuthenticatorProblem {
             Self::CouldNotRead => "Gaz couldn’t read that file.",
             Self::NothingFound => "There are no codes in it.",
             Self::NoCodeOnPage => "Gaz found no setup code on this page.",
+            Self::PageChanged => "The page changed before Gaz could fill the code.",
+            Self::CouldNotFill => "Gaz couldn’t fill the code, so it copied it. Paste it instead.",
             Self::Encrypted => {
                 "That file is encrypted. Export it again without a password, then import that file."
             }

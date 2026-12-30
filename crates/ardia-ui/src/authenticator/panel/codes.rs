@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use super::{Asking, AuthenticatorPanel, Page, SEARCH_FROM, parts};
-use crate::authenticator::face::account_face;
+use crate::authenticator::face::{account_face, account_lines};
 use crate::authenticator::{AuthenticatorView, Entry, Phase, SheetKind};
 use crate::look::Palette;
 use crate::primitives::controls::{
@@ -48,13 +48,6 @@ pub fn arranged(entries: Vec<Entry>, here: &[String]) -> (Vec<Entry>, Vec<Entry>
         .partition(|entry| here.contains(&entry.id));
     first.sort_by_key(|entry| here.iter().position(|id| *id == entry.id));
     (first, rest)
-}
-
-fn spoken_name(entry: &Entry) -> String {
-    match entry.name.is_empty() || entry.name == entry.title {
-        true => entry.title.clone(),
-        false => format!("{}, {}", entry.title, entry.name),
-    }
 }
 
 impl AuthenticatorPanel {
@@ -289,10 +282,21 @@ impl AuthenticatorPanel {
                 cx,
             )
         });
+        let combine = view.other.is_some().then(|| {
+            self.footer_row(
+                "authenticator-combine",
+                Icon::Laptop,
+                "Combine with Another Device…",
+                Some(SheetKind::Combine),
+                p,
+                cx,
+            )
+        });
         div()
             .p(px(panel::ROW_INSET))
             .text_size(px(type_size::body()))
             .children(import)
+            .children(combine)
             .child(self.footer_row(
                 "authenticator-open-settings",
                 Icon::Gear,
@@ -312,31 +316,10 @@ impl AuthenticatorPanel {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = entry.id.clone();
-        let detail = (entry.name != entry.title && !entry.name.is_empty())
-            .then(|| SharedString::from(entry.name.clone()));
         let spoken = crate::i18n::tf(
             "Copy the code for {account}",
-            &[("account", &spoken_name(entry))],
+            &[("account", &entry.spoken())],
         );
-        let names = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .child(
-                TextRole::Body
-                    .apply(div())
-                    .truncate()
-                    .text_color(p.text)
-                    .child(entry.title.clone()),
-            )
-            .children(detail.map(|detail| {
-                TextRole::Caption
-                    .apply(div())
-                    .truncate()
-                    .text_color(p.text_secondary)
-                    .child(detail)
-            }));
         let key = SharedString::from(format!("authenticator-code:{}", entry.id));
         let selector = key.to_string();
         let state = self.host.store().snapshot();
@@ -353,7 +336,7 @@ impl AuthenticatorPanel {
                     .label(spoken)
                     .on_click(cx.listener(move |view, _, _, cx| view.copy(&id, cx)))
                     .child(account_face(self.host.as_ref(), profile, entry, p))
-                    .child(names)
+                    .child(account_lines(entry, p))
                     .children(self.shown_code(entry, p)),
             )
             .into_any_element()
@@ -441,7 +424,7 @@ mod tests {
 
     #[test]
     fn a_row_is_spoken_with_its_account() {
-        assert_eq!(spoken_name(&some()[0]), "GitHub, ada");
-        assert_eq!(spoken_name(&entry("d", "Mail", "Mail", "")), "Mail");
+        assert_eq!(some()[0].spoken(), "GitHub, ada");
+        assert_eq!(entry("d", "Mail", "Mail", "").spoken(), "Mail");
     }
 }

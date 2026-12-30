@@ -377,7 +377,8 @@ fn time_spent_asleep_counts_towards_locking() {
         SystemTime::UNIX_EPOCH + Duration::from_secs(minutes * 60)
     };
     let bench = Bench::new();
-    let keeper = bench.started().with_wall_clock(wall);
+    bench.clock.set_wall(wall);
+    let keeper = bench.keeper();
     keeper.create(PASSWORD, 1).unwrap();
     MINUTES.store(500, Ordering::Relaxed);
     assert!(!keeper.lock_if_idle());

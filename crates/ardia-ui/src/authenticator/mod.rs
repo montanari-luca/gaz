@@ -1,6 +1,7 @@
 pub(crate) mod face;
 pub mod host;
 pub mod model;
+pub mod offer;
 pub(crate) mod panel;
 pub(crate) mod sheets;
 

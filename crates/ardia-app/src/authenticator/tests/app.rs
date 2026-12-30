@@ -1,7 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
+use ardia_engine::{BrowserEngine, MockBrowserEngine};
 use ardia_ui::authenticator::{
     AuthenticatorAnswer as Answer, AuthenticatorCall as Call, AuthenticatorProblem as Problem,
     NewAccount, Phase, Secret,
@@ -13,21 +14,26 @@ use super::bench::PASSWORD;
 use crate::coordinator::{AppCoordinator, CoordinatorConfig, ShellEffect};
 
 const PATIENCE: Duration = Duration::from_secs(30);
+const A_FRESH_CODE: Duration = Duration::from_secs(1_800_000_000);
 
-struct App {
-    app: Arc<AppCoordinator>,
+pub(super) struct App {
+    pub app: Arc<AppCoordinator>,
+    pub mock: Arc<MockBrowserEngine>,
     passed: Arc<Mutex<Duration>>,
-    _dir: tempfile::TempDir,
+    pub dir: tempfile::TempDir,
 }
 
 impl App {
-    fn start() -> App {
-        let dir = tempfile::tempdir().unwrap();
+    pub fn start() -> App {
+        App::start_in(tempfile::tempdir().unwrap())
+    }
+
+    pub fn start_in(dir: tempfile::TempDir) -> App {
         let store = Arc::new(crate::test_fixtures::fresh_store(
             ardia_state::ids::IdGen::with_launch("authenticator-app"),
         ));
-        let engine: Arc<dyn ardia_engine::BrowserEngine> =
-            Arc::new(ardia_engine::MockBrowserEngine::started());
+        let mock = Arc::new(MockBrowserEngine::started());
+        let engine: Arc<dyn BrowserEngine> = mock.clone();
         let config = CoordinatorConfig {
             data_dir: Some(dir.path().to_path_buf()),
             scratch: true,
@@ -37,16 +43,20 @@ impl App {
         let passed = Arc::new(Mutex::new(Duration::ZERO));
         let (start, reading) = (Instant::now(), passed.clone());
         app.set_clock(move || start + *reading.lock());
+        let reading = passed.clone();
+        app.clock()
+            .set_wall(move || SystemTime::UNIX_EPOCH + A_FRESH_CODE + *reading.lock());
         app.set_waker(|| {});
         app.start();
         App {
             app,
+            mock,
             passed,
-            _dir: dir,
+            dir,
         }
     }
 
-    fn until<T>(&self, what: &str, mut found: impl FnMut(&AppCoordinator) -> Option<T>) -> T {
+    pub fn until<T>(&self, what: &str, mut found: impl FnMut(&AppCoordinator) -> Option<T>) -> T {
         let deadline = Instant::now() + PATIENCE;
         while Instant::now() < deadline {
             self.app.pump();
@@ -59,21 +69,21 @@ impl App {
         panic!("{what} never happened");
     }
 
-    fn ask(&self, call: Call) -> Result<Answer, Problem> {
+    pub fn ask(&self, call: Call) -> Result<Answer, Problem> {
         let mut reply = self.app.authenticator_call(call);
         self.until("an answer", |_| reply.try_recv().ok().flatten())
     }
 
-    fn phase(&self) -> Phase {
+    pub fn phase(&self) -> Phase {
         self.app.authenticator_view().unwrap().phase
     }
 
-    fn pass(&self, time: Duration) {
+    pub fn pass(&self, time: Duration) {
         *self.passed.lock() += time;
         self.app.clock().moved();
     }
 
-    fn with_a_code() -> (App, String) {
+    pub fn with_a_code() -> (App, String) {
         let app = App::start();
         let password = Secret::new(PASSWORD);
         assert!(matches!(

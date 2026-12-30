@@ -204,6 +204,11 @@ pub fn evaluate(tab: &TabId, script: &str, done: Evaluated) {
     done(None);
 }
 
+pub fn evaluate_waiting(tab: &TabId, script: &str, longest: std::time::Duration, done: Evaluated) {
+    let _ = (tab, script, longest);
+    done(None);
+}
+
 pub fn run_bookmarklet(tab: &TabId, script: &str) -> bool {
     let _ = (tab, script);
     false

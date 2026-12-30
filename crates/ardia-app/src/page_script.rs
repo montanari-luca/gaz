@@ -228,6 +228,18 @@ fn refused(body: &str) -> Option<LocalBoxFuture<'static, Option<Value>>> {
     Some(futures::future::ready(None).boxed_local())
 }
 
+fn webkit_answer() -> (
+    page::Evaluated,
+    impl Future<Output = Option<Value>> + 'static,
+) {
+    let (answer, reply) = oneshot::channel();
+    let done = move |result: Option<String>| {
+        let value = result.and_then(|text| serde_json::from_str::<Value>(&text).ok());
+        let _ = answer.send(value);
+    };
+    (Box::new(done), reply.map(|reply| reply.ok().flatten()))
+}
+
 impl AppCoordinator {
     pub(crate) fn has_loaded_page(&self, tab: &TabId) -> bool {
         page::has(tab) || self.engine_tab(tab).is_some()
@@ -251,21 +263,28 @@ impl AppCoordinator {
             return refused;
         }
         if page::has(tab) {
-            let (answer, reply) = oneshot::channel();
-            page::evaluate(
-                tab,
-                body,
-                Box::new(move |result| {
-                    let value = result.and_then(|text| serde_json::from_str::<Value>(&text).ok());
-                    let _ = answer.send(value);
-                }),
-            );
-            return with_deadline(reply.map(|r| r.ok().flatten()), deadline, None).boxed_local();
+            let (answer, reply) = webkit_answer();
+            page::evaluate(tab, body, answer);
+            return with_deadline(reply, deadline, None).boxed_local();
         }
         let Some(engine_tab) = self.engine_tab(tab) else {
             return futures::future::ready(None).boxed_local();
         };
         self.evaluate_engine_tab(engine_tab, body, Some(deadline))
+    }
+
+    pub(crate) fn evaluate_webkit_waiting(
+        &self,
+        tab: &TabId,
+        body: &str,
+        longest: Duration,
+    ) -> LocalBoxFuture<'static, Option<Value>> {
+        if let Some(refused) = refused(body) {
+            return refused;
+        }
+        let (answer, reply) = webkit_answer();
+        page::evaluate_waiting(tab, body, longest, answer);
+        with_deadline(reply, longest, None).boxed_local()
     }
 
     pub(crate) fn evaluate_engine_tab(
@@ -294,7 +313,11 @@ impl AppCoordinator {
 mod tests {
     use std::path::{Path, PathBuf};
 
-    const RAW_EVALUATORS: [&str; 2] = [".evaluate_js(", "page::evaluate("];
+    const RAW_EVALUATORS: [&str; 3] = [
+        ".evaluate_js(",
+        "page::evaluate(",
+        "page::evaluate_waiting(",
+    ];
 
     fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {

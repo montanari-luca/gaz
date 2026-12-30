@@ -1430,6 +1430,7 @@ impl AppCoordinator {
                 } else if message.kind == "hello" && message.main_frame {
                     if let Some(tab) = self.state_tab(tab) {
                         self.focused_link_frames.remove(&tab);
+                        self.watch_page_for_codes(&tab);
                     }
                     self.tell_page_scroll_direction(tab);
                 } else if message.kind == crate::page_scroll_direction::ASK && message.main_frame {

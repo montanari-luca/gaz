@@ -1,4 +1,5 @@
 pub mod app;
+pub mod authenticator;
 pub mod bookmarks;
 pub mod data_engine;
 pub mod extensions;
@@ -564,6 +565,12 @@ fn app_adapter_list(cx: &CycleContext) -> Vec<Box<dyn Adapter>> {
         cx,
     ))));
     list.push(Box::new(app::DeviceAdapter::new(cx, false)));
+    if cx.types_synced("authenticator")
+        && let Some(vault) = cx.host.authenticator()
+        && let Some(adapter) = authenticator::AuthenticatorAdapter::new(vault)
+    {
+        list.push(Box::new(adapter));
+    }
     list
 }
 

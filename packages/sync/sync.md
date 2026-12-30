@@ -523,6 +523,8 @@ Profiles).
 | `share:<sync id>` | app | `{ o }`: the sync id of the profile whose data this one shares | its own key, not a field of `prof:`, so Macs before 0.2.39 keep it untouched instead of republishing `prof:` without it on every cycle; written once while both sync, retained on local deletion and cleared on explicit removal from Sync |
 | `ptab:<sync id>` | app | `{ on }`: whether the profile syncs all open tabs | modelled on `pta:` (adopted on joining, by pairing and by Add to This Mac). No released adapter's prefix starts it (`pta:` needs the colon), so older Macs keep it unapplied |
 | `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"]) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
+| `otpv:<vault id>` | app | `{ v (format), c (created), k (key slots: the vault key wrapped by the authenticator password and by the recovery key) }` | see [Two-factor codes](#two-factor-codes) |
+| `otp:<vault id>:<account id>` | app | `{ s (the sealed account), m (changed, ms) }` | see [Two-factor codes](#two-factor-codes). The prefix is `otp`, so one adapter owns both |
 | `bm:<sync key>` | profile | `{ k, p (parent: its sync key, "bar" or "other"), t, u, a (added), pos }` | Bookmarks are Chrome's (BookmarkModel). A node's sync key is its Chrome UUID, or, for a bookmark synced before 0.2.20, its old id (`bm-…`, kept on Chrome's node as meta info `ac_sync_key`); every Mac makes an old key the node `bookmarkUuidFor` gives it, so Macs on either version name a bookmark alike (no renames, no duplicates; tested). Favicons stay local. A node whose folder was deleted elsewhere lands in Other Bookmarks; a cycle from two concurrent moves is broken the same way on every Mac (tested). Nothing is published or applied until the tree has been read from Chrome |
 | `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`ardia://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
 | `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }] }`: that device's 30 most recent open http and https tabs | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:` |
@@ -717,6 +719,26 @@ Saved passwords are Chrome's (its password manager).
   (`loginsOwner`); native code opens them only for filling inside Ardia after device-owner authentication
   (`apps/phone/ARCHITECTURE.md` › Passwords on iPhone). This never writes a password back to the synced records.
 - **Cadence.** Passwords are read at most every 30 s (and at once with Sync Now; pressed while a cycle runs, the cycle after it reads them).
+
+### Two-factor codes
+
+The authenticator's accounts (`spec/authenticator.md`) sync as the ciphertext its own file holds, so a locked device syncs
+too and Sync's keys alone open nothing. The rules live in `packages/core-rs/crates/ardia-otp/src/synced.rs`, for phones to
+share.
+
+- **A device without an authenticator** takes the one it finds, locked. It asks for that authenticator's password once.
+- **Deletions are recorded.** An account missing here counts as deleted only if this device's file lists it as removed. A
+  file restored from its spare copy, or older than what was last synced, is brought up to date instead of deleting
+  accounts elsewhere.
+- **Changing the password** replaces the key slots on every device, spare copies included. The vault key stays the same.
+- **Two authenticators** made before syncing stay apart until someone types the other one's password. The older one stays
+  (then the smaller id), with its password and recovery key, and takes in the other's accounts, skipping duplicates. The
+  other's records are removed only once every account in them has been taken in, so one added meanwhile asks again.
+- **Leaving the other one out** removes its records. A device that still has it keeps it and offers to combine.
+- **Deleting the codes on a device** also turns syncing them off there. The other devices keep theirs.
+- **An unreadable file, or one from a newer Gaz,** sends and takes nothing.
+- Tests walk every order of adding, deleting, syncing, combining, changing the password and restoring an older file, on two
+  and three devices.
 
 ## UX (from Dia's binary)
 

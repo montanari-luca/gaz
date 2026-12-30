@@ -12,6 +12,11 @@ use crate::primitives::tokens::{SheetSize, space};
 use crate::scale::px;
 
 impl AuthenticatorSheets {
+    fn is_synced(&self) -> bool {
+        let sync = self.host.sync_status();
+        sync.enabled && sync.data_types.get("authenticator") == Some(&true)
+    }
+
     pub(super) fn unlock_sheet(&self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         let device = self.view().device_opens().map(|name| {
             PushButton::new(
@@ -107,10 +112,39 @@ impl AuthenticatorSheets {
         )
     }
 
+    pub(super) fn combine_sheet(&self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
+        let its_password_stays = self
+            .view()
+            .other
+            .is_some_and(|other| other.its_password_stays);
+        self.form(
+            "Combine Codes",
+            match its_password_stays {
+                true => {
+                    "Afterward, that password and its recovery key open the codes on all your devices. The ones you use here stop working."
+                }
+                false => {
+                    "Afterward, the password and recovery key you use here open the codes on all your devices."
+                }
+            },
+            "Combine",
+            ButtonKind::Primary,
+            p,
+            cx,
+        )
+    }
+
     pub(super) fn erase_sheet(&self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         self.form(
             "Delete All Codes?",
-            "This deletes every code, the password and the recovery key from this computer. Sites will still ask for codes, so move them to another app first. It can’t be undone.",
+            match self.is_synced() {
+                true => {
+                    "This deletes every code, the password and the recovery key from this computer and stops syncing codes here. Your other devices keep theirs. It can’t be undone."
+                }
+                false => {
+                    "This deletes every code, the password and the recovery key from this computer. Sites will still ask for codes, so move them to another app first. It can’t be undone."
+                }
+            },
             "Delete Everything",
             ButtonKind::Destructive,
             p,
@@ -143,7 +177,14 @@ impl AuthenticatorSheets {
         ];
         self.dialog(
             "Start Over?",
-            "Without the password or the recovery key, nobody can open your codes. You can delete them and set up a new authenticator.",
+            match self.is_synced() {
+                true => {
+                    "Without the password or the recovery key, nobody can open your codes. You can delete them from this computer and set up a new authenticator. Codes stop syncing here, and your other devices keep theirs."
+                }
+                false => {
+                    "Without the password or the recovery key, nobody can open your codes. You can delete them and set up a new authenticator."
+                }
+            },
             SheetSize::S,
             p,
             cx,

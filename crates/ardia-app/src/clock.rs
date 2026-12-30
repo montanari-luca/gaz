@@ -2,16 +2,18 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Poll, Waker};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use futures::channel::oneshot;
 use parking_lot::{Mutex, RwLock};
 
 type Reading = Arc<dyn Fn() -> Instant + Send + Sync>;
+type WallReading = Arc<dyn Fn() -> SystemTime + Send + Sync>;
 
 #[derive(Default)]
 struct Shared {
     reading: RwLock<Option<Reading>>,
+    wall: RwLock<Option<WallReading>>,
     sleepers: Mutex<Vec<Waker>>,
 }
 
@@ -29,6 +31,18 @@ impl Clock {
     pub fn set(&self, reading: impl Fn() -> Instant + Send + Sync + 'static) {
         *self.0.reading.write() = Some(Arc::new(reading));
         self.moved();
+    }
+
+    pub fn wall(&self) -> SystemTime {
+        match self.0.wall.read().as_ref() {
+            Some(reading) => reading(),
+            None => SystemTime::now(),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn set_wall(&self, reading: impl Fn() -> SystemTime + Send + Sync + 'static) {
+        *self.0.wall.write() = Some(Arc::new(reading));
     }
 
     pub fn moved(&self) {

@@ -45,7 +45,7 @@ use super::{
     bookmarklet_body, clear_types, count_script, default_zoom, disposition, evaluate_body,
     hex_color, host_of, is_fullscreen_window_class, is_plain_escape_key, is_web_scheme,
     normalized_scope, opening_zoom, page_message, popup_blocked, private_base, safari_version,
-    store_identifier, swallows_paused_video_click, takes_bookmarklets, uuid_string,
+    store_identifier, swallows_paused_video_click, takes_bookmarklets, uuid_string, waiting_body,
 };
 use crate::{WebKitEvent, WebKitNavigation, WebKitSink, next_zoom};
 

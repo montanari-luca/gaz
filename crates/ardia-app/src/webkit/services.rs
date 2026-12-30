@@ -86,6 +86,7 @@ impl AppCoordinator {
         self.webkit_media_committed(tab);
         self.webkit_share_notification_permission(tab);
         self.webkit_logins_committed(tab);
+        self.watch_page_for_codes(tab);
         self.webkit_typing_left(tab);
     }
 

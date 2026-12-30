@@ -7,6 +7,7 @@ use gpui::{
 
 use crate::HostCommand;
 use crate::authenticator::AUTHENTICATOR_POPOVER;
+use crate::site::code_offer::code_offer;
 use crate::site::controls::{
     hidden_elements_panel, site_button_place, site_controls_panel, zoom_panel,
 };
@@ -95,7 +96,8 @@ pub fn page_layer(
     let data = site_page_of(c, tab);
     let prompts = page_prompts(c, ui, &place, tab, &data);
     let selection = selection_popover(c, &tab.id, tab.zoom, page, ui.selection_shown.as_ref());
-    if prompts.is_none() && selection.is_none() {
+    let code = code_offer(c, ui, &tab.id, tab.zoom, page);
+    if prompts.is_none() && selection.is_none() && code.is_none() {
         return None;
     }
     Some(
@@ -104,6 +106,7 @@ pub fn page_layer(
             .size_full()
             .children(prompts)
             .children(selection)
+            .children(code)
             .into_any_element(),
     )
 }

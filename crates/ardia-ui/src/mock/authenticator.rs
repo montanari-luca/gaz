@@ -5,6 +5,7 @@ use ardia_state::TabId;
 use futures::channel::oneshot;
 
 use super::MockUiHost;
+use crate::authenticator::offer::CodeOffer;
 use crate::authenticator::{
     AuthenticatorAnswer, AuthenticatorCall, AuthenticatorHost, AuthenticatorProblem,
     AuthenticatorReply, AuthenticatorView, Phase, Secret, ShownCode,
@@ -22,6 +23,8 @@ pub struct MockAuthenticator {
     calls: Vec<AuthenticatorCall>,
     copied: Vec<String>,
     secrets: Vec<Secret>,
+    offer: Option<(TabId, CodeOffer)>,
+    aside: Vec<TabId>,
 }
 
 impl MockUiHost {
@@ -32,6 +35,26 @@ impl MockUiHost {
 
     pub fn set_authenticator_here(&self, ids: &[&str]) {
         self.recorded.lock().authenticator.here = ids.iter().map(|id| (*id).to_owned()).collect();
+    }
+
+    pub fn set_code_offer(&self, offer: Option<(TabId, CodeOffer)>) {
+        self.recorded.lock().authenticator.offer = offer;
+        self.signal.emit(HostTopics::SITE);
+    }
+
+    pub fn code_offers_put_aside(&self) -> Vec<TabId> {
+        self.recorded.lock().authenticator.aside.clone()
+    }
+
+    pub(super) fn shown_code_offer(&self, tab: &TabId) -> Option<CodeOffer> {
+        let recorded = self.recorded.lock();
+        let (owner, offer) = recorded.authenticator.offer.as_ref()?;
+        (owner == tab).then(|| offer.clone())
+    }
+
+    pub(super) fn note_code_offer_aside(&self, tab: &TabId) {
+        self.recorded.lock().authenticator.aside.push(tab.clone());
+        self.set_code_offer(None);
     }
 
     pub fn queue_authenticator(&self, outcome: Outcome) {
@@ -154,6 +177,14 @@ impl AuthenticatorHost for MockUiHost {
 
     fn authenticator_accounts_for(&self, _tab: &TabId) -> Vec<String> {
         self.authenticator_here()
+    }
+
+    fn code_offer(&self, tab: &TabId) -> Option<CodeOffer> {
+        self.shown_code_offer(tab)
+    }
+
+    fn put_code_offer_aside(&self, tab: &TabId) {
+        self.note_code_offer_aside(tab);
     }
 
     fn authenticator_call(&self, call: AuthenticatorCall) -> AuthenticatorReply {
