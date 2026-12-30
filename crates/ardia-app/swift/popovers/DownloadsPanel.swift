@@ -190,7 +190,7 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
     return true
   }
 
-  func makeController(glass: Bool) -> NSViewController {
+  func makeController(ground: PopoverGround) -> NSViewController {
     structure = Self.structure(of: body)
     rows = [:]
     Self.rowsBuiltBeforeShowing = 0
@@ -199,9 +199,9 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
     let all = FlatButton(
       symbolName: nil, tip: "View all downloads", style: style, role: .footer)
     all.onPress = { [body = self.body, press = self.press] in press(body.all) }
-    let label = makeLabel("View all downloads", color: .secondaryLabelColor)
+    let label = makeLabel("View all downloads", color: Tint.quiet)
     let arrow = NSImageView(image: symbolImage("chevron.right", 11) ?? NSImage())
-    arrow.contentTintColor = .secondaryLabelColor
+    arrow.contentTintColor = Tint.quiet
     let content = horizontalStack([label, spacerView(), arrow])
     all.addSubview(content)
     NSLayoutConstraint.activate([
@@ -214,12 +214,12 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
     let stack = verticalStack(views, spacing: 5)
     views.forEach { fillWidth($0, of: stack) }
     stack.setCustomSpacing(6, after: header)
-    return PopoverContent.controller(body: stack, glass: glass, style: style, bottom: style.inset - style.rowPadding)
+    return PopoverContent.controller(body: stack, ground: ground, style: style, bottom: style.inset - style.rowPadding)
   }
 
   private func makeHeader() -> NSView {
     var views: [NSView] = [
-      makeLabel("RECENT DOWNLOADS", size: 11, weight: .semibold, color: .secondaryLabelColor),
+      makeLabel("RECENT DOWNLOADS", size: 11, weight: .semibold, color: Tint.quiet),
       spacerView(),
     ]
     if body.clearable { views.append(linkButton("Clear") { [body = self.body, press = self.press] in press(body.clear) }) }
@@ -229,7 +229,7 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
 
   private func makeList() -> NSView {
     if body.items.isEmpty {
-      let empty = makeLabel("No downloads yet", size: 13, color: .secondaryLabelColor)
+      let empty = makeLabel("No downloads yet", size: 13, color: Tint.quiet)
       let host = horizontalStack([empty])
       host.edgeInsets = NSEdgeInsets(top: 8, left: style.rowPadding, bottom: 8, right: style.rowPadding)
       return host
@@ -306,7 +306,7 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
   private func rowButton(symbol: String, tip: String, id: String) -> FlatButton {
     let button = FlatButton(
       symbolName: symbol, tip: tip, symbolSize: style.glyph, style: style, role: .download)
-    button.contentTintColor = .secondaryLabelColor
+    button.contentTintColor = Tint.quiet
     button.onPress = { [press = self.press] in press(id) }
     button.widthAnchor.constraint(equalToConstant: style.buttonSide).isActive = true
     button.heightAnchor.constraint(equalToConstant: style.buttonSide).isActive = true
@@ -327,18 +327,18 @@ final class DownloadsPanel: NSObject, NSTableViewDataSource, NSTableViewDelegate
       icon.heightAnchor.constraint(equalToConstant: style.fileIcon),
     ])
     let name = makeLabel(
-      item.name, size: 13, weight: .medium, color: item.exists ? .labelColor : .secondaryLabelColor)
+      item.name, size: 13, weight: .medium, color: item.exists ? .labelColor : Tint.quiet)
     if !item.exists {
       name.attributedStringValue = NSAttributedString(
         string: item.name,
         attributes: [
           .font: NSFont.systemFont(ofSize: 13, weight: .medium),
-          .foregroundColor: NSColor.secondaryLabelColor,
+          .foregroundColor: Tint.quiet,
           .strikethroughStyle: NSUnderlineStyle.single.rawValue,
         ])
     }
     let status = makeLabel(
-      item.status, size: 11, color: item.blocked ? .systemRed : .secondaryLabelColor)
+      item.status, size: 11, color: item.blocked ? .systemRed : Tint.quiet)
     var lines: [NSView] = [name, status]
     var bar: NSProgressIndicator?
     if let progress = item.progress {

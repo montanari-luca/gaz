@@ -158,15 +158,20 @@ pub(crate) fn host_surface_backing(
     radius: f32,
     p: &Palette,
 ) -> Option<AnyElement> {
-    p.glass.then(|| {
-        liquid_glass()
-            .id(glass_id)
-            .absolute()
-            .inset_0()
-            .corner_radius(px(radius))
-            .style(LiquidGlassStyle::Regular)
-            .tint(p.glass_panel_tint)
-            .into_any_element()
+    if p.glass {
+        return Some(
+            liquid_glass()
+                .id(glass_id)
+                .absolute()
+                .inset_0()
+                .corner_radius(px(radius))
+                .style(LiquidGlassStyle::Regular)
+                .tint(p.glass_panel_tint)
+                .into_any_element(),
+        );
+    }
+    crate::look::see_through_allowed().then(|| {
+        crate::primitives::controls::theme_backdrop_layer(radius, 0., p).into_any_element()
     })
 }
 

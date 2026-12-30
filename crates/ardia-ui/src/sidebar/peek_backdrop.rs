@@ -172,6 +172,7 @@ pub(crate) fn hover_card_surface(
                     .shadow_outside_only()
                     .child(
                         SidebarBackdrop::new("hover-card-backdrop", look, window, frame, radius)
+                            .see_through(look)
                             .painted(painted),
                     )
             },

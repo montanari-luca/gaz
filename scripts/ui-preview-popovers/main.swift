@@ -11,6 +11,10 @@ final class Preview: NSObject, NSApplicationDelegate {
   let downloads = NSPopover()
   let glass = NSButton(checkboxWithTitle: "Liquid Glass", target: nil, action: nil)
   let status = makeLabel("Sample data", color: .secondaryLabelColor)
+  var ground: PopoverGround {
+    let frost = PopoverInk(NSColor.white.withAlphaComponent(0.5))
+    return PopoverContent.ground(glass: glass.state == .on, frost: frost)
+  }
   var paused = false
   var cleared = false
   var allowed = false
@@ -98,7 +102,7 @@ final class Preview: NSObject, NSApplicationDelegate {
       more: "More")
     let panel = SitePanel(
       body: body, press: action, pressExtension: { id, _ in self.action(id) }, secondary: action)
-    show(site, panel.makeController(glass: glass.state == .on))
+    show(site, panel.makeController(ground: ground))
   }
 
   @objc func openDownloads() {
@@ -114,7 +118,7 @@ final class Preview: NSObject, NSApplicationDelegate {
     let panel = DownloadsPanel(
       body: DownloadsBody(items: items, clearable: !cleared, clear: "Clear", all: "All downloads"),
       press: action, secondary: action)
-    show(downloads, panel.makeController(glass: glass.state == .on))
+    show(downloads, panel.makeController(ground: ground))
   }
 
   func action(_ id: String) {
@@ -155,8 +159,11 @@ if CommandLine.arguments.contains("--check") {
     for panel in [preview.site, preview.downloads] {
       let host = panel.contentViewController!.view as! FilledView
       precondition(host.bounds.width == PopoverStyle.fallback(site: panel === preview.site).width && host.bounds.height > 0)
-      let transparent = PopoverContent.usesGlass(state == .on)
-      precondition(host.fill.alphaComponent == (transparent ? 0 : 1))
+      host.layoutSubtreeIfNeeded()
+      let blurs = host.subviews.compactMap { $0 as? NSVisualEffectView }
+      precondition(host.fill.alphaComponent == (preview.ground == .solid ? 1 : 0))
+      precondition(blurs.count == (preview.ground == .solid || preview.ground == .glass ? 0 : 1))
+      precondition(blurs.allSatisfy { $0.bounds == host.bounds })
     }
     let height = preview.downloads.contentSize.height
     preview.action("Clear")

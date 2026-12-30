@@ -7,7 +7,7 @@ impl SettingsWindowView {
     pub(super) fn aim_backdrop(&mut self, window: &Window) {
         let active = crate::window::looks_active(window);
         let now = motion_clock::now();
-        if !self.look.shows_glass_window() {
+        if !self.look.ground.see_through {
             self.backdrop.aim_gradients(Default::default());
             self.backdrop
                 .aim(sidebar_material(self.look.backdrop(active)), false, now);

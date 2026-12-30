@@ -95,7 +95,7 @@ struct NativePopoverProbe {
       body: body, press: { actions.append($0) },
       pressExtension: { id, _ in actions.append(id) },
       secondary: { actions.append($0) }, style: style)
-    let controller = panel.makeController(glass: false)
+    let controller = panel.makeController(ground: .solid)
     let root = controller.view
     root.layoutSubtreeIfNeeded()
     func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
@@ -132,7 +132,7 @@ struct NativePopoverProbe {
       precondition(item.path == "/report.pdf")
       checks.append(reply)
     }
-    let controller = panel.makeController(glass: false)
+    let controller = panel.makeController(ground: .solid)
     window.contentView = controller.view
     window.level = NSWindow.Level(rawValue: -1000000)
     window.alphaValue = 0
@@ -195,7 +195,7 @@ struct NativePopoverProbe {
       let body = try! JSONDecoder().decode(DownloadsBody.self, from: Data(disabled.utf8))
       let panel = DownloadsPanel(body: body, press: { _ in preconditionFailure() }, secondary: { _ in })
       panel.verify = { _, _ in preconditionFailure("ineligible row requested a drag") }
-      window.contentView = panel.makeController(glass: false).view
+      window.contentView = panel.makeController(ground: .solid).view
       window.contentView!.layoutSubtreeIfNeeded()
       send(.leftMouseDown)
       send(.leftMouseDragged, dx: 20)
@@ -215,10 +215,11 @@ struct NativePopoverProbe {
       let clearable = !live && state != "empty"
       let body = DownloadsBody(
         items: state == "empty" ? [] : [item], clearable: clearable, clear: "clear", all: "all")
-      for glass in [false, true] {
+      let frost = PopoverGround.frosted(PopoverInk(NSColor.white.withAlphaComponent(0.5)))
+      for ground in [PopoverGround.solid, frost, .glass] {
         var actions: [String] = []
         let panel = DownloadsPanel(body: body, press: { actions.append($0) }, secondary: { _ in })
-        let controller = panel.makeController(glass: glass)
+        let controller = panel.makeController(ground: ground)
         controller.view.layoutSubtreeIfNeeded()
         let children = views(controller.view)
         let rows = children.compactMap { $0 as? DownloadRow }
@@ -265,14 +266,14 @@ struct NativePopoverProbe {
       }
       let body = DownloadsBody(items: active, clearable: true, clear: "clear", all: "all")
       let panel = DownloadsPanel(body: body, press: { _ in }, secondary: { _ in })
-      window.contentViewController = panel.makeController(glass: false)
+      window.contentViewController = panel.makeController(ground: .solid)
       window.contentView!.layoutSubtreeIfNeeded()
       precondition(DownloadsPanel.rowsBuiltBeforeShowing <= count, "built active downloads twice")
     }
     let body = DownloadsBody(items: items, clearable: true, clear: "clear", all: "all")
     var actions: [String] = []
     let panel = DownloadsPanel(body: body, press: { actions.append($0) }, secondary: { _ in })
-    let controller = panel.makeController(glass: false)
+    let controller = panel.makeController(ground: .solid)
     window.contentViewController = controller
     window.level = NSWindow.Level(rawValue: -1000000)
     window.alphaValue = 0

@@ -36,12 +36,16 @@ pub fn window_ground(treatment: &WindowTreatment) -> WindowTreatment {
 }
 
 impl Look {
-    pub fn shows_glass_window(&self) -> bool {
-        self.glass && self.ground.see_through
+    pub fn panel_treatment(&self) -> WindowTreatment {
+        if self.ground.see_through {
+            self.ground.floating()
+        } else {
+            self.treatment.clone()
+        }
     }
 
     pub fn window_canvas(&self) -> Hsla {
-        if !self.shows_glass_window() {
+        if !self.ground.see_through {
             return self.p.canvas();
         }
         let card = self.p.card;
@@ -92,6 +96,7 @@ mod tests {
     const DARK_GLASS_OVER_WHITE: u8 = 94;
     const LIGHT_GLASS_OVER_BLACK: u8 = 174;
     const DARK_BLUR: [u8; 2] = [33, 182];
+    const DARK_BLUR_BEFORE: [u8; 2] = [24, 104];
     const LIGHT_BLUR: [u8; 2] = [137, 243];
     const CORNERS: [(f32, f32); 5] = [(0., 0.), (0.5, 0.5), (1., 1.), (0., 1.), (1., 0.)];
 
@@ -107,9 +112,15 @@ mod tests {
         })
     }
 
-    fn look_with(theme: Theme, style: &str) -> Look {
+    const STYLES: [&str; 2] = ["glass", "classic"];
+
+    fn looks(theme: &Theme) -> [Look; 2] {
+        STYLES.map(|style| look_with(theme.clone(), style, true))
+    }
+
+    fn look_with(theme: Theme, style: &str, blurs: bool) -> Look {
         note_liquid_glass_available(true);
-        note_blurs_behind_windows(true);
+        note_blurs_behind_windows(blurs);
         let mut state = BrowserState::default();
         Arc::make_mut(&mut state.settings).interface_style = match style {
             "glass" => ardia_state::settings::InterfaceStyle::Glass,
@@ -128,18 +139,25 @@ mod tests {
         RgbaColor::rgb8(level, level, level)
     }
 
-    fn assert_readable(look: &Look, ground: RgbaColor, on: &str) {
+    fn inks(look: &Look) -> [(&'static str, Hsla, f32); 6] {
         let p = &look.p;
-        let floors: [(&str, Hsla, f32); 6] = [
+        [
             ("text", p.text, 4.5),
             ("secondary text", p.text_secondary, 4.5),
             ("placeholder", p.placeholder, 4.5),
             ("address placeholder", p.command_placeholder, 4.5),
             ("supporting text", p.panel_text.supporting, 4.5),
             ("icon", p.icon, 3.0),
-        ];
-        for (name, ink, floor) in floors {
-            let shown = theme_color(ink).over(ground).contrast_ratio(ground);
+        ]
+    }
+
+    fn contrast(ink: Hsla, ground: RgbaColor) -> f32 {
+        theme_color(ink).over(ground).contrast_ratio(ground)
+    }
+
+    fn assert_readable(look: &Look, ground: RgbaColor, on: &str) {
+        for (name, ink, floor) in inks(look) {
+            let shown = contrast(ink, ground);
             assert!(
                 shown >= floor,
                 "{name} on {on} ({ground:?}), {:?} dark {}: {shown}",
@@ -151,7 +169,7 @@ mod tests {
 
     #[test]
     fn text_on_every_floating_panel_stays_readable_over_the_hardest_page() {
-        for look in themes().map(|theme| look_with(theme, "glass")) {
+        for look in themes().map(|theme| look_with(theme, "glass", true)) {
             let native = if look.dark {
                 grey(DARK_GLASS_OVER_WHITE)
             } else {
@@ -168,19 +186,70 @@ mod tests {
         }
     }
 
+    fn hardest_grounds(treatment: &WindowTreatment) -> Vec<RgbaColor> {
+        let blur = match (treatment.dark, treatment.see_through) {
+            (true, true) => DARK_BLUR,
+            (true, false) => DARK_BLUR_BEFORE,
+            (false, _) => LIGHT_BLUR,
+        };
+        blur.map(grey)
+            .into_iter()
+            .flat_map(|behind| CORNERS.map(|(x, y)| treatment.composite(x, y, behind).opaque()))
+            .collect()
+    }
+
+    #[test]
+    fn a_classic_panel_is_see_through_wherever_the_window_is_and_stays_readable() {
+        for theme in themes() {
+            let own = theme.custom.is_some();
+            let look = look_with(theme.clone(), "classic", true);
+            let solid = look_with(theme, "classic", false);
+            for look in [&look, &solid] {
+                let panel = look.panel_treatment();
+                assert_eq!(panel.see_through, look.ground.see_through);
+                assert_eq!(
+                    look.p.theme_backdrop,
+                    super::super::panel_backdrop(&panel),
+                    "panels and the tab switcher share one backdrop"
+                );
+            }
+            assert_eq!(solid.panel_treatment(), solid.treatment);
+            let shown = hardest_grounds(&look.panel_treatment());
+            if !own {
+                for ground in shown {
+                    assert_readable(&look, ground, "a Classic panel");
+                }
+                continue;
+            }
+            let before = hardest_grounds(&solid.treatment);
+            for ((name, ink, floor), (_, was, _)) in inks(&look).into_iter().zip(inks(&solid)) {
+                let worst = |ink, grounds: &[RgbaColor]| {
+                    grounds
+                        .iter()
+                        .map(|ground| contrast(ink, *ground))
+                        .fold(f32::MAX, f32::min)
+                };
+                let (shown, was) = (worst(ink, &shown), worst(was, &before));
+                assert!(
+                    shown >= floor.min(was),
+                    "{name} on {:?} with its own colors, dark {}: {was} solid, {shown} see-through",
+                    look.theme.family,
+                    look.dark
+                );
+            }
+        }
+    }
+
     #[test]
     fn text_in_settings_stays_readable_over_any_desktop() {
-        for look in themes().map(|theme| look_with(theme, "glass")) {
-            assert!(look.shows_glass_window());
+        for look in themes().flat_map(|theme| looks(&theme)) {
+            assert!(look.ground.see_through);
             let card = theme_color(look.window_canvas());
             let group = theme_color(look.p.group_fill);
-            let blur = if look.dark { DARK_BLUR } else { LIGHT_BLUR };
-            for behind in blur.map(grey) {
-                for (x, y) in CORNERS {
-                    let pane = card.over(look.ground.composite(x, y, behind)).opaque();
-                    assert_readable(&look, pane, "the pane");
-                    assert_readable(&look, group.over(pane).opaque(), "a group");
-                }
+            for ground in hardest_grounds(&look.ground) {
+                let pane = card.over(ground).opaque();
+                assert_readable(&look, pane, "the pane");
+                assert_readable(&look, group.over(pane).opaque(), "a group");
             }
         }
     }
@@ -188,23 +257,25 @@ mod tests {
     #[test]
     fn only_see_through_surfaces_strengthen_quiet_text_and_never_the_sidebar() {
         for theme in themes() {
-            let plain = look_with(theme.clone(), "classic");
-            let glass = look_with(theme, "glass");
-            assert!(!plain.shows_glass_window());
+            let plain = look_with(theme.clone(), "classic", false);
+            assert!(!plain.ground.see_through);
             assert_eq!(plain.window_canvas(), plain.p.canvas());
             let quiet = quiet_ink(plain.dark);
             assert!(plain.p.text_secondary.a < quiet);
-            assert_eq!(glass.p.text_secondary.a, quiet);
-            assert_eq!(glass.p.text, plain.p.text);
             let sidebar = |look: &Look| {
                 let p = &look.ink().p;
                 (p.text_secondary, p.text_tertiary, p.placeholder, p.text_tab)
             };
-            assert_eq!(
-                sidebar(&glass),
-                sidebar(&plain),
-                "the sidebar keeps its look"
-            );
+            for (style, shown) in STYLES.into_iter().zip(looks(&theme)) {
+                assert!(shown.window_canvas().a < 1., "{style}");
+                assert_eq!(shown.p.text_secondary.a, quiet, "{style}");
+                assert_eq!(shown.p.text, plain.p.text, "{style}");
+                assert_eq!(
+                    sidebar(&shown),
+                    sidebar(&plain),
+                    "{style}: the sidebar keeps its look"
+                );
+            }
         }
     }
 }

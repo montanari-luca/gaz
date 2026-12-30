@@ -333,17 +333,19 @@ impl Palette {
             glass_panel_tint: c(panel_glass_tint(theme, roles.panel, 0.0)),
             glass: false,
             theme_panel,
-            theme_backdrop: {
-                let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
-                crate::sidebar::peek_backdrop::peek_backdrop(
-                    treatment,
-                    true,
-                    nominal,
-                    crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
-                )
-            },
+            theme_backdrop: panel_backdrop(treatment),
         }
     }
+}
+
+fn panel_backdrop(treatment: &WindowTreatment) -> crate::sidebar::peek_backdrop::PeekBackdrop {
+    let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
+    crate::sidebar::peek_backdrop::peek_backdrop(
+        treatment,
+        true,
+        nominal,
+        crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -517,13 +519,13 @@ impl Look {
         if counted && ink.dark() != look.dark {
             ardia_telemetry::counts::count("sidebar_ink_flips");
         }
-        let shows_glass_window = look.shows_glass_window();
+        let see_through = look.ground.see_through;
         let sidebar = if ink != look.theme {
             Some(Look::painted(state, key, ink))
         } else {
-            shows_glass_window.then(|| look.clone())
+            see_through.then(|| look.clone())
         };
-        if shows_glass_window {
+        if see_through {
             see_through::strengthen_quiet_inks(&mut look.p);
         }
         if let Some(mut tinted) = sidebar {
@@ -556,12 +558,16 @@ impl Look {
         let glass = glass_shown(&state.settings, liquid_glass_available());
         p.glass_panel_tint = hsla(panel_glass_tint(&theme, theme.roles.panel, glass_tint));
         p.glass = glass;
+        let ground = window_ground(&treatment);
+        if ground.see_through {
+            p.theme_backdrop = panel_backdrop(&ground.floating());
+        }
         Look {
             glass_tint,
             key,
             high_contrast: theme.high_contrast_text,
             theme,
-            ground: window_ground(&treatment),
+            ground,
             treatment,
             p,
             dark,

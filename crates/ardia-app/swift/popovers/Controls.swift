@@ -12,6 +12,11 @@ enum Tint {
   static let tonalHover = dynamicColor(
     light: NSColor.black.withAlphaComponent(0.12), dark: NSColor.white.withAlphaComponent(0.16))
   static let rule = NSColor.labelColor.withAlphaComponent(0.12)
+  private static let readableOverBlur = dynamicColor(
+    light: NSColor.black.withAlphaComponent(0.64), dark: NSColor.white.withAlphaComponent(0.7))
+  static var quiet: NSColor {
+    NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? .secondaryLabelColor : readableOverBlur
+  }
 }
 
 func symbolImage(_ name: String, _ size: CGFloat = 14, _ weight: NSFont.Weight = .regular) -> NSImage? {
@@ -319,6 +324,14 @@ func makeActionTile(
   return tile
 }
 
+enum PopoverGround: Equatable {
+  case glass
+  case frosted(PopoverInk)
+  case solid
+
+  var fill: NSColor { self == .solid ? .windowBackgroundColor : .clear }
+}
+
 enum PopoverContent {
   static func heading(_ title: String) -> NSTextField {
     makeLabel(title, size: 13, weight: .semibold)
@@ -337,16 +350,40 @@ enum PopoverContent {
     return false
   }
 
-  static func fill(glass: Bool) -> NSColor {
-    usesGlass(glass) ? .clear : .windowBackgroundColor
+  static func ground(glass: Bool, frost: PopoverInk?) -> PopoverGround {
+    if usesGlass(glass) { return .glass }
+    let workspace = NSWorkspace.shared
+    guard let frost, !workspace.accessibilityDisplayShouldReduceTransparency,
+      !workspace.accessibilityDisplayShouldIncreaseContrast
+    else { return .solid }
+    return .frosted(frost)
   }
 
-  static func controller(body: NSView, glass: Bool, style: PopoverStyle, bottom: CGFloat? = nil) -> NSViewController {
+  static func controller(
+    body: NSView, ground: PopoverGround, style: PopoverStyle, bottom: CGFloat? = nil
+  ) -> NSViewController {
     let width = style.width
     let inset = style.inset
     let controller = NSViewController()
-    let host = FilledView(fill: fill(glass: glass), radius: 0)
+    let host = FilledView(fill: ground.fill, radius: 0)
     host.translatesAutoresizingMaskIntoConstraints = true
+    if case .frosted(let tint) = ground {
+      let blur = NSVisualEffectView()
+      blur.material = .hudWindow
+      blur.blendingMode = .behindWindow
+      blur.state = .active
+      let wash = FilledView(fill: tint.color, radius: 0)
+      for layer in [blur, wash] {
+        layer.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(layer)
+        NSLayoutConstraint.activate([
+          layer.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+          layer.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+          layer.topAnchor.constraint(equalTo: host.topAnchor),
+          layer.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+      }
+    }
     body.translatesAutoresizingMaskIntoConstraints = false
     host.addSubview(body)
     let content = host.safeAreaLayoutGuide

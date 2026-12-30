@@ -5319,8 +5319,13 @@ test("native popovers grow under their arrow only where macOS grows the content 
   );
   assert.match(
     controls,
-    /static func fill\(glass: Bool\) -> NSColor \{\s*usesGlass\(glass\) \? \.clear : \.windowBackgroundColor\s*\}/,
-    "without glass a popover keeps its own background on every macOS",
+    /var fill: NSColor \{ self == \.solid \? \.windowBackgroundColor : \.clear \}/,
+    "a solid popover keeps its own background on every macOS",
+  );
+  assert.match(
+    controls,
+    /if usesGlass\(glass\) \{ return \.glass \}[\s\S]*?accessibilityDisplayShouldReduceTransparency[\s\S]*?accessibilityDisplayShouldIncreaseContrast\s*else \{ return \.solid \}\s*return \.frosted\(frost\)/,
+    "without Liquid Glass a popover is still see-through, unless macOS asks for solid surfaces",
   );
   const uses = matches(popovers + controls, /hasFullSizeContent\s*=\s*([^\s}]+)/g);
   assert.deepEqual(uses, ["PopoverContent.fillsUnderArrow"], "fillsUnderArrow alone decides about full-size popovers");

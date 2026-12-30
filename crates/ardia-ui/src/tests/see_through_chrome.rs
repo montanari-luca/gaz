@@ -243,6 +243,102 @@ fn floating_panels_have_no_glass_with_reduce_transparency_or_the_classic_style(
     reduce_transparency(cx, false);
 }
 
+fn largest_frost(
+    browser: &Browser,
+    cx: &mut TestAppContext,
+) -> Option<(VisualEffectMaterial, f32)> {
+    cx.in_window(browser.handle.into(), |_, window, _| {
+        window
+            .rendered_scene()
+            .visual_effect_regions
+            .iter()
+            .filter(|region| region.blending == VisualEffectBlending::WithinWindow)
+            .max_by(|a, b| {
+                let area = |region: &gpui::VisualEffectRegion| {
+                    region.bounds.size.width.0 * region.bounds.size.height.0
+                };
+                area(a).total_cmp(&area(b))
+            })
+            .map(|region| {
+                (
+                    region.material,
+                    region.layers.as_ref().unwrap().tint.unwrap().a,
+                )
+            })
+    })
+}
+
+#[gpui::test]
+fn classic_panels_let_the_page_show_through_as_the_window_does_the_desktop(
+    cx: &mut TestAppContext,
+) {
+    for dark in [true, false] {
+        for (name, keys) in [
+            ("find bar", "cmd-f"),
+            ("tab search", "cmd-shift-a"),
+            ("downloads", "alt-cmd-l"),
+        ] {
+            let browser = open_bar(cx, true, "classic", dark);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            let panel = browser.view(cx, |view| view.look().panel_treatment());
+            assert!(panel.see_through);
+            let (material, tint) = largest_frost(&browser, cx).expect(name);
+            assert_eq!(
+                material,
+                VisualEffectMaterial::Raw(crate::sidebar::peek_backdrop::LIGHT_BACKDROP_MATERIAL),
+                "{name}, dark {dark}: the material that lets the page through"
+            );
+            assert!(
+                close(Some(tint), panel.base_tint.a),
+                "{name}, dark {dark}: {tint}"
+            );
+        }
+    }
+}
+
+#[gpui::test]
+fn the_extension_side_panel_shows_the_window_through_in_both_interface_styles(
+    cx: &mut TestAppContext,
+) {
+    for style in ["glass", "classic"] {
+        let browser = open_bar(cx, true, style, true);
+        browser.keys(cx, "escape");
+        browser.host.set_side_panel(
+            browser.window.clone(),
+            Some(crate::popovers::side_panel::SidePanelView {
+                extension_id: "a".into(),
+                title: "Alpha".into(),
+                icon: None,
+                view: None,
+                opened: 0,
+            }),
+        );
+        settle(&browser, cx);
+        let panel = browser.drawn(cx, "extension-side-panel");
+        let shows = cx.in_window(browser.handle.into(), |_, window, _| {
+            let panel = panel.scale(window.scale_factor());
+            let scene = window.rendered_scene();
+            let covers = |bounds: Bounds<ScaledPixels>| {
+                (bounds.size.width - panel.size.width).0.abs() <= 4.0 && bounds.intersects(&panel)
+            };
+            (
+                scene
+                    .liquid_glass_regions
+                    .iter()
+                    .any(|region| covers(region.bounds)),
+                scene
+                    .visual_effect_regions
+                    .iter()
+                    .any(|region| covers(region.bounds)),
+            )
+        });
+        assert_eq!(shows, (style == "glass", style == "classic"), "{style}");
+    }
+}
+
 #[gpui::test]
 fn the_new_tab_search_box_is_glass_before_and_after_it_opens(cx: &mut TestAppContext) {
     for dark in [true, false] {
@@ -333,7 +429,7 @@ fn settings_ground(cx: &mut TestAppContext, blurs: bool, style: &str) -> Setting
 }
 
 #[gpui::test]
-fn settings_show_the_desktop_only_with_the_glass_style_and_transparency_allowed(
+fn settings_show_the_desktop_in_both_interface_styles_unless_transparency_is_reduced(
     cx: &mut TestAppContext,
 ) {
     let solid = SettingsGround {
@@ -341,26 +437,31 @@ fn settings_show_the_desktop_only_with_the_glass_style_and_transparency_allowed(
         card: 1.0,
         navigation: 1.0,
     };
-    let shown = settings_ground(cx, true, "glass");
-    assert!(shown.blurs_the_desktop, "{shown:?}");
-    for wash in [shown.card, shown.navigation] {
-        assert!((0.4..0.8).contains(&wash), "{shown:?}");
+    for style in ["glass", "classic"] {
+        let shown = settings_ground(cx, true, style);
+        assert!(shown.blurs_the_desktop, "{style}: {shown:?}");
+        for wash in [shown.card, shown.navigation] {
+            assert!((0.4..0.8).contains(&wash), "{style}: {shown:?}");
+        }
     }
-    assert_eq!(settings_ground(cx, true, "classic"), solid, "classic");
     reduce_transparency(cx, true);
-    assert_eq!(settings_ground(cx, true, "glass"), solid, "reduced");
+    for style in ["glass", "classic"] {
+        assert_eq!(settings_ground(cx, true, style), solid, "{style} reduced");
+    }
     reduce_transparency(cx, false);
 }
 
 #[gpui::test]
 fn settings_stay_solid_where_the_window_cannot_blur(cx: &mut TestAppContext) {
-    let shown = settings_ground(cx, false, "glass");
-    assert_eq!(
-        shown,
-        SettingsGround {
-            blurs_the_desktop: false,
-            card: 1.0,
-            navigation: 1.0,
-        }
-    );
+    for style in ["glass", "classic"] {
+        assert_eq!(
+            settings_ground(cx, false, style),
+            SettingsGround {
+                blurs_the_desktop: false,
+                card: 1.0,
+                navigation: 1.0,
+            },
+            "{style}"
+        );
+    }
 }
