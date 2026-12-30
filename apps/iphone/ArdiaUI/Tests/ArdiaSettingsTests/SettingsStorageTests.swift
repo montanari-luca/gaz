@@ -62,9 +62,9 @@ import Testing
 @Suite struct SettingsRoutesTests {
   @Test func rootRowsFollowOffersInOneList() {
     let all = SettingsRootRow.rows(SettingsOffers(experimental: true)).map(\.page)
-    #expect(all == [.sync, .general, .appearance, .tabs, .search, .privacy, .passwords, .siteSettings, .pictureInPicture])
+    #expect(all == [.sync, .general, .appearance, .tabs, .search, .privacy, .passwords, .authenticator, .siteSettings, .pictureInPicture])
     let bare = SettingsRootRow.rows(SettingsOffers(sync: false, pictureInPicture: false)).map(\.page)
-    #expect(bare == [.general, .appearance, .tabs, .search, .privacy, .siteSettings])
+    #expect(bare == [.general, .appearance, .tabs, .search, .privacy, .authenticator, .siteSettings])
     #expect(SettingsPage.siteSettings.title == "Site Settings")
     #expect(SettingsPage(name: "notifications") == .notifications)
     #expect(SettingsPage(name: "privacy") == .privacy)
@@ -79,7 +79,9 @@ import Testing
     }
     #expect(results("  ") == SettingsRootRow.rows(services.offers).map(\.page))
     #expect(results("  ENGINE  search ") == [.searchEngine, .search, .search])
-    #expect(results("google") == [.searchEngine])
+    #expect(results("google") == [.authenticator, .searchEngine])
+    #expect(results("google authenticator") == [.authenticator])
+    #expect(results("2fa codes") == [.authenticator])
     #expect(results("site searches") == [.siteSearches])
     #expect(results("clear history") == [.clearData, .privacy])
     #expect(results("glass clarity") == [.appearance])

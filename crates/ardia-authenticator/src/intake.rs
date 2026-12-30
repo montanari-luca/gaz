@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
-use ardia_otp::formats::{LARGEST_FILE, Source};
+use ardia_otp::formats::Source;
 use ardia_otp::{Account, Draft, Imported, Skipped, backup, formats, google};
-use ardia_ui::authenticator::{AuthenticatorProblem as Problem, Found, Preview};
 use zeroize::Zeroizing;
 
-use crate::authenticator::{pictures, told, why_not};
+use crate::model::{Found, Preview, Problem};
+use crate::{told, why_not};
 
 #[derive(Default)]
 pub struct Intake {
@@ -46,19 +46,6 @@ pub fn left_out(skipped: Vec<Skipped>) -> Vec<(String, &'static str)> {
         .collect()
 }
 
-pub fn read_file(path: &std::path::Path) -> Result<Zeroizing<Vec<u8>>, Problem> {
-    use std::io::Read as _;
-    let file = std::fs::File::open(path).map_err(|_| Problem::CouldNotRead)?;
-    let mut bytes = Zeroizing::new(Vec::new());
-    file.take(LARGEST_FILE as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Problem::CouldNotRead)?;
-    match bytes.len() > LARGEST_FILE {
-        true => Err(Problem::TooMany),
-        false => Ok(bytes),
-    }
-}
-
 impl Intake {
     pub fn take_text(&mut self, text: &str, known: &[Account]) -> Result<Taken, Problem> {
         let mut parts = Zeroizing::new(String::new());
@@ -86,32 +73,36 @@ impl Intake {
 
     pub fn take_file(
         &mut self,
-        bytes: Zeroizing<Vec<u8>>,
+        bytes: &[u8],
         path: PathBuf,
         known: &[Account],
     ) -> Result<Taken, Problem> {
-        if backup::looks_like_backup(&bytes) {
+        if backup::looks_like_backup(bytes) {
             self.locked_backup = Some((bytes.to_vec(), path));
             return Ok(Taken::BackupLocked);
         }
-        if pictures::is_picture(&bytes) {
-            let taken = self.take_picture(&bytes, known)?;
-            return Ok(match taken {
-                Taken::Read(preview) => Taken::Read(self.keep_file(preview, path)),
-                Taken::BackupLocked => Taken::BackupLocked,
-            });
-        }
-        let read = formats::read(&bytes).map_err(told)?;
+        let read = formats::read(bytes).map_err(told)?;
         let preview = self.keep(read, known);
         Ok(Taken::Read(self.keep_file(preview, path)))
     }
 
-    pub fn take_picture(&mut self, bytes: &[u8], known: &[Account]) -> Result<Taken, Problem> {
-        let links = pictures::setup_links_in(bytes).ok_or(Problem::CouldNotRead)?;
+    pub fn take_links(&mut self, links: &[String], known: &[Account]) -> Result<Taken, Problem> {
         if links.is_empty() {
             return Err(Problem::NothingFound);
         }
         self.take_text(&Zeroizing::new(links.join("\n")), known)
+    }
+
+    pub fn take_picture(
+        &mut self,
+        links: &[String],
+        path: PathBuf,
+        known: &[Account],
+    ) -> Result<Taken, Problem> {
+        Ok(match self.take_links(links, known)? {
+            Taken::Read(preview) => Taken::Read(self.keep_file(preview, path)),
+            Taken::BackupLocked => Taken::BackupLocked,
+        })
     }
 
     pub fn open_backup(&mut self, password: &str, known: &[Account]) -> Result<Preview, Problem> {

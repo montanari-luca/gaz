@@ -55,6 +55,8 @@ pub enum CoreEvent {
         pending: u64,
     },
     SyncViewChanged,
+    AuthenticatorChanged,
+    AuthenticatorEdited,
     SyncNeedsAttention {
         reason: SyncAttention,
     },

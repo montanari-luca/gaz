@@ -11,6 +11,7 @@ use crate::authenticator::face::{account_face, account_lines, icon_slot, two_lin
 use crate::authenticator::offer::{CodeOffer, OfferedAccount, OfferedCodes, offer_place};
 use crate::authenticator::{
     self, AuthenticatorAnswer, AuthenticatorCall, AuthenticatorProblem, AuthenticatorReply,
+    problem_text,
 };
 use crate::i18n::{t, tf};
 use crate::msg::Msg;
@@ -382,7 +383,8 @@ impl BrowserWindowView {
             return self.open_authenticator(window, cx);
         }
         let now = motion_clock::now_ms();
-        let toast = crate::popovers::toast::toast(problem.text(), ToastKind::Info, None, now);
+        let toast =
+            crate::popovers::toast::toast(problem_text(&problem), ToastKind::Info, None, now);
         self.push_toast(toast, window, cx);
     }
 }

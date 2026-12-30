@@ -5677,7 +5677,7 @@ test("Mobile core changes lock step skips desktop-only Cargo.lock churn and trig
   writeFileSync(join(dir, "rust-toolchain.toml"), '[toolchain]\nchannel = "1.100.0"\n');
   writeFileSync(join(dir, "Cargo.toml"), '[workspace]\nresolver = "2"\nmembers = []\n');
   const roots = [
-    "ardia-mobile", "ardia-flight-recorder", "ardia-browsing-core", "ardia-content-rules", "ardia-mobile-store",
+    "ardia-mobile", "ardia-flight-recorder", "ardia-authenticator", "ardia-fs", "ardia-otp", "ardia-browsing-core", "ardia-content-rules", "ardia-mobile-store",
     "ardia-mobile-sync", "ardia-mobile-ux", "ardia-omnibox", "ardia-sync-merge",
     "ardia-sync-protocol", "ardia-theme", "ardia-uniffi-bindgen",
     "ardia-ffi", "ardia-import-ffi", "ardia-import-core", "ardia-sync-core", "ardia-crypto",

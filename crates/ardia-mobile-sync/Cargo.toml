@@ -9,6 +9,7 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
+ardia-authenticator.workspace = true
 ardia-sync-core = { workspace = true, features = ["rustcrypto"] }
 ardia-sync-merge.workspace = true
 ardia-sync-protocol.workspace = true
@@ -21,6 +22,7 @@ tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
 zeroize.workspace = true
 
 [dev-dependencies]
+ardia-otp = { workspace = true, features = ["rustcrypto"] }
 proptest = "1"
 tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time"] }
 

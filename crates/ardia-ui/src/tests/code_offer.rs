@@ -6,7 +6,7 @@ use super::support::{Browser, popover};
 use crate::authenticator::offer::{CodeOffer, OfferedAccount, OfferedCodes};
 use crate::authenticator::{
     AuthenticatorAnswer, AuthenticatorCall, AuthenticatorProblem, AuthenticatorView, DeviceUnlock,
-    DeviceUnlockState, Phase,
+    DeviceUnlockState, Phase, problem_text,
 };
 use crate::site::model::SelectionRect;
 
@@ -154,6 +154,6 @@ fn a_code_that_could_not_be_filled_says_what_to_do(cx: &mut TestAppContext) {
         .map(|toast| toast.message.clone());
     assert_eq!(
         said.collect::<Vec<_>>(),
-        [AuthenticatorProblem::CouldNotFill.text()]
+        [problem_text(&AuthenticatorProblem::CouldNotFill)]
     );
 }

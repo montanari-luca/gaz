@@ -1,5 +1,6 @@
 #if os(iOS)
 import ArdiaDesign
+import ArdiaShell
 import SwiftUI
 
 struct SyncPage: View {
@@ -329,8 +330,8 @@ struct ScannerCover: View {
   var body: some View {
     ZStack {
       Color.black.ignoresSafeArea()
-      if state == .scanning || state == .rejected, PhraseScanner.isAvailable {
-        PhraseScanner(onCode: onCode).ignoresSafeArea()
+      if state == .scanning || state == .rejected, CodeScanner.isAvailable {
+        CodeScanner(longest: PhraseScanner.longestCode, onCode: onCode).ignoresSafeArea()
       }
       switch state {
       case .scanning, .rejected:
@@ -393,19 +394,6 @@ struct ScannerCover: View {
       Button(action, action: run).buttonStyle(.glass).controlSize(.large)
     }
     .padding(Spacing.large)
-  }
-}
-
-nonisolated struct FinderCorners: Shape {
-  func path(in rect: CGRect) -> Path {
-    let arm = rect.width * 0.18
-    var path = Path()
-    for (corner, dx, dy) in [(CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0), (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0)] {
-      path.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
-      path.addLine(to: corner)
-      path.addLine(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
-    }
-    return path.strokedPath(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
   }
 }
 #endif

@@ -1,5 +1,6 @@
 #if os(iOS)
 import ArdiaDesign
+import ArdiaShell
 import SwiftUI
 
 struct DefaultBrowserPage: View {
@@ -81,6 +82,21 @@ struct PasswordsPage: View {
     }
     .animation(reduceMotion ? nil : Motion.layout.animation, value: state.enabled)
     .settingsChrome(SettingsPage.passwords.title)
+  }
+}
+
+struct AuthenticatorPage: View {
+  @Environment(\.authenticatorSettings) private var authenticatorSettings
+
+  var body: some View {
+    Group {
+      if let authenticatorSettings {
+        authenticatorSettings.view()
+      } else {
+        ContentUnavailableView(SettingsPage.authenticator.title, systemImage: "lock.shield")
+      }
+    }
+    .settingsChrome(SettingsPage.authenticator.title)
   }
 }
 

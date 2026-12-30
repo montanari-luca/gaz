@@ -999,7 +999,8 @@
         "packages/core-rs/crates/ardia-otp/src/tests/formats.rs#fn files_that_are_not_exports_are_named_as_such",
         "packages/core-rs/crates/ardia-otp/src/tests/formats.rs#fn apple_passwords_gives_codes_and_ignores_passwords",
         "crates/ardia-app/src/authenticator/pictures.rs#pub fn setup_links_in(",
-        "crates/ardia-app/src/authenticator/tests/desk.rs#fn nothing_is_read_while_it_is_locked_and_locking_forgets_what_was_read"
+        "crates/ardia-app/src/authenticator/tests/desk.rs#fn nothing_is_read_while_it_is_locked_and_locking_forgets_what_was_read",
+        "apps/iphone/ArdiaUI/Sources/ArdiaAuthenticator/Model/PictureCodes.swift"
       ],
       "detected": false
     },
@@ -1024,7 +1025,9 @@
         "crates/ardia-app/src/authenticator/tests/code_pages.rs#fn a_page_can_only_describe_a_box_of_a_believable_size(",
         "crates/ardia-app/src/authenticator/tests/filling.rs#fn a_page_that_left_gets_nothing(",
         "crates/ardia-app/src/authenticator/tests/filling.rs#fn nothing_is_run_on_a_site_no_code_belongs_to(",
-        "crates/ardia-ui/src/authenticator/offer.rs#pub fn offer_place("
+        "crates/ardia-ui/src/authenticator/offer.rs#pub fn offer_place(",
+        "apps/iphone/ArdiaUI/Sources/ArdiaWeb/Passwords/CodeField.swift#static func parse(",
+        "apps/iphone/ArdiaUI/Tests/ArdiaWebTests/CodeFieldTests.swift#an answer from another site or in another shape is thrown away"
       ],
       "detected": false
     },
@@ -2262,11 +2265,11 @@
       "count": 2
     },
     {
-      "id": "rust-sync-adapter:ardia-sync/src/adapters/authenticator.rs#AuthenticatorAdapter",
+      "id": "rust-sync-adapter:ardia-authenticator/src/sync.rs#AuthenticatorAdapter",
       "source": "sync",
       "guard": "Two-factor accounts and key slots arrive as ciphertext and are saved without being opened. Record keys must hold ids of the exact length and alphabet, a vault of another version is neither read nor written, an account only opens under its own vault key and id, and a password slot's cost is bounded before it is stretched. A missing account counts as deleted only when this device recorded the deletion",
       "checks": [
-        "crates/ardia-sync/src/adapters/authenticator.rs#impl Adapter for AuthenticatorAdapter",
+        "crates/ardia-authenticator/src/sync.rs#impl Adapter for AuthenticatorAdapter",
         "packages/core-rs/crates/ardia-otp/src/synced.rs#pub fn read(text",
         "packages/core-rs/crates/ardia-otp/src/synced.rs#fn vault_of",
         "packages/core-rs/crates/ardia-otp/src/synced.rs#pub fn receive",

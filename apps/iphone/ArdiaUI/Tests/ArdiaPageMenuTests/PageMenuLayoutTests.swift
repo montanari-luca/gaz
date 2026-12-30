@@ -82,6 +82,13 @@ import Testing
     #expect(!items.contains(.addToHomeScreen))
   }
 
+  @Test func authenticatorOpensAfterTheMenuClosesAndStaysInPrivateTabs() {
+    #expect(PageMenuLayout.groups(for: facts { $0.offersAuthenticator = true }) == [[.copyLinkAsMarkdown, .authenticator, .openInApp, .siteSettings]])
+    #expect(rows(facts { $0.offersAuthenticator = true; $0.isPrivate = true }).contains(.authenticator))
+    #expect(!rows(facts()).contains(.authenticator))
+    #expect(PageMenuLayout.closesMenu(.openAuthenticator) && PageMenuLayout.runsAfterDismissal(.openAuthenticator))
+  }
+
   @Test func startPageHasNoRows() {
     #expect(PageMenuLayout.groups(for: facts { $0.isWebPage = false }).isEmpty)
   }

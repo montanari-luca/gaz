@@ -45,6 +45,7 @@ nonisolated public enum PageMenuLayout {
     guard facts.isWebPage else { return [] }
     var rows: [PageMenuRow] = [.copyLinkAsMarkdown]
     if facts.offersPasswords { rows.append(.fillPassword) }
+    if facts.offersAuthenticator { rows.append(.authenticator) }
     rows.append(.openInApp)
     if facts.offersDefaultBrowser { rows.append(.openInDefaultBrowser) }
     if facts.summarizeOffered, !facts.isLoading { rows.append(.summarize) }
@@ -79,7 +80,7 @@ nonisolated public enum PageMenuLayout {
   public static func closesMenu(_ action: PageMenuAction) -> Bool {
     switch action {
     case .stop, .copyLink, .copyLinkAsMarkdown, .togglePin, .setNightShade, .setZoom, .revoke, .toggleReadingList: false
-    case .back, .forward, .reload, .editAddress, .reader, .find, .share, .summarize, .send, .setBlockers, .fillPassword,
+    case .back, .forward, .reload, .editAddress, .reader, .find, .share, .summarize, .send, .setBlockers, .fillPassword, .openAuthenticator,
       .translate, .print, .addToHomeScreen, .openInApp, .openInDefaultBrowser, .setDesktopSite,
       .popOutVideo, .hideDistractingItems, .showHiddenItems:
       true
@@ -88,7 +89,7 @@ nonisolated public enum PageMenuLayout {
 
   public static func runsAfterDismissal(_ action: PageMenuAction) -> Bool {
     switch action {
-    case .reader, .find, .share, .print, .summarize, .fillPassword, .editAddress, .addToHomeScreen,
+    case .reader, .find, .share, .print, .summarize, .fillPassword, .openAuthenticator, .editAddress, .addToHomeScreen,
       .hideDistractingItems:
       true
     default: false

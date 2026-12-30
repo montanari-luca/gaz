@@ -61,6 +61,7 @@ public struct LaunchOptions: Hashable, Sendable {
     case "readingList": .library(.readingList)
     case "downloads": .library(.downloads)
     case "pageMenu": .pageMenu
+    case "authenticator": .authenticator
     case let name where name.hasPrefix("settings:"): settingsPage(String(name.dropFirst("settings:".count)))
     default: nil
     }

@@ -1,6 +1,13 @@
+#[cfg(target_os = "android")]
+use libc::__errno as errno;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use libc::__errno_location as errno;
+#[cfg(target_os = "ios")]
+use libc::__error as errno;
+
 pub fn clear_errno() {
     unsafe {
-        *libc::__errno_location() = 0;
+        *errno() = 0;
     }
 }
 

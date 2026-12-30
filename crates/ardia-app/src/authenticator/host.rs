@@ -61,13 +61,13 @@ impl AppCoordinator {
         let data_dir = self.config.data_dir.as_ref()?;
         let desk = self.authenticator.get_or_init(|| {
             let keeper = Keeper::new(
-                Files::beside(data_dir),
+                Box::new(Files::beside(data_dir)),
                 Box::new(SystemMarkKeys(SecretStore::for_instance(
                     Some(data_dir),
                     self.config.scratch,
                 ))),
                 device_lock::system(),
-                self.clock(),
+                Box::new(self.clock()),
                 Cost::default(),
             );
             Arc::new(Desk::new(keeper, Cost::default()))

@@ -12,6 +12,7 @@ use crate::keys::{SyncKeys, is_tag};
 use crate::store::{LocalFile, LocalStore};
 use crate::vault::{Limits, Vault};
 use actions::saved;
+use ardia_authenticator::sync::SyncedVault;
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
 use ardia_sync_merge::{Millis, TransportError};
 use host::{EngineHost, SealedRead, read_fresh, read_sealed, write_sealed};
@@ -253,6 +254,10 @@ impl SyncEngine {
         } else {
             FolderCheck::NoSyncData
         }
+    }
+
+    pub fn share_codes(&mut self, codes: Option<Arc<dyn SyncedVault>>) {
+        self.companion.share_codes(codes);
     }
 
     pub fn device_id(&self) -> &str {

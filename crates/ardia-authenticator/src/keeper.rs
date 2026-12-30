@@ -5,19 +5,17 @@ use std::time::{Duration, Instant, SystemTime};
 use ardia_otp::sites::{self, Match};
 use ardia_otp::vault::Added;
 use ardia_otp::{Account, Code, Cost, Draft, Error, Vault, VaultKey, kdf};
-use ardia_ui::authenticator::{
-    AuthenticatorProblem as Problem, DeviceUnlock, DeviceUnlockState, LockAfter,
-    OtherAuthenticator, Phase,
-};
 use parking_lot::Mutex;
 use zeroize::Zeroizing;
 
-use crate::authenticator::device_lock::{DeviceLock, DeviceRefusal, Readiness};
-use crate::authenticator::files::{DeviceDoc, DeviceKey, Files, SavedVault};
-use crate::authenticator::marks::{MarkKey, MarkKeys};
-use crate::authenticator::told;
-use crate::authenticator::tries::Tries;
-use crate::clock::Clock;
+use crate::device_lock::{DeviceLock, DeviceRefusal, Readiness};
+use crate::marks::{MarkKey, MarkKeys};
+use crate::model::{
+    DeviceUnlock, DeviceUnlockState, LockAfter, OtherAuthenticator, Phase, Problem,
+};
+use crate::storage::{DeviceDoc, DeviceKey, SavedVault, Storage};
+use crate::tries::Tries;
+use crate::{Time, told};
 
 mod erasing;
 mod synced;
@@ -72,10 +70,10 @@ pub enum Offer {
 }
 
 pub struct Keeper {
-    files: Files,
+    files: Box<dyn Storage>,
     marks: Box<dyn MarkKeys>,
     device: Option<Arc<dyn DeviceLock>>,
-    clock: Clock,
+    clock: Box<dyn Time>,
     cost: Cost,
     writing: Mutex<()>,
     writing_device: Mutex<()>,
@@ -94,10 +92,10 @@ fn refused(refusal: DeviceRefusal, name: &'static str) -> Problem {
 
 impl Keeper {
     pub fn new(
-        files: Files,
+        files: Box<dyn Storage>,
         marks: Box<dyn MarkKeys>,
         device: Option<Arc<dyn DeviceLock>>,
-        clock: Clock,
+        clock: Box<dyn Time>,
         cost: Cost,
     ) -> Keeper {
         Keeper {
@@ -129,6 +127,7 @@ impl Keeper {
             return;
         }
         let stored = match self.files.read_vault() {
+            SavedVault::NotNow => return,
             SavedVault::Missing => Stored::Missing,
             SavedVault::Damaged => Stored::Damaged,
             SavedVault::TooNew => Stored::TooNew,

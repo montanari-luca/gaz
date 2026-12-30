@@ -11,6 +11,9 @@ doctest = false
 crate-type = ["staticlib", "lib"]
 
 [dependencies]
+ardia-authenticator.workspace = true
+ardia-fs.workspace = true
+ardia-otp = { workspace = true, features = ["rustcrypto"] }
 ardia-flight-recorder.workspace = true
 ardia-browsing-core.workspace = true
 ardia-content-rules.workspace = true

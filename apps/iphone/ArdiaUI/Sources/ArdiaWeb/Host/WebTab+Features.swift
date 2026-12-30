@@ -50,6 +50,8 @@ extension WebTab {
     let scale = CGFloat(state.zoom.scale)
     if let webView, webView.pageScale != scale { webView.pageScale = scale }
     installPinchToSummarize()
+    forgetCodeField()
+    watchForCodes()
   }
 
   public func zoom(_ change: PageZoomChange) {

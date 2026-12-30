@@ -2,7 +2,9 @@
 
 Gaz keeps the accounts that make two-factor codes and shows their codes once it is unlocked. `packages/core-rs/crates/ardia-otp`
 holds the codes, the encryption, the import and export formats and the site matching for every platform.
-`crates/ardia-app/src/authenticator/` is the desktop host and `crates/ardia-ui/src/authenticator/` the panel and dialogs.
+`crates/ardia-authenticator` holds locking, saving and syncing for every app. `crates/ardia-app/src/authenticator/` is the
+desktop host and `crates/ardia-ui/src/authenticator/` its panel and dialogs. The phones reach the same code through
+`crates/ardia-mobile/src/authenticator.rs`; the iPhone screens are in `apps/iphone/ArdiaUI/Sources/ArdiaAuthenticator`.
 
 ## 1. What protects what
 
@@ -48,14 +50,15 @@ If both the password and the recovery key are lost, the accounts can't be recove
 | --- | --- |
 | Mac | A Secure Enclave key that only a currently enrolled fingerprint releases (`biometryCurrentSet`). The Mac's password doesn't open it |
 | Windows | A Windows Hello key signs a random challenge, and the vault key is sealed under that signature. Hello also accepts the Windows PIN |
+| iPhone | The same as the Mac, with Face ID or Touch ID. The iPhone's passcode doesn't open it |
 | Linux | None: its fingerprint check answers yes or no and can't protect a key |
 
-If the fingerprints change, the shortcut turns off until the authenticator password is typed.
+If the fingerprints or faces change, the shortcut turns off until the authenticator password is typed.
 
 ## 3. Locking
 
 It locks after 5 minutes without use (adjustable), when Gaz quits, and on a Mac when the screen locks or the Mac
-sleeps. Windows and Linux report neither event yet (`tracked:#13149`), so there the idle delay does the work.
+sleeps. Windows and Linux report neither event yet (`tracked:#13149`), so there the idle delay does the work. The iPhone app also locks as soon as it goes to the background.
 
 Time spent asleep counts towards the delay. Every request for a code checks the delay first, so nothing is shown between
 the computer waking and the timer firing. On Linux, whose timers stop during sleep, the vault key can stay in memory
@@ -74,7 +77,7 @@ whether a given site is in the list. Turning site suggestions off removes both.
 
 A copied code, key or recovery key is marked private, so clipboard managers that respect the mark skip it. It is
 cleared after 30 seconds if it is still what the clipboard holds. Copying something else first leaves the newer copy
-alone.
+alone. On iPhone the copy expires by itself after 30 seconds and never reaches the other devices' clipboards.
 
 ## 6. Files
 
@@ -85,7 +88,9 @@ overwritten.
 ## 7. Offering and filling a code on a page
 
 `crates/ardia-app/src/authenticator/filling.rs` runs `code_field.js` in an isolated world, only on a page whose address
-matches a saved account. The script answers when a code box appears, moves, fills up or goes, so nothing polls.
+matches a saved account. The script answers when a code box appears, moves, fills up or goes, so nothing polls. The
+iPhone runs the same script from `ArdiaWeb/Host/WebTab+Codes.swift` and shows the suggestion at the bottom of the page,
+where it offers passwords.
 
 - **What counts as a code box:** `autocomplete="one-time-code"`, a field whose name or label says so, or a row of six to
   eight one-digit boxes. Fields for cards, coupons, postcodes, recovery codes and phone numbers are left out.
@@ -130,4 +135,4 @@ Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#t
 ## 10. Not done yet
 
 - Code boxes inside another site's embedded frame aren't noticed. The panel covers those.
-- The phone apps, and opening `otpauth://` links from other apps.
+- The Android app, and opening `otpauth://` links from other apps.

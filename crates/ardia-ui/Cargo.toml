@@ -18,6 +18,7 @@ path = "preview.rs"
 required-features = ["preview"]
 
 [dependencies]
+ardia-authenticator.workspace = true
 ardia-dev-dylib = { workspace = true, optional = true }
 ardia-theme.workspace = true
 ardia-state.workspace = true

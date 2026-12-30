@@ -9,6 +9,7 @@ use crate::companion::state::{CompanionState, Num};
 use crate::companion::view::{data_owner, default_profile_id, live_profiles};
 use crate::host::{Host, HostTransport};
 use crate::js;
+use ardia_authenticator::sync::{AuthenticatorAdapter, SyncedVault, bring_back_missed};
 use ardia_sync_merge::scope::log_payload;
 use ardia_sync_merge::{
     Adapter, Clock, IndexMap, LogFile, Millis, ScopeOptions, SyncScopeArgs, TransportError,
@@ -193,21 +194,24 @@ pub(super) fn scopes_run(
     work: &Shared,
     input: &CycleInput,
     run: &mut Run,
+    codes: Option<Arc<dyn SyncedVault>>,
 ) -> Result<(), TransportError> {
     let ghosts: Vec<String> = c.ghosts.iter().map(|g| g.id.clone()).collect();
     let device = run.device.clone();
     let now = float(run.now);
-    run.scope(
-        c,
-        APP,
-        vec![Box::new(DeviceAdapter::new(
-            &device,
-            &input.name,
-            run.retiring,
-            &ghosts,
-        ))],
-        false,
-    )?;
+    let mut app: Vec<Box<dyn Adapter>> = vec![Box::new(DeviceAdapter::new(
+        &device,
+        &input.name,
+        run.retiring,
+        &ghosts,
+    ))];
+    if let Some(codes) = codes.filter(|_| !run.retiring)
+        && let Some(adapter) = AuthenticatorAdapter::new(codes)
+    {
+        bring_back_missed(c.scopes.entry(APP.to_owned()).or_default());
+        app.push(Box::new(adapter));
+    }
+    run.scope(c, APP, app, false)?;
     prune_queued_logins(c, work, now);
     if run.retiring {
         let profile_scopes: Vec<String> = c

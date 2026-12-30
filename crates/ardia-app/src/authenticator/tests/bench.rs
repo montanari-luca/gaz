@@ -93,12 +93,12 @@ impl Bench {
 
     pub fn started(&self) -> Keeper {
         let keeper = Keeper::new(
-            Files::beside(self.dir.path()),
+            Box::new(Files::beside(self.dir.path())),
             Box::new(SystemMarkKeys(SecretStore::isolated(
                 self.dir.path().to_path_buf(),
             ))),
             Some(self.fake.clone()),
-            self.clock.clone(),
+            Box::new(self.clock.clone()),
             CHEAP,
         );
         keeper.load();

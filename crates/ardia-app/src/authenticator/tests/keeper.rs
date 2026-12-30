@@ -1,3 +1,4 @@
+use ardia_authenticator::storage::Storage as _;
 use ardia_ui::authenticator::{
     AuthenticatorProblem as Problem, DeviceUnlockState, LockAfter, Phase,
 };

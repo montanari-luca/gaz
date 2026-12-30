@@ -11,6 +11,7 @@ doctest = false
 [dependencies]
 ardia-platform.workspace = true
 ardia-fs.workspace = true
+ardia-authenticator.workspace = true
 ardia-otp.workspace = true
 ardia-sync-protocol.workspace = true
 ardia-theme.workspace = true

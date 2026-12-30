@@ -21,6 +21,7 @@ nonisolated public enum SheetRoute: Hashable, Sendable, Codable, Identifiable {
   case archive
   case spaces
   case passwordsPicker
+  case authenticator
   case share(url: String)
 
   public var id: String {
@@ -31,6 +32,7 @@ nonisolated public enum SheetRoute: Hashable, Sendable, Codable, Identifiable {
     case .archive: "archive"
     case .spaces: "spaces"
     case .passwordsPicker: "passwordsPicker"
+    case .authenticator: "authenticator"
     case .share(let url): "share:" + url
     }
   }
@@ -38,7 +40,7 @@ nonisolated public enum SheetRoute: Hashable, Sendable, Codable, Identifiable {
   public var isRestorable: Bool {
     switch self {
     case .settings, .library, .archive, .spaces: true
-    case .pageMenu, .passwordsPicker, .share: false
+    case .pageMenu, .passwordsPicker, .authenticator, .share: false
     }
   }
 }

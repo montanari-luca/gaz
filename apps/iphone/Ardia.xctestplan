@@ -62,6 +62,14 @@
       "parallelizable": true,
       "target": {
         "containerPath": "container:ArdiaUI",
+        "identifier": "ArdiaAuthenticatorTests",
+        "name": "ArdiaAuthenticatorTests"
+      }
+    },
+    {
+      "parallelizable": true,
+      "target": {
+        "containerPath": "container:ArdiaUI",
         "identifier": "ArdiaSystemTests",
         "name": "ArdiaSystemTests"
       }

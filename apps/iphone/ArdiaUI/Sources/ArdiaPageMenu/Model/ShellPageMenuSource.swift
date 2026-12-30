@@ -20,6 +20,7 @@ final class ShellPageMenuSource: PageMenuSource {
       site: SiteFacts(host: host, zoomPercent: info?.zoomPercent ?? 100, desktopSite: info?.isDesktopSite ?? false))
     facts.tabID = tab.id
     facts.canPopOutVideo = isWeb && model?.pageCommands?.canPopOutVideo == true
+    facts.offersAuthenticator = isWeb
     facts.site.offersBlockers = false
     facts.site.offersNightShade = false
     return facts
@@ -29,6 +30,7 @@ final class ShellPageMenuSource: PageMenuSource {
     guard let model else { return }
     switch action {
     case .popOutVideo: model.pageCommands?.popOutVideo()
+    case .openAuthenticator: model.send(.present(.authenticator))
     case .editAddress:
       model.editAddress(model.selectedTab?.url ?? "", incognito: model.selectedTab?.isPrivate ?? false)
     case .setDesktopSite(let on): model.pageCommands?.setDesktopSite(on)

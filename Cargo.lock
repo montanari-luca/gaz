@@ -268,6 +268,7 @@ version = "0.3.0"
 dependencies = [
  "anstream",
  "anyhow",
+ "ardia-authenticator",
  "ardia-crypto",
  "ardia-dev-dylib",
  "ardia-engine",
@@ -366,6 +367,20 @@ dependencies = [
  "tempfile",
  "windows-sys 0.61.2",
  "x11rb",
+]
+
+[[package]]
+name = "ardia-authenticator"
+version = "0.3.0"
+dependencies = [
+ "ardia-crypto",
+ "ardia-otp",
+ "ardia-sync-merge",
+ "log",
+ "parking_lot",
+ "serde",
+ "serde_json",
+ "zeroize",
 ]
 
 [[package]]
@@ -576,15 +591,18 @@ dependencies = [
 name = "ardia-mobile"
 version = "0.3.0"
 dependencies = [
+ "ardia-authenticator",
  "ardia-browsing-core",
  "ardia-content-rules",
  "ardia-ffi",
  "ardia-flight-recorder",
+ "ardia-fs",
  "ardia-import-ffi",
  "ardia-mobile-store",
  "ardia-mobile-sync",
  "ardia-mobile-ux",
  "ardia-omnibox",
+ "ardia-otp",
  "ardia-sync-core",
  "ardia-theme",
  "parking_lot",
@@ -620,6 +638,8 @@ dependencies = [
 name = "ardia-mobile-sync"
 version = "0.3.0"
 dependencies = [
+ "ardia-authenticator",
+ "ardia-otp",
  "ardia-sync-core",
  "ardia-sync-merge",
  "ardia-sync-protocol",
@@ -792,6 +812,7 @@ dependencies = [
 name = "ardia-sync"
 version = "0.3.0"
 dependencies = [
+ "ardia-authenticator",
  "ardia-engine",
  "ardia-fs",
  "ardia-mobile-sync",
@@ -933,6 +954,7 @@ name = "ardia-ui"
 version = "0.3.0"
 dependencies = [
  "anyhow",
+ "ardia-authenticator",
  "ardia-browsing-core",
  "ardia-dev-dylib",
  "ardia-engine",

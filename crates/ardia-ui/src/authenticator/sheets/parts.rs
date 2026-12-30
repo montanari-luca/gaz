@@ -2,6 +2,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled
 
 use super::fields::Field;
 use super::{AuthenticatorSheets, Sheet};
+use crate::authenticator::problem_text;
 use crate::look::Palette;
 use crate::primitives::controls::{ButtonKind, PushButton, text_field};
 use crate::primitives::sheets::{Dialog, dialog_actions, dialog_title, sheet_label, sheet_message};
@@ -97,7 +98,7 @@ impl AuthenticatorSheets {
     }
 
     pub(super) fn problem_line(&self, p: &Palette) -> Option<AnyElement> {
-        let words = self.problem.as_ref()?.text();
+        let words = problem_text(self.problem.as_ref()?);
         (!words.is_empty()).then(|| {
             sheet_message(p.destructive, "authenticator-problem", words).into_any_element()
         })

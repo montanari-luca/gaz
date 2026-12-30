@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use ardia_ui::authenticator::AuthenticatorProblem as Problem;
+use crate::model::Problem;
 
 const FREE: u32 = 5;
 const LONGEST_WAIT: Duration = Duration::from_secs(300);

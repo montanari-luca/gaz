@@ -41,6 +41,7 @@ public final class PageState {
   public internal(set) var zoom = PageZoom.standard
   public internal(set) var isDesktopSite = false
   public internal(set) var loginOffer: LoginOffer?
+  public internal(set) var codeField: CodeField?
   public internal(set) var saveOffer: SaveOffer?
   public internal(set) var summary: SummaryPhase?
   #if canImport(UIKit)

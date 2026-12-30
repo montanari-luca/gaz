@@ -99,6 +99,7 @@ nonisolated public struct PageMenuFacts: Hashable, Sendable {
   public var offersDefaultBrowser: Bool
   public var sync: PageMenuSync
   public var site: SiteFacts
+  public var offersAuthenticator = false
   public var hasApp = false
   public var canPopOutVideo = false
   public var canHideItems = false
@@ -171,6 +172,7 @@ nonisolated public enum PageMenuAction: Hashable, Sendable {
   case send(deviceID: String)
   case setBlockers(Bool)
   case fillPassword
+  case openAuthenticator
   case translate
   case print
   case addToHomeScreen

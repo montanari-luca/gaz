@@ -7,7 +7,7 @@ use ardia_otp::{Cost, Draft, Generator, Vault};
 use ardia_state::sync_engine::scope::{Adapter, ScopeState};
 use parking_lot::Mutex;
 
-use super::{AuthenticatorAdapter, SavedVault, SyncedVault};
+use super::{AuthenticatorAdapter, SyncedVault, VaultToSync};
 use crate::adapters::tests_support::{MemoryTransport, run_cycle};
 
 const CHEAP: Cost = Cost {
@@ -30,12 +30,12 @@ struct Kept {
 struct Keeper(Mutex<Kept>);
 
 impl SyncedVault for Keeper {
-    fn saved(&self) -> SavedVault {
+    fn saved(&self) -> VaultToSync {
         let kept = self.0.lock();
         match &kept.vault {
-            _ if kept.unreadable => SavedVault::Unreadable,
-            Some(vault) => SavedVault::Vault(Box::new(vault.clone())),
-            None => SavedVault::Nothing,
+            _ if kept.unreadable => VaultToSync::Unreadable,
+            Some(vault) => VaultToSync::Vault(Box::new(vault.clone())),
+            None => VaultToSync::Nothing,
         }
     }
 

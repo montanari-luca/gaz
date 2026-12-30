@@ -74,7 +74,7 @@ fn options(now: i64, prefix: char) -> EngineOptions {
     }
 }
 
-fn browsing(name: &str) -> LocalBrowsing {
+pub(crate) fn browsing(name: &str) -> LocalBrowsing {
     LocalBrowsing {
         device_name: name.into(),
         tabs: Some(vec![LocalTabRecord {
@@ -108,7 +108,7 @@ fn mac_log(keys: &SyncKeys, folder: &MemoryFolder, scope: &str, seq: u64, ops: &
     );
 }
 
-fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
+pub(crate) fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
     let folder = Arc::new(MemoryFolder::new());
     let entropy = entropy(seed);
     let keys = SyncKeys::from_entropy(&entropy).unwrap();
@@ -130,7 +130,7 @@ fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
     (folder, entropy)
 }
 
-fn phone(
+pub(crate) fn phone(
     device: &str,
     folder: Arc<MemoryFolder>,
     store: Arc<MemoryStore>,

@@ -2,6 +2,7 @@ use super::adapters::Titles;
 use crate::clock;
 use crate::host::Host;
 use crate::js;
+use ardia_authenticator::sync::SyncedVault;
 use ardia_sync_merge::{
     IndexMap, LogFile, Millis, ScopeState, canonical, js_json, restore_journal,
 };
@@ -9,6 +10,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Num(pub f64);
@@ -313,17 +315,35 @@ pub struct Saved {
     pub saved: bool,
 }
 
+#[derive(Default)]
+struct SharedCodes(Option<Arc<dyn SyncedVault>>);
+
+impl std::fmt::Debug for SharedCodes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SharedCodes({})", self.0.is_some())
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Companion {
     pub(crate) loaded: Option<CompanionState>,
     saved_json: String,
     saved_print: String,
     view_json: String,
+    codes: SharedCodes,
 }
 
 impl Companion {
     pub fn new() -> Companion {
         Companion::default()
+    }
+
+    pub fn share_codes(&mut self, codes: Option<Arc<dyn SyncedVault>>) {
+        self.codes = SharedCodes(codes);
+    }
+
+    pub(crate) fn codes(&self) -> Option<Arc<dyn SyncedVault>> {
+        self.codes.0.clone()
     }
 
     pub fn state(&self) -> Option<&CompanionState> {

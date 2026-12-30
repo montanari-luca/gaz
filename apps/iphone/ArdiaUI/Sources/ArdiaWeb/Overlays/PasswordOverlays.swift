@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import ArdiaDesign
+import ArdiaShell
 import SwiftUI
 import UIKit
 
@@ -141,8 +142,8 @@ public struct LoginOfferPill: ViewModifier {
       }
       .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = nil }
       .overlay(alignment: .bottom) {
-        if let offer = tab.state.loginOffer, !LoginOfferPlacement.isCovered(tabID: tab.id, peekSourceID: tab.session?.peek?.sourceID) {
-          PasswordFillPill(offer: offer, fill: { tab.fill($0) }, dismiss: { tab.dismissLoginOffer() })
+        if !LoginOfferPlacement.isCovered(tabID: tab.id, peekSourceID: tab.session?.peek?.sourceID) {
+          pill
             .padding(sides)
             .padding(.bottom, padding)
             .animation(Motion.layout.animation(reduceMotion: reduceMotion), value: padding)
@@ -150,19 +151,25 @@ public struct LoginOfferPill: ViewModifier {
         }
       }
   }
+
+  @ViewBuilder private var pill: some View {
+    let codes = tab.codeOffer
+    if codes != .nothing, let field = tab.state.codeField {
+      CodeFillPill(
+        offer: codes, site: AuthenticatorSite.name(of: field.origin), unlock: { tab.unlockCodes() }, fill: { tab.fillCode($0) }, dismiss: { tab.dismissCodeOffer() })
+    } else if let offer = tab.state.loginOffer {
+      PasswordFillPill(offer: offer, fill: { tab.fill($0) }, dismiss: { tab.dismissLoginOffer() })
+    }
+  }
 }
 
-struct PasswordFillPill: View {
+private struct PasswordFillPill: View {
   let offer: LoginOffer
   let fill: (SavedLogin) -> Void
   let dismiss: () -> Void
 
-  @State private var offset = SpringAnimator(0, scale: 100)
-  @State private var dragBase: Double?
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
   var body: some View {
-    Group {
+    SwipeAwayPill(dismiss: dismiss) {
       if offer.logins.count == 1, let only = offer.logins.first {
         Button { fill(only) } label: { label }
       } else {
@@ -178,20 +185,72 @@ struct PasswordFillPill: View {
         } label: { label }
       }
     }
-    .buttonStyle(.glass)
-    .buttonBorderShape(.capsule)
-    .controlSize(.large)
-    .offset(y: offset.value)
-    .opacity(1 - min(max(offset.value / OverlayMetrics.pillExit, 0), 1))
-    .simultaneousGesture(swipeDown)
-    .accessibilityAction(named: String(localized: "Not Now"), dismiss)
   }
 
-  private var label: some View {
-    Label(offer.title, systemImage: "key.fill")
+  private var label: some View { PillLabel(title: offer.title, systemImage: "key.fill") }
+}
+
+private struct CodeFillPill: View {
+  let offer: AuthenticatorOffer
+  let site: String
+  let unlock: () -> Void
+  let fill: (AuthenticatorMatch) -> Void
+  let dismiss: () -> Void
+
+  var body: some View {
+    SwipeAwayPill(dismiss: dismiss) {
+      switch offer {
+      case .nothing: EmptyView()
+      case .locked:
+        Button(action: unlock) { PillLabel(title: String(localized: "Unlock to Fill Code"), systemImage: "lock.shield.fill") }
+      case .accounts(let matches):
+        if matches.count == 1, let only = matches.first {
+          Button { fill(only) } label: { PillLabel(title: CodeOfferCopy.fill(only, on: site), systemImage: "lock.shield.fill") }
+        } else {
+          Menu {
+            Section(site) {
+              ForEach(matches) { match in
+                Button(CodeOfferCopy.row(match)) { fill(match) }
+              }
+            }
+          } label: {
+            PillLabel(title: String(localized: "Fill Code"), systemImage: "lock.shield.fill")
+          }
+        }
+      }
+    }
+  }
+}
+
+private struct PillLabel: View {
+  let title: String
+  let systemImage: String
+
+  var body: some View {
+    Label(title, systemImage: systemImage)
       .textRole(.body).fontWeight(.medium)
       .lineLimit(1)
       .frame(minWidth: OverlayMetrics.pillMinimumWidth)
+  }
+}
+
+private struct SwipeAwayPill<Content: View>: View {
+  let dismiss: () -> Void
+  @ViewBuilder let content: Content
+
+  @State private var offset = SpringAnimator(0, scale: 100)
+  @State private var dragBase: Double?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Group { content }
+      .buttonStyle(.glass)
+      .buttonBorderShape(.capsule)
+      .controlSize(.large)
+      .offset(y: offset.value)
+      .opacity(1 - min(max(offset.value / OverlayMetrics.pillExit, 0), 1))
+      .simultaneousGesture(swipeDown)
+      .accessibilityAction(named: String(localized: "Not Now"), dismiss)
   }
 
   private var swipeDown: some Gesture {

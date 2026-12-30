@@ -221,6 +221,7 @@ impl Companion {
         now: Millis,
     ) -> Result<CycleOutput, CompanionError> {
         let (now, passed) = (input.now.unwrap_or(now), host.passed_ms());
+        let codes = self.codes();
         let c = self.state_mut()?;
         let history_removed = removals_of(c);
         let visits_due = due_of(c);
@@ -255,7 +256,7 @@ impl Companion {
         let scopes_before = c.scopes.len();
         let seen_before = seen_by_device(c);
         let work = take_work(c);
-        let outcome = scopes_run(c, &work, input, &mut run);
+        let outcome = scopes_run(c, &work, input, &mut run, codes);
         put_work(c, &work);
         if let Err(err) = outcome {
             self.clear_view();

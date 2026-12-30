@@ -18,7 +18,7 @@ use crate::coordinator::AppCoordinator;
 use crate::file_arms::Document;
 use crate::page_world::{PageWorld, evaluate_in_world, evaluate_waiting};
 
-const DETECTOR: &str = include_str!("code_field.js");
+const DETECTOR: &str = ardia_authenticator::CODE_FIELD_SCRIPT;
 const WORLD: PageWorld = PageWorld {
     name: "ardia-codes",
     deadline: Duration::from_secs(10),

@@ -24,6 +24,7 @@ ardia-platform.workspace = true
 ardia-state.workspace = true
 ardia-crypto = { workspace = true, features = ["rustcrypto", "ed25519"] }
 ardia-update-core = { workspace = true, features = ["rustcrypto"] }
+ardia-authenticator.workspace = true
 ardia-otp = { workspace = true, features = ["rustcrypto", "qr"] }
 ardia-engine.workspace = true
 ardia-engine-ipc.workspace = true

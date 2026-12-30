@@ -37,6 +37,7 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
   case blockingTrackers = "blocking.trackers"
   case blockingCookieBanners = "blocking.cookieBanners"
   case pageSummaries = "pageSummaries.enabled"
+  case authenticatorSync = "authenticator.sync"
   case talkToMe = "talkToMe.enabled"
   case talkToMeVoice = "talkToMe.voice"
   case talkToMeSpeed = "talkToMe.speed"
@@ -67,6 +68,7 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
     case .clearDataOnExit: .bool(false)
     case .blockingAds, .blockingTrackers, .blockingCookieBanners: .bool(true)
     case .pageSummaries: .bool(true)
+    case .authenticatorSync: .bool(true)
     case .talkToMe: .bool(false)
     case .talkToMeVoice: .text("Harper")
     case .talkToMeSpeed: .number(1)

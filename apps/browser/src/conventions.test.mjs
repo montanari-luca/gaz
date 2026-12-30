@@ -1563,6 +1563,7 @@ if (ARGS.includes("--expired")) {
       "LinkRow.swift .draggableLink( cleaned",
       "LinkRow.swift ShareLink( cleaned",
       "LinkRow.swift draggable( cleaned",
+      "LiveAuthenticator.swift .setItems(",
       "LiveServices.swift UIActivityViewController(",
       "LiveServices.swift share(text: S",
       "LiveServices.swift share(text: S",

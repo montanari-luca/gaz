@@ -2,11 +2,11 @@ use std::sync::atomic::Ordering;
 
 use ardia_otp::vault::Added;
 use ardia_otp::{Vault, synced};
-use ardia_sync::adapters::authenticator::SavedVault;
-use ardia_ui::authenticator::{AuthenticatorProblem as Problem, OtherAuthenticator};
 
 use super::{Keeper, State, Stored};
-use crate::authenticator::told;
+use crate::model::{OtherAuthenticator, Problem};
+use crate::sync::VaultToSync;
+use crate::told;
 
 pub(super) fn other_shown(state: &State) -> Option<OtherAuthenticator> {
     let (Stored::Ready(ours), Some(other)) = (&state.stored, &state.other) else {
@@ -23,14 +23,14 @@ impl Keeper {
         self.edited.swap(false, Ordering::AcqRel)
     }
 
-    pub fn saved_for_sync(&self) -> SavedVault {
+    pub fn saved_for_sync(&self) -> VaultToSync {
         self.load();
         let state = self.state.lock();
         match &state.stored {
-            _ if state.leaving_sync => SavedVault::Unreadable,
-            Stored::Ready(vault) => SavedVault::Vault(vault.clone()),
-            Stored::Missing => SavedVault::Nothing,
-            Stored::Unread | Stored::Damaged | Stored::TooNew => SavedVault::Unreadable,
+            _ if state.leaving_sync => VaultToSync::Unreadable,
+            Stored::Ready(vault) => VaultToSync::Vault(vault.clone()),
+            Stored::Missing => VaultToSync::Nothing,
+            Stored::Unread | Stored::Damaged | Stored::TooNew => VaultToSync::Unreadable,
         }
     }
 

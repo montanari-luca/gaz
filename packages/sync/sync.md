@@ -737,6 +737,9 @@ share.
 - **Leaving the other one out** removes its records. A device that still has it keeps it and offers to combine.
 - **Deleting the codes on a device** also turns syncing them off there. The other devices keep theirs.
 - **An unreadable file, or one from a newer Gaz,** sends and takes nothing.
+- **A phone that had codes switched off, or an older version of the app,** takes everything it missed the next time it
+  syncs them. The phone engine drops waiting records it has no adapter for, so the codes adapter compares each record with
+  the last one it applied (`bring_back_missed`).
 - Tests walk every order of adding, deleting, syncing, combining, changing the password and restoring an older file, on two
   and three devices.
 

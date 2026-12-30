@@ -48,6 +48,9 @@ public final class WebTab: NSObject {
   var zapEdits = 0
   var hasInstalledZap = false
   var loginArmed = LoginArming()
+  var codeWatch: Task<Void, Never>?
+  var codeFill: Task<Void, Never>?
+  var codeFieldAside = false
   var readerTask: Task<Void, Never>?
   var summaryTask: Task<Void, Never>?
   var edgeSwipe: PastHistorySwipe?
@@ -738,6 +741,7 @@ public final class WebTab: NSObject {
     view.scrollView.delegate = nil
     view.configuration.userContentController.removeScriptMessageHandler(forName: PageScripts.mediaHandler, contentWorld: .world(name: PageScripts.mediaWorldName))
     view.configuration.userContentController.removeScriptMessageHandler(forName: ElementZapScript.handler, contentWorld: .world(name: ElementZapScript.worldName))
+    forgetCodeField()
     zapTask?.cancel()
     if state.zap != nil { state.zap = nil }
     if !isPrivate {

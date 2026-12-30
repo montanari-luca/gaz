@@ -1,6 +1,6 @@
 use ardia_otp::vault::{Made, VaultKey};
 use ardia_otp::{Vault, synced};
-use ardia_sync::adapters::authenticator::SavedVault;
+use ardia_sync::adapters::authenticator::VaultToSync;
 use ardia_ui::authenticator::{
     AuthenticatorCall as Call, AuthenticatorProblem as Problem, DeviceUnlockState, Phase, Secret,
 };
@@ -26,7 +26,7 @@ fn other_draft(issuer: &str) -> ardia_otp::Draft {
 
 fn saved(keeper: &Keeper) -> Vault {
     match keeper.saved_for_sync() {
-        SavedVault::Vault(vault) => *vault,
+        VaultToSync::Vault(vault) => *vault,
         _ => panic!("no vault"),
     }
 }
@@ -41,7 +41,7 @@ fn a_device_without_codes_takes_the_ones_it_is_sent_and_stays_locked() {
     let bench = Bench::new();
     let keeper = bench.keeper();
     let (vault, _) = other_vault(5, &["GitHub", "Vercel"]);
-    assert!(matches!(keeper.saved_for_sync(), SavedVault::Nothing));
+    assert!(matches!(keeper.saved_for_sync(), VaultToSync::Nothing));
     assert!(keeper.take_synced(None, vault.clone()));
     assert_eq!(keeper.shown().phase, Phase::Locked);
     assert_eq!(keeper.create(PASSWORD, 9), Err(Problem::Stopped));
@@ -189,7 +189,7 @@ fn deleting_the_codes_here_neither_deletes_nor_fetches_them_through_sync() {
         delete(&keeper).unwrap();
         assert_eq!(keeper.shown().phase, Phase::Missing);
         assert!(keeper.is_leaving_sync());
-        assert!(matches!(keeper.saved_for_sync(), SavedVault::Unreadable));
+        assert!(matches!(keeper.saved_for_sync(), VaultToSync::Unreadable));
         assert!(!keeper.take_synced(None, vault.clone()));
         keeper.left_sync();
         assert!(keeper.take_synced(None, vault));
@@ -211,7 +211,7 @@ fn what_sync_brings_reaches_the_screen() {
     let app = App::start();
     let shared = app.app.authenticator_for_sync().unwrap();
     let (vault, _) = other_vault(5, &["GitHub"]);
-    assert!(matches!(shared.saved(), SavedVault::Nothing));
+    assert!(matches!(shared.saved(), VaultToSync::Nothing));
     assert!(shared.replace(None, vault));
     let locked = |app: &crate::coordinator::AppCoordinator| {
         (app.authenticator_view()?.phase == Phase::Locked).then_some(())

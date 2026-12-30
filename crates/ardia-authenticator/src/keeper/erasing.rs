@@ -1,8 +1,7 @@
-use ardia_ui::authenticator::AuthenticatorProblem as Problem;
-
 use super::{Keeper, Stored};
-use crate::authenticator::files::DeviceDoc;
-use crate::authenticator::tries::Tries;
+use crate::model::Problem;
+use crate::storage::DeviceDoc;
+use crate::tries::Tries;
 
 impl Keeper {
     pub fn erase(&self, password: &str) -> Result<(), Problem> {

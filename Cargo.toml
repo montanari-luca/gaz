@@ -21,6 +21,7 @@ members = [
   "crates/ardia-profile",
   "crates/ardia-shell",
   "crates/ardia-sync-merge",
+  "crates/ardia-authenticator",
   "crates/ardia-browsing-core",
   "crates/ardia-sync-protocol",
   "crates/ardia-omnibox",
@@ -91,6 +92,7 @@ ardia-flight-recorder = { path = "crates/ardia-flight-recorder" }
 ardia-profile = { path = "crates/ardia-profile" }
 ardia-shell = { path = "crates/ardia-shell" }
 ardia-sync-merge = { path = "crates/ardia-sync-merge" }
+ardia-authenticator = { path = "crates/ardia-authenticator" }
 ardia-browsing-core = { path = "crates/ardia-browsing-core" }
 ardia-sync-protocol = { path = "crates/ardia-sync-protocol" }
 ardia-omnibox = { path = "crates/ardia-omnibox" }

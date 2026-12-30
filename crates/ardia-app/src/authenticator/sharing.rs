@@ -2,7 +2,7 @@ use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 use ardia_otp::Vault;
-use ardia_sync::adapters::authenticator::{SavedVault, SyncedVault};
+use ardia_sync::adapters::authenticator::{SyncedVault, VaultToSync};
 
 use crate::authenticator::desk::Desk;
 use crate::coordinator::AppCoordinator;
@@ -26,7 +26,7 @@ impl Shared {
 }
 
 impl SyncedVault for Shared {
-    fn saved(&self) -> SavedVault {
+    fn saved(&self) -> VaultToSync {
         self.desk.keeper.saved_for_sync()
     }
 

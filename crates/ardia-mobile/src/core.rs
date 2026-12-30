@@ -17,6 +17,7 @@ use ardia_mobile_store::{
 
 use parking_lot::Mutex;
 
+use crate::authenticator::Codes;
 use crate::cancel::CancelToken;
 use crate::delivery::Desk;
 use crate::error::{CoreError, CoreResult, InvalidReason};
@@ -138,6 +139,7 @@ pub(crate) struct Inner {
     pub(crate) omnibox: Arc<OmniboxState>,
     pub(crate) desk: Desk,
     pub(crate) exit_clear: Mutex<ExitClear>,
+    pub(crate) codes: Mutex<Option<Arc<Codes>>>,
     legacy_expo_db: Option<PathBuf>,
 }
 
@@ -256,6 +258,7 @@ impl Core {
             omnibox: Arc::clone(&omnibox),
             desk,
             exit_clear: Mutex::default(),
+            codes: Mutex::default(),
             legacy_expo_db,
         });
         omnibox.attach(&inner);
@@ -385,6 +388,7 @@ impl Core {
     }
 
     pub async fn close(&self) -> CoreResult<()> {
+        self.inner.lock_codes();
         let store = Arc::clone(&self.inner.store);
         let omnibox = Arc::clone(&self.inner.omnibox);
         let closed = self

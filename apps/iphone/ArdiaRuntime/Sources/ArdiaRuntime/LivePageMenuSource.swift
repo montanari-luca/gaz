@@ -115,6 +115,7 @@ public final class LivePageMenuSource: PageMenuSource {
       )
     )
     facts.tabID = tab.id
+    facts.offersAuthenticator = true
     facts.canPopOutVideo = isWeb && model.pageCommands?.canPopOutVideo == true
     facts.site.offersBlockers = !blockers.inherited
     facts.hasApp = model.pageCommands?.pageHasApp ?? false
@@ -185,6 +186,8 @@ public final class LivePageMenuSource: PageMenuSource {
       } catch { return }
     case .fillPassword:
       model.send(.present(.passwordsPicker))
+    case .openAuthenticator:
+      model.send(.present(.authenticator))
     case .translate:
       translate()
     case .addToHomeScreen:

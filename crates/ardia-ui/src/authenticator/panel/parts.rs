@@ -1,6 +1,6 @@
 use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div};
 
-use crate::authenticator::AuthenticatorProblem;
+use crate::authenticator::{AuthenticatorProblem, problem_text};
 use crate::look::Palette;
 use crate::primitives::controls::spinner;
 use crate::primitives::icons::{Icon, icon};
@@ -69,7 +69,7 @@ pub fn waiting(p: &Palette) -> AnyElement {
 }
 
 pub fn problem(problem: Option<&AuthenticatorProblem>, p: &Palette) -> Option<AnyElement> {
-    let words = problem.map(AuthenticatorProblem::text)?;
+    let words = problem.map(problem_text)?;
     (!words.is_empty())
         .then(|| sheet_message(p.destructive, "authenticator-problem", words).into_any_element())
 }

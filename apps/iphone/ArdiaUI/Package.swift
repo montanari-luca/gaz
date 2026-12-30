@@ -22,6 +22,7 @@ let features = [
   "ArdiaPageMenu",
   "ArdiaSettings",
   "ArdiaOnboarding",
+  "ArdiaAuthenticator",
 ]
 
 let phonon: Target.Dependency = .product(name: "ptts", package: "xn-ptts")
@@ -60,6 +61,7 @@ let testTargets: [Target] = [
   .testTarget(name: "ArdiaPageMenuTests", dependencies: ["ArdiaPageMenu", "ArdiaShell"], swiftSettings: strict),
   .testTarget(name: "ArdiaSettingsTests", dependencies: ["ArdiaSettings", "ArdiaShell", "ArdiaTestSupport"], swiftSettings: strict),
   .testTarget(name: "ArdiaOnboardingTests", dependencies: ["ArdiaOnboarding", "ArdiaShell"], swiftSettings: strict),
+  .testTarget(name: "ArdiaAuthenticatorTests", dependencies: ["ArdiaAuthenticator", "ArdiaShell"], swiftSettings: strict),
   .testTarget(name: "ArdiaSystemTests", dependencies: ["ArdiaSystem", "ArdiaIntegration", "ArdiaShell", "ArdiaTestSupport"], swiftSettings: strict),
   .testTarget(name: "ArdiaWebTests", dependencies: ["ArdiaWeb", "ArdiaShell", "ArdiaTestSupport"], swiftSettings: strict),
   .testTarget(name: "ArdiaDuoTests", dependencies: ["ArdiaDuo", "ArdiaShell", "ArdiaDesign"], swiftSettings: strict),

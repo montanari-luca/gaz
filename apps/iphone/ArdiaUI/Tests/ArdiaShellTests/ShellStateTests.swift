@@ -113,7 +113,7 @@ struct ShellStateTests {
     #expect(!state.isOnboarding)
   }
 
-  @Test(arguments: [SheetRoute.pageMenu, .passwordsPicker, .share(url: "x")])
+  @Test(arguments: [SheetRoute.pageMenu, .passwordsPicker, .authenticator, .share(url: "x")])
   func `transient sheets are not restored`(route: SheetRoute) {
     #expect(!route.isRestorable)
     #expect(ShellRestoration(surface: .start, sheet: route, onboardingStep: nil).sheet == nil)

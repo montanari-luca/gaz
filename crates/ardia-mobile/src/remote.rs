@@ -243,6 +243,7 @@ pub enum SettingKey {
     MyFilters,
     TranslateLanguage,
     PageSummaries,
+    AuthenticatorSync,
     TalkToMe,
     TalkToMeVoice,
     TalkToMeSpeed,

@@ -100,6 +100,16 @@ impl std::fmt::Debug for Clock {
     }
 }
 
+impl ardia_authenticator::Time for Clock {
+    fn now(&self) -> Instant {
+        Clock::now(self)
+    }
+
+    fn wall(&self) -> SystemTime {
+        Clock::wall(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

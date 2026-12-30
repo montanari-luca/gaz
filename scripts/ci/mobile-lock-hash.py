@@ -13,6 +13,9 @@ except ModuleNotFoundError:
 MOBILE_ROOT_CRATES = (
     "ardia-mobile",
     "ardia-flight-recorder",
+    "ardia-authenticator",
+    "ardia-fs",
+    "ardia-otp",
     "ardia-browsing-core",
     "ardia-content-rules",
     "ardia-mobile-store",

@@ -23,6 +23,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   case syncWords
   case defaultBrowser
   case passwords
+  case authenticator
   case about
   case licenses
   case notifications
@@ -50,6 +51,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     "syncWords": .syncWords,
     "defaultBrowser": .defaultBrowser,
     "passwords": .passwords,
+    "authenticator": .authenticator,
     "about": .about,
     "licenses": .licenses,
     "notifications": .notifications,
@@ -109,6 +111,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .syncWords: String(localized: "Recovery Phrase")
     case .defaultBrowser: String(localized: "Default Browser")
     case .passwords: String(localized: "Passwords")
+    case .authenticator: String(localized: "Authenticator")
     case .about: String(localized: "About Gaz")
     case .licenses: String(localized: "Open Source Licenses")
     case .notifications: String(localized: "Notifications")
@@ -122,6 +125,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .general: ("gearshape.fill", "neutral")
     case .privacy: ("hand.raised.fill", "blue")
     case .passwords: ("key.fill", "green")
+    case .authenticator: ("lock.shield.fill", "green")
     case .tabs: ("square.on.square.fill", "orange")
     case .appearance: ("circle.lefthalf.filled", "indigo")
     case .search: ("magnifyingglass", "blue")
@@ -208,6 +212,7 @@ nonisolated public struct SettingsRootRow: Hashable, Sendable, Identifiable {
       SettingsRootRow(page: .search, keywords: "engine"),
       SettingsRootRow(page: .privacy, keywords: "content blocking blockers"),
       SettingsRootRow(page: .passwords, keywords: "logins"),
+      SettingsRootRow(page: .authenticator, keywords: "two-factor 2FA one-time codes import export Google Authenticator Face ID recovery key"),
       SettingsRootRow(page: .siteSettings, keywords: "websites domains per site permissions camera microphone location zoom desktop mode night shade"),
       SettingsRootRow(page: .pictureInPicture, keywords: "PiP video"),
     ].filter { $0.page.isOffered(offers) }

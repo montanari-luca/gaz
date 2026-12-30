@@ -212,9 +212,11 @@ impl SyncSession {
         checked_text(&local.device_name, "device name")?;
         let deadline = cycle_deadline(deadline_ms);
         let desk = self.inner.desk.clone();
+        let codes = self.inner.codes_to_sync();
         let outcome = self
             .with_engine(move |engine| {
                 desk.drain_quietly(engine, now_ms());
+                engine.share_codes(codes);
                 let outcome = engine.cycle_since(ticket, &local, retiring, Some(deadline));
                 desk.drain_quietly(engine, now_ms());
                 Ok(outcome)

@@ -55,7 +55,7 @@
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:desktop-specific-command",
+      "iphone": "shared",
       "android": "desktop-only:desktop-specific-command"
     },
     "auto-archive-tabs": {
@@ -1918,7 +1918,7 @@
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:desktop-specific-command",
+      "iphone": "implemented",
       "android": "desktop-only:desktop-specific-command"
     },
     "manageBookmarks": {
@@ -2075,7 +2075,7 @@
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "desktop-only:desktop-specific-command",
+      "iphone": "implemented",
       "android": "desktop-only:desktop-specific-command"
     },
     "openBookmark": {

@@ -67,7 +67,7 @@
   };
 
   let held = [];
-  let told = "null";
+  let told = "";
   let waiter = null;
   let queued = false;
   let wake = 0;

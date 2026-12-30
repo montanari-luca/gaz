@@ -1,3 +1,4 @@
+import ArdiaAuthenticator
 import ArdiaBrowsing
 import ArdiaDeck
 import ArdiaDesign
@@ -28,6 +29,7 @@ struct ArdiaApp: App {
   private let systemScreen: AnyView?
   private let live: LiveServices?
   private let settings: any SettingsServices
+  private let demoCodes: (any AuthenticatorSource)?
   private let tracing: Bool
 
   init() {
@@ -112,6 +114,7 @@ struct ArdiaApp: App {
     systemScreen = BuildFlags.isTestBuild ? SystemIntegration.debugScreen(arguments: ProcessInfo.processInfo.arguments) : nil
     self.launch = launch
     self.live = live
+    demoCodes = BuildFlags.isTestBuild && live == nil ? DemoAuthenticator.forLaunch(arguments: arguments) : nil
     if live == nil { NotificationsDemo.start(model: model, arguments: arguments) }
     self.tracing = tracing
     _model = State(initialValue: model)
@@ -165,6 +168,8 @@ struct ArdiaApp: App {
             .environment(\.collapseBottomBar, settings.bool(.collapseBottomBar))
             .environment(\.onboardingSettings, live?.onboarding)
             .environment(\.pageMenuSource, live?.pageMenu)
+            .environment(\.authenticator, live?.authenticator ?? demoCodes)
+            .environment(\.authenticatorSettings, .authenticator)
             .environment(\.designSystemGallery, BuildFlags.isTestBuild ? .designSystemGallery : nil)
             .environment(\.spaceDirectory, spaces)
             .environment(\.tabCleanup, deck.deck)
@@ -226,6 +231,7 @@ extension ShellFeatures {
           CurrentSiteSettings(source: source, site: site)
         })
       case .settings, .passwordsPicker: AnyView(SettingsRoot(route: route))
+      case .authenticator: AnyView(AuthenticatorRoot())
       case .library, .archive, .spaces: AnyView(LibraryRoot(route: route))
       }
     },

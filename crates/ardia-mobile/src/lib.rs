@@ -25,6 +25,7 @@
 uniffi::setup_scaffolding!("ardia_mobile");
 
 mod appearance;
+mod authenticator;
 mod browsing;
 mod cancel;
 mod capabilities;
@@ -64,6 +65,15 @@ use zeroize::Zeroizing;
 pub use crate::appearance::{
     StoredStop, StoredTheme, ThemeDrawing, ThemeEdit, edit_theme, own_theme, preset_theme,
     read_theme, space_theme, starting_theme, theme_texture_tile, with_preset_theme,
+};
+pub use crate::authenticator::{
+    Authenticator, AuthenticatorAdded, AuthenticatorCode, AuthenticatorDeviceError,
+    AuthenticatorDeviceLock, AuthenticatorDeviceReadiness, AuthenticatorDeviceUnlock,
+    AuthenticatorEntry, AuthenticatorExport, AuthenticatorFile, AuthenticatorFound,
+    AuthenticatorLinks, AuthenticatorLockAfter, AuthenticatorMatch, AuthenticatorNewAccount,
+    AuthenticatorOffer, AuthenticatorOther, AuthenticatorPhase, AuthenticatorPreview,
+    AuthenticatorProblem, AuthenticatorRead, AuthenticatorSiteKeys, AuthenticatorSkipped,
+    AuthenticatorView, authenticator_field_script, is_authenticator_setup_link,
 };
 pub use crate::browsing::{
     AdaptiveDarkChoice, AdaptiveDarkSite, HiddenElements, LinkRule, LinkRuleCondition, ReadingList,

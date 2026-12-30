@@ -23,6 +23,7 @@ public final class LiveServices {
   public let deckSource: LiveDeckSource
   public let library: LiveLibrarySource
   public let pageMenu: LivePageMenuSource
+  public let authenticator: LiveAuthenticator
   public let sites: SiteStore
   public let nightShade: NightShadeController
   public let notifications: LiveNotifications
@@ -60,6 +61,7 @@ public final class LiveServices {
     self.sync = sync
     self.deckSource = deckSource
     self.vault = vault
+    authenticator = LiveAuthenticator(runtime: runtime)
     let sites = SiteStore()
     let nightShade = NightShadeController.live(sites: sites, runtime: runtime, web: web, model: model)
     self.sites = sites
@@ -136,6 +138,12 @@ public final class LiveServices {
     started = true
     SyncBackground.coordinator = sync
     web.loginVault = vault
+    authenticator.edited = { [weak sync] in
+      guard let sync, sync.isEnabled else { return }
+      Task { await sync.cycleNow() }
+    }
+    authenticator.start()
+    web.offerCodes(from: authenticator, script: authenticatorFieldScript())
     web.hiddenElements = LiveHiddenElements(runtime: runtime)
     web.sites = sites
     web.configureWebView = { [weak nightShade] webView, isPrivate in
@@ -319,6 +327,7 @@ public final class LiveServices {
       notifications.dismissPrivatePreview()
     case .background:
       notifications.dismissPrivatePreview()
+      authenticator.lock()
       sync.sceneEnteredBackground()
       SyncBackground.schedule()
       clearOnExit.left()
