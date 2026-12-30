@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use ardia_otp::formats::Source;
+use ardia_otp::transfer::{self, Handed};
 use ardia_otp::{Account, Draft, Imported, Skipped, backup, formats, google};
 use zeroize::Zeroizing;
 
@@ -29,6 +30,7 @@ fn source_name(source: Option<Source>) -> &'static str {
         Some(Source::Bitwarden) => "Bitwarden",
         Some(Source::Backup) => "Gaz backup",
         Some(Source::Spreadsheet) => "Spreadsheet",
+        Some(Source::AnotherApp) => "Another app",
         Some(Source::SetupLinks) | None => "Setup links",
     }
 }
@@ -91,6 +93,15 @@ impl Intake {
             return Err(Problem::NothingFound);
         }
         self.take_text(&Zeroizing::new(links.join("\n")), known)
+    }
+
+    pub fn take_handed(
+        &mut self,
+        handed: Vec<Handed>,
+        known: &[Account],
+    ) -> Result<Taken, Problem> {
+        let read = transfer::read(handed).map_err(told)?;
+        Ok(Taken::Read(self.keep(read, known)))
     }
 
     pub fn take_picture(

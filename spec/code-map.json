@@ -199,7 +199,9 @@
         "crates/ardia-app/src/authenticator/filling.rs": "notices a code box on a page and fills it",
         "crates/ardia-authenticator/src/sync.rs": "sends and takes sealed accounts through Gaz Sync",
         "crates/ardia-mobile/src/authenticator.rs": "the phone apps' way in",
-        "apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/CodeKeys.swift": "Face ID on iPhone",
+        "apps/iphone/ArdiaRuntime/Enclave/Sources/ArdiaEnclave/FaceLock.swift": "Face ID on iPhone",
+        "crates/ardia-mobile/src/authenticator/elsewhere.rs": "read-only codes for the iPhone's AutoFill extension",
+        "apps/iphone/ArdiaUI/Sources/ArdiaSystem/CodeFill/CodeFillModel.swift": "the AutoFill extension's steps",
         "crates/ardia-ui/src/authenticator/panel.rs": "the panel",
         "crates/ardia-ui/src/site/code_offer.rs": "the suggestion under a code box"
       },

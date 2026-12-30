@@ -1,4 +1,5 @@
 import ArdiaCoreKit
+import ArdiaEnclave
 import Foundation
 
 nonisolated protocol SecretItems: Sendable {

@@ -13,13 +13,14 @@ const DAMAGED: &str = "vault.damaged.json";
 
 pub(super) struct Files {
     folder: PathBuf,
+    only_reads: bool,
 }
 
 fn private(valid: Validate) -> Options {
     Options::keeping_backup(valid).private()
 }
 
-fn read(path: &Path, most: u64, valid: Validate) -> std::io::Result<Recovered> {
+fn read_restoring(path: &Path, most: u64, valid: Validate) -> std::io::Result<Recovered> {
     let recovered = durable::read_recovering(path, most, valid)?;
     if recovered.from == Source::Backup
         && let Some(bytes) = recovered.bytes.as_deref()
@@ -51,7 +52,22 @@ impl Files {
     pub(super) fn inside(data_dir: &Path) -> Files {
         Files {
             folder: data_dir.join(FOLDER),
+            only_reads: false,
         }
+    }
+
+    pub(super) fn only_reading(data_dir: &Path) -> Files {
+        Files {
+            only_reads: true,
+            ..Files::inside(data_dir)
+        }
+    }
+
+    fn read(&self, name: &str, most: u64, valid: Validate) -> std::io::Result<Recovered> {
+        if self.only_reads {
+            return durable::read_recovering(&self.path(name), most, valid);
+        }
+        read_restoring(&self.path(name), most, valid)
     }
 
     fn path(&self, name: &str) -> PathBuf {
@@ -64,6 +80,9 @@ impl Files {
     }
 
     fn write(&self, name: &str, bytes: &[u8], valid: Validate) -> bool {
+        if self.only_reads {
+            return false;
+        }
         let written = std::fs::create_dir_all(&self.folder)
             .and_then(|()| durable::replace_durably(&self.path(name), bytes, private(valid)));
         if written.is_err() {
@@ -78,7 +97,7 @@ impl Storage for Files {
         if self.is_out_of_reach() {
             return SavedVault::NotNow;
         }
-        match read(&self.path(VAULT_FILE), LARGEST_VAULT, is_vault) {
+        match self.read(VAULT_FILE, LARGEST_VAULT, is_vault) {
             Ok(recovered) => read_back(recovered.bytes.as_deref(), recovered.primary_broken),
             Err(_) => SavedVault::NotNow,
         }
@@ -91,7 +110,7 @@ impl Storage for Files {
     }
 
     fn read_device(&self) -> DeviceDoc {
-        read(&self.path(DEVICE_FILE), LARGEST_DEVICE, is_device_doc)
+        self.read(DEVICE_FILE, LARGEST_DEVICE, is_device_doc)
             .ok()
             .and_then(|recovered| serde_json::from_slice(recovered.bytes.as_deref()?).ok())
             .unwrap_or_default()
@@ -103,6 +122,9 @@ impl Storage for Files {
     }
 
     fn keep_damaged_vault_aside(&self) -> bool {
+        if self.only_reads {
+            return false;
+        }
         let vault = self.path(VAULT_FILE);
         let kept = std::fs::rename(&vault, self.path(DAMAGED));
         let moved = match kept {
@@ -113,6 +135,9 @@ impl Storage for Files {
     }
 
     fn erase(&self) -> bool {
+        if self.only_reads {
+            return false;
+        }
         let vault = remove_with_backup(&self.path(VAULT_FILE));
         let device = remove_with_backup(&self.path(DEVICE_FILE));
         let damaged = remove(&self.path(DAMAGED));

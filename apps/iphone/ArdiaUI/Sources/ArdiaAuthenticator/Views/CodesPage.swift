@@ -7,6 +7,7 @@ struct CodesPage: View {
   let source: any AuthenticatorSource
   let origin: String?
   @Binding var sheet: AuthenticatorSheet?
+  let showSettings: () -> Void
   @State private var query = ""
   @State private var removing: AuthenticatorAccount?
   @State private var work = AuthenticatorWork()
@@ -64,11 +65,7 @@ struct CodesPage: View {
     .toolbar {
       ToolbarItemGroup(placement: .topBarLeading) {
         Button(String(localized: "Lock"), systemImage: "lock") { source.lock() }
-        NavigationLink {
-          AuthenticatorSettings(source: source, showsCodes: false).navigationTitle(AuthenticatorCopy.title)
-        } label: {
-          Label(String(localized: "Authenticator Settings"), systemImage: "gearshape")
-        }
+        Button(String(localized: "Authenticator Settings"), systemImage: "gearshape", action: showSettings)
       }
       ToolbarItem(placement: .topBarTrailing) {
         Menu(String(localized: "Add"), systemImage: "plus") {

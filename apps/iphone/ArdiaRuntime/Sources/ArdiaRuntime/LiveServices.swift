@@ -61,7 +61,7 @@ public final class LiveServices {
     self.sync = sync
     self.deckSource = deckSource
     self.vault = vault
-    authenticator = LiveAuthenticator(runtime: runtime)
+    authenticator = LiveAuthenticator(runtime: runtime, folder: paths.codes)
     let sites = SiteStore()
     let nightShade = NightShadeController.live(sites: sites, runtime: runtime, web: web, model: model)
     self.sites = sites

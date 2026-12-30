@@ -148,6 +148,13 @@ pub fn fit(account: &Account, site: &str) -> Option<Fit> {
     }
 }
 
+pub fn known(account: &Account) -> Vec<String> {
+    match guess(account) {
+        Guess::Sites(sites) => sites,
+        Guess::Label(_) | Guess::Nothing => account.sites.clone(),
+    }
+}
+
 pub fn matches(accounts: &[Account], origin: &str) -> Vec<Match> {
     let Some(site) = site_of_origin(origin) else {
         return Vec::new();

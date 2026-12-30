@@ -110,10 +110,12 @@ nonisolated public struct AuthenticatorState: Hashable, Sendable {
   public var offers: Bool
   public var other: AuthenticatorOther?
   public var syncs: Bool?
+  public var fillsOtherApps: Bool?
 
   public init(
     phase: AuthenticatorPhase = .loading, device: AuthenticatorDevice? = nil, accounts: [AuthenticatorAccount] = [], unreadable: Int = 0,
-    lockDelay: AuthenticatorLockDelay = .fiveMinutes, offers: Bool = true, other: AuthenticatorOther? = nil, syncs: Bool? = nil
+    lockDelay: AuthenticatorLockDelay = .fiveMinutes, offers: Bool = true, other: AuthenticatorOther? = nil, syncs: Bool? = nil,
+    fillsOtherApps: Bool? = nil
   ) {
     self.phase = phase
     self.device = device
@@ -123,6 +125,7 @@ nonisolated public struct AuthenticatorState: Hashable, Sendable {
     self.offers = offers
     self.other = other
     self.syncs = syncs
+    self.fillsOtherApps = fillsOtherApps
   }
 
   public var opensWith: AuthenticatorBiometry? { device?.state == .on ? device?.biometry : nil }
@@ -206,6 +209,16 @@ nonisolated public struct AuthenticatorSkip: Hashable, Sendable {
   public init(title: String, why: String) {
     self.title = title
     self.why = why
+  }
+}
+
+nonisolated public enum AuthenticatorArrival: Hashable, Sendable {
+  case links(String)
+  case transfer(UUID)
+
+  func joined(by next: AuthenticatorArrival) -> AuthenticatorArrival {
+    guard case .links(let first) = self, case .links(let second) = next else { return next }
+    return .links(first + "\n" + second)
   }
 }
 
@@ -325,15 +338,19 @@ nonisolated public enum AuthenticatorOffer: Hashable, Sendable {
   func setLockDelay(_ delay: AuthenticatorLockDelay) async throws(AuthenticatorProblem)
   func setOffers(_ on: Bool) async throws(AuthenticatorProblem)
   func setSyncs(_ on: Bool)
+  func fillOtherApps() async
+  func chooseForSetup() async
   func add(_ draft: AuthenticatorDraft) async throws(AuthenticatorProblem) -> AuthenticatorAdded
   func rename(_ account: AuthenticatorAccount) async throws(AuthenticatorProblem)
   func remove(_ id: String) async throws(AuthenticatorProblem)
   func read(text: String) async throws(AuthenticatorProblem) -> AuthenticatorRead
   func read(file: AuthenticatorFile) async throws(AuthenticatorProblem) -> AuthenticatorRead
+  func read(transfer token: UUID) async throws(AuthenticatorProblem) -> AuthenticatorRead
   func read(pictureLinks: [String], name: String?) async throws(AuthenticatorProblem) -> AuthenticatorRead
   func openBackup(password: String) async throws(AuthenticatorProblem) -> AuthenticatorPreview
   func importAccounts(_ chosen: Set<Int>) async throws(AuthenticatorProblem) -> AuthenticatorAdded
   func export(_ kind: AuthenticatorExport, password: String, backupPassword: String) async throws(AuthenticatorProblem) -> AuthenticatorFile
+  func sendToAnotherApp(password: String) async throws(AuthenticatorProblem) -> Bool
   func googleLinks(password: String) async throws(AuthenticatorProblem) -> AuthenticatorLinks
   func changePassword(from current: String, to password: String) async throws(AuthenticatorProblem)
   func newRecoveryKey(password: String) async throws(AuthenticatorProblem) -> String

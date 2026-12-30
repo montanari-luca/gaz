@@ -14,7 +14,8 @@ public struct AuthenticatorRoot: View {
       Group {
         if let source {
           AuthenticatorHome(
-            source: source, origin: AuthenticatorSite.origin(of: model.pageMenuContext?.url), hasLink: model.setupLink != nil, takeLink: model.takeSetupLink)
+            source: source, origin: AuthenticatorSite.origin(of: model.pageMenuContext?.url), hasArrival: model.codesArrival != nil,
+            takeArrival: model.takeCodesArrival)
         } else {
           ContentUnavailableView(AuthenticatorCopy.title, systemImage: "lock.shield")
         }
@@ -23,17 +24,18 @@ public struct AuthenticatorRoot: View {
         ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { model.send(.dismissSheet) }.fontWeight(.semibold) }
       }
     }
-    .onDisappear { _ = model.takeSetupLink() }
+    .onDisappear { _ = model.takeCodesArrival() }
   }
 }
 
 struct AuthenticatorHome: View {
   let source: any AuthenticatorSource
   let origin: String?
-  var hasLink = false
-  var takeLink: () -> String? = { nil }
+  var hasArrival = false
+  var takeArrival: () -> AuthenticatorArrival? = { nil }
   @State private var sheet: AuthenticatorSheet?
   @State private var hasOpened = false
+  @State private var showsSettings = false
 
   var body: some View {
     Group {
@@ -45,24 +47,29 @@ struct AuthenticatorHome: View {
         ContentUnavailableView(
           String(localized: "Update Gaz to Open Your Codes"), systemImage: "arrow.down.app", description: Text("A newer version of Gaz saved your codes."))
       case .locked: UnlockPage(source: source, asksAtOnce: !hasOpened) { sheet = .forgot }
-      case .open: CodesPage(source: source, origin: origin, sheet: $sheet)
+      case .open: CodesPage(source: source, origin: origin, sheet: $sheet) { showsSettings = true }
       }
     }
     .background { Color(.systemGroupedBackground).ignoresSafeArea() }
     .navigationTitle(AuthenticatorCopy.title)
     .navigationBarTitleDisplayMode(.inline)
-    .task { await source.recheck() }
-    .authenticatorSheet($sheet, source: source, closed: readLink)
-    .onChange(of: source.state.phase, initial: true) { _, phase in
-      if phase == .open { hasOpened = true }
-      readLink()
+    .navigationDestination(isPresented: $showsSettings) {
+      AuthenticatorSettings(source: source, showsCodes: false).navigationTitle(AuthenticatorCopy.title)
     }
-    .onChange(of: hasLink) { readLink() }
+    .task { await source.recheck() }
+    .authenticatorSheet($sheet, source: source, closed: readArrival)
+    .onChange(of: source.state.phase, initial: true) { _, phase in
+      if phase == .open { hasOpened = true } else { showsSettings = false }
+      readArrival()
+    }
+    .onChange(of: hasArrival) { readArrival() }
   }
 
-  private func readLink() {
-    guard hasLink, sheet == nil, source.state.phase == .open, let link = takeLink() else { return }
-    sheet = .reading(link)
+  private func readArrival() {
+    guard hasArrival else { return }
+    showsSettings = false
+    guard sheet == nil, source.state.phase == .open, let arrival = takeArrival() else { return }
+    sheet = .reading(arrival)
   }
 }
 

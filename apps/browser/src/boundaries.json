@@ -1005,6 +1005,29 @@
       "detected": false
     },
     {
+      "id": "import:authenticator-transfer",
+      "source": "other-app",
+      "guard": "Codes another iPhone app hands over arrive as a single-use token, which waits in memory until the authenticator is unlocked. iOS exchanges it for the items after the person chose Gaz there. Only one-time codes are read, never passwords or passkeys. ardia-otp takes at most 100,000 of them, refuses secrets, digits and periods it can't use with a fixed reason, trims names, and keeps only the website's name from an address. They go through the same preview as a file, so nothing is saved until the person confirms.",
+      "checks": [
+        "packages/core-rs/crates/ardia-otp/src/transfer.rs#pub const MOST_HANDED",
+        "packages/core-rs/crates/ardia-otp/src/transfer.rs#pub fn read(",
+        "apps/iphone/ArdiaRuntime/Tests/ArdiaRuntimeTests/CodeSharingTests.swift#func `passwords in a transfer are never read`",
+        "apps/iphone/ArdiaUI/Tests/ArdiaShellTests/DeepLinkRoutingTests.swift#func `codes another app hands over open the authenticator and a broken handover opens nothing`"
+      ],
+      "detected": false
+    },
+    {
+      "id": "autofill:authenticator",
+      "source": "other-app",
+      "guard": "iOS names the site or app that wants a code. The extension reads the vault without writing to it, shows nothing until it is unlocked, and matches only https sites. A code that isn't saved for that site needs a second yes that names it. It answers once, with one code, and locks.",
+      "checks": [
+        "crates/ardia-mobile/src/authenticator/elsewhere.rs#pub async fn open_autofill_codes(",
+        "apps/iphone/ArdiaUI/Tests/ArdiaSystemTests/CodeFillTests.swift#func `a code that isn't saved for the site asks first`",
+        "apps/iphone/ArdiaUI/Tests/ArdiaSystemTests/CodeFillTests.swift#func `it answers once, whatever comes after`"
+      ],
+      "detected": false
+    },
+    {
       "id": "deep-link:authenticator",
       "source": "other-app",
       "guard": "An otpauth or otpauth-migration link up to 32 KB is taken before routing, hooks, tabs and the launch queue see it, and waits in memory, at most 32 of them, until Settings > Authenticator reads it as an import. It is parsed only after unlocking and shown in a preview, so nothing is saved until the person confirms. A page can't open the authenticator by itself: it gets a question on its own tab first.",

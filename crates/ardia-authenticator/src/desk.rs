@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ardia_otp::account::clean_text;
+use ardia_otp::transfer::{self, Handed};
 use ardia_otp::vault::Added;
 use ardia_otp::{Account, Cost, Draft, Generator, backup, export, google, sites, uri};
 use parking_lot::Mutex;
@@ -213,6 +214,14 @@ impl Desk {
                 Zeroizing::new(export::setup_links(&accounts).as_bytes().to_vec())
             }
         })
+    }
+
+    pub fn hand_over(&self, password: &Secret) -> Result<Vec<Handed>, Problem> {
+        let accounts = self.keeper.accounts_after_password(password.expose())?;
+        if accounts.is_empty() {
+            return Err(Problem::NothingToExport);
+        }
+        Ok(transfer::write(&accounts))
     }
 
     pub fn google_links(&self, password: &Secret) -> Result<SetupLinks, Problem> {

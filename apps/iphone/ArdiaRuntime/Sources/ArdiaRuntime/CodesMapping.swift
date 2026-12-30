@@ -13,7 +13,7 @@ nonisolated enum CodesMapping {
     }
   }
 
-  static func state(_ view: AuthenticatorView, biometry: AuthenticatorBiometry?, syncs: Bool?) -> AuthenticatorState {
+  static func state(_ view: AuthenticatorView, biometry: AuthenticatorBiometry?, syncs: Bool?, fillsOtherApps: Bool? = nil) -> AuthenticatorState {
     AuthenticatorState(
       phase: phase(view.phase),
       device: view.device.flatMap { unlock in biometry.map { AuthenticatorDevice(biometry: $0, state: device(unlock)) } },
@@ -22,7 +22,8 @@ nonisolated enum CodesMapping {
       lockDelay: delay(view.lockAfter),
       offers: view.offers,
       other: view.other.map { ArdiaShell.AuthenticatorOther(accounts: Int($0.accounts), itsPasswordStays: $0.itsPasswordStays) },
-      syncs: syncs)
+      syncs: syncs,
+      fillsOtherApps: fillsOtherApps)
   }
 
   static func phase(_ phase: ArdiaCoreKit.AuthenticatorPhase) -> ArdiaShell.AuthenticatorPhase {

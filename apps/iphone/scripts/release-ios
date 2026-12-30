@@ -23,7 +23,7 @@
 # carries ArdiaBuildCommit, ArdiaBuildDirty and ArdiaBuildSource like the Expo stamp.
 #
 # Checks before anything leaves the machine: the identity in every bundle, every bundle id and product, every
-# target's version and build, the release version, the display names, three extensions and their extension
+# target's version and build, the release version, the display names, every extension and its extension
 # points, the URL scheme, the background task ids, the alternate icons, the privacy manifests, the stamp, the lab
 # off, stripped executables, a dSYM matching each executable, the default browser flag, every privacy API having
 # its purpose string (apps/iphone/scripts/check-privacy-keys), the built-in filter lists in the app's ContentRules

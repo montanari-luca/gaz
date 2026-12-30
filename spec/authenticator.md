@@ -73,6 +73,10 @@ To know whether to offer a code on a site before it is unlocked, Gaz keeps a key
 (HMAC-SHA256, 16 bytes) in `device.json`. The key is in the system's secret store. Someone who can read both can test
 whether a given site is in the list. Turning site suggestions off removes both.
 
+On iPhone, once the person turns Gaz on under AutoFill & Passwords, iOS keeps a list of its own for the suggestions above
+the keyboard: each account's name and website, never a key or a code. Gaz writes it only while it is on there, and clears
+it when site suggestions are turned off or the codes are deleted.
+
 ## 5. Copying
 
 A copied code, key or recovery key is marked private, so clipboard managers that respect the mark skip it. It is
@@ -84,6 +88,9 @@ alone. On iPhone the copy expires by itself after 30 seconds and never reaches t
 `<data folder>/Authenticator/vault.json` holds the encrypted accounts and `device.json` this device's settings. Each has a
 spare copy beside it, and a crash in the middle of a save leaves the last good one. A file from a newer Gaz is never
 overwritten.
+
+On iPhone the folder is `Codes` in the App Group, so the AutoFill extension can read it (section 10). The extension never
+writes to it.
 
 ## 7. Offering and filling a code on a page
 
@@ -115,11 +122,15 @@ where it offers passwords.
 | Aegis, 2FAS, Bitwarden | Their readable and password-protected exports are recognised; only readable ones are opened | |
 | Ente and others | A list of `otpauth://` links | The same list |
 | Gaz | Backup file | Backup file |
+| Another app on the same iPhone | Apple's transfer between password apps | The same |
 
 - Every import is previewed first, with accounts already saved left unticked and unreadable ones listed with a reason.
 - A readable source file can be moved to the Trash afterwards. That doesn't erase it from backups or from the disk.
 - Every export asks for the authenticator password again.
 - A setup code read from a page is saved with that page's site only when it is the only account found.
+- Apple's transfer (`ASCredentialImportManager`, `ASCredentialExportManager`) makes no file: iOS carries the items between
+  the two apps after the person picks one. Gaz takes only the codes and shows the same preview. Checked both ways with
+  Apple Passwords in the iOS 27 simulator.
 
 ## 9. Setup links from other apps
 
@@ -139,7 +150,25 @@ General › AutoFill & Passwords › Set Up Codes In, which also covers QR codes
   anyone, because it never hands a link to its own app (`OnDefaultSchemeClientWorkerFinished`). WebKit tabs aren't
   affected. Changing that needs an engine build. Adding the account from the page (the panel's `+`) reads the same link.
 
-## 10. Sync
+## 10. Codes in other iPhone apps
+
+`apps/iphone/Extensions/CodeFill` is an AutoFill extension. iOS offers Gaz in Safari and other apps once the person turns
+it on under Settings › General › AutoFill & Passwords. Gaz's own settings open that page and can't turn it on alone.
+
+- It opens the vault read-only through `open_autofill_codes`, unlocks it for one fill and locks it as soon as its screen
+  closes. It asks for Face ID, Touch ID or the authenticator password every time.
+- iOS says which site is asking. A code saved for that site fills on a tap. Any other code needs a second yes that names
+  the site.
+- It never answers without showing its screen, and it offers no passwords or passkeys.
+- A new face or fingerprint is refused by the Secure Enclave key itself. The extension doesn't also compare iOS's face
+  state as the app does, because Apple doesn't say whether that value is the same in both.
+- The simulator has neither the service behind the suggestions above the keyboard nor Secure Enclave keys tied to a face.
+  Both need a real iPhone, and so does the memory the password check takes inside an extension (64 MB).
+
+The Mac has the same extension point, but it needs an entitlement that only a provisioning profile grants, and the Mac app
+is signed without one. Windows and Linux have nothing like it.
+
+## 11. Sync
 
 Codes sync with Gaz Sync under Settings › General › Sync › What syncs › Two-Factor Codes, on by default once Sync is set up.
 Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#two-factor-codes` has the rules.
@@ -150,8 +179,9 @@ Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#t
 - Sites added by another device are offered while locked only after the next unlock here, because the fingerprints need
   the readable names.
 
-## 11. Not done yet
+## 12. Not done yet
 
 - Code boxes inside another site's embedded frame aren't noticed. The panel covers those.
 - The Android app.
+- Filling codes in other Mac apps (section 10).
 - Setup links clicked on a Chromium page while Gaz is the desktop's own choice for them (section 9).

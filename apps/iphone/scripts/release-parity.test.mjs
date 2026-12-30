@@ -123,6 +123,7 @@ function projectOf(dir, overrides) {
 
 const native = () => projectOf(IPHONE, { ARDIA_IDENTITY: contract.identity });
 const expo = () => projectOf(EXPO, {});
+const CREDENTIAL_PROVIDER = "com.apple.developer.authentication-services.autofill-credential-provider";
 const allTargets = [contract.app, ...contract.extensions];
 
 function checkIdentity(project, label) {
@@ -140,8 +141,10 @@ function checkIdentity(project, label) {
       assert.deepEqual(groups, [contract.appGroup], `${label} ${entry.target} app group with default browser ${defaultBrowser}`);
       const browser = entitlements["com.apple.developer.web-browser"] === true;
       assert.equal(browser, entry === contract.app && defaultBrowser === "YES", `${label} ${entry.target} web-browser entitlement with default browser ${defaultBrowser}`);
+      const fillsCodes = entitlements[CREDENTIAL_PROVIDER] === true;
+      assert.equal(fillsCodes, contract.credentialProvider.includes(entry.target), `${label} ${entry.target} credential provider entitlement`);
       assert.deepEqual(
-        Object.keys(entitlements).filter((key) => key !== "com.apple.security.application-groups" && key !== "com.apple.developer.web-browser"),
+        Object.keys(entitlements).filter((key) => !["com.apple.security.application-groups", "com.apple.developer.web-browser", CREDENTIAL_PROVIDER].includes(key)),
         [],
         `${label} ${entry.target} carries entitlements the release contract doesn't know`,
       );

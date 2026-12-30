@@ -1,16 +1,9 @@
+import ArdiaEnclave
 import CryptoKit
 import CryptoTokenKit
 import Foundation
 import LocalAuthentication
 import Security
-
-nonisolated public enum VaultKeyProblem: Error, Hashable, Sendable {
-  case passcodeRequired
-  case cancelled
-  case unavailable
-  case keyLost
-  case failed
-}
 
 nonisolated protocol PresenceKeys: Sendable {
   func prepare() async throws(VaultKeyProblem)
@@ -128,23 +121,12 @@ actor EnclavePresenceKeys: PresenceKeys {
     return .success(())
   }
 
-  static func problem(_ error: LAError) -> VaultKeyProblem {
-    switch error.code {
-    case .userCancel, .appCancel, .systemCancel, .userFallback: .cancelled
-    case .passcodeNotSet: .passcodeRequired
-    case .biometryLockout, .notInteractive, .biometryNotAvailable: .unavailable
-    default: .failed
-    }
-  }
-
   static func problem(_ error: any Error) -> VaultKeyProblem {
     switch error {
-    case let error as LAError: problem(error)
-    case KeychainProblem.denied, TKError.canceledByUser: .cancelled
+    case KeychainProblem.denied: .cancelled
     case KeychainProblem.unavailable: .unavailable
-    case CryptoKitError.underlyingCoreCryptoError: .failed
-    case is CryptoKitError, HPKE.Errors.ciphertextTooShort, KeychainProblem.missing, TKError.corruptedData, TKError.objectNotFound: .keyLost
-    default: .failed
+    case KeychainProblem.missing: .keyLost
+    default: VaultKeyProblem(enclave: error)
     }
   }
 

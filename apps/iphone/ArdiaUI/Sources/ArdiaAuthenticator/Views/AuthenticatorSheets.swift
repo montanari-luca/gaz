@@ -9,7 +9,7 @@ nonisolated enum AuthenticatorSheet: Hashable, Identifiable {
   case add
   case scan
   case importing
-  case reading(String)
+  case reading(AuthenticatorArrival)
   case edit(AuthenticatorAccount)
   case export
   case changePassword
@@ -53,7 +53,7 @@ private struct AuthenticatorSheetView: View {
     case .add: AddAccountSheet(source: source, scan: { show(.scan) }) { show(nil) }
     case .scan: ImportSheet(source: source, startsScanning: true) { show(nil) }
     case .importing: ImportSheet(source: source, startsScanning: false) { show(nil) }
-    case .reading(let link): ImportSheet(source: source, startsScanning: false, link: link) { show(nil) }
+    case .reading(let arrival): ImportSheet(source: source, startsScanning: false, arrival: arrival) { show(nil) }
     case .edit(let account): EditAccountSheet(source: source, account: account) { show(nil) }
     case .export: ExportSheet(source: source) { show(nil) }
     case .changePassword:

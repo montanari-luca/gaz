@@ -1,5 +1,6 @@
 import ArdiaCoreKit
 import ArdiaDesign
+import ArdiaEnclave
 import ArdiaShell
 import Foundation
 import LocalAuthentication
@@ -15,34 +16,44 @@ public final class LiveAuthenticator: AuthenticatorSource {
 
   @ObservationIgnored public var edited: () -> Void = {}
   @ObservationIgnored private let runtime: CoreRuntime
+  @ObservationIgnored private let folder: String?
   @ObservationIgnored private let device: (any AuthenticatorDeviceLock)?
   @ObservationIgnored private let siteKeys: any AuthenticatorSiteKeys
   @ObservationIgnored private let biometry: () -> AuthenticatorBiometry?
+  @ObservationIgnored private let suggestions: CodeSuggestions
+  @ObservationIgnored private let exchange: any CodeExchange
   @ObservationIgnored private var codes: ArdiaCoreKit.Authenticator?
   @ObservationIgnored private var opening: Task<Void, Never>?
   @ObservationIgnored private var watch: Task<Void, Never>?
+  @ObservationIgnored private var returns: Task<Void, Never>?
   @ObservationIgnored private var idle: Task<Void, Never>?
 
-  public convenience init(runtime: CoreRuntime) {
+  public convenience init(runtime: CoreRuntime, folder: URL?) {
     self.init(
-      runtime: runtime, device: FaceLock(reason: String(localized: "Unlock your two-factor codes")), siteKeys: SiteKeys(),
+      runtime: runtime, folder: folder, device: FaceLock(reason: String(localized: "Unlock your two-factor codes")), siteKeys: SiteKeys(),
       biometry: { CodesMapping.biometry(FaceLock.biometry()) })
   }
 
   init(
-    runtime: CoreRuntime, device: (any AuthenticatorDeviceLock)?, siteKeys: any AuthenticatorSiteKeys, biometry: @escaping () -> AuthenticatorBiometry?
+    runtime: CoreRuntime, folder: URL? = nil, device: (any AuthenticatorDeviceLock)?, siteKeys: any AuthenticatorSiteKeys, biometry: @escaping () -> AuthenticatorBiometry?,
+    suggestions: any CodeSuggestionStore = SystemCodeSuggestions(), exchange: any CodeExchange = SystemCodeExchange()
   ) {
     self.runtime = runtime
+    self.folder = folder?.path(percentEncoded: false)
     self.device = device
     self.siteKeys = siteKeys
     self.biometry = biometry
+    self.suggestions = CodeSuggestions(store: suggestions)
+    self.exchange = exchange
   }
 
   public func start() {
     guard opening == nil else { return }
     let events = runtime.mobileEvents()
-    opening = Task { [weak self, runtime, device, siteKeys] in
-      guard let client = await runtime.openedClient(), let codes = try? await client.core.openAuthenticator(device: device, siteKeys: siteKeys) else { return }
+    opening = Task { [weak self, runtime, folder, device, siteKeys] in
+      guard let client = await runtime.openedClient(),
+        let codes = try? await client.core.openAuthenticator(folder: folder, device: device, siteKeys: siteKeys)
+      else { return }
       self?.codes = codes
       self?.refresh()
     }
@@ -55,6 +66,11 @@ public final class LiveAuthenticator: AuthenticatorSource {
         }
       }
     }
+    returns = Task { [weak self] in
+      for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification).map({ _ in () }) {
+        await self?.keepSuggestions()
+      }
+    }
   }
 
   private func refresh() {
@@ -62,9 +78,17 @@ public final class LiveAuthenticator: AuthenticatorSource {
     let syncs = runtime.client.map { client in
       if case .bool(let on) = client.settings.get(key: .authenticatorSync) { on } else { true }
     }
-    let next = CodesMapping.state(codes.view(), biometry: biometry(), syncs: syncs)
-    if state != next { state = next }
+    let next = CodesMapping.state(codes.view(), biometry: biometry(), syncs: syncs, fillsOtherApps: suggestions.isOn)
+    let changed = state != next
+    if changed { state = next }
     lockWhenIdle()
+    if changed { Task { [weak self] in await self?.keepSuggestions() } }
+  }
+
+  private func keepSuggestions() async {
+    guard let codes else { return }
+    await suggestions.keep(state.phase == .missing ? [] : codes.suggestions())
+    if state.fillsOtherApps != suggestions.isOn { state.fillsOtherApps = suggestions.isOn }
   }
 
   private func lockWhenIdle() {
@@ -123,7 +147,17 @@ public final class LiveAuthenticator: AuthenticatorSource {
     refresh()
   }
 
-  public func recheck() async { try? await run { try await $0.checkDevice() } }
+  public func recheck() async {
+    try? await run { try await $0.checkDevice() }
+    await keepSuggestions()
+  }
+
+  public func fillOtherApps() async {
+    await suggestions.turnOn()
+    await keepSuggestions()
+  }
+
+  public func chooseForSetup() async { await suggestions.chooseForSetup() }
 
   public func unlockWithDevice() async throws(ArdiaShell.AuthenticatorProblem) { try await run { try await $0.unlockWithDevice() } }
 
@@ -172,6 +206,23 @@ public final class LiveAuthenticator: AuthenticatorSource {
 
   public func read(file: ArdiaShell.AuthenticatorFile) async throws(ArdiaShell.AuthenticatorProblem) -> ArdiaShell.AuthenticatorRead {
     CodesMapping.read(try await run { try await $0.readFile(bytes: file.data, name: file.name) })
+  }
+
+  public func read(transfer token: UUID) async throws(ArdiaShell.AuthenticatorProblem) -> ArdiaShell.AuthenticatorRead {
+    guard let data = try? await exchange.take(token) else { throw .couldNotRead }
+    let read = CodesMapping.read(try await run { try await $0.readHanded(handed: CodeTransfer.handed(data)) })
+    guard case .preview(var preview) = read, let source = CodeTransfer.source(data) else { return read }
+    preview.source = source
+    return .preview(preview)
+  }
+
+  public func sendToAnotherApp(password: String) async throws(ArdiaShell.AuthenticatorProblem) -> Bool {
+    let handed = try await run { try await $0.handOver(password: password) }
+    do {
+      return try await exchange.send(handed)
+    } catch {
+      throw .stopped
+    }
   }
 
   public func read(pictureLinks: [String], name: String?) async throws(ArdiaShell.AuthenticatorProblem) -> ArdiaShell.AuthenticatorRead {

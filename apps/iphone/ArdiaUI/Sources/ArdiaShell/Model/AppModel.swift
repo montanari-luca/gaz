@@ -1,4 +1,5 @@
 import ArdiaDesign
+import AuthenticationServices
 import Foundation
 import Observation
 import SwiftUI
@@ -21,7 +22,7 @@ public final class AppModel {
   public private(set) var openedAsDefaultBrowser = false
   public private(set) var heldLink: ReceivedLink?
   public private(set) var lastRefusal: LinkRefusal?
-  public private(set) var setupLink: String?
+  public private(set) var codesArrival: AuthenticatorArrival?
   public var searchAnchors: [SearchAnchorID: ResolvedSearchAnchor] = [:]
   public var toastAnchor: ToastAnchor = .none
   public var isMiniPlayerShowing = false
@@ -344,6 +345,10 @@ public final class AppModel {
 
   @discardableResult
   public func receive(userActivity: NSUserActivity) -> Result<ReceivedLink, LinkRefusal> {
+    if userActivity.activityType == ASCredentialExchangeActivity {
+      guard let token = userActivity.userInfo?[ASCredentialImportToken] as? UUID else { return route(.failure(.badParameter)) }
+      return route(.success(ReceivedLink(link: .takeCodes(token), origin: .handoff)))
+    }
     guard userActivity.activityType == NSUserActivityTypeBrowsingWeb else { return .failure(.unknownRoute) }
     return route(intake.receive(handoff: userActivity.webpageURL))
   }
@@ -405,11 +410,8 @@ public final class AppModel {
     case .downloads:
       send(.closeSearch)
       send(.present(.library(.downloads)))
-    case .setUpCodes(let text):
-      setupLink = setupLink.map { $0 + "\n" + text } ?? text
-      guard shell.sheet != .authenticator else { return }
-      send(.dismissAll)
-      send(.present(.authenticator))
+    case .setUpCodes(let text): bringCodes(.links(text))
+    case .takeCodes(let token): bringCodes(.transfer(token))
     case .inbox:
       guard received.origin.actsForThePerson else {
         lastRefusal = .badParameter
@@ -426,9 +428,16 @@ public final class AppModel {
     }
   }
 
-  public func takeSetupLink() -> String? {
-    defer { setupLink = nil }
-    return setupLink
+  private func bringCodes(_ arrival: AuthenticatorArrival) {
+    codesArrival = codesArrival?.joined(by: arrival) ?? arrival
+    guard shell.sheet != .authenticator else { return }
+    send(.dismissAll)
+    send(.present(.authenticator))
+  }
+
+  public func takeCodesArrival() -> AuthenticatorArrival? {
+    defer { codesArrival = nil }
+    return codesArrival
   }
 
   private func openRegularSearch(query: String = "") {

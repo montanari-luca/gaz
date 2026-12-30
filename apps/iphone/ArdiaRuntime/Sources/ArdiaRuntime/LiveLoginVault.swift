@@ -1,4 +1,5 @@
 import ArdiaCoreKit
+import ArdiaEnclave
 import ArdiaWeb
 import Foundation
 import LocalAuthentication

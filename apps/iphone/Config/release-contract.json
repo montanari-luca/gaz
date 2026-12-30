@@ -27,12 +27,20 @@
       "displayName": "Open in Gaz"
     },
     {
+      "target": "ArdiaCodeFill",
+      "product": "ArdiaCodeFill.appex",
+      "bundleId": "com.ardia.browser.ios.codefill",
+      "point": "com.apple.authentication-services-credential-provider-ui",
+      "displayName": "Gaz"
+    },
+    {
       "target": "ArdiaWidgets",
       "product": "ArdiaWidgets.appex",
       "bundleId": "com.ardia.browser.ios.widgets",
       "point": "com.apple.widgetkit-extension"
     }
   ],
+  "credentialProvider": ["Ardia", "ArdiaCodeFill"],
   "backgroundTasks": ["com.ardia.browser.ios.sync"],
   "backgroundModes": ["audio", "fetch"],
   "alternateIcons": [

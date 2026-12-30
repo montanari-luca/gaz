@@ -19,6 +19,7 @@ mod services;
 pub mod signed;
 pub mod sites;
 pub mod synced;
+pub mod transfer;
 pub mod uri;
 pub mod vault;
 

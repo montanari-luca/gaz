@@ -1,4 +1,5 @@
 import ArdiaCoreKit
+import ArdiaEnclave
 import CryptoKit
 import CryptoTokenKit
 import Foundation

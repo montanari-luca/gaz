@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import SwiftUI
 import Synchronization
@@ -94,11 +95,24 @@ struct DeepLinkRoutingTests {
     try open(link)
     #expect(model.shell.sheet == .authenticator)
     #expect(model.tabs.tabs.count == 2)
-    #expect(model.setupLink == link)
+    #expect(model.codesArrival == .links(link))
     try open("otpauth-migration://offline?data=CjE")
     #expect(model.shell.sheet == .authenticator)
-    #expect(model.takeSetupLink() == link + "\notpauth-migration://offline?data=CjE")
-    #expect(model.takeSetupLink() == nil)
+    #expect(model.takeCodesArrival() == .links(link + "\notpauth-migration://offline?data=CjE"))
+    #expect(model.takeCodesArrival() == nil)
+  }
+
+  @Test func `codes another app hands over open the authenticator and a broken handover opens nothing`() throws {
+    let token = UUID()
+    let activity = NSUserActivity(activityType: ASCredentialExchangeActivity)
+    #expect(model.receive(userActivity: activity) == .failure(.badParameter))
+    #expect(model.shell.sheet == nil)
+    activity.userInfo = [ASCredentialImportToken: token]
+    try open("otpauth://totp/GitHub:sam?secret=JBSWY3DPEHPK3PXP")
+    model.receive(userActivity: activity)
+    #expect(model.shell.sheet == .authenticator)
+    #expect(model.tabs.tabs.count == 2)
+    #expect(model.takeCodesArrival() == .transfer(token))
   }
 
   @Test func `an unsigned search only fills the search field`() throws {

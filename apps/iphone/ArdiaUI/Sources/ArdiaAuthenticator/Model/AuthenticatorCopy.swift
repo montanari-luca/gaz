@@ -14,6 +14,7 @@ nonisolated enum AuthenticatorCopy {
   static let readableExport = String(localized: "Anyone who opens this file can make your codes.")
   static let keepBackupPassword = String(localized: "Keep its password somewhere safe. Without it, the backup can’t be opened.")
   static let trashFailed = String(localized: "Gaz couldn’t delete the file. Delete it yourself, because anyone who opens it can make your codes.")
+  static let onlyCodes = String(localized: "Gaz takes only two-factor codes. Passwords and passkeys stay in the other app.")
   static let withoutExports = String(localized: "Authy and Microsoft Authenticator can’t export codes. Set those accounts up again on each site.")
 
   static func text(_ problem: AuthenticatorProblem, biometry: AuthenticatorBiometry? = nil) -> String {

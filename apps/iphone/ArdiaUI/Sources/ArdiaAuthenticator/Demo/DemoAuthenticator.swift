@@ -10,7 +10,7 @@ import Observation
   public init(phase: AuthenticatorPhase = .open) {
     state = AuthenticatorState(
       phase: phase, device: AuthenticatorDevice(biometry: .faceID, state: phase == .locked ? .changed : .on),
-      accounts: phase == .open ? Self.accounts : [], syncs: true)
+      accounts: phase == .open ? Self.accounts : [], syncs: true, fillsOtherApps: false)
   }
 
   public static func forLaunch(arguments: [String]) -> DemoAuthenticator {
@@ -104,6 +104,7 @@ import Observation
 
   public func read(text: String) async throws(AuthenticatorProblem) -> AuthenticatorRead { .preview(Self.preview) }
   public func read(file: AuthenticatorFile) async throws(AuthenticatorProblem) -> AuthenticatorRead { .preview(Self.preview) }
+  public func read(transfer token: UUID) async throws(AuthenticatorProblem) -> AuthenticatorRead { .preview(Self.preview) }
   public func read(pictureLinks: [String], name: String?) async throws(AuthenticatorProblem) -> AuthenticatorRead { .preview(Self.preview) }
   public func openBackup(password: String) async throws(AuthenticatorProblem) -> AuthenticatorPreview { Self.preview }
 
@@ -114,6 +115,14 @@ import Observation
   public func export(_ kind: AuthenticatorExport, password: String, backupPassword: String) async throws(AuthenticatorProblem) -> AuthenticatorFile {
     try check(password)
     return AuthenticatorFile(name: "Demo.txt", data: Data("demo".utf8))
+  }
+
+  public func fillOtherApps() async { state.fillsOtherApps = true }
+  public func chooseForSetup() async {}
+
+  public func sendToAnotherApp(password: String) async throws(AuthenticatorProblem) -> Bool {
+    try check(password)
+    return true
   }
 
   public func googleLinks(password: String) async throws(AuthenticatorProblem) -> AuthenticatorLinks {

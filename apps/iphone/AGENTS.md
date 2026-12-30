@@ -17,7 +17,8 @@ errors, iOS 26 minimum, iPhone only.
 
 `apps/iphone`
 - `Ardia.xcodeproj` is generated. Run `node apps/iphone/scripts/generate-project.mjs` and never edit
-  `project.pbxproj` by hand. Targets: `Ardia`, `ArdiaShare`, `ArdiaOpen` (the Action extension) and `ArdiaWidgets`. They use
+  `project.pbxproj` by hand. Targets: `Ardia`, `ArdiaShare`, `ArdiaOpen` (the Action extension),
+  `ArdiaCodeFill` (the AutoFill extension for two-factor codes) and `ArdiaWidgets`. They use
   file-system synchronized groups, so adding a source file needs no regeneration. Ids are content hashes, so the
   output is stable. `generate-project.mjs --check` writes nothing and fails when the checked-in project, schemes or
   test plan differ from the generator, or when its `IDENTITIES` table differs from `AppIdentity.swift`.
@@ -29,6 +30,9 @@ errors, iOS 26 minimum, iPhone only.
   display names, background task ids and quick action types all come from `ARDIA_IDENTITY` (see App identity).
 - `Extensions/Share`, `Extensions/Action`, `Extensions/Widgets`: each extension writes to the App Group outbox
   (`CoreOutboxWriter.swift`) and checks links with `CoreLinkGate.swift`. None of them opens the database.
+- `Extensions/CodeFill`: fills two-factor codes in other apps. It reads the authenticator's files from the App Group's
+  `Codes` folder and never writes to them (`spec/authenticator.md`, section 10). Its steps and screen are in
+  `ArdiaSystem/CodeFill`, where they are tested on the Mac.
 - `ArdiaUI/`: a local Swift package with one module per feature. It builds for iOS and macOS, so most tests run with
   `swift test`.
   - `ArdiaDesign`: tokens, glass, motion, haptics, components, the cross-module contracts in `Contracts/` and
@@ -59,7 +63,9 @@ errors, iOS 26 minimum, iPhone only.
     else goes through a contract.
 - `ArdiaRuntime/`: an iOS-only package that implements the `ArdiaUI` protocols on top of the Rust core
   (`Live*Source`, `LiveServices`, `CoreRuntime`, `SyncCoordinator`, `KeychainItem`, `CorePaths`, the legacy import
-  and pairing migration). It is the only Swift package that imports `ArdiaCoreKit`.
+  and pairing migration). It and its nested package `ArdiaRuntime/Enclave` are the only Swift packages that import
+  `ArdiaCoreKit`. `ArdiaEnclave` holds the authenticator's Face ID key, so the AutoFill extension can link it without the
+  rest. It is a package of its own because a second product here would take the tests out of the `ArdiaRuntime` scheme.
 - `Ardia.xctestplan`: the app's test plan (ArdiaUI test targets, random order).
 
 Rust and packaging
@@ -164,8 +170,8 @@ App identity
 - Isolated is the default for Xcode, CI and every command in this file. It installs beside Expo and cannot see the
   Expo container.
 - Replacement is opt-in only: pass `ARDIA_IDENTITY=replacement` to `xcodebuild`. It matches the shipping Expo app
-  the shipping identity: bundle ids `com.ardia.browser.ios` plus `.share`, `.open` and `.widgets`, products `Ardia.app`,
-  `ArdiaShare.appex`, `ArdiaOpen.appex` and `ArdiaWidgets.appex`, team `U5L5T3NGVV`, app group
+  the shipping identity: bundle ids `com.ardia.browser.ios` plus `.share`, `.open`, `.codefill` and `.widgets`, products
+  `Ardia.app`, `ArdiaShare.appex`, `ArdiaOpen.appex`, `ArdiaCodeFill.appex` and `ArdiaWidgets.appex`, team `U5L5T3NGVV`, app group
   `group.com.ardia.browser.ios`, `ardia://` links, the `com.ardia.browser.ios.sync` task and the
   `com.ardia.browser.ios.{in-app-logins,chatgpt,control.*}` names. Installing it over Expo keeps Expo's data
   container, app group and keychain, so the legacy import and pairing migration run for real. Never install it

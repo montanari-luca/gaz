@@ -86,6 +86,23 @@ const targets = [
     },
   },
   {
+    name: "ArdiaCodeFill",
+    folder: "Extensions/CodeFill",
+    product: "ArdiaCodeFill.appex",
+    fileType: "wrapper.app-extension",
+    productType: "com.apple.product-type.app-extension",
+    packages: ["ArdiaDesign", "ArdiaSystem"],
+    corePackages: ["ArdiaCoreKit"],
+    enclavePackages: ["ArdiaEnclave"],
+    settings: {
+      ...extensionSettings,
+      CODE_SIGN_ENTITLEMENTS: "Config/CodeFill.entitlements",
+      INFOPLIST_FILE: "Config/CodeFill-Info.plist",
+      INFOPLIST_KEY_CFBundleDisplayName: "$(ARDIA_DISPLAY_NAME)",
+      PRODUCT_BUNDLE_IDENTIFIER: "$(ARDIA_BUNDLE_ROOT).codefill",
+    },
+  },
+  {
     name: "ArdiaWidgets",
     folder: "Extensions/Widgets",
     product: "ArdiaWidgets.appex",
@@ -221,6 +238,7 @@ const PRODUCTS_GROUP = id("group", "products");
 const PACKAGE_REF = id("package", "ArdiaUI");
 const CORE_PACKAGE_REF = id("package", "ArdiaMobileCore");
 const RUNTIME_PACKAGE_REF = id("package", "ArdiaRuntime");
+const ENCLAVE_PACKAGE_REF = id("package", "ArdiaEnclave");
 const SITE_ICONS_REF = id("folder", "site-icons");
 const SITE_ICONS_BUILD_FILE = id("buildfile", "Ardia", "site-icons");
 const sections = new Map();
@@ -255,7 +273,7 @@ for (const target of targets) {
 }
 
 for (const target of targets) {
-  const products = [...target.packages.map((name) => [PACKAGE_REF, name]), ...(target.corePackages ?? []).map((name) => [CORE_PACKAGE_REF, name]), ...(target.runtimePackages ?? []).map((name) => [RUNTIME_PACKAGE_REF, name])];
+  const products = [...target.packages.map((name) => [PACKAGE_REF, name]), ...(target.corePackages ?? []).map((name) => [CORE_PACKAGE_REF, name]), ...(target.runtimePackages ?? []).map((name) => [RUNTIME_PACKAGE_REF, name]), ...(target.enclavePackages ?? []).map((name) => [ENCLAVE_PACKAGE_REF, name])];
   const frameworkFiles = products.map(([packageRef, name]) => {
     const dependency = id("packagedep", target.name, name);
     const buildFile = id("buildfile", target.name, name);
@@ -330,6 +348,7 @@ add("PBXGroup", MAIN_GROUP, `children = (${[...targets.map((target) => target.gr
 add("XCLocalSwiftPackageReference", PACKAGE_REF, "relativePath = ArdiaUI; ");
 add("XCLocalSwiftPackageReference", CORE_PACKAGE_REF, "relativePath = ../../packages/mobile-core; ");
 add("XCLocalSwiftPackageReference", RUNTIME_PACKAGE_REF, "relativePath = ArdiaRuntime; ");
+add("XCLocalSwiftPackageReference", ENCLAVE_PACKAGE_REF, "relativePath = ArdiaRuntime/Enclave; ");
 
 const projectConfigList = configurationList("project", (name) => ({ ...projectSettings, ...configurationSettings[name] }));
 addBlock("PBXProject", PROJECT_ID, [
@@ -340,7 +359,7 @@ addBlock("PBXProject", PROJECT_ID, [
   "knownRegions = (\n\t\t\t\ten,\n\t\t\t\tBase,\n\t\t\t);",
   `mainGroup = ${MAIN_GROUP};`,
   "minimizedProjectReferenceProxies = 1;",
-  `packageReferences = ${list([PACKAGE_REF, CORE_PACKAGE_REF, RUNTIME_PACKAGE_REF])};`,
+  `packageReferences = ${list([PACKAGE_REF, CORE_PACKAGE_REF, RUNTIME_PACKAGE_REF, ENCLAVE_PACKAGE_REF])};`,
   "preferredProjectObjectVersion = 77;",
   `productRefGroup = ${PRODUCTS_GROUP};`,
   'projectDirPath = "";',

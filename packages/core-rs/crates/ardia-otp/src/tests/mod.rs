@@ -4,6 +4,7 @@ mod hostile;
 mod pictures;
 mod sites;
 mod synced;
+mod transfer;
 mod vaults;
 
 use crate::account::{Account, Draft};

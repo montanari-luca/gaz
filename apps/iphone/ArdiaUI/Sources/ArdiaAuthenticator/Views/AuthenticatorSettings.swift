@@ -44,6 +44,7 @@ struct AuthenticatorSettings: View {
       if isMade {
         locking
         sites
+        otherApps
         moving
         secrets
       }
@@ -103,6 +104,22 @@ struct AuthenticatorSettings: View {
     } footer: {
       Text("When a site asks for a code, Gaz offers it. One tap fills it in. Codes sync encrypted, so only your authenticator password opens them.").textRole(.tiny)
     }
+  }
+
+  private var otherApps: some View {
+    Section {
+      Button { Task { await source.fillOtherApps() } } label: {
+        AuthenticatorRow(
+          title: String(localized: "Fill Codes in Other Apps"), detail: source.state.fillsOtherApps == true ? String(localized: "On") : String(localized: "Off"),
+          systemImage: "apps.iphone")
+      }
+      Button { Task { await source.chooseForSetup() } } label: {
+        AuthenticatorRow(title: String(localized: "Set Up New Codes in Gaz"), systemImage: "qrcode")
+      }
+    } footer: {
+      Text("Other apps and Safari can then offer your codes, and QR codes you scan with Camera can open here. For the second one, choose Gaz under Set Up Codes In.").textRole(.tiny)
+    }
+    .buttonStyle(.ardiaRow)
   }
 
   private var moving: some View {

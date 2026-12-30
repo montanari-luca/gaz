@@ -19,7 +19,7 @@ struct ImportSheet: View {
 
   let source: any AuthenticatorSource
   let startsScanning: Bool
-  let link: String?
+  let arrival: AuthenticatorArrival?
   let close: () -> Void
 
   @State private var step: Step
@@ -30,12 +30,12 @@ struct ImportSheet: View {
   @State private var file: URL?
   @State private var work = AuthenticatorWork()
 
-  init(source: any AuthenticatorSource, startsScanning: Bool, link: String? = nil, close: @escaping () -> Void) {
+  init(source: any AuthenticatorSource, startsScanning: Bool, arrival: AuthenticatorArrival? = nil, close: @escaping () -> Void) {
     self.source = source
     self.startsScanning = startsScanning
-    self.link = link
+    self.arrival = arrival
     self.close = close
-    _step = State(initialValue: link == nil ? .sources : .reading)
+    _step = State(initialValue: arrival == nil ? .sources : .reading)
     _scans = State(initialValue: startsScanning)
   }
 
@@ -51,7 +51,7 @@ struct ImportSheet: View {
         ) {}
       case .preview(let preview):
         ImportPreviewPage(
-          source: source, preview: preview, scanNext: { scans = true }, choosePhotos: { picksPhotos = true }, problem: work.problem
+          source: source, preview: preview, note: isTransfer ? AuthenticatorCopy.onlyCodes : nil, scanNext: { scans = true }, choosePhotos: { picksPhotos = true }, problem: work.problem
         ) { added, deletesFile in
           step = .done(added, fileLeft: deletesFile && !trashFile())
         }
@@ -67,8 +67,8 @@ struct ImportSheet: View {
       }
     }
     .task {
-      guard step == .reading, let link else { return }
-      let read = await work.run { () async throws(AuthenticatorProblem) in show(try await source.read(text: link)) }
+      guard step == .reading, let arrival else { return }
+      let read = await work.run { () async throws(AuthenticatorProblem) in show(try await read(arrival)) }
       if !read { step = .sources }
     }
     .fileImporter(isPresented: $picksFile, allowedContentTypes: [.item]) { picked in
@@ -135,6 +135,15 @@ struct ImportSheet: View {
     }
   }
 
+  private func read(_ arrival: AuthenticatorArrival) async throws(AuthenticatorProblem) -> AuthenticatorRead {
+    switch arrival {
+    case .links(let text): try await source.read(text: text)
+    case .transfer(let token): try await source.read(transfer: token)
+    }
+  }
+
+  private var isTransfer: Bool { if case .transfer = arrival { true } else { false } }
+
   private func show(_ read: AuthenticatorRead) {
     switch read {
     case .preview(let preview): step = .preview(preview)
@@ -185,6 +194,7 @@ struct ImportSheet: View {
 private struct ImportPreviewPage: View {
   let source: any AuthenticatorSource
   let preview: AuthenticatorPreview
+  let note: String?
   let scanNext: () -> Void
   let choosePhotos: () -> Void
   let problem: AuthenticatorProblem?
@@ -194,11 +204,12 @@ private struct ImportPreviewPage: View {
   @State private var work = AuthenticatorWork()
 
   init(
-    source: any AuthenticatorSource, preview: AuthenticatorPreview, scanNext: @escaping () -> Void, choosePhotos: @escaping () -> Void,
+    source: any AuthenticatorSource, preview: AuthenticatorPreview, note: String?, scanNext: @escaping () -> Void, choosePhotos: @escaping () -> Void,
     problem: AuthenticatorProblem?, imported: @escaping (AuthenticatorAdded, Bool) -> Void
   ) {
     self.source = source
     self.preview = preview
+    self.note = note
     self.scanNext = scanNext
     self.choosePhotos = choosePhotos
     self.problem = problem
@@ -222,6 +233,8 @@ private struct ImportPreviewPage: View {
         ForEach(Array(preview.found.enumerated()), id: \.offset) { at, found in row(found, at: at) }
       } header: {
         Text("From \(preview.source)")
+      } footer: {
+        if let note { Text(note).textRole(.tiny) }
       }
       if !preview.skipped.isEmpty {
         Section(AuthenticatorCopy.skippedTitle(preview.skipped.count)) {

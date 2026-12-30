@@ -20,16 +20,17 @@ let package = Package(
   dependencies: [
     .package(path: "../ArdiaUI"),
     .package(path: "../../../packages/mobile-core"),
+    .package(path: "Enclave"),
   ],
   targets: [
     .target(
       name: "ArdiaRuntime",
-      dependencies: ui.map { .product(name: $0, package: "ArdiaUI") } + [.product(name: "ArdiaCoreKit", package: "mobile-core")],
+      dependencies: ui.map { .product(name: $0, package: "ArdiaUI") } + [.product(name: "ArdiaCoreKit", package: "mobile-core"), .product(name: "ArdiaEnclave", package: "Enclave")],
       swiftSettings: strict
     ),
     .testTarget(
       name: "ArdiaRuntimeTests",
-      dependencies: ["ArdiaRuntime", .product(name: "ArdiaCoreKit", package: "mobile-core"), .product(name: "ArdiaTestSupport", package: "ArdiaUI")] + ui.map { .product(name: $0, package: "ArdiaUI") },
+      dependencies: ["ArdiaRuntime", .product(name: "ArdiaCoreKit", package: "mobile-core"), .product(name: "ArdiaEnclave", package: "Enclave"), .product(name: "ArdiaTestSupport", package: "ArdiaUI")] + ui.map { .product(name: $0, package: "ArdiaUI") },
       swiftSettings: strict
     ),
   ]

@@ -5,6 +5,7 @@ import Foundation
 import LocalAuthentication
 import Testing
 
+@testable import ArdiaEnclave
 @testable import ArdiaRuntime
 
 struct CodesTests {

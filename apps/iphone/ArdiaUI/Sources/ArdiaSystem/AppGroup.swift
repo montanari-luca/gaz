@@ -5,6 +5,7 @@ public nonisolated enum AppGroup {
   public static let identifier = AppIdentity.current.appGroup
   public static let outboxNotification = AppIdentity.current.identifier("share-outbox")
   public static let systemFolder = "System"
+  public static let codesFolder = "Codes"
 
   public static var containerURL: URL? {
     FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
@@ -12,6 +13,10 @@ public nonisolated enum AppGroup {
 
   public static var systemDirectory: URL? {
     containerURL.map(systemDirectory(in:))
+  }
+
+  public static var codesDirectory: URL? {
+    containerURL.map { $0.appending(path: codesFolder, directoryHint: .isDirectory) }
   }
 
   public static func systemDirectory(in container: URL) -> URL {

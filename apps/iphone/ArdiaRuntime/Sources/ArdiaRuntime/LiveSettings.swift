@@ -1,5 +1,6 @@
 import ArdiaCoreKit
 import ArdiaDesign
+import ArdiaEnclave
 import ArdiaSettings
 import ArdiaShell
 import Foundation

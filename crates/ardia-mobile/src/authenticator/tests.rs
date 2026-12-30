@@ -6,6 +6,8 @@ use ardia_mobile_store::{SettingKey, SettingValue};
 use ardia_otp::Cost;
 use parking_lot::Mutex;
 
+use super::elsewhere::open_autofill_codes;
+use super::transfer::AuthenticatorSuggestion;
 use super::*;
 use crate::tests::config;
 
@@ -272,4 +274,126 @@ async fn a_picture_or_a_link_is_read_only_while_open_and_shown_before_it_is_save
             .await
             .is_err()
     );
+}
+
+fn everything_in(folder: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let mut files: Vec<_> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .map(|path| (path.clone(), std::fs::read(path).unwrap()))
+        .collect();
+    files.sort();
+    files
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn other_apps_get_a_code_from_a_copy_that_never_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = Arc::new(Phone::default());
+    let shared = tempfile::tempdir().unwrap();
+    let folder = shared.path().to_str().unwrap().to_owned();
+    let core = Core::open(config(dir.path(), None)).await.unwrap();
+    let empty = open_autofill_codes(folder.clone(), None).await.unwrap();
+    assert_eq!(empty.view().phase, AuthenticatorPhase::Missing);
+
+    let codes = core
+        .start_authenticator(
+            shared.path().to_owned(),
+            Some(phone.clone()),
+            phone.clone(),
+            CHEAP,
+        )
+        .await
+        .unwrap();
+    codes.create(PASSWORD.to_owned()).await.unwrap();
+    let id = codes.add(typed(LINK)).await.unwrap().ids.remove(0);
+    codes.use_device(true).await.unwrap();
+    let shown = codes.code(id.clone(), 59);
+    let before = everything_in(&shared.path().join("Authenticator"));
+
+    let other = open_autofill_codes(folder.clone(), Some(phone.clone()))
+        .await
+        .unwrap();
+    assert_eq!(other.view().phase, AuthenticatorPhase::Locked);
+    assert_eq!(other.matches(vec![GITHUB.to_owned()]), []);
+    assert_eq!(other.code(id.clone(), 59), None);
+    assert_eq!(
+        other.unlock("wrong horse".to_owned()).await,
+        Err(AuthenticatorProblem::WrongPassword)
+    );
+    other.unlock_with_device().await.unwrap();
+    let origins = ["https://nothing.example", GITHUB, "https://gist.github.com"];
+    let found = other.matches(origins.map(str::to_owned).to_vec());
+    let ids: Vec<_> = found.iter().map(|found| found.entry.id.clone()).collect();
+    assert_eq!(ids, std::slice::from_ref(&id));
+    assert_eq!(other.matches(vec!["http://github.com".to_owned()]), []);
+    assert_eq!(other.code(id.clone(), 59), shown);
+    other.lock();
+    assert_eq!(other.code(id.clone(), 59), None);
+
+    *phone.changed.lock() = true;
+    let after_change = open_autofill_codes(folder, Some(phone)).await.unwrap();
+    assert_eq!(
+        after_change.unlock_with_device().await,
+        Err(AuthenticatorProblem::DeviceChanged)
+    );
+    after_change.unlock(PASSWORD.to_owned()).await.unwrap();
+    assert_eq!(after_change.code(id, 59), shown);
+    assert_eq!(everything_in(&shared.path().join("Authenticator")), before);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn codes_are_handed_to_another_app_only_after_the_password_and_come_back_as_a_preview() {
+    let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let phone = Arc::new(Phone::default());
+    let (_core, codes) = opened(one.path(), &phone).await;
+    codes.create(PASSWORD.to_owned()).await.unwrap();
+    assert!(matches!(
+        codes.hand_over(PASSWORD.to_owned()).await,
+        Err(AuthenticatorProblem::NothingToExport)
+    ));
+    codes.add(typed(LINK)).await.unwrap();
+    assert!(matches!(
+        codes.hand_over("wrong horse".to_owned()).await,
+        Err(AuthenticatorProblem::WrongPassword)
+    ));
+    let Ok(handed) = codes.hand_over(PASSWORD.to_owned()).await else {
+        panic!("nothing was handed over");
+    };
+
+    let (_other_core, other) = opened(two.path(), &phone).await;
+    other.create(PASSWORD.to_owned()).await.unwrap();
+    let read = other.read_handed(handed.clone()).await;
+    let Ok(AuthenticatorRead::Preview { preview }) = read else {
+        panic!("{read:?}");
+    };
+    assert_eq!(preview.found.len(), 1);
+    assert_eq!(other.view().entries, []);
+    let added = other.import(vec![0]).await.unwrap();
+    let (first, second) = (codes.view().entries[0].clone(), added.ids[0].clone());
+    assert_eq!(other.code(second, 59), codes.code(first.id, 59));
+    other.lock();
+    assert_eq!(
+        other.read_handed(handed).await,
+        Err(AuthenticatorProblem::Locked)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn suggestions_for_the_system_follow_the_setting_and_need_an_open_authenticator() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = Arc::new(Phone::default());
+    let (_core, codes) = opened(dir.path(), &phone).await;
+    codes.create(PASSWORD.to_owned()).await.unwrap();
+    let id = codes.add(typed(LINK)).await.unwrap().ids.remove(0);
+    let suggestion = AuthenticatorSuggestion {
+        id,
+        label: "GitHub (sam)".to_owned(),
+        sites: vec!["github.com".to_owned()],
+    };
+    assert_eq!(codes.suggestions(), Some(vec![suggestion]));
+    codes.lock();
+    assert_eq!(codes.suggestions(), None);
+    codes.set_offers(false).await.unwrap();
+    assert_eq!(codes.suggestions(), Some(Vec::new()));
 }

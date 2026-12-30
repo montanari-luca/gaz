@@ -1,4 +1,5 @@
 import ArdiaDesign
+import AuthenticationServices
 import Combine
 import SwiftUI
 #if canImport(UIKit)
@@ -96,6 +97,7 @@ public struct RootView: View {
     #endif
     .onOpenURL { url in model.receive(url: url) }
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in model.receive(userActivity: activity) }
+    .onContinueUserActivity(ASCredentialExchangeActivity) { activity in model.receive(userActivity: activity) }
     .onChange(of: scenePhase, initial: true) { _, phase in model.scenePhaseChanged(phase) }
     .onChange(of: model.restoration) { _, restoration in
       if restored { storedShell = restoration.encoded() }

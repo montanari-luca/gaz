@@ -32,10 +32,13 @@ nonisolated private final class FakePhone: AuthenticatorDeviceLock, Authenticato
 struct LiveAuthenticatorTests {
   static let github = "https://github.com"
 
-  private func opened(_ scratch: Scratch, _ phone: FakePhone) async throws -> (CoreRuntime, LiveAuthenticator) {
+  private func opened(
+    _ scratch: Scratch, _ phone: FakePhone, suggestions: FakeSuggestions = FakeSuggestions(), exchange: FakeExchange = FakeExchange()
+  ) async throws -> (CoreRuntime, LiveAuthenticator) {
     let (runtime, report) = await scratch.openRuntime()
     try #require(report.phase == .open)
-    let codes = LiveAuthenticator(runtime: runtime, device: phone, siteKeys: phone, biometry: { .faceID })
+    let codes = LiveAuthenticator(
+      runtime: runtime, folder: scratch.paths.codes, device: phone, siteKeys: phone, biometry: { .faceID }, suggestions: suggestions, exchange: exchange)
     codes.start()
     await codes.recheck()
     return (runtime, codes)
@@ -96,6 +99,47 @@ struct LiveAuthenticatorTests {
     #expect(codes.state.syncs == true)
     codes.setSyncs(false)
     #expect(codes.state.syncs == false)
+    await runtime.close()
+  }
+
+  @Test("Codes go to another app and come back, and the keyboard's suggestions follow")
+  func sharing() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (suggestions, exchange) = (FakeSuggestions(), FakeExchange())
+    let (runtime, codes) = try await opened(scratch, FakePhone(), suggestions: suggestions, exchange: exchange)
+    _ = try await codes.create(password: "correct horse battery")
+    _ = try await codes.add(AuthenticatorDraft(issuer: "GitHub", name: "sam", key: "JBSWY3DPEHPK3PXP"))
+    await codes.recheck()
+    #expect(suggestions.writes.last?.map(\.label) == ["GitHub (sam)"])
+    #expect(codes.state.fillsOtherApps == true)
+
+    await #expect(throws: ArdiaShell.AuthenticatorProblem.wrongPassword) { try await codes.sendToAnotherApp(password: "wrong password") }
+    #expect(exchange.sent.isEmpty)
+    #expect(try await codes.sendToAnotherApp(password: "correct horse battery"))
+    exchange.accepts = false
+    #expect(try await codes.sendToAnotherApp(password: "correct horse battery") == false)
+    let handed = try #require(exchange.sent.first)
+    #expect(handed.map(\.name) == ["sam"])
+
+    await #expect(throws: ArdiaShell.AuthenticatorProblem.couldNotRead) { try await codes.read(transfer: UUID()) }
+    exchange.arriving = CodeSharingTests.exported(handed + [CodeSharingTests.code(name: "work")])
+    guard case .preview(let preview) = try await codes.read(transfer: UUID()) else {
+      Issue.record("the transfer wasn't read")
+      return
+    }
+    #expect(preview.source == "Passwords")
+    #expect(preview.found.map(\.already) == [true, false])
+    #expect(try await codes.importAccounts([1]).ids.count == 1)
+
+    let written = suggestions.writes.count
+    codes.lock()
+    await codes.recheck()
+    #expect(suggestions.writes.count == written || suggestions.writes.last?.count == 2)
+    #expect(suggestions.writes.last?.isEmpty == false)
+    try await codes.erase(password: "correct horse battery")
+    await codes.recheck()
+    #expect(suggestions.writes.last == [])
     await runtime.close()
   }
 

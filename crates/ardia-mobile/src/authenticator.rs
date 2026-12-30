@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use ardia_authenticator::device_lock::DeviceLock;
+use ardia_authenticator::marks::MarkKeys;
 use ardia_authenticator::model::{NewAccount, Problem, Secret};
 use ardia_authenticator::sync::{SyncedVault, VaultToSync};
 use ardia_authenticator::{Desk, Keeper, Offer, SystemTimes};
@@ -13,13 +14,16 @@ use zeroize::Zeroizing;
 use crate::core::{Core, Inner};
 use crate::error::CoreResult;
 use crate::events::{CoreEvent, EventHub};
+use crate::paths::checked_dir;
 use crate::worker::Lane;
 
 mod bridge;
+mod elsewhere;
 mod files;
 mod records;
 #[cfg(test)]
 mod tests;
+mod transfer;
 
 pub use bridge::{
     AuthenticatorDeviceError, AuthenticatorDeviceLock, AuthenticatorDeviceReadiness,
@@ -42,6 +46,43 @@ type Outcome<T> = Result<T, AuthenticatorProblem>;
 pub(crate) struct Codes {
     desk: Desk,
     hub: Arc<EventHub>,
+}
+
+fn desk_over(
+    files: Files,
+    marks: Box<dyn MarkKeys>,
+    device: Option<Arc<dyn AuthenticatorDeviceLock>>,
+    cost: Cost,
+) -> Desk {
+    let device: Option<Arc<dyn DeviceLock>> = match device {
+        Some(device) => Some(Arc::new(LockBridge(device))),
+        None => None,
+    };
+    let keeper = Keeper::new(Box::new(files), marks, device, Box::new(SystemTimes), cost);
+    keeper.load();
+    keeper.check_device();
+    let desk = Desk::new(keeper, cost);
+    desk.refresh_view();
+    desk
+}
+
+fn matches_on(desk: &Desk, origin: &str) -> AuthenticatorOffer {
+    let view = desk.view();
+    match desk.keeper.offer(origin) {
+        Offer::Nothing => AuthenticatorOffer::Nothing,
+        Offer::Locked => AuthenticatorOffer::Locked,
+        Offer::Accounts(found) => AuthenticatorOffer::Accounts {
+            matches: found
+                .into_iter()
+                .filter_map(|found| {
+                    Some(AuthenticatorMatch {
+                        entry: view.entry(&found.id)?.into(),
+                        sure: is_sure(found.fit),
+                    })
+                })
+                .collect(),
+        },
+    }
 }
 
 impl Codes {
@@ -114,10 +155,14 @@ pub struct Authenticator {
 impl Core {
     pub async fn open_authenticator(
         &self,
+        folder: Option<String>,
         device: Option<Arc<dyn AuthenticatorDeviceLock>>,
         site_keys: Arc<dyn AuthenticatorSiteKeys>,
     ) -> CoreResult<Arc<Authenticator>> {
-        let folder = self.inner.store.data_dir().to_owned();
+        let folder = match folder {
+            Some(folder) => checked_dir(&folder, "authenticator folder")?,
+            None => self.inner.store.data_dir().to_owned(),
+        };
         self.start_authenticator(folder, device, site_keys, Cost::default())
             .await
     }
@@ -135,25 +180,9 @@ impl Core {
         let hub = Arc::clone(&self.inner.hub);
         let codes = lane
             .run(move || {
-                let device: Option<Arc<dyn DeviceLock>> = match device {
-                    Some(device) => Some(Arc::new(LockBridge(device))),
-                    None => None,
-                };
-                let keeper = Keeper::new(
-                    Box::new(Files::inside(&data_dir)),
-                    Box::new(SiteKeysBridge(site_keys)),
-                    device,
-                    Box::new(SystemTimes),
-                    cost,
-                );
-                keeper.load();
-                keeper.check_device();
-                let codes = Codes {
-                    desk: Desk::new(keeper, cost),
-                    hub,
-                };
-                codes.desk.refresh_view();
-                Ok(Arc::new(codes))
+                let marks = Box::new(SiteKeysBridge(site_keys));
+                let desk = desk_over(Files::inside(&data_dir), marks, device, cost);
+                Ok(Arc::new(Codes { desk, hub }))
             })
             .await?;
         *self.inner.codes.lock() = Some(Arc::clone(&codes));
@@ -207,25 +236,10 @@ impl Authenticator {
     #[must_use]
     pub fn offer(&self, origin: String) -> AuthenticatorOffer {
         let desk = &self.codes.desk;
-        let view = desk.view();
-        if !view.offers {
+        if !desk.view().offers {
             return AuthenticatorOffer::Nothing;
         }
-        match desk.keeper.offer(&origin) {
-            Offer::Nothing => AuthenticatorOffer::Nothing,
-            Offer::Locked => AuthenticatorOffer::Locked,
-            Offer::Accounts(found) => AuthenticatorOffer::Accounts {
-                matches: found
-                    .into_iter()
-                    .filter_map(|found| {
-                        Some(AuthenticatorMatch {
-                            entry: view.entry(&found.id)?.into(),
-                            sure: is_sure(found.fit),
-                        })
-                    })
-                    .collect(),
-            },
-        }
+        matches_on(desk, &origin)
     }
 
     pub fn lock(&self) {

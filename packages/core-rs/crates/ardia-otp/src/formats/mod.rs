@@ -38,6 +38,7 @@ pub enum Source {
     Bitwarden,
     Spreadsheet,
     Backup,
+    AnotherApp,
 }
 
 #[derive(Debug, Default)]
@@ -63,14 +64,14 @@ impl Imported {
         self.parts_missing += other.parts_missing;
     }
 
-    fn push(&mut self, issuer: &str, name: &str, read: Result<Draft, Error>) {
+    pub(crate) fn push(&mut self, issuer: &str, name: &str, read: Result<Draft, Error>) {
         match read {
             Ok(draft) => self.drafts.push(draft),
             Err(reason) => self.skipped.push(Skipped::new(issuer, name, reason)),
         }
     }
 
-    fn found(self) -> Result<Imported, Error> {
+    pub(crate) fn found(self) -> Result<Imported, Error> {
         if self.drafts.is_empty() && self.skipped.is_empty() {
             return Err(Error::NothingToImport);
         }

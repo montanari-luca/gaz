@@ -9,6 +9,8 @@ struct ExportSheet: View {
     case kinds
     case file(AuthenticatorExport)
     case google
+    case anotherApp
+    case sent
     case codes(AuthenticatorLinks)
     case saved(AuthenticatorExport, String)
   }
@@ -30,6 +32,20 @@ struct ExportSheet: View {
           footer: String(localized: "In the app, choose Transfer accounts, then Import accounts, and scan each code."),
           submit: { texts async throws(AuthenticatorProblem) in step = .codes(try await source.googleLinks(password: texts[0])) }
         ) {}
+      case .anotherApp:
+        SecretForm(
+          fields: [.own], action: String(localized: "Choose an App"),
+          footer: String(localized: "iOS asks which app gets your codes and passes them on without making a file."),
+          submit: { texts async throws(AuthenticatorProblem) in if try await source.sendToAnotherApp(password: texts[0]) { step = .sent } }
+        ) {}
+      case .sent:
+        ContentUnavailableView {
+          Label(String(localized: "Codes Sent"), systemImage: "checkmark.circle")
+        } description: {
+          Text("Finish in the other app. Your codes stay in Gaz too.")
+        } actions: {
+          Button(String(localized: "Done"), action: close).buttonStyle(.ardia(.primary))
+        }
       case .codes(let links): GoogleCodesPage(links: links, close: close)
       case .saved(let kind, let name):
         ContentUnavailableView {
@@ -46,6 +62,11 @@ struct ExportSheet: View {
   private var kinds: some View {
     Form {
       Section {
+        Button { step = .anotherApp } label: {
+          AuthenticatorRow(
+            title: String(localized: "Another App on This iPhone"), detail: String(localized: "Straight to Passwords or another app that takes codes"),
+            systemImage: "arrow.right.arrow.left")
+        }
         ForEach(AuthenticatorExport.allCases) { kind in
           Button { step = .file(kind) } label: { AuthenticatorRow(title: kind.title, detail: kind.detail, systemImage: kind.systemImage) }
         }
