@@ -584,9 +584,10 @@ fn serve_connection(
         let live = coordinator
             .upgrade()
             .is_some_and(|c| c.control_connection_live(connection));
-        if !live || !crate::control_events::write_permitted(&writer, &*permit, &answer) {
+        if !live || !crate::control_events::write_permitted(&writer, &*permit, &answer.line) {
             return;
         }
+        drop(answer);
         crate::control_events::after_reply(connection, request);
     }
 }

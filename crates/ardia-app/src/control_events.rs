@@ -367,6 +367,11 @@ pub fn connected_with(connection: u64, writer: Writer, permit: Permit) {
     });
 }
 
+#[cfg(test)]
+pub(crate) fn writers() -> Vec<Writer> {
+    with_book(|book| book.writers.values().map(|(to, _)| to.clone()).collect())
+}
+
 pub fn closed(connection: u64) {
     crate::control_decide::drop_responder(connection);
     let stop = with_book(|book| {

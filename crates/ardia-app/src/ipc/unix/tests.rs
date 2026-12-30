@@ -572,6 +572,49 @@ fn a_socket_told_to_stop_accepting_serves_nobody_before_it_is_taken_down() {
 }
 
 #[test]
+fn a_quit_writes_the_answer_it_already_gave_before_it_closes_the_socket() {
+    use std::io::BufRead as _;
+    use std::sync::mpsc::RecvTimeoutError;
+    use std::time::{Duration, Instant};
+    const PATIENT: Duration = Duration::from_secs(60);
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let dir = crate::test_folders::tempdir().expect("dir");
+    let folder = private_folder(&dir, "data");
+    let socket = folder.join("ArdiaControl.sock");
+    let app = control_app(&folder, "ipc-last-answer");
+    app.configure_control_socket(folder, Some(socket.clone()));
+    app.set_wait_for_last_answers(PATIENT);
+    let mut client = UnixStream::connect(&socket).expect("it accepts");
+    client.set_read_timeout(Some(PATIENT)).expect("a limit");
+    wait_until("the program is served", || {
+        crate::control_events::writers().len() == 1
+    });
+    let writer = crate::control_events::writers().pop().expect("a writer");
+    let answer_is_held = writer.lock();
+    writeln!(client, r#"{{"id":1,"method":"quit"}}"#).expect("asked");
+    wait_until("the quit is answered", || {
+        app.pump();
+        app.unwritten_answers().left() == 1
+    });
+    let (stopped, stop) = std::sync::mpsc::channel();
+    let quitting = Arc::clone(&app);
+    std::thread::spawn(move || {
+        let _ = stopped.send(quitting.stop_control_socket_by(Instant::now() + PATIENT));
+    });
+    assert_eq!(
+        stop.recv_timeout(Duration::from_millis(100)),
+        Err(RecvTimeoutError::Timeout),
+        "the socket closed over an answer that was ready"
+    );
+    drop(answer_is_held);
+    let mut line = String::new();
+    BufReader::new(client).read_line(&mut line).expect("a line");
+    let answer: Value = serde_json::from_str(&line).expect("an answer");
+    assert_eq!(answer["result"]["quitting"], true, "{line}");
+    assert_eq!(stop.recv_timeout(PATIENT), Ok(true));
+}
+
+#[test]
 fn a_quit_leaves_a_control_socket_behind_that_is_still_stopping_at_the_limit() {
     use std::time::{Duration, Instant};
     let owner = crate::control_scope::ControlScope::fresh();

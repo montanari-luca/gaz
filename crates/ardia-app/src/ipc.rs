@@ -475,6 +475,7 @@ impl AppCoordinator {
 
 mod devtools;
 mod platform;
+pub(crate) mod unwritten;
 #[path = "ipc_wire.rs"]
 pub mod wire;
 

@@ -225,7 +225,7 @@ fn carried_consent_a_cli_call_counts_under_the_consent_it_arrived_under() {
     let _ = counted_now("cli_socket_calls_tabs");
     lab.settle_until("the call answered", |_| call.is_finished());
     let answer = call.join().expect("the call finished");
-    let answer: serde_json::Value = serde_json::from_str(&answer).expect("a JSON answer");
+    let answer: serde_json::Value = serde_json::from_str(&answer.line).expect("a JSON answer");
     assert_eq!(answer["id"], 1);
     assert_eq!(
         counted_now("cli_socket_calls_tabs"),
