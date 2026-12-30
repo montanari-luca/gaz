@@ -2,7 +2,7 @@ use ardia_theme::WindowTreatment;
 use gpui::Hsla;
 use std::cell::Cell;
 
-use super::{Look, Palette, glass_permitted};
+use super::{Look, Palette, glass_permitted, note_liquid_glass_available};
 
 const QUIET_INK_DARK: f32 = 0.7;
 const QUIET_INK_LIGHT: f32 = 0.64;
@@ -15,6 +15,12 @@ thread_local! {
 
 pub fn note_blurs_behind_windows(blurs: bool) {
     BLURS_BEHIND_WINDOWS.set(blurs);
+}
+
+pub fn note_window_glass(window: &gpui::Window) {
+    note_liquid_glass_available(window.liquid_glass_available());
+    note_blurs_behind_windows(window.blurs_behind_window());
+    gpui::paint_visual_effect_layers_with(crate::primitives::effect_layers::paint);
 }
 
 pub(super) fn blurs_behind_windows() -> bool {
@@ -84,7 +90,7 @@ pub(super) fn strengthen_quiet_inks(p: &mut Palette) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::look::{LookKey, note_liquid_glass_available};
+    use crate::look::LookKey;
     use crate::primitives::glass::GlassRole;
     use crate::primitives::theme_bridge::theme_color;
     use ardia_state::BrowserState;

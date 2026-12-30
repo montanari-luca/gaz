@@ -465,3 +465,164 @@ fn settings_stay_solid_where_the_window_cannot_blur(cx: &mut TestAppContext) {
         );
     }
 }
+
+fn open_on_windows(cx: &mut TestAppContext, dark: bool) -> Browser {
+    let browser = open_bar(cx, false, "classic", dark);
+    browser.visual(cx).blur_only_behind_the_window();
+    browser.redraw(cx);
+    settle(&browser, cx);
+    browser
+}
+
+#[derive(Debug)]
+struct Painted {
+    asks_to_blur: bool,
+    solid: bool,
+    weakest: f32,
+    images: usize,
+}
+
+fn painted_over(browser: &Browser, cx: &mut TestAppContext, selector: &'static str) -> Painted {
+    let panel = browser.drawn(cx, selector);
+    cx.in_window(browser.handle.into(), |_, window, _| {
+        let panel = panel.scale(window.scale_factor());
+        let covers = |bounds: Bounds<ScaledPixels>| {
+            (bounds.size.width - panel.size.width).0.abs() <= 4.0
+                && (bounds.size.height - panel.size.height).0.abs() <= 4.0
+                && bounds.intersects(&panel)
+        };
+        let scene = window.rendered_scene().flatten_groups();
+        let region = scene
+            .visual_effect_regions
+            .iter()
+            .find(|region| covers(region.bounds));
+        let above = region.map_or(0, |region| region.order);
+        let fills: Vec<f32> = scene
+            .quads
+            .iter()
+            .filter(|quad| quad.order >= above && covers(quad.bounds))
+            .filter_map(|quad| quad.background.as_solid())
+            .map(|fill| fill.a)
+            .filter(|alpha| *alpha > 0.0)
+            .collect();
+        Painted {
+            asks_to_blur: region.is_some(),
+            solid: fills.iter().any(|alpha| *alpha > 0.99),
+            weakest: fills.iter().copied().fold(1.0, f32::min),
+            images: scene
+                .polychrome_sprites
+                .iter()
+                .filter(|sprite| sprite.order >= above && covers(sprite.bounds))
+                .count(),
+        }
+    })
+}
+
+#[gpui::test]
+fn windows_paints_the_command_bar_see_through_over_its_blur(cx: &mut TestAppContext) {
+    for (dark, frost) in [
+        (true, COMMAND_BAR_FROST_DARK),
+        (false, COMMAND_BAR_FROST_LIGHT),
+    ] {
+        let browser = open_on_windows(cx, dark);
+        let shown = painted_over(&browser, cx, "command-panel");
+        assert!(
+            shown.asks_to_blur && !shown.solid && close(Some(shown.weakest), frost),
+            "dark {dark}: {shown:?}"
+        );
+    }
+}
+
+#[gpui::test]
+fn windows_paints_its_floating_panels_see_through(cx: &mut TestAppContext) {
+    for dark in [true, false] {
+        for (name, keys) in [
+            ("find bar", "cmd-f"),
+            ("tab search", "cmd-shift-a"),
+            ("downloads", "alt-cmd-l"),
+        ] {
+            let browser = open_on_windows(cx, dark);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            let panel = browser.view(cx, |view| view.look().panel_treatment());
+            assert!(panel.see_through, "{name}, dark {dark}");
+            let (_, tint) = largest_frost(&browser, cx).expect(name);
+            assert!(
+                close(Some(tint), panel.base_tint.a),
+                "{name}, dark {dark}: {tint}"
+            );
+            cx.in_window(browser.handle.into(), |_, window, _| {
+                let scene = window.rendered_scene().flatten_groups();
+                let region = scene
+                    .visual_effect_regions
+                    .iter()
+                    .max_by(|a, b| {
+                        let area = |region: &gpui::VisualEffectRegion| {
+                            region.bounds.size.width.0 * region.bounds.size.height.0
+                        };
+                        area(a).total_cmp(&area(b))
+                    })
+                    .expect(name);
+                let same = |bounds: Bounds<ScaledPixels>| {
+                    (bounds.size.width - region.bounds.size.width).0.abs() <= 1.0
+                        && (bounds.size.height - region.bounds.size.height).0.abs() <= 1.0
+                        && bounds.intersects(&region.bounds)
+                };
+                let colours = scene
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.order >= region.order && same(quad.bounds))
+                    .filter_map(|quad| quad.background.as_solid())
+                    .map(|fill| fill.a)
+                    .collect::<Vec<_>>();
+                let image = scene
+                    .polychrome_sprites
+                    .iter()
+                    .any(|sprite| sprite.order >= region.order && same(sprite.bounds));
+                assert!(
+                    image || colours.iter().any(|alpha| (0.01..0.99).contains(alpha)),
+                    "{name}, dark {dark}: its colours are painted over the blur"
+                );
+                assert!(
+                    colours.iter().all(|alpha| *alpha <= 0.99),
+                    "{name}, dark {dark}: nothing solid hides the blur, {colours:?}"
+                );
+            });
+        }
+    }
+}
+
+#[gpui::test]
+fn windows_is_solid_with_reduce_transparency(cx: &mut TestAppContext) {
+    let browser = open_on_windows(cx, true);
+    let ground = |browser: &Browser, cx: &mut TestAppContext| {
+        browser.view(cx, |view| {
+            (view.look().treatment.clone(), view.look().ground.clone())
+        })
+    };
+    let (treatment, shown) = ground(&browser, cx);
+    assert_eq!(shown, treatment.see_through());
+    reduce_transparency(cx, true);
+    browser.redraw(cx);
+    settle(&browser, cx);
+    assert_eq!(ground(&browser, cx), (treatment.clone(), treatment.solid()));
+    assert!(!painted_over(&browser, cx, "command-panel").asks_to_blur);
+    reduce_transparency(cx, false);
+}
+
+#[gpui::test]
+fn windows_paints_the_floating_sidebar_see_through(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let browser = Browser::open(cx);
+    browser.visual(cx).blur_only_behind_the_window();
+    browser.new_tab(cx, "https://news.example/story");
+    browser.patch(cx, SettingsPatch::new().set("interfaceStyle", "classic"));
+    peek_out(&browser, cx);
+    let shown = painted_over(&browser, cx, "peek-sidebar");
+    assert!(
+        shown.asks_to_blur && !shown.solid && shown.images == 1,
+        "its own colours over the blur, without the solid panel: {shown:?}"
+    );
+}

@@ -10,7 +10,7 @@ use gpui::{
 };
 
 use super::support::settings_window;
-use super::support::{Browser, InWindow, OpenWindow};
+use super::support::{Browser, InWindow, MacGlass, OpenWindow};
 use crate::little_ardia::LittleArdiaWindowView;
 use crate::mock::MockUiHost;
 use crate::settings::SettingsWindowView;
@@ -314,7 +314,7 @@ fn chrome_windows_ask_for_glass_only_where_the_platform_draws_it() {
     );
     assert_eq!(
         crate::platform::chrome_background_for(ardia_state::platform::Platform::Windows),
-        WindowBackgroundAppearance::Opaque
+        WindowBackgroundAppearance::Blurred
     );
     assert_eq!(
         crate::platform::chrome_background_for(ardia_state::platform::Platform::Linux),
@@ -947,4 +947,28 @@ fn the_tab_hover_card_repaints_a_new_theme_on_the_same_frame_as_the_window(
         Arc::ptr_eq(&handed.image, &new),
         "on that same frame the hover card wears the raster the window paints, not the old one"
     );
+}
+
+#[gpui::test]
+fn a_window_that_only_blurs_behind_itself_paints_a_see_through_backdrop(cx: &mut TestAppContext) {
+    for shade in ["light", "dark"] {
+        let browser = Browser::open_with(cx, |host| appearance(host, shade));
+        browser.visual(cx).blur_only_behind_the_window();
+        let painted = painted(browser.handle, cx, browser_driver);
+        let backdrop = painted.backdrop.expect("a backdrop of its own");
+        assert!(backdrop.spec.see_through, "{shade}");
+        let image = painted.image.as_ref().expect("its raster");
+        let alphas: Vec<u8> = image
+            .as_bytes(0)
+            .expect("one frame")
+            .chunks(4)
+            .map(|pixel| pixel[3])
+            .collect();
+        assert!(
+            alphas.iter().all(|alpha| (1..255).contains(alpha)),
+            "{shade}: the blur shows through everywhere, {:?} to {:?}",
+            alphas.iter().min(),
+            alphas.iter().max()
+        );
+    }
 }

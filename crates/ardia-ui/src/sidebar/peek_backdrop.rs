@@ -111,7 +111,11 @@ impl RenderOnce for SidebarBackdrop {
                 gpui::linear_color_stop(colour(self.panel.bottom()), 1.0),
             ))
         })
-        .children(self.painted.map(|painted| panel_element(painted, radius)))
+        .children(
+            self.painted
+                .filter(|_| !window.blurs_behind_window())
+                .map(|painted| panel_element(painted, radius)),
+        )
     }
 }
 

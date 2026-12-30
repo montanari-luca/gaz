@@ -199,7 +199,7 @@ pub fn paint_theme_backdrop(
     layers: gpui::VisualEffectLayers,
     window: &mut gpui::Window,
 ) -> bool {
-    if !window.composites_visual_effects() {
+    if !window.blurs_behind_window() {
         return false;
     }
     window.paint_visual_effect(gpui::PaintVisualEffect {

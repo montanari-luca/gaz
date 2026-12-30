@@ -162,7 +162,8 @@ impl NativeViewDevicePlacement {
 }
 
 impl NativeViewId {
-    pub(crate) const LIQUID_GLASS: Self = Self(u64::MAX);
+    #[allow(missing_docs)]
+    pub const LIQUID_GLASS: Self = Self(u64::MAX);
 }
 
 #[cfg(any(test, feature = "test-support"))]

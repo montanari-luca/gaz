@@ -16,7 +16,9 @@ use crate::primitives::tokens::typography::PanelText;
 mod preview;
 mod see_through;
 
-pub use see_through::{note_blurs_behind_windows, see_through_allowed, window_ground};
+pub use see_through::{
+    note_blurs_behind_windows, note_window_glass, see_through_allowed, window_ground,
+};
 
 pub const UI_FONT: &str = ".SystemUIFont";
 
@@ -40,11 +42,6 @@ pub fn clear_dev_caches() {
 
 pub fn note_liquid_glass_available(available: bool) {
     LIQUID_GLASS_AVAILABLE.with(|cell| cell.set(available));
-}
-
-pub fn note_window_glass(window: &gpui::Window) {
-    note_liquid_glass_available(window.liquid_glass_available());
-    note_blurs_behind_windows(window.composites_visual_effects());
 }
 
 thread_local! {

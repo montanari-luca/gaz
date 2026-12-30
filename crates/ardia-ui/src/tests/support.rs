@@ -72,6 +72,7 @@ fn mac_chords_press_the_keys_their_shortcuts_bind_on_windows_and_linux() {
 
 pub trait MacGlass {
     fn composite_mac_glass(&mut self, composites: bool);
+    fn blur_only_behind_the_window(&mut self);
 }
 
 impl MacGlass for VisualTestContext {
@@ -85,6 +86,16 @@ impl MacGlass for VisualTestContext {
             } else {
                 crate::window::chrome_background()
             });
+            cx.set_global(crate::look::display_options());
+        });
+    }
+
+    fn blur_only_behind_the_window(&mut self) {
+        self.set_blurs_behind_window(true);
+        crate::look::note_liquid_glass_available(false);
+        crate::look::note_blurs_behind_windows(true);
+        self.update(|window, cx| {
+            window.set_background_appearance(gpui::WindowBackgroundAppearance::Blurred);
             cx.set_global(crate::look::display_options());
         });
     }

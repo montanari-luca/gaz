@@ -101,7 +101,9 @@ pub use native_view::{
     ForeignWindowShade, MAX_NATIVE_VIEW_WARP_GRID, NativeView, NativeViewDevicePlacement,
     NativeViewId, NativeViewUnderlay, NativeViewWarp,
 };
-pub use visual_effect::PaintVisualEffect;
+pub use visual_effect::{
+    PaintVisualEffect, VisualEffectLayersPainter, paint_visual_effect_layers_with,
+};
 
 use self::a11y::A11y;
 #[cfg(not(target_family = "wasm"))]

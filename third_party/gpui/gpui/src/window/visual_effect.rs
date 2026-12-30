@@ -2,9 +2,19 @@ use crate::{
     BackdropAppearance, Bounds, Corners, Pixels, VisualEffectBlending, VisualEffectLayers,
     VisualEffectMaterial, VisualEffectRegion, VisualEffectState, Window,
 };
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 const IMPLICIT_ID: u64 = 1 << 63;
+
+#[allow(missing_docs)]
+pub type VisualEffectLayersPainter = fn(&PaintVisualEffect, &mut Window);
+
+static LAYERS_PAINTER: OnceLock<VisualEffectLayersPainter> = OnceLock::new();
+
+#[allow(missing_docs)]
+pub fn paint_visual_effect_layers_with(painter: VisualEffectLayersPainter) {
+    LAYERS_PAINTER.get_or_init(|| painter);
+}
 
 /// A request to show a system material beneath the window's content, made
 /// while painting.
@@ -61,6 +71,11 @@ impl Window {
         self.platform_window.composites_visual_effects()
     }
 
+    #[allow(missing_docs)]
+    pub fn blurs_behind_window(&self) -> bool {
+        self.composites_visual_effects() || self.platform_window.blurs_behind_window()
+    }
+
     /// Shows a system material beneath the window's content within the given
     /// bounds, clipped to the current content mask. What is painted before it
     /// there is hidden and what is painted after it is drawn on top.
@@ -75,9 +90,10 @@ impl Window {
         if opacity.is_nan() || opacity <= 0. || effect.bounds.is_empty() {
             return;
         }
-        if !self.composites_visual_effects() {
+        if !self.blurs_behind_window() {
             return;
         }
+        let painted = (!self.composites_visual_effects()).then(|| effect.clone());
         let id = match effect.id {
             Some(id) => id & !IMPLICIT_ID,
             None => {
@@ -117,5 +133,8 @@ impl Window {
             triangle,
         };
         self.next_frame.scene.insert_visual_effect(region);
+        if let (Some(effect), Some(paint_layers)) = (painted, LAYERS_PAINTER.get()) {
+            paint_layers(&effect, self);
+        }
     }
 }
