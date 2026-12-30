@@ -81,7 +81,7 @@ pub struct Work {
     pub unsent: Vec<Unsent>,
     pub commands: serde_json::Map<String, serde_json::Value>,
     pub told: Vec<super::DeviceCommand>,
-    pub on_disk: super::state::OnDisk,
+    pub on_disk: super::on_disk::OnDisk,
     pub(crate) removing: HashMap<String, HashSet<String>>,
 }
 

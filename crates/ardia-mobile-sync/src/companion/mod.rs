@@ -6,6 +6,7 @@ mod drops;
 mod last_use;
 pub mod legacy;
 pub mod logins;
+mod on_disk;
 pub mod pinned;
 pub mod saves;
 pub mod schedules;

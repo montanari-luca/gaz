@@ -2557,12 +2557,13 @@
     {
       "id": "rust-sync-adapter:ardia-mobile-sync/src/companion/adapters/drops.rs#DropsAdapter",
       "source": "sync",
-      "guard": "DropRecord::from_value reads a drop: record as on a computer, with the same limits on text, name, size, hash, blob id and record keys; anything else is left alone. The parts open only under the sync keys, bound to their blob, number and count, and the file gets a name in the app's download folder only once its size and hash match, never over another file and never opened. Each record is taken at most once and none after 7 days. What the share extension leaves in the App Group is a letter of at most 64 KB and one regular file of at most 100 MB, never a link; a damaged one, one older than 7 days or one with an unreadable id is deleted unsent",
+      "guard": "DropRecord::from_value reads a drop: record as on a computer, with the same limits on text, name, size, hash, blob id and record keys; anything else is left alone. The parts open only under the sync keys, bound to their blob, number and count, and the file gets a name in the app's download folder only once its size and hash match, never over another file and never opened. Each record is taken at most once and none after 7 days. What the share extension leaves in the App Group is a letter of at most 64 KB and one regular file of at most 100 MB, never a link; a damaged one or one older than 7 days is deleted unsent and the person is told, and one the extension can't have made (a link, an id that isn't one, a larger letter) is deleted without a word",
       "checks": [
         "crates/ardia-mobile-sync/src/companion/adapters/drops.rs#impl Adapter for DropsAdapter",
         "crates/ardia-sync-protocol/src/drops.rs#pub fn from_value",
         "crates/ardia-mobile-sync/tests/integration/drops.rs#a_file_arrives_whole_and_once_wherever_either_phone_or_the_relay_stops",
-        "crates/ardia-mobile/src/parcels_tests.rs#a_damaged_old_or_forged_hand_over_sends_nothing"
+        "crates/ardia-mobile/src/parcels_tests.rs#what_is_given_up_from_the_share_sheet_is_told_one_by_one",
+        "crates/ardia-mobile/src/parcels_tests.rs#a_forged_hand_over_and_one_that_is_not_ours_go_unsent_and_untold"
       ]
     },
     {
