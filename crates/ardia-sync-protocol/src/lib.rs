@@ -11,6 +11,7 @@
 pub mod commands;
 pub mod drops;
 pub mod history;
+pub mod items;
 pub mod local_files;
 pub mod logins;
 pub mod pick_up;
