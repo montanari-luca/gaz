@@ -42,7 +42,11 @@ struct BarSurface {
 }
 
 fn bar_surface(browser: &Browser, cx: &mut TestAppContext) -> BarSurface {
-    let bar = browser.drawn(cx, "command-panel");
+    surface_of(browser, cx, "command-panel")
+}
+
+fn surface_of(browser: &Browser, cx: &mut TestAppContext, selector: &'static str) -> BarSurface {
+    let bar = browser.drawn(cx, selector);
     cx.in_window(browser.handle.into(), |_, window, _| {
         let bar = bar.scale(window.scale_factor());
         let covers = |bounds: Bounds<ScaledPixels>| {
@@ -89,7 +93,7 @@ fn the_command_bar_lets_the_page_show_through_in_both_interface_styles(cx: &mut 
         let browser = open_bar(cx, true, "glass", dark);
         let shown = bar_surface(&browser, cx);
         assert!(
-            close(shown.glass, GlassRole::CommandBar.opacity()) && shown.frost.is_none(),
+            close(shown.glass, GlassRole::CommandBar.opacity(dark)) && shown.frost.is_none(),
             "glass, dark {dark}: {shown:?}"
         );
     }
@@ -176,4 +180,187 @@ fn the_floating_sidebar_frosts_the_page_under_it_and_is_solid_with_reduce_transp
         });
     }
     reduce_transparency(cx, false);
+}
+
+fn largest_glass(browser: &Browser, cx: &mut TestAppContext) -> Option<f32> {
+    cx.in_window(browser.handle.into(), |_, window, _| {
+        window
+            .rendered_scene()
+            .liquid_glass_regions
+            .iter()
+            .max_by(|a, b| {
+                let area = |region: &gpui::LiquidGlassRegion| {
+                    region.bounds.size.width.0 * region.bounds.size.height.0
+                };
+                area(a).total_cmp(&area(b))
+            })
+            .map(|region| region.tint.unwrap().a)
+    })
+}
+
+#[gpui::test]
+fn floating_panels_let_the_page_show_through_as_the_command_bar_does(cx: &mut TestAppContext) {
+    for dark in [true, false] {
+        for (name, keys) in [
+            ("command bar", "cmd-l"),
+            ("find bar", "cmd-f"),
+            ("tab search", "cmd-shift-a"),
+            ("downloads", "alt-cmd-l"),
+        ] {
+            let browser = open_bar(cx, true, "glass", dark);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            let shown = largest_glass(&browser, cx);
+            assert!(
+                close(shown, GlassRole::CommandBar.opacity(dark)),
+                "{name}, dark {dark}: {shown:?}"
+            );
+        }
+    }
+}
+
+#[gpui::test]
+fn floating_panels_have_no_glass_with_reduce_transparency_or_the_classic_style(
+    cx: &mut TestAppContext,
+) {
+    for (style, reduce) in [("glass", true), ("classic", false), ("classic", true)] {
+        reduce_transparency(cx, reduce);
+        for keys in ["cmd-f", "cmd-shift-a", "alt-cmd-l"] {
+            let browser = open_bar(cx, true, style, true);
+            browser.keys(cx, "escape");
+            settle(&browser, cx);
+            browser.keys(cx, keys);
+            settle(&browser, cx);
+            assert_eq!(
+                largest_glass(&browser, cx),
+                None,
+                "{style}, reduce {reduce}, {keys}"
+            );
+        }
+    }
+    reduce_transparency(cx, false);
+}
+
+#[gpui::test]
+fn the_new_tab_search_box_is_glass_before_and_after_it_opens(cx: &mut TestAppContext) {
+    for dark in [true, false] {
+        let browser = open_bar(cx, true, "glass", dark);
+        browser.keys(cx, "escape");
+        browser.keys(cx, "cmd-t");
+        settle(&browser, cx);
+        let glass = BarSurface {
+            frost: None,
+            glass: Some(GlassRole::CommandBar.opacity(dark)),
+        };
+        assert_eq!(bar_surface(&browser, cx), glass, "open, dark {dark}");
+        browser.open_peek(cx, "https://over-the-new-tab.test/", None);
+        settle(&browser, cx);
+        assert!(!browser.view(cx, |view| view.panel.is_hero()));
+        assert_eq!(
+            surface_of(&browser, cx, "ntp-bar"),
+            glass,
+            "at rest, dark {dark}"
+        );
+    }
+}
+
+#[derive(Debug, PartialEq)]
+struct SettingsGround {
+    blurs_the_desktop: bool,
+    card: f32,
+    navigation: f32,
+}
+
+fn settings_ground(cx: &mut TestAppContext, blurs: bool, style: &str) -> SettingsGround {
+    use crate::UiHost;
+    use crate::mock::MockUiHost;
+    cx.update(crate::bind_global_keybindings);
+    let host = MockUiHost::fresh();
+    host.open_window(
+        ardia_state::windows::WindowKind::Main,
+        Some("https://news.example/story"),
+    )
+    .expect("a main window");
+    host.dispatch(ardia_state::Action::UpdateSettings {
+        patch: SettingsPatch::new().set("interfaceStyle", style),
+        from_sync: false,
+    });
+    let handle = super::support::settings_window(cx, host);
+    let mut visual = gpui::VisualTestContext::from_window(handle.into(), cx);
+    if blurs {
+        crate::look::note_liquid_glass_available(true);
+        visual.composite_mac_glass(true);
+    }
+    visual.update(|window, _| window.refresh());
+    visual.run_until_parked();
+    let card = visual.debug_bounds("settings-card").expect("the pane");
+    let fill_under = |quads: &[gpui::Quad], at: gpui::Point<ScaledPixels>, width: f32| {
+        quads
+            .iter()
+            .filter(|quad| {
+                quad.bounds.contains(&at) && (quad.bounds.size.width.0 - width).abs() <= 2.0
+            })
+            .find_map(|quad| quad.background.as_solid())
+            .map_or(0.0, |fill| fill.a)
+    };
+    let (quads, scale) = visual.update(|window, _| (window.painted_quads(), window.scale_factor()));
+    let card = card.scale(scale);
+    let card_fill = fill_under(
+        &quads,
+        gpui::point(
+            card.right() - ScaledPixels(4.0),
+            card.bottom() - ScaledPixels(4.0),
+        ),
+        card.size.width.0,
+    );
+    let navigation = fill_under(
+        &quads,
+        gpui::point(ScaledPixels(2.0), card.bottom() - ScaledPixels(4.0)),
+        crate::settings::NAV_WIDTH * scale,
+    );
+    let blurs_the_desktop = handle
+        .read_with(cx, |view, _| {
+            view.backdrop.shown().is_some_and(|spec| spec.see_through)
+        })
+        .expect("settings are open");
+    SettingsGround {
+        blurs_the_desktop,
+        card: card_fill,
+        navigation,
+    }
+}
+
+#[gpui::test]
+fn settings_show_the_desktop_only_with_the_glass_style_and_transparency_allowed(
+    cx: &mut TestAppContext,
+) {
+    let solid = SettingsGround {
+        blurs_the_desktop: false,
+        card: 1.0,
+        navigation: 1.0,
+    };
+    let shown = settings_ground(cx, true, "glass");
+    assert!(shown.blurs_the_desktop, "{shown:?}");
+    for wash in [shown.card, shown.navigation] {
+        assert!((0.4..0.8).contains(&wash), "{shown:?}");
+    }
+    assert_eq!(settings_ground(cx, true, "classic"), solid, "classic");
+    reduce_transparency(cx, true);
+    assert_eq!(settings_ground(cx, true, "glass"), solid, "reduced");
+    reduce_transparency(cx, false);
+}
+
+#[gpui::test]
+fn settings_stay_solid_where_the_window_cannot_blur(cx: &mut TestAppContext) {
+    let shown = settings_ground(cx, false, "glass");
+    assert_eq!(
+        shown,
+        SettingsGround {
+            blurs_the_desktop: false,
+            card: 1.0,
+            navigation: 1.0,
+        }
+    );
 }

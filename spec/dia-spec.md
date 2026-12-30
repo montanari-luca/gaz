@@ -29,8 +29,10 @@ Dia 1.50 ("Sunglow") changes are in the last section; where it says "rebrand fla
 Gaz departs from this on purpose on macOS: `WindowTreatment::see_through` swaps material 29 for `.hudWindow` in dark
 too, uses a base tint of black 0.6 / white 0.5, and keeps the blur live while the window is inactive, so the sidebar and
 the borders read as glass. The floating sidebar and floating top strip frost the page under them. Reduce Transparency
-and Increase Contrast get `WindowTreatment::solid`. Everything below is what Dia does, and what popovers, inks, Linux
-and Windows still derive from.
+and Increase Contrast get `WindowTreatment::solid`. With the Glass style, the Settings window has that same ground under a
+see-through card, and every floating panel and New Tab's search box is as see-through as the command bar. The Classic
+style keeps Dia's surfaces for those. Everything below is what Dia does, and what popovers, inks, Linux and Windows
+still derive from.
 
 The window background is **not** the Metal `WindowThemeUI` backdrop (that module and
 `WindowBackground.*` are Arc code with no callers outside themselves in 1.50.1). `PlatformWindowViewController`

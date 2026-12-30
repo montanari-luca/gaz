@@ -121,7 +121,7 @@ impl SettingsWindowView {
                 &self.scroll,
                 px(top),
                 px(panes::PANE_BOTTOM),
-                self.look.p.canvas(),
+                self.look.window_canvas(),
                 self.look.high_contrast,
             )
             .into_any_element()

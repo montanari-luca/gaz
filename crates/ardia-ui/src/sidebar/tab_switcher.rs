@@ -1825,7 +1825,7 @@ fn switcher_panel(
     if c.p.glass {
         let shell = crate::primitives::glass::liquid_glass_shell(
             panel_radius,
-            crate::primitives::glass::GlassRole::Command.tint(c.p.glass_panel_tint),
+            crate::primitives::glass::GlassRole::Command.tint(c.p.glass_panel_tint, c.p.dark),
         )
         .id("tab-switcher")
         .occlude()

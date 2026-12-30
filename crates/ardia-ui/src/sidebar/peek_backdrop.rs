@@ -53,7 +53,7 @@ impl SidebarBackdrop {
 
     fn sidebar_tint(mut self, glass: bool) -> Self {
         if glass {
-            self.treatment.base_tint.a = GlassRole::Sidebar.opacity();
+            self.treatment.base_tint.a = GlassRole::Sidebar.opacity(self.dark);
         }
         self
     }

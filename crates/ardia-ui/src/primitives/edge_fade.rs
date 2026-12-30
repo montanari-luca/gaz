@@ -134,6 +134,32 @@ fn edge_depths(offset: Pixels, max: Pixels, top: Pixels, bottom: Pixels) -> (Pix
     )
 }
 
+fn see_through_masks(bounds: Bounds<Pixels>, top: Pixels, bottom: Pixels) -> [Option<FadeMask>; 2] {
+    let held = top * SCRIM_HOLD;
+    [
+        (top > Pixels::ZERO).then(|| FadeMask {
+            bounds: Bounds::from_corners(
+                point(bounds.left(), bounds.top() + held),
+                bounds.bottom_right(),
+            ),
+            edge: FadeEdge::Top,
+            length: top - held,
+        }),
+        (bottom > Pixels::ZERO).then_some(FadeMask {
+            bounds,
+            edge: FadeEdge::Bottom,
+            length: bottom,
+        }),
+    ]
+}
+
+fn masked(mask: Option<FadeMask>, window: &mut Window, paint: impl FnOnce(&mut Window)) {
+    match mask {
+        Some(mask) => window.with_fade_mask(mask, paint),
+        None => paint(window),
+    }
+}
+
 impl Element for ScrollEdges {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -181,6 +207,17 @@ impl Element for ScrollEdges {
         } else {
             px(super::tokens::space::XS)
         };
+        if self.canvas.a < 1. {
+            let [top_mask, bottom_mask] = see_through_masks(bounds, top, bottom);
+            masked(top_mask, window, |window| {
+                masked(bottom_mask, window, |window| {
+                    window.with_scroll_blur(bounds, top, bottom, radius, |window| {
+                        self.child.paint(window, cx)
+                    })
+                })
+            });
+            return;
+        }
         window.with_scroll_blur(bounds, top, bottom, radius, |window| {
             self.child.paint(window, cx)
         });
@@ -325,6 +362,25 @@ mod tests {
         assert_eq!(depths(-230., 250.), (px(52.), px(20.)));
         assert_eq!(depths(-250., 250.), (px(52.), px(0.)));
         assert_eq!(depths(-300., 0.), (px(0.), px(0.)));
+    }
+
+    #[test]
+    fn a_see_through_pane_fades_its_scrolled_rows_where_a_solid_one_covers_them() {
+        let bounds = Bounds::new(point(px(200.), px(0.)), size(px(700.), px(600.)));
+        let [top, bottom] = see_through_masks(bounds, px(52.), px(40.));
+        let (top, bottom) = (top.unwrap(), bottom.unwrap());
+        assert_eq!((top.edge, bottom.edge), (FadeEdge::Top, FadeEdge::Bottom));
+        let close = |a: Pixels, b: f32| (f32::from(a) - b).abs() < 0.001;
+        assert!(
+            close(top.bounds.top(), 52. * SCRIM_HOLD),
+            "rows are gone under the title"
+        );
+        assert!(
+            close(top.bounds.top() + top.length, 52.),
+            "rows are whole below the toolbar"
+        );
+        assert!(close(bottom.bounds.bottom() - bottom.length, 560.));
+        assert_eq!(see_through_masks(bounds, px(0.), px(0.)), [None, None]);
     }
 
     fn ramp_alpha(mask: &FadeMask, x: f32) -> f32 {
