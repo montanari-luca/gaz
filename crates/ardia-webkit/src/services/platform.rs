@@ -1,7 +1,7 @@
 use ardia_state::TabId;
 use serde_json::Value;
 
-use super::FrameAnswer;
+use crate::services::FrameAnswer;
 
 pub fn is_main_frame(_: &TabId, key: &str) -> bool {
     key.is_empty()
