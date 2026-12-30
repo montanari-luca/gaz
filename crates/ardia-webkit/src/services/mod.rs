@@ -1,4 +1,5 @@
 use ardia_state::TabId;
+use ardia_state::tab_commands::TYPED_WORK;
 use serde_json::Value;
 
 pub use crate::platform::services::*;
@@ -51,6 +52,13 @@ pub static WORLD_SCRIPT: std::sync::LazyLock<String> = std::sync::LazyLock::new(
 pub static PAGE_MEDIA_SCRIPT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     with_shared_page_script_blocks(include_str!("../../assets/webkit/page_media.js"))
 });
+pub static WORK_SCRIPT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    format!(
+        "{TYPED_WORK}.watch((kind, id, isTouched) => window.webkit.messageHandlers.ardia.postMessage({{ kind: \"work\", data: {{ [kind]: isTouched }}, frame: id }}), true)"
+    )
+});
+pub static ASK_WORK: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| format!("{TYPED_WORK}.ask()"));
 pub const LOGINS_SCRIPT: &str = include_str!("../../assets/webkit/logins.js");
 pub const AUTOFILL_SCRIPT: &str = include_str!("../../assets/webkit/autofill.js");
 pub const NOTIFY_WORLD_SCRIPT: &str = include_str!("../../assets/webkit/notify_world.js");
@@ -99,9 +107,16 @@ pub const OWNED_KINDS: &[&str] = &[
     "mediaFault",
     "scroll",
     "typed",
+    "work",
     "status",
     "selection",
 ];
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum FrameAnswer {
+    Gone,
+    Said(Option<Value>),
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PageMessage {

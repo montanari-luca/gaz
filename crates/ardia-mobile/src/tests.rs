@@ -419,10 +419,8 @@ fn a_page_is_watched_for_everything_someone_can_put_into_it() {
     let handler = format!("messageHandlers.{}.postMessage", scripts.handler);
     assert!(scripts.watch.contains(&handler));
     let asked = scripts.ask.strip_prefix("return ").unwrap();
-    assert_eq!(
-        scripts.watch.strip_suffix(".watch()"),
-        asked.strip_suffix(".ask()")
-    );
+    let rule = asked.strip_suffix(".ask()").unwrap();
+    assert!(scripts.watch.starts_with(rule));
 }
 
 #[test]

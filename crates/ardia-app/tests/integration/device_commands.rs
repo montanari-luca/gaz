@@ -1,7 +1,10 @@
 use std::time::Duration;
 
 use ardia_app::sync_engine::ui_bridge;
-use ardia_engine::BrowserEngine as _;
+use ardia_engine::mock::MockCall;
+use ardia_engine::{
+    BrowserEngine as _, EngineEvent, EngineTabId, PageMessage, TabCommand as PageCommand,
+};
 use ardia_state::actions::{Action, NewTab};
 use ardia_state::downloads::Download;
 use ardia_state::sync_api::RemoteTabs;
@@ -170,6 +173,147 @@ fn another_device_closes_only_the_tabs_that_lose_nothing_and_hears_why_the_rest_
     cycle(&mut rig);
     pump(&rig);
     assert!(state(&rig).tabs.contains_key(&reopened), "it closes once");
+}
+
+fn frame_says(rig: &Rig, tab: EngineTabId, frame: &str, kind: &str, data: Value) {
+    rig.engine.emit(EngineEvent::PageMessage {
+        tab,
+        message: PageMessage {
+            kind: kind.into(),
+            json: data.to_string(),
+            frame_id: frame.into(),
+            main_frame: kind == "hello",
+            origin: None,
+        },
+    });
+    pump(rig);
+}
+
+struct Typed {
+    what: &'static str,
+    says: Vec<(&'static str, &'static str, Value)>,
+    removed: Option<&'static str>,
+    kept_by: Vec<i32>,
+    answers: Vec<(&'static str, bool)>,
+    stays: bool,
+}
+
+fn typed(what: &'static str) -> Typed {
+    Typed {
+        what,
+        says: Vec::new(),
+        removed: None,
+        kept_by: vec![7],
+        answers: Vec::new(),
+        stays: false,
+    }
+}
+
+fn answer_for_frames(rig: &Rig, page: EngineTabId, answers: &[(&str, bool)]) {
+    for call in rig.engine.take_calls() {
+        let MockCall::Tab(asked, PageCommand::CallFrame { frame, kind, json }) = call else {
+            continue;
+        };
+        assert_eq!((asked, kind.as_str()), (page, "work"));
+        let question: Value = serde_json::from_str(&json).expect("a question");
+        if let Some((_, holds)) = answers.iter().find(|(from, _)| *from == frame) {
+            let answer = json!({ "ask": question["ask"], "holds": holds });
+            frame_says(rig, page, &frame, "work", answer);
+        }
+    }
+}
+
+fn touched(frame: &'static str) -> (&'static str, &'static str, Value) {
+    (frame, "work", json!({ "here": true }))
+}
+
+fn untouched(frame: &'static str) -> (&'static str, &'static str, Value) {
+    (frame, "work", json!({ "here": false }))
+}
+
+#[test]
+fn another_device_never_closes_a_tab_with_something_typed_in_any_of_its_frames() {
+    let mut rig = Rig::new();
+    let (_folder, other) = joined(&mut rig);
+    rig.engine.set_evaluator(|_, _| Ok(Some(false.into())));
+    let cases = [
+        typed("nothing was typed"),
+        Typed {
+            says: vec![touched("2:1")],
+            kept_by: vec![7, 26],
+            answers: vec![("2:1", true)],
+            stays: true,
+            ..typed("a frame still holds it")
+        },
+        Typed {
+            says: vec![touched("2:1"), untouched("2:2")],
+            kept_by: vec![7, 26],
+            answers: vec![("2:1", false), ("2:2", false)],
+            ..typed("everything typed was sent")
+        },
+        Typed {
+            says: vec![touched("2:1"), untouched("2:2")],
+            kept_by: vec![7, 26],
+            answers: vec![("2:1", false), ("2:2", true)],
+            stays: true,
+            ..typed("a written frame holds something")
+        },
+        Typed {
+            says: vec![touched("2:1"), touched("2:3")],
+            kept_by: vec![7, 26],
+            answers: vec![("2:1", false)],
+            stays: true,
+            ..typed("one frame never answers")
+        },
+        Typed {
+            says: vec![touched("2:1"), ("2:1", "work", json!({ "gone": false }))],
+            ..typed("the frame went away and said so")
+        },
+        Typed {
+            says: vec![touched("2:9")],
+            removed: Some("2:9"),
+            ..typed("the frame went away without a word")
+        },
+        Typed {
+            says: vec![touched("2:1"), ("1:1", "hello", json!({}))],
+            ..typed("the page was left")
+        },
+        Typed {
+            kept_by: vec![7, 26],
+            stays: true,
+            ..typed("typed where no script runs")
+        },
+        Typed {
+            says: vec![untouched("2:2")],
+            kept_by: vec![7, 27],
+            answers: vec![("2:2", false)],
+            stays: true,
+            ..typed("typed in no frame that is known")
+        },
+    ];
+    for (at, case) in cases.into_iter().enumerate() {
+        let url = format!("https://typed{at}.example/");
+        let tab = open(&rig, &url);
+        let page = rig.app.engine_tab(&tab).expect("a page");
+        open(&rig, FORM);
+        rig.engine.set_soft_keeps(page, case.kept_by);
+        for (frame, kind, data) in case.says {
+            frame_says(&rig, page, frame, kind, data);
+        }
+        if let Some(frame) = case.removed {
+            rig.engine.remove_frame(frame);
+        }
+        rig.engine.take_calls();
+        let key = ask(&mut rig, &other, Verb::Close, &[&url]);
+        cycle(&mut rig);
+        let answers = rig.until("the command to be answered", |rig| {
+            answer_for_frames(rig, page, &case.answers);
+            state(rig).command_answer(&key)
+        });
+        let is_open = state(&rig).tabs.contains_key(&tab);
+        let expected = (case.stays.then_some(Stay::Unsaved), case.stays);
+        assert_eq!((answers[0].stay, is_open), expected, "{}", case.what);
+    }
 }
 
 #[test]

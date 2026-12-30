@@ -22,11 +22,11 @@ pub const UNSAVED_WORK: &str = concat!(
     ")(document)"
 );
 pub const TYPED_WORK: &str = concat!(
-    "(",
+    "(globalThis.__ardiaWork ??= (",
     include_str!("commands/watch_work.js"),
     ")(",
     include_str!("commands/changed_fields.js"),
-    ")"
+    ", (page) => \"__ardiaWork\" in page))"
 );
 pub const TYPED_WORK_HANDLER: &str = "ardiaWork";
 

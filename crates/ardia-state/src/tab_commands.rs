@@ -1,5 +1,5 @@
 pub use ardia_sync_protocol::commands::{
-    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, TabCommand, UNSAVED_WORK, Verb,
+    COMMAND, Command, PageAnswer, Stay, TAKES_COMMANDS, TYPED_WORK, TabCommand, UNSAVED_WORK, Verb,
     answers_from_value, answers_to_value,
 };
 

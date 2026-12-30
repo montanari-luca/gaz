@@ -2,6 +2,7 @@ pub use ardia_webkit::services::*;
 use std::time::Duration;
 
 use crate::coordinator::AppCoordinator;
+use crate::device_commands::page_work::{LivePage, WORK};
 use ardia_state::TabId;
 
 pub fn later(
@@ -26,6 +27,9 @@ impl AppCoordinator {
             "mediaFault" => self.webkit_media_fault(tab, &message),
             "scroll" if message.main_frame => self.note_scroll_direction(tab, &message.data),
             "typed" => self.webkit_typed_in(tab),
+            WORK => {
+                self.note_page_work(LivePage::WebKit(tab.clone()), &message.frame, &message.data);
+            }
             "status" => {
                 let text = message.data.get("text").and_then(serde_json::Value::as_str);
                 self.note_webkit_link_address(tab, text.unwrap_or_default());

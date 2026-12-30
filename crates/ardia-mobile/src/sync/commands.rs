@@ -80,7 +80,9 @@ pub struct UnsavedWorkScripts {
 pub fn unsaved_work_scripts() -> UnsavedWorkScripts {
     UnsavedWorkScripts {
         handler: TYPED_WORK_HANDLER.to_owned(),
-        watch: format!("{TYPED_WORK}.watch()"),
+        watch: format!(
+            "{TYPED_WORK}.watch((kind, id) => window.webkit.messageHandlers.{TYPED_WORK_HANDLER}.postMessage({{ [kind]: id }}))"
+        ),
         ask: format!("return {TYPED_WORK}.ask()"),
     }
 }

@@ -20,6 +20,7 @@ use crate::sync_engine::SyncEngine;
 use crate::sync_engine::actions::ActionContext;
 
 mod notices;
+pub(crate) mod page_work;
 #[cfg(test)]
 mod tests;
 
@@ -29,6 +30,7 @@ const SAVED_WITHIN: Duration = Duration::from_secs(20);
 pub(crate) struct DeviceCommands {
     doing: Mutex<HashSet<String>>,
     opened: Mutex<HashMap<String, Vec<(usize, TabId)>>>,
+    work: Mutex<page_work::PageWork>,
 }
 
 struct Checked {
@@ -116,13 +118,18 @@ impl AppCoordinator {
         tabs.sort();
         tabs.dedup();
         let checks = tabs.into_iter().map(|tab| {
-            let loses_work = verb.closes().then(|| self.may_lose_work(&tab));
+            let loses_work = verb
+                .closes()
+                .then(|| join(self.may_lose_work(&tab), self.may_lose_typing(&tab)));
             let place = (verb != Verb::Close).then(|| self.read_place(&tab));
             async move {
                 let (has_unsaved_work, place) = join(
                     async {
                         match loses_work {
-                            Some(answer) => answer.await,
+                            Some(answers) => {
+                                let (changed, typed) = answers.await;
+                                changed || typed
+                            }
                             None => false,
                         }
                     },

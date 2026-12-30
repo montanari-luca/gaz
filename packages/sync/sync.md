@@ -759,8 +759,8 @@ and a swipe or a long press has Close Tab There.
   same profile, in a regular window, that still shows that address. An address listed twice is asked for twice.
 - **What closes.** The closed tabs go to that computer's Recently Closed, and a toast there names the asker. The window
   stays, even when its last tab went. These stay open, and the answer says why (`k`): `gone` (closed, or on another page by
-  then), `pinned`, `unsaved` (a changed field, text being edited, a page that asks before leaving, or one that doesn't
-  answer within 1.5 s), `call` (camera, microphone or screen in use), `download` (the tab's own download still runs),
+  then), `pinned`, `unsaved` (a changed field, something typed in any frame, a page that asks before leaving, or one
+  that doesn't answer within 1.5 s), `call` (camera, microphone or screen in use), `download` (the tab's own download still runs),
   `program` (the CLI holds the tab) and `shared` (the profile syncs all open tabs, so closing one there would close it on
   every device; the menu doesn't offer it then either). The person who asked reads the reason in a toast.
 - **Bringing tabs.** This device opens the tabs first, unloaded, leaving out those it already has open, and waits until
@@ -785,15 +785,19 @@ and a swipe or a long press has Close Tab There.
   answers are in SQLite (`answered_commands`, no address or title, kept 30 days), written by the transaction that closes the
   tabs. Tabs brought here are flushed to disk before the request is written. The iPhone keeps no place on a page, so it
   answers without one and opens a brought tab at the top.
-- **Unsaved work on the iPhone.** A page also counts as `unsaved` if someone typed, pasted, dropped or picked something in any
-  of its frames since it loaded, and that field or editor is still in the page and not empty. A password or a
-  tick box counts once touched, without looking at it. `commands/watch_work.js` runs from document start in every frame, in a
-  world the page can't reach, and keeps only which elements a real input event reached: open shadow roots, frames of
-  other sites and editors written into a frame included. When asked, every frame is asked at once, and one that doesn't
-  answer within 1.5 s counts as `unsaved`. In a frame that may not run scripts no touch can be seen, so every filled field
-  or editor there counts. A search left in its box counts too. Closing a tab on the iPhone itself never asks.
-  The Mac looks only at the main frame, for a field that differs from the page's own value or an editor in focus, and at
-  whether the page asks before leaving (`UNSAVED_WORK`).
+- **Unsaved work.** `UNSAVED_WORK` looks for a field that differs from the page's own value, or an editor in focus. A page also
+  counts as `unsaved` if someone typed, pasted, dropped or picked something in any of its frames since it loaded, and that
+  field or editor is still in the page and not empty. A password or a tick box counts once touched, without looking at it.
+  `ardia-sync-protocol/src/commands/watch_work.js` runs from document start in every frame and keeps only which elements a real
+  input event reached, in open shadow roots, frames of other sites and editors written into a frame too. Each frame
+  answers yes or no when asked, and one that doesn't within 1.5 s counts as `unsaved`. In a frame that may not run scripts no
+  touch can be seen, so every filled field or editor there counts. A search left in its box counts too. Closing a tab on
+  its own device never asks this.
+- On the iPhone and in WebKit on the Mac the script runs in a world the page can't reach. The iPhone asks every frame; the Mac
+  (`ardia-app/src/device_commands/page_work.rs`) asks the main frame and those that were touched or can't tell. In Chromium it
+  is part of the page script, and if the engine says something was typed but no frame of the page noticed, the tab stays.
+  On Windows and Linux the page script is built into the engine and doesn't have this part yet, so there a tab stays
+  whenever something was typed in it since the page loaded, also after it was sent.
 - An untouched drop-down never counts as a changed field, also when no option is marked as chosen in the page's HTML.
 - `ardia-sync-protocol/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
   reopened tabs with an injected clock; `ardia-app/tests/integration/device_commands.rs` runs two devices over a folder. The iPhone's half is in

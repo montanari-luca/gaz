@@ -219,6 +219,20 @@ struct LeavingWorkTests {
     }
   }
 
+  @Test("Typing in the page itself doesn’t hide what a frame still holds")
+  func remembersEveryFrame() async throws {
+    try await Self.withPage { page in
+      page.site.pages["/near"] = "<textarea id=field></textarea><script>\(Self.synced)</script>"
+      try await page.open("/both", "<iframe name=near src='/near'></iframe><input id=field><script>\(Self.synced)</script>")
+      try await page.run(Self.typing("near.field", in: "near.document"))
+      try await page.run(Self.typing("field"))
+      try await page.run("field.value = field.defaultValue = ''")
+      #expect(await page.reason() == .unsaved)
+      try await page.run("near.field.value = near.field.defaultValue = ''")
+      #expect(await page.reason() == nil)
+    }
+  }
+
   @Test("Frames of every kind answer, so a page full of them can be closed")
   func hearsFromEveryFrame() async throws {
     try await Self.withPage { page in

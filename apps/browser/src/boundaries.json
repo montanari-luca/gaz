@@ -1941,6 +1941,20 @@
       "detected": false
     },
     {
+      "id": "mac-page-work:frames",
+      "source": "frame",
+      "guard": "The same script runs in every frame on the Mac: in WebKit in Ardia's isolated world, in Chromium as part of the page script, whose functions a page can't reach. A frame only says that it was touched, that it went away, or yes or no to a question with a number this app gave out; a number it didn't give out is ignored. Nothing typed is read or sent. A page can only keep or give up its own tab, and only when another device of the person asked to close it. A frame that is silent for 1.5 s keeps the tab, and so does typing the engine heard but no frame reported.",
+      "checks": [
+        "crates/ardia-app/src/device_commands/page_work.rs#fn note_page_work",
+        "crates/ardia-app/src/device_commands/page_work.rs#fn may_lose_typing",
+        "crates/ardia-engine/src/page_work.js#work.ask()",
+        "crates/ardia-engine/src/page_script.rs#a_frame_without_the_rest_of_the_page_script_still_tells_what_would_be_lost",
+        "crates/ardia-engine/tests/page_script.test.mjs#a frame says once asked whether something typed in it would be lost",
+        "crates/ardia-app/tests/integration/device_commands.rs#another_device_never_closes_a_tab_with_something_typed_in_any_of_its_frames"
+      ],
+      "detected": false
+    },
+    {
       "id": "iphone-page-work:frames",
       "source": "frame",
       "guard": "The script that notices typing runs from document start in the media script's isolated world in every frame, so no page script can post to its handler, read its list or stop it. It takes only trusted input, change, paste and drop events and keeps weak references to the fields and editors they reached, nothing of what was typed. The app gets a random id per frame and, when another device asks to close the tab, one yes or no from each. A page can only keep its own tab open that way, and so does a frame that doesn't answer within 1.5 s.",

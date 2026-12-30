@@ -85,6 +85,7 @@ pub fn install(controller: &WKUserContentController) {
     let ardia = world(mtm);
     let page = unsafe { WKContentWorld::pageWorld(mtm) };
     add(controller, &WORLD_SCRIPT, true, false, &ardia, mtm);
+    add(controller, &WORK_SCRIPT, true, false, &ardia, mtm);
     add(controller, &PAGE_MEDIA_SCRIPT, true, false, &page, mtm);
     add(controller, LOGINS_SCRIPT, false, true, &ardia, mtm);
     add(controller, AUTOFILL_SCRIPT, false, false, &ardia, mtm);
@@ -219,16 +220,36 @@ pub fn frame_count(tab: &TabId) -> usize {
     })
 }
 
+const JAVASCRIPT_INVALID_FRAME_TARGET: isize = 12;
+
+fn is_gone(error: &NSError) -> bool {
+    error.domain().to_string() == "WKErrorDomain" && error.code() == JAVASCRIPT_INVALID_FRAME_TARGET
+}
+
 pub fn run(
     tab: &TabId,
     frame: Option<&str>,
     code: &str,
     done: Option<Box<dyn FnOnce(Option<Value>)>>,
 ) {
+    ask_frame(
+        tab,
+        frame,
+        code,
+        Box::new(move |found| {
+            if let Some(done) = done {
+                done(match found {
+                    FrameAnswer::Said(said) => said,
+                    FrameAnswer::Gone => None,
+                });
+            }
+        }),
+    );
+}
+
+pub fn ask_frame(tab: &TabId, frame: Option<&str>, code: &str, done: Box<dyn FnOnce(FrameAnswer)>) {
     let Some(web) = crate::page::web_of(tab) else {
-        if let Some(done) = done {
-            done(None);
-        }
+        done(FrameAnswer::Gone);
         return;
     };
     let Some(mtm) = MainThreadMarker::new() else {
@@ -245,19 +266,21 @@ pub fn run(
     });
     if frame.is_some() && info.is_none() {
         ardia_telemetry::counts::count("webkit_frame_commands_dropped");
-        if let Some(done) = done {
-            done(None);
-        }
+        done(FrameAnswer::Said(None));
         return;
     }
     let info = info.filter(|info| unsafe { !info.isMainFrame() });
-    let slot = std::cell::Cell::new(done);
+    let slot = std::cell::Cell::new(Some(done));
     let carried = crate::counted::carried();
-    let reply = RcBlock::new(move |value: *mut AnyObject, _error: *mut NSError| {
+    let reply = RcBlock::new(move |value: *mut AnyObject, error: *mut NSError| {
         let _counting = carried.enter();
         let Some(done) = slot.take() else {
             return;
         };
+        if unsafe { error.as_ref() }.is_some_and(is_gone) {
+            done(FrameAnswer::Gone);
+            return;
+        }
         let value = unsafe { value.as_ref() }.and_then(|v| {
             if let Some(text) = v.downcast_ref::<NSString>() {
                 return Some(Value::String(text.to_string()));
@@ -276,7 +299,7 @@ pub fn run(
             }
             None
         });
-        done(value);
+        done(FrameAnswer::Said(value));
     });
     unsafe {
         web.evaluateJavaScript_inFrame_inContentWorld_completionHandler(

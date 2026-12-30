@@ -1,6 +1,8 @@
 use ardia_state::TabId;
 use serde_json::Value;
 
+use super::FrameAnswer;
+
 pub fn is_main_frame(_: &TabId, key: &str) -> bool {
     key.is_empty()
 }
@@ -11,6 +13,10 @@ pub fn run(_: &TabId, _: Option<&str>, _: &str, done: Option<Box<dyn FnOnce(Opti
     if let Some(done) = done {
         done(None);
     }
+}
+
+pub fn ask_frame(_: &TabId, _: Option<&str>, _: &str, done: Box<dyn FnOnce(FrameAnswer)>) {
+    done(FrameAnswer::Gone);
 }
 
 pub fn page_url(_: &TabId) -> Option<String> {
