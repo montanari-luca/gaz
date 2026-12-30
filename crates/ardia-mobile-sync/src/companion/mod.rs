@@ -1,11 +1,13 @@
 pub mod abilities;
 pub mod adapters;
+mod codes;
 mod commands;
 pub mod cycle;
 mod drops;
 mod last_use;
 pub mod legacy;
 pub mod logins;
+mod num;
 mod on_disk;
 pub mod pinned;
 pub mod saves;

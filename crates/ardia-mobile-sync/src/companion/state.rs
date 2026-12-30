@@ -1,35 +1,20 @@
 use super::ArrivedDrop;
 use super::adapters::Titles;
+use super::codes::SharedCodes;
 use super::on_disk::OnDisk;
 use crate::clock;
 use crate::host::Host;
 use crate::js;
-use ardia_authenticator::sync::SyncedVault;
 use ardia_sync_merge::{
     IndexMap, LogFile, Millis, ScopeState, canonical, js_json, restore_journal,
 };
 use ardia_sync_protocol::drops::ledger::Unsent;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashSet};
-use std::sync::Arc;
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Num(pub f64);
-
-impl Serialize for Num {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        js::number(self.0).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for Num {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = Value::deserialize(deserializer)?;
-        Ok(Num(value.as_f64().unwrap_or(f64::NAN)))
-    }
-}
+pub use super::num::Num;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PendingSend {
@@ -368,15 +353,6 @@ pub struct Saved {
     pub saved: bool,
 }
 
-#[derive(Default)]
-struct SharedCodes(Option<Arc<dyn SyncedVault>>);
-
-impl std::fmt::Debug for SharedCodes {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "SharedCodes({})", self.0.is_some())
-    }
-}
-
 #[derive(Debug, Default)]
 pub struct Companion {
     pub(crate) loaded: Option<CompanionState>,
@@ -384,20 +360,12 @@ pub struct Companion {
     saved_json: String,
     saved_print: String,
     view_json: String,
-    codes: SharedCodes,
+    pub(super) codes: SharedCodes,
 }
 
 impl Companion {
     pub fn new() -> Companion {
         Companion::default()
-    }
-
-    pub fn share_codes(&mut self, codes: Option<Arc<dyn SyncedVault>>) {
-        self.codes = SharedCodes(codes);
-    }
-
-    pub(crate) fn codes(&self) -> Option<Arc<dyn SyncedVault>> {
-        self.codes.0.clone()
     }
 
     pub fn state(&self) -> Option<&CompanionState> {
