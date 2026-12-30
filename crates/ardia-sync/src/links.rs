@@ -206,7 +206,9 @@ pub fn shared_data_chain(
     }
 }
 
+mod arriving;
 mod setup_wait;
+pub use arriving::{arriving, forget_vanished, note_deleted_here, note_wanted_here};
 pub use setup_wait::follow_before_saving;
 use setup_wait::{follow_clock, move_setup, pairing_overdue};
 
@@ -428,6 +430,7 @@ fn add_linked_profile(
     if let Some(missing) = missing.filter(|m| m != id.as_str()) {
         doc.profiles.shift_remove(&missing);
     }
+    note_wanted_here(doc, sync_id);
     let name = profile_scope(sync_id);
     let device = doc.device_id.clone().unwrap_or_default();
     let previous = scopes.shift_remove(&name);

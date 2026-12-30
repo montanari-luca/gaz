@@ -15,6 +15,8 @@ mod pairing;
 mod pairing_tests;
 #[cfg(test)]
 pub(crate) mod phone_tests;
+#[cfg(test)]
+mod profiles_tests;
 pub mod setup;
 #[cfg(test)]
 mod setup_tests;

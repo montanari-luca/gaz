@@ -22,6 +22,6 @@ test("sync reads both clocks from one source that a test can replace (#17717)", 
 test("a copy of a sync scope that is put back keeps its clock (#17717)", () => {
   const lib = `${sync}/lib.rs`;
   assert.match(bodyOf(lib, "load_saved_state"), /map\(ScopeState::clone_with_clock\)/, "a plain clone forgets the clock, so a jump right after launch goes unnoticed");
-  assert.match(bodyOf(lib, "add_remote_profile_if"), /clone_with_clock\(\)[\s\S]*put_back\(scopes, prior_scopes\)/, "a copy that goes back must know which jumps it already followed");
+  assert.match(bodyOf(lib, "add_from_sync"), /clone_with_clock\(\)[\s\S]*put_back\(scopes, prior_scopes\)/, "a copy that goes back must know which jumps it already followed");
   assert.doesNotMatch(production(read(lib)), /\bscopes\.clone\(\)/, "copy each scope with clone_with_clock");
 });

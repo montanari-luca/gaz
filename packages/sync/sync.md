@@ -554,7 +554,13 @@ Profiles).
   deletion reaches its own store; a forward no authority answers is tried again every 15 s for 10 minutes, and a window
   that has become the authority meanwhile retires the profile itself). Before, a missing profile was taken out of sync at once and came back under a new
   sync id, a second copy on every Mac.
-- A synced profile this Mac lacks is offered as "Add to This Mac", with "Add All" when there are several.
+- A synced profile this Mac lacks arrives by itself after a sync that left nothing pending (`links/arriving.rs`, run by
+  the sync loop after each cycle), in the order the other computer lists its profiles (`o` in its `dev:` record).
+  It is only offered, as "Add to This Mac" with "Add All" when there are several, when:
+  - it was deleted on this Mac. Its sync id is kept in `deletedHere` in `sync.json`, until it is added by hand or no
+    longer synced by anyone. A profile deleted here before `deletedHere` existed comes back once;
+  - this Mac already has a profile with that name, so the person decides whether they are the same one;
+  - no other computer lists it, or this Mac still has a link to it (see #1577 above).
 - Profiles that share another's data (Dia's "Share data with another profile") sync their tabs;
   the shared data syncs with the profile that owns it.
 - Which profile's data a profile shares travels as `share:<sync id>` (the owner's sync id), so "Add to This Mac" makes

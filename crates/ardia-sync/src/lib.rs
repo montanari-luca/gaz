@@ -23,6 +23,7 @@ pub mod policy;
 pub mod profile_sync;
 pub mod quit;
 pub mod relay;
+mod remote_profiles;
 pub mod remote_tab;
 mod scheduling;
 pub mod session_marks;
@@ -1848,6 +1849,7 @@ impl SyncEngine {
                 view.refresh();
             }
             links::settle_theme_adoption(&mut meta, scopes.get(APP_SCOPE), true);
+            links::forget_vanished(&mut meta, scopes);
             merge_back(&mut doc.lock(), meta);
             if let Err(problem) = writer.commit(doc, scopes, Live::None, Step::default()) {
                 return Err(TransportError::Failed(problem.to_string()));
@@ -1906,6 +1908,7 @@ impl SyncEngine {
                 }
                 if !self.host.state().profiles.contains_key(&profile) {
                     doc.profiles.shift_remove(&profile_id);
+                    links::note_deleted_here(&mut doc, &link.sync_id);
                     drops::forget_sends(&mut doc, &scope);
                     drop(doc);
                     inner.scopes.shift_remove(&scope);
@@ -2515,11 +2518,7 @@ impl SyncEngine {
         self.stopping.load(Ordering::Acquire)
     }
 
-    pub fn add_remote_profile(&self, sync_id: &str) -> Option<ProfileId> {
-        self.add_remote_profile_if(sync_id, || true)
-    }
-
-    pub fn add_remote_profile_if(
+    fn add_from_sync(
         &self,
         sync_id: &str,
         still_wanted: impl FnOnce() -> bool,
@@ -2583,9 +2582,6 @@ impl SyncEngine {
         };
         let added = added.filter(|id| self.host.state().profiles.contains_key(id));
         self.publish(None);
-        if self.enabled() {
-            self.schedule(Duration::ZERO);
-        }
         added
     }
 

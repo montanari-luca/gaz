@@ -175,6 +175,7 @@ pub(crate) fn run_loop(
         };
         news.take_in(changed);
         ardia_platform::scheduling::drained(|| me.cycle(false, job));
+        ardia_platform::scheduling::drained(|| me.bring_profiles());
         me.follow_relay();
         me.carry_drops();
         let mut schedule = schedule_lock.lock();
