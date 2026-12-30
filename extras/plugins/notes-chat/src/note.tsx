@@ -2,7 +2,7 @@ import type { ViewContext } from "ardia/ui";
 import { writeText } from "ardia/clipboard";
 import { open } from "ardia/tabs";
 import { Markdown, ScrollView, TextInput } from "ardia/widgets";
-import { Arrivals, Bar, Enter, EntryList, Gone, Loading, SaveProblem, Tap, listed } from "./parts";
+import { Arrivals, Bar, Enter, EntryList, Gone, Loading, SaveProblem, SyncNote, Tap, listed } from "./parts";
 import {
   entryOf,
   isNew,
@@ -141,6 +141,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
         <Tap icon="ListBullet" on={state.panel === "list"} onClick={() => turn("list")} />
       </Bar>
       <SaveProblem />
+      <SyncNote entry={entry} />
       <Enter id={state.panel} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
         {body()}
       </Enter>

@@ -85,6 +85,11 @@ ask for the place on it only when you continue there. It goes out at most once i
 service or the relay can tell from the times of the files that the computer is in use. Private windows never count. Turn it off in
 Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`).
 
+Notes from Notes & Chat sync too, sealed like the rest, with the name of the computer that made each edit and the time of it.
+Chats and API keys never leave the computer. Other plugins sync something only if their manifest names `sync`. A plugin that is on
+can read and change only its own items. Turn it off with Notes and Plugin Data in Settings › General › Sync
+(`crates/ardia-sync/src/adapters/items.rs`).
+
 The iPhone app does the same when it syncs: the time counts only while Gaz is in front, never for a private tab, and Settings ›
 Sync › Continue From Your Other Devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
 tab there, or to bring tabs here, holds the addresses of those tabs, sealed like the rest, and is deleted once it is answered.

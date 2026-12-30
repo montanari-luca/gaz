@@ -184,6 +184,15 @@
       "iphone": "desktop-only:desktop-windowing-and-splits",
       "android": "desktop-only:desktop-windowing-and-splits"
     },
+    "notes-sync": {
+      "title": "Notes and plugin data the same on every computer (Sync)",
+      "core": "ardia-sync-protocol, ardia-sync, ardia-app",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-extensions-and-plugins",
+      "android": "desktop-only:desktop-extensions-and-plugins"
+    },
     "omnibox": {
       "title": "Omnibox URL safety, ranking, and inline completion",
       "core": "ardia-omnibox",

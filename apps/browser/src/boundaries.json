@@ -2618,6 +2618,17 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/items.rs#ItemsAdapter",
+      "source": "sync",
+      "guard": "parse_record_key takes only a plugin id, an item key and a writer id of 1 to 64 lowercase letters, digits and dashes, so none can name another folder. Item::from_value reads the edit, at most a bounded number of writers with moments in range, and leaves anything else alone in the chain. Only a plugin that is running and named sync in its manifest gets its own items, as JSON it checks itself; Notes takes a value only if its title and text are strings and shows them like a note typed here. Nothing in an item is opened or run",
+      "checks": [
+        "crates/ardia-sync-protocol/src/items.rs#fn parse_record_key",
+        "crates/ardia-sync-protocol/src/items.rs#pub fn from_value",
+        "crates/ardia-app/src/plugins/v3/host/sync.rs#NOT_DECLARED",
+        "extras/plugins/notes-chat/src/synced.ts#function noteFrom"
+      ]
+    },
+    {
       "id": "rust-socket-area:app",
       "source": "socket",
       "guard": "parse_request caps and parses each line, control_admits refuses a program control isn't on for or that isn't approved, and each method's schema check (control_methods::params_problem, control_tabs::schema_problem, control_ops::parse_ops) refuses wrong types and unknown fields before dispatch; URLs pass openable_url (http, https, file, about:blank and listed ardia pages)",

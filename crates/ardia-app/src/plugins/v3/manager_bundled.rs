@@ -42,6 +42,7 @@ const FILES: &[(&str, &str)] = bundled_files![
     "src/settings.ts",
     "src/store.ts",
     "src/stream.ts",
+    "src/synced.ts",
     "src/tools.ts",
     "src/transcript.ts",
     "src/wire.ts",

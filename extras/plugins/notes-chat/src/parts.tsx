@@ -129,6 +129,21 @@ export function SaveProblem() {
   );
 }
 
+const KEPT_HERE = {
+  tooLong: "This note is too long to sync, so its latest changes are only on this computer.",
+  noRoom: "Your synced notes are full, so this note’s latest changes are only on this computer.",
+};
+
+export function SyncNote(props: { entry: Entry }) {
+  const { copyOf, from, stays } = props.entry;
+  const lines = [
+    copyOf && `This note was edited on two computers at once, so both versions were kept. This one is from ${from || "another computer"}.`,
+    stays && KEPT_HERE[stays],
+  ].filter(Boolean);
+  if (lines.length === 0) return null;
+  return <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-surface-hover text-sm text-muted shrink-0">{lines.join(" ")}</div>;
+}
+
 function ago(then: number): string {
   const minutes = Math.floor((Date.now() - then) / 60_000);
   if (!then) return "";

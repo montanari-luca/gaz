@@ -2,10 +2,21 @@ import type { ViewContext } from "ardia/ui";
 import { registerSlot, unregister } from "ardia/chrome";
 import { get, listFiles, readFile, removeFile, set, writeFile } from "ardia/storage";
 import { activate, label, list, navigate, open } from "ardia/tabs";
+import { Synced, isKey, keyOf, newKey } from "./synced";
+import type { Item } from "./synced";
 import { titleFrom } from "./transcript";
 
 export type Kind = "note" | "chat";
-export type Entry = { id: string; kind: Kind; title: string; updated: number };
+export type Entry = {
+  id: string;
+  kind: Kind;
+  title: string;
+  updated: number;
+  key?: string;
+  copyOf?: string | null;
+  from?: string | null;
+  stays?: Item["stays"];
+};
 export type Tab = {
   id: string;
   windowId: string;
@@ -36,6 +47,8 @@ const named = new Map<string, string>();
 const born = new Set<string>();
 const listing = new Set<string>();
 const leaving = new Set<string>();
+const pages = new Map<string, string>();
+const replaced = new Map<string, { text: string; version: string }>();
 const viewers = new Map<string, Map<number, ViewContext<any>>>();
 
 export function watch(cx: ViewContext<any>, topic: string): void {
@@ -64,6 +77,10 @@ class Saver {
     if (!this.#busy) void this.#run();
   }
 
+  has(name: string): boolean {
+    return this.#next.has(name) || this.#writing?.name === name;
+  }
+
   async drop(name: string): Promise<void> {
     this.#next.delete(name);
     if (this.#writing?.name === name) await this.#writing.done.catch(() => {});
@@ -88,6 +105,8 @@ class Saver {
         }
         if (!this.#next.has(name)) this.#next.set(name, write);
         await wait(2000);
+      } finally {
+        this.#writing = null;
       }
       await wait(SAVE_AFTER);
     }
@@ -99,12 +118,69 @@ const saver = new Saver();
 
 export const saveProblem = (): string => problems.values().next().value ?? "";
 
-function saveIndex(): void {
-  saver.put(INDEX, () => set(INDEX, { next: index.next, entries: index.entries }));
+const noteWith = (key: string): Entry | undefined => index.entries.find((entry) => entry.key === key);
+const synced = new Synced((key) => {
+  const entry = noteWith(key);
+  return Boolean(entry && (leaving.has(entry.id) || saver.has(fileOf(entry))));
+}, hear);
+
+function take(entry: Entry, item: Item): void {
+  Object.assign(entry, { copyOf: item.copyOf, from: item.from, stays: item.stays });
 }
 
-export function saveText(entry: Entry, text: string): void {
-  saver.put(fileOf(entry), () => writeFile(fileOf(entry), text));
+function add(item: Item, id: string): void {
+  const entry: Entry = { id, kind: "note", title: item.value.title, updated: item.edited, key: item.key };
+  take(entry, item);
+  index.entries.push(entry);
+  texts.set(id, item.value.text);
+}
+
+function hear(key: string, item: Item | null, seen?: string): void {
+  const entry = noteWith(key);
+  if (!item && entry) {
+    index.entries = index.entries.filter((known) => known !== entry);
+    texts.delete(entry.id);
+    replaced.delete(entry.id);
+    tidy();
+  } else if (item && entry) {
+    entry.title = item.value.title;
+    entry.updated = item.edited;
+    const text = texts.get(entry.id) ?? "";
+    if (seen && text !== item.value.text) replaced.set(entry.id, { text, version: seen });
+    texts.set(entry.id, item.value.text);
+    take(entry, item);
+    nameSoon(entry);
+  } else if (item) {
+    add(item, key);
+  }
+  changed(entry?.id ?? key);
+  changed("entries");
+}
+
+const indexWith = (moving: Entry[]) => ({
+  next: index.next,
+  entries: [...index.entries, ...moving].filter((entry) => !entry.key),
+  keys: Object.fromEntries([...index.entries, ...moving].filter((entry) => pages.has(entry.id)).map((entry) => [entry.id, pages.get(entry.id)])),
+});
+
+function saveIndex(): void {
+  saver.put(INDEX, () => set(INDEX, indexWith([])));
+}
+
+function save(entry: Entry): void {
+  const file = fileOf(entry);
+  const text = () => texts.get(entry.id) ?? "";
+  const { key } = entry;
+  saver.put(file, async () => {
+    if (!key) return writeFile(file, text());
+    const item = await synced.save(key, { title: entry.title, text: text() });
+    const wasCopy = entry.copyOf;
+    take(entry, item);
+    changed(entry.id);
+    if (wasCopy === item.copyOf) return;
+    changed("entries");
+    nameSoon(entry);
+  });
 }
 
 function entriesFrom(saved: any): Entry[] {
@@ -118,16 +194,56 @@ function entriesFrom(saved: any): Entry[] {
 async function load(): Promise<void> {
   const saved: any = await get(INDEX);
   const files: string[] = await listFiles();
-  index.entries = entriesFrom(saved).map((entry) => ({ ...entry, updated: Number(entry.updated) || 0 }));
-  const known = new Set(index.entries.map((entry) => entry.id));
+  const items = await synced.all();
+  const kept = entriesFrom(saved).map(({ id, kind, title, updated }) => ({ id, kind, title, updated: Number(updated) || 0 }));
+  const known = new Set(kept.map((entry) => entry.id));
   for (const file of files) {
     const found = /^((note|chat)-\d{1,9})\.(md|json)$/.exec(file);
     if (!found || known.has(found[1])) continue;
     known.add(found[1]);
-    index.entries.push({ id: found[1], kind: found[2] as Kind, title: "", updated: 0 });
+    kept.push({ id: found[1], kind: found[2] as Kind, title: "", updated: 0 });
   }
-  const highest = index.entries.map((entry) => Number(entry.id.split("-")[1]));
+  pages.clear();
+  for (const [id, key] of Object.entries(saved?.keys ?? {})) if (isKey(String(key))) pages.set(id, String(key));
+  const ids = new Map([...pages].map(([id, key]) => [key, id]));
+  index.entries = kept.filter((entry) => entry.kind === "chat");
+  for (const item of items) add(item, ids.get(item.key) ?? item.key);
+  const highest = kept.map((entry) => Number(entry.id.split("-")[1]));
   index.next = Math.max(Number(saved?.next) || 1, ...highest.map((n) => n + 1));
+  await moveIn(kept.filter((entry) => entry.kind === "note"));
+  synced.start();
+}
+
+async function moveIn(files: Entry[]): Promise<void> {
+  if (files.length === 0) return;
+  for (const file of files) {
+    if (!pages.has(file.id)) pages.set(file.id, keyOf(file.id, file.title, (await readFile(fileOf(file)).catch(newKey)) ?? ""));
+  }
+  try {
+    await set(INDEX, indexWith(files));
+  } catch (error) {
+    console.warn(`notes stay in their files: ${String(error)}`);
+    index.entries.push(...files.filter((file) => !entryOf(file.id)));
+    return;
+  }
+  for (const file of files) {
+    await moveOne(file, pages.get(file.id) as string).catch((error: unknown) => {
+      console.warn(`${file.id} stays in its file: ${String(error)}`);
+      if (!entryOf(file.id)) index.entries.push(file);
+    });
+  }
+  saveIndex();
+}
+
+async function moveOne(file: Entry, key: string): Promise<void> {
+  const text = (await readFile(fileOf(file))) ?? "";
+  const moved = noteWith(key);
+  const differs = Boolean(text.trim()) && moved && texts.get(moved.id) !== text;
+  if (!moved || differs) {
+    const to = moved ? newKey() : key;
+    add(await synced.save(to, { title: file.title, text }, file.updated || undefined), moved ? to : file.id);
+  }
+  await removeFile(fileOf(file));
 }
 
 let unread = "";
@@ -152,11 +268,20 @@ export const ready: Promise<void> = loadUntilRead();
 export const entries = (kind: Kind): Entry[] =>
   index.entries.filter((entry) => entry.kind === kind && !leaving.has(entry.id)).sort((a, b) => b.updated - a.updated);
 export const entryOf = (id: string): Entry | undefined => index.entries.find((entry) => entry.id === id);
+export function kindOf(id: string): Kind | null {
+  if (/^chat-\d{1,9}$/.test(id)) return "chat";
+  return isKey(id) ? "note" : null;
+}
 export const isUnnamed = (entry: Entry): boolean => !entry.title;
 export const isNew = (id: string): boolean => born.has(id);
 export const textOf = (id: string): string | undefined => texts.get(id);
 
 export function shownTitle(entry: Entry): string {
+  const title = ownTitle(entry);
+  return entry.copyOf ? `${title} (from ${entry.from || "another computer"})` : title;
+}
+
+function ownTitle(entry: Entry): string {
   if (entry.title) return entry.title;
   if (entry.kind === "note") return titleFrom(texts.get(entry.id) ?? "", FALLBACK.note);
   return FALLBACK.chat;
@@ -178,7 +303,7 @@ export function readEntry(entry: Entry): Promise<void> {
 
 function touch(entry: Entry): void {
   entry.updated = Date.now();
-  saveIndex();
+  if (!entry.key) saveIndex();
   changed(entry.id);
   changed("entries");
 }
@@ -186,25 +311,44 @@ function touch(entry: Entry): void {
 export function rename(entry: Entry, title: string): void {
   if (entry.title === title) return;
   entry.title = title;
+  if (entry.key) save(entry);
   touch(entry);
   nameSoon(entry);
 }
 
+function shared(a: string, b: string): number {
+  const most = Math.min(a.length, b.length);
+  let start = 0;
+  while (start < most && a[start] === b[start]) start++;
+  let end = 0;
+  while (end < most - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  return start + end - Math.max(a.length, b.length);
+}
+
+function typedOverOlder(entry: Entry, text: string): void {
+  const older = replaced.get(entry.id);
+  replaced.delete(entry.id);
+  if (!older || !entry.key || shared(text, older.text) <= shared(text, texts.get(entry.id) ?? "")) return;
+  synced.sawOnly(entry.key, older.version);
+}
+
 export function putText(entry: Entry, text: string): void {
   if (texts.get(entry.id) === text) return;
+  typedOverOlder(entry, text);
   texts.set(entry.id, text);
-  saveText(entry, text);
+  save(entry);
   touch(entry);
   if (entry.kind === "note" && !entry.title) nameSoon(entry);
 }
 
 export function make(kind: Kind, title = "", text = "", quietly = false): Entry {
-  const entry: Entry = { id: `${kind}-${index.next++}`, kind, title, updated: Date.now() };
+  const key = kind === "note" ? newKey() : undefined;
+  const entry: Entry = { id: key ?? `${kind}-${index.next++}`, kind, title, updated: Date.now(), key };
   index.entries.push(entry);
   if (!quietly) born.add(entry.id);
   texts.set(entry.id, text);
-  if (text) saveText(entry, text);
-  saveIndex();
+  if (text || key) save(entry);
+  if (!key) saveIndex();
   changed("entries");
   return entry;
 }
@@ -224,7 +368,7 @@ export async function remove(entry: Entry): Promise<void> {
   changed("entries");
   tidy();
   await saver.drop(fileOf(entry));
-  await removeFile(fileOf(entry));
+  await (entry.key ? synced.remove(entry.key) : removeFile(fileOf(entry)));
 }
 
 export async function turn(tab: Tab, entry: Entry, listed = false): Promise<void> {
@@ -341,8 +485,8 @@ export async function adopt(tab: Tab | null | undefined): Promise<void> {
   await ready;
   const entry = entryOf(id);
   if (!entry) {
-    const kind = /^(note|chat)-\d{1,9}$/.exec(id)?.[1];
-    if (kind) await mount({ id, kind: kind as Kind });
+    const kind = kindOf(id);
+    if (kind) await mount({ id, kind });
     return;
   }
   await mount(entry);
