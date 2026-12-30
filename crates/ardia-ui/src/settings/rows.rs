@@ -3,6 +3,7 @@ mod default_apps;
 mod link_options;
 mod little_ardia;
 mod pane;
+mod sync;
 
 use crate::host::ProfileFlagKind as Flag;
 use crate::host::UtilityWindowKind;
@@ -631,10 +632,8 @@ pub const ROWS: &[Row] = &[
         .says("What to sync.")
         .keys("unpinned tabs regular tabs today tabs arc spaces tabs on every mac same tabs continue on another mac sync all open tabs open tabs data types")
         .when(When::SyncOn, "Turn on Sync to use this"),
-    row("general.syncDevices", General, "Sync", "Devices", Control::Custom(C::SyncSectionPart))
-        .says("Computers syncing with this one.")
-        .keys("devices computers macs remove device")
-        .when(When::SyncOn, "Turn on Sync to use this"),
+    sync::DEVICES,
+    sync::CONTINUE_FROM_DEVICES,
     row("general.autoUpdate", General, "Updates", AUTO_UPDATE_TITLE, Control::Custom(C::AutoUpdate))
         .explains(AUTO_UPDATE_EXPLAINS)
         .keys("update install sparkle check for updates automatically automatic updates")

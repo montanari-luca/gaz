@@ -25,6 +25,7 @@ on:
       - "packages/core-rs/crates/ardia-update-core/**"
       - "packages/core-rs/crates/ardia-update-verify/**"
       - "apps/browser/official-plugins.json"
+      - "apps/relay/src/relay.mjs"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
       - "extras/plugins/notes-chat/**"
@@ -392,10 +393,10 @@ jobs:
               $processes = @("git.exe", "tar.exe", "zstd.exe", "cargo.exe", "rustc.exe", "rustup.exe", "rustdoc.exe", "clippy-driver.exe", "build-script-build.exe", "lld-link.exe", "link.exe", "cl.exe")
             } else {
               $paths = @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, (Join-Path $env:USERPROFILE ".cache"))
-              $processes = @("git.exe", "tar.exe", "zstd.exe", "node.exe", "pwsh.exe", "gh.exe", "Ardia.exe")
+              $processes = @("git.exe", "tar.exe", "zstd.exe", "node.exe", "pwsh.exe", "gh.exe", "Gaz.exe")
               if ($env:FULL -eq "true") {
                 $paths += [System.IO.Path]::GetTempPath()
-                $paths += Join-Path $env:LOCALAPPDATA "Programs\Ardia"
+                $paths += Join-Path $env:LOCALAPPDATA "Programs\Gaz"
                 $processes += @("ISCC.exe", "Ardia-Setup-$env:SLUG.exe", "Ardia-Setup-$env:SLUG.tmp", "unins000.exe")
               }
             }
@@ -495,6 +496,7 @@ jobs:
             /packages/core/src/tlds.ts
             /packages/core/src/bangList.json
             /apps/browser/official-plugins.json
+            /apps/relay/src/relay.mjs
             /engine/chromium/src/chrome/browser/ardia/**/*.cc
             /engine/chromium/src/chrome/browser/ardia/**/*.mm
             /engine/ardiacore/src/ardia/core/**/*.cc

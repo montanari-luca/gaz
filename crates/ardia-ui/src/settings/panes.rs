@@ -3891,7 +3891,7 @@ pub fn what_syncs(view: &SettingsWindowView, synced: usize, all_tabs: usize) -> 
         .into_any_element()
 }
 
-pub const SYNC_TYPES: [(&str, &str); 8] = [
+pub const SYNC_TYPES: [(&str, &str); 9] = [
     ("bookmarks", "Bookmarks"),
     ("history", "History"),
     ("tabs", "Open Tabs"),
@@ -3900,6 +3900,7 @@ pub const SYNC_TYPES: [(&str, &str); 8] = [
     ("authenticator", "Two-Factor Codes"),
     ("extensions", "Extensions"),
     ("settings", "Settings"),
+    ("pluginData", "Notes and Plugin Data"),
 ];
 
 pub const INTERFACE_STEPS: [u32; 15] = [

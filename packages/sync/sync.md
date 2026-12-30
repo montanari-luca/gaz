@@ -44,6 +44,12 @@ Code:
   - `engine.ts`: state, setup flows, the cycle.
   - `menu.ts`: the overflow menu's synced devices and the tab menu's Send to <device>.
   - `devices.ts`: a `dev:` record's kind, whether it takes sent tabs, and its name and symbol.
+  - `crates/ardia-sync/src/adapters/schedules.rs` (Rust only): `sched:` records.
+  - `crates/ardia-sync/src/adapters/drops.rs` and `crates/ardia-sync/src/drops/` (Rust only): `drop:` records, and the
+    texts and files they name. The rules, the shelf and the carrying are in `crates/ardia-sync-protocol/src/drops/`, which
+    the phones use too.
+  - `crates/ardia-sync/src/adapters/items.rs` (Rust only): `item:` records. The rules and the files on disk are in
+    `crates/ardia-sync-protocol/src/items/`.
   - `sentTabsAdapter.ts` and `sentTabs.ts`: `send:` records, and opening the tabs sent to this Mac.
   - `openTabs.ts`, `openTabsApply.ts`, `openTabsLocal.ts`, `openTabCloses.ts` and `openTabRecords.ts`: a profile's
     regular tabs when it syncs all open tabs (`otab:`), and the closes that go out with them.
@@ -255,6 +261,71 @@ The local replica and journal stay in place. Disconnecting clears local credenti
 Drive objects in place. The Mac's stop dialog separately offers to delete the shared chain. Telemetry
 records connection, access and oversized record counts. Cross-client visibility in one Cloud project still needs a
 paired real-account check.
+
+### Relay storage
+
+A relay is an optional sync location for desktop and iPhone: one Cloudflare Worker in the person's own free account
+([apps/relay](../../apps/relay/README.md)). It carries the same sealed files as folder sync under the same `chain`, `scope`
+and `id` tags. Cloudflare can see the account, the opaque names, sizes and times. The recovery phrase and keys stay on the
+device; the Worker holds only the SHA-256 of a token derived from the phrase.
+
+- The saved location is `ardia-relay:<host>`. Only a plain host name over HTTPS is accepted, or a loopback address in tests.
+- One request per look: `changes?after=<seq>&epoch=<id>` lists what arrived since the last one. The client keeps the
+  listing in memory. A different epoch, a gap or an odd answer is an error, so it can never look like an empty folder.
+- A live connection only makes the next check come sooner. The regular check stays, every 15 seconds, or every minute while
+  the connection is up.
+- A file is at most 4 MB, as on Drive, and larger groups of edits are split the same way.
+- A local file that sync carries (`local_files.rs`, up to 25 MB) lies in the scope `files/<profile scope>` under its record's
+  blob id, as in a folder. Past 4 MB it travels in pieces, whose ids are tags made from the blob id, the piece's number and
+  their count, so a reader knows which to expect and a piece never fits another place. The record is written after the last
+  piece. Until all are there the file waits; one that doesn't open refuses it.
+- Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
+
+The rules both apps share (the listing, answers, batches, letters and the move note) are in
+`crates/ardia-sync-protocol/src/relay.rs`. Desktop sends the requests itself (`crates/ardia-sync/src/relay.rs`). On a phone the
+relay is one more `SyncFolder` (`crates/ardia-mobile-sync/src/relay.rs`), and the app only carries single requests
+(`RelayWire`). The iPhone does that in `RelayConnection.swift`; Android has the bindings but no screens yet. The iPhone checks every
+minute while it's in front, and a live connection makes that sooner. A write whose answer was lost twice may leave a second
+file with the same edits, which every device merges as one.
+
+**Set Up with Cloudflare…** in Settings › General › Sync puts the relay in place. The person logs in on Cloudflare's page, or
+chooses **Use a Token Instead…**: Gaz opens Cloudflare's filled-in token page and they paste the token. Either is used for the
+setup and then dropped. If the account already has a relay, Gaz offers to join it or to start over.
+
+The login belongs to a client in the owner's own Cloudflare account (`CLOUDFLARE_CLIENT`). It is private, so Cloudflare lets
+only members of that account log in; everyone else uses a token. `GAZ_CLOUDFLARE_CLIENT_ID` at build time names another
+client, and an empty value leaves only the token.
+
+**Move to Cloudflare…** moves a folder sync. The device creates the chain on the relay, then writes one sealed note with the
+relay's address to the old folder (scope `moved`). Every device, the mover included, follows the note once the relay holds
+this same chain, and uploads everything it has, so no device's edits depend on another's. The iPhone looks for the note after
+a check that worked, and an app that is killed anywhere in between ends on the relay all the same
+(`crates/ardia-mobile-sync/tests/integration/moving.rs`). Nothing is undone after the note
+is written: another device may already have followed it. The old folder's files are left in place.
+
+### Connecting a device through the relay
+
+Both ways pass sealed letters through the relay's `mail`, which keeps them for five minutes. The relay never sees the
+recovery phrase or a key, and the format is pinned by the tests in
+`packages/core-rs/crates/ardia-sync-core/src/pairing.rs`.
+
+- **Scan.** The code holds the relay's address and a random secret, never the phrase. The phrase waits in a letter sealed
+  with a key made from that secret, and the relay hands it out once. Such a code is read only by the scanner inside Gaz,
+  never from a link: a link could make a device join someone else's sync.
+- **Compare a code.** The new device sends a fresh X25519 key. The other one commits to its own key and nonce before it sees
+  the new device's nonce, so neither the relay nor anyone between can steer the six digits both then show. The phrase is
+  sealed to the shared key only after the person approves. A device that is told no gets nothing.
+
+On the iPhone, Scan Code reads the scanned code, and Use Relay Name shows the number to compare, or connects at once when the
+recovery phrase was entered first.
+
+Every step can be repeated: the same letter sent twice succeeds, a different one in its place is refused. A second computer
+that sees the same request loses that race and stays out of it. A lost connection only delays a step. The model test in
+`crates/ardia-sync/src/relay/pairing_tests.rs` runs every order of six steps with and without lost replies.
+
+Requests are looked for only while Connect Another Device is open, and closing the window on either side ends its part. The
+first setup offers the same two ways in. After a device joins there, setup asks nothing whose answer syncs (layout, tabs,
+look, search, pins, links from other apps): an answer on the new device would replace what the others already have.
 
 ## Merge
 
@@ -483,7 +554,13 @@ Profiles).
   deletion reaches its own store; a forward no authority answers is tried again every 15 s for 10 minutes, and a window
   that has become the authority meanwhile retires the profile itself). Before, a missing profile was taken out of sync at once and came back under a new
   sync id, a second copy on every Mac.
-- A synced profile this Mac lacks is offered as "Add to This Mac", with "Add All" when there are several.
+- A synced profile this Mac lacks arrives by itself after a sync that left nothing pending (`links/arriving.rs`, run by
+  the sync loop after each cycle), in the order the other computer lists its profiles (`o` in its `dev:` record).
+  It is only offered, as "Add to This Mac" with "Add All" when there are several, when:
+  - it was deleted on this Mac. Its sync id is kept in `deletedHere` in `sync.json`, until it is added by hand or no
+    longer synced by anyone. A profile deleted here before `deletedHere` existed comes back once;
+  - this Mac already has a profile with that name, so the person decides whether they are the same one;
+  - no other computer lists it, or this Mac still has a link to it (see #1577 above).
 - Profiles that share another's data (Dia's "Share data with another profile") sync their tabs;
   the shared data syncs with the profile that owns it.
 - Which profile's data a profile shares travels as `share:<sync id>` (the owner's sync id), so "Add to This Mac" makes
@@ -522,14 +599,18 @@ Profiles).
 | `pth:<sync id>` | app | a profile's custom theme `{ t }`, or `{ preset: true }` after going back to a preset colour | its own record, so a rename and a theme change on two Macs both survive, and Macs before 0.2.40, which rebuild `prof:` from what they know, never strip or republish it (tested with a 0.2.38 adapter). Written once a profile has had a custom theme. A profile paired on joining takes the synced theme (or a legacy `th`) before it can publish its own, and a legacy `th` never applies once a `pth:` record is known (tested). A profile paired on joining or added from sync is adopting (`themeAdopting` on its link in `sync.json`, so a restart keeps it): its theme isn't published, with no time limit, until its `pth:` record is applied (also by an older build: a valid `pth:` already in the base ends it when the state loads and after each app-scope sync), a pull with nothing downloading, damaged or given up as bad shows there is none, or the user edits its theme or picks a preset on this Mac. Every change to the flag is made in `syncThemes.ts`, the same as v0.2.43-nightly.4 would (tested against its code). Turning the profile's sync off and on keeps it adopting. Other profiles, and links from before this flag, publish edits at once, whatever else is still downloading; none publishes over a `pth:` record that has arrived but isn't applied yet (tested). Older Macs keep showing the preset colour, which choosing a custom theme doesn't change |
 | `share:<sync id>` | app | `{ o }`: the sync id of the profile whose data this one shares | its own key, not a field of `prof:`, so Macs before 0.2.39 keep it untouched instead of republishing `prof:` without it on every cycle; written once while both sync, retained on local deletion and cleared on explicit removal from Sync |
 | `ptab:<sync id>` | app | `{ on }`: whether the profile syncs all open tabs | modelled on `pta:` (adopted on joining, by pairing and by Add to This Mac). No released adapter's prefix starts it (`pta:` needs the colon), so older Macs keep it unapplied |
-| `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"]) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
+| `dev:<device id>` | app | `{ n (name), k (kind: "mac" or "phone"), f (what it takes: ["send"], "sched" where scheduled pages open, "drop" where sent texts and files arrive, "cmd" where another device may close tabs) }` | removed when it stops syncing. `k` and `f` are new (the iPhone, and Macs on this build, which republish their record once); a record without them is a Mac that takes no sent tabs, and older Macs read only `n` |
 | `otpv:<vault id>` | app | `{ v (format), c (created), k (key slots: the vault key wrapped by the authenticator password and by the recovery key) }` | see [Two-factor codes](#two-factor-codes) |
 | `otp:<vault id>:<account id>` | app | `{ s (the sealed account), m (changed, ms) }` | see [Two-factor codes](#two-factor-codes). The prefix is `otp`, so one adapter owns both |
+| `item:<plugin>/<key>/<writer>` | app | `{ e: [writer, at (ms)], k: { writer: at }, v? (the value; without it the item was deleted), n? (the computer that made the edit), c? (the key this is a copy of) }`: one computer's version of something a plugin keeps in sync | Notes; see Notes and plugin data. Versions before it and the phones have no adapter for `item:`, so they keep the records untouched (tested with the phone core) |
 | `bm:<sync key>` | profile | `{ k, p (parent: its sync key, "bar" or "other"), t, u, a (added), pos }` | Bookmarks are Chrome's (BookmarkModel). A node's sync key is its Chrome UUID, or, for a bookmark synced before 0.2.20, its old id (`bm-…`, kept on Chrome's node as meta info `ac_sync_key`); every Mac makes an old key the node `bookmarkUuidFor` gives it, so Macs on either version name a bookmark alike (no renames, no duplicates; tested). Favicons stay local. A node whose folder was deleted elsewhere lands in Other Bookmarks; a cycle from two concurrent moves is broken the same way on every Mac (tested). Nothing is published or applied until the tree has been read from Chrome |
 | `h:<url>` | profile | `{ t, n (visits), vt (last 50 visit times) }` for pages visited in the last 90 days | History is Chrome's (HistoryService). Applying a record adds the visits Chrome lacks; a local edit is a visit the record doesn't have, so Macs settle on the union of their visits (tested). Not deletions: older history (it stays on the Mac that has it and is dropped from snapshots), URLs past the newest 100,000 the app reads, and pages Chrome doesn't keep (`ardia://`). `file:` pages never sync, in either direction: their address holds this device's folders and opens nothing elsewhere. Records older versions wrote age out after 90 days (#16359) |
-| `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }] }`: that device's 30 most recent open http and https tabs | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:` |
+| `tabs:<device id>` | profile | `{ n (device name), k?, tabs: [{ u, t }], a? }`: that device's 30 most recent open http and https tabs, and in `a` when the first of them was last in use, to the minute | only its device writes it. A new title of a page goes out alone at most once in 10 minutes, or with the list's next other change, so a page that keeps changing its title doesn't make every sync write (`title_rest.rs`, #17240; the TypeScript code, which no app runs, doesn't wait). It feeds the overflow menu's "Your Devices". The iPhone adds `k: "phone"`; Macs leave it out and read the kind from `dev:`. Computers add `a`; see Continue from another device. The phones and older versions neither write nor read it |
 | `otab:t:<tab key>`, `otab:g:<group key>`, `otab:on` | profile | a regular tab `{ u, t, pos, g, a }` (its page and title, its place in the profile's one order, its innermost regular group's key or `null`, and when it was last selected, to the minute) and a regular group `{ n, i, c, p }` (name, icon, colour, parent group's key or `null`); `otab:on` is `{ on }`, written beside them when the switch goes off or on | only while the profile syncs all open tabs; see All open tabs. The key is the tab's or group's `pinKey`, else its id. No released adapter's prefix starts `otab` (the pinned area's claims `pin…`), so older Macs and the iPhone keep the records in their replica and snapshots and never tombstone them (tested with the 0.2.40 adapters) |
-| `send:<uuid>` | profile | `{ u, t, to (device id), from (device id), at (ms) }`: a tab sent to another device | Send Tab to Device; see below |
+| `send:<uuid>` | profile | `{ u, t, to (device id), from (device id), at (ms), pl? }`: a tab sent to another device; `pl` is the place on the page, `{ y?, h?, s?, m? }` | Send Tab to Device; see below. Versions before `pl` and the phones read the other fields by name and ignore it (tested with the phone core) |
+| `sched:<uuid>` | profile | `{ u, t, w (local wall time, "2026-12-29T06:00"), to? (device ids; without it, every device), from (device id), at (ms) }`: a page to open later | Open Later; see Scheduled pages. Versions before it and Android have no adapter for `sched:`, so they keep the records in their replica and snapshots untouched and open none (tested with the phone core) |
+| `drop:<uuid>` | profile | `{ to (device id), from (device id), at (ms) }` with `x` (the text, up to 64 KB) or `f: { n (name), s (size), h (SHA-256), b (blob id) }` and `k` (the keys of every record of this file): a text or a file for one device | Send to Device; see Sent texts and files. Versions before it and Android have no adapter for `drop:`, so they keep the records untouched and show nothing (tested with the phone core) |
+| `cmd:<uuid>` | profile | `{ to (device id), from (device id), at (ms), do ("close", "bring" or "place"), p: [address], a?: [{ k? (why it stayed), pl? }] }`: a request about tabs open on another device, and in `a` its answer, one per address | Close a tab there, bring all tabs here; see Tabs on other devices. Versions before it and Android have no adapter for `cmd:`, so they keep the records untouched and do nothing (tested with the phone core) |
 | `pin:t:<tab id>`, `pin:g:<group id>` | profile | pinned tabs `{ g, u, t, i, ti, pos }` and pinned groups `{ n, i, c, pos }` (Dia's pinned container) | they arrive as unloaded tiles in the window showing the profile and load when selected; when no window shows the profile they join its parked pins. A pinned group's members always live in the group's window, and sync never moves a tab between two open windows: a pin synced into a parked group is parked with it, a parked member joins a group open in a window, a group whose member is open in another window moves to that page's window (the mirror then gives the profile's other windows unloaded copies), and a member open in a third window stays there as a regular tab while the group gets an unloaded copy. A key resolves to the profile's pinned tab or pinned-group member; only when there is none does it fall back to a regular tab that still carries the key (a pin unpinned on this Mac, kept open), preferring one with a page, so another Mac's re-pin takes that page back instead of adding a second tab. A tab sync pins as a tile or row leaves any regular group it was in, as pinning it here would. A member whose pinned group has a tombstone (unpinned or deleted elsewhere) becomes a standalone pin, even if a regular group with that id is still here; one whose group has no record yet (its batch hasn't arrived) shows as a standalone pin meanwhile, its record keeps that group and position while local edits to its other fields (a rename, a new icon) still publish, and it joins the group when the group arrives. A missing group counts as not arrived only when this Mac never had it, has no record of it, and first saw the wait less than 90 days ago, by its own clock (the deadline is saved with the session), as long as a gap holds tombstones (Compaction). Past it the member publishes as a standalone pin, checked on every sync, so an idle Mac gets there too (tested). A tombstone removes only what is still in the pinned container: a group or tab this Mac already kept as regular stays. A pinned group record for a group this Mac keeps as regular (it unpinned it, and another Mac restyled or re-pinned the pinned one) becomes a separate pinned group, so the regular group keeps its name, style and tabs (tested); a member record that names such a group while its pinned group has a tombstone leaves the regular member where it is. One conflict is left: a page change on a member made while another Mac unpins its group can win the member's record. Depending on which Mac syncs first, the member then either follows the unpin, or stays pinned on its own and the unpinning Mac's regular group goes if that was its only tab; both Macs agree and the tab is kept (tested). Settling it needs placement times in the records. Pinning, unpinning into or out of a pinned group, moving a tab between tiles, rows and groups, re-pinning a group or moving a pin to another profile records a pending placement choice (`pinChoices`, like the row choices), so the next sync republishes that record with a fresh timestamp even when its value is unchanged and a later explicit choice outranks an older edit still in transit. A pin's page is published as 0.2.38 does: a member sends the page its copy shows, a tile sends its home URL, both send the copy's title, and applying a record sets the page of a copy that isn't loaded. The copy published is the one in the profile's frontmost window. Each Mac remembers the page and title it last sent or agreed with (`told_pages.rs`) and never sends that one again only because another Mac shows something else, so Macs with the same pin loaded at different pages, or with different titles for one page, send theirs once and go quiet; before that they rewrote the record on every sync, all day (#17190, checked over every order of three Macs). A page opened here always goes out. A page that keeps changing its title sends it at most once every 10 minutes, or with the tab's next other change. The memory lasts as long as the app runs, so after a launch each Mac may send its page once more. The group a member waits for and its deadline live in `pinSync`, a side table by profile and pin key saved with the session and pruned like `pinChoices`, so parking, reopening, mirroring and relaunching keep them. Unpinning on one Mac removes the tile on the others. A record's key is matched only to that profile's tabs and groups: when the id is already another profile's tab or group on this Mac (a pin moved between profiles), the pin gets a new local id with the key kept as `pinKey`, so neither profile's records touch the other's pin. A group's `c`, here and in a nested pinned group's `pinn:g:` record, is `null` for Neutral or one of Chrome's nine colours, the values every released version can draw; a group set to None (no background or outline, issue #206) sends `null` there and its None in a `pgc:` record |
 | `pinrow:<tab id>` | profile | `1` for a pinned tab shown as a row, `0` for one this Mac chose as a tile | Rows are pinned tabs: their `pin:t:` record is the same as a tile's (order included), so a Mac on a version before rows shows them as tiles, and since it never writes `pinrow:` keys its edits can't turn a row into a tile. A Mac publishes `0` for a tile once it has seen a mark for it. Each tile or row the user chooses there (pins it, or moves it between tiles and rows) is a pending choice kept per profile and pin key (`pinChoices`, saved with the session, so closing windows, parking and mirroring can't lose it); the next sync republishes its mark with a fresh timestamp even when the value is unchanged (unless that mark is already queued in the scope's outbox or journal, or the scope already holds a record whose HLC is not older than the choice's: each choice is stamped with an HLC from the sync clock when it's made (`editClock.ts`, the clock the cycles run on, which has observed every record pulled, unapplied ones included), so a choice made after seeing a record outranks it even when another Mac's clock runs ahead, and once its own publication or a later edit from another Mac is in, a choice restored with an older session is inert and can't be stamped again over that later edit; tested), and drops the choice only once that batch is on disk, so a later choice outranks an older mark still in transit and survives a crash. A pin moved to another profile takes a new choice there, and the source keeps its own while a window there (or the parked set) still has the pin; a choice goes when its pin is unpinned or its profile deleted (also when loading a session, which also raises the generation counter above every loaded choice); a tile it only received publishes nothing, and a mark for a tab it has never had is never deleted. A mark that arrives before its tab is applied when the tab's `pin:t:` record lands, also when that tab is still open there from before an unpin. Unpinning deletes the mark (the rows adapter runs before `pin:`, so it still sees the tab's `pin:t:` record). A mark deleted by a pull (an unpin on another Mac, or a snapshot that left it out) changes nothing here: the `pin:` adapter applies the unpin, so the tab is never turned into a tile first and sent back over the deletion as a local edit (a pinned row deleted on another Mac while this one was away past tombstone retention came back as a tile; tested). A tab unpinned on an older Mac leaves its mark behind, unused unless that tab id is pinned again |
 | `tilefold:<tab id>`, `tilefold:n:<folder id>` | profile | `{ f }`: the tile folder a pinned tile is in; `{ n }`: a folder's name | Tiles can sit in a folder tile in Top Apps (2026-10-23). A member's `pin:t:` record is a tile's (order included), so a Mac on a released version shows the folder's tabs as plain tiles side by side and loses none of them; it never writes `tilefold:` keys, so its edits (rename, reorder, close) leave the folder alone, and its unpin takes the tab out of the folder here. Member records carry membership only. A folder's name lives in its `tilefold:n:` record alone, so the newest write wins, by the record's sync timestamp like any record. A Mac writes it only for a name chosen on it (a rename, or a new folder given a name); a name it took from sync, or a folder whose name hasn't arrived yet (it shows as "Folder"), writes nothing, so joining, waiting or tidying can never make an older name look newer. Like `pinrow:`, the folder adapter runs before `pin:`: a mark that arrives before its tab files the tab when its `pin:t:` record lands, a mark for a tab never seen is never deleted, and an unpin deletes the mark, here or on any Mac (a released Mac's unpin leaves a `pin:t:` tombstone, and the mark goes with it). A folder's name record is deleted by the Mac that sees the folder go. A folder left with one tab on any Mac becomes that tile again there, parked pins included, and the deleted marks carry that to the others; a member moved to another profile leaves its folder. Tested against the 0.2.38 adapter, delayed files (concurrent renames, a name arriving after its tabs), a Mac joining and parked pins (state/sync/tileFolders.test.mjs) |
@@ -609,10 +690,13 @@ It covers profiles that share another's data (tabs are each profile's own).
 
 ### Sent tabs
 
-A tab sent to another device (the tab menu's "Send to <device>" on a Mac; the iPhone sends from its own app).
+A tab sent to another device, or to all of them (the tab menu's "Send to <device>" and "Send to Device › All Devices"
+on a computer; the iPhone sends from its own app).
 - **Sending.** The tab's page and title go out as a `send:` record in its profile's scope, under a fresh lowercase UUID,
   addressed to one device. A Mac lists only the devices whose `dev:` record has `f` containing `"send"`, other than
-  itself: an iPhone always (it syncs every profile), a Mac only if it has written to that profile's scope. The send
+  itself: an iPhone always (it syncs every profile), a Mac only if it has written to that profile's scope. All Devices
+  writes one such record for each listed device, queued together, so a version before it receives its own like any other
+  send, and each device removes only its own. The send
   waits in `sync.json` (`sends`) until its batch is journalled, so it survives a quit before the next cycle.
 - **Receiving.** A record addressed to this Mac opens as a new background tab in the frontmost regular window showing
   its profile (a new window if none), never taking the current tab's place, with a toast ("Tab from iPhone", the
@@ -620,10 +704,229 @@ A tab sent to another device (the tab menu's "Send to <device>" on a Mac; the iP
   is written before the send is marked as received, and the received mark (in `sync.json`) before the record is deleted
   by the next publish. A crash before that can open it twice; it can never lose it. A send that can't open yet (its
   profile isn't here) waits and is retried.
+- **The place.** As a tab is sent, and at no other time, its page is asked once for where the person is: how far it's
+  scrolled (`y`) of how far it can be (`h`), in CSS pixels, up to 120 characters of the first line of text shown (`s`)
+  and, when a video or a sound longer than a minute is under way, its time in whole seconds (`m`). A page that doesn't
+  answer in 0.7 s, isn't loaded or is at its top with nothing playing goes as a plain link with no `pl`. The line never
+  comes from a form, a field, editable text or anything holding one, and private windows can't send, so they're never
+  asked (`crates/ardia-app/assets/keep-place/read.js`, `scripts/keep-place.test.mjs`). The numbers and the line are
+  bounded again when read (`ardia-sync-protocol/src/place.rs`).
+  The receiving computer restores it once the page has loaded: the same pixel when the page is as tall as it was, else
+  the line of text wherever this layout puts it, else the same share of the page after 2.5 s. It keeps the line in place
+  for 10 s while the page settles, and stops for good at the first scroll, tap, click or key. A video is moved to its
+  time when it's ready and is never started. The line is only handed to a page of the origin it was read from, so a
+  redirect to another site never sees it. The place is kept in memory: after a quit before the page loads, the tab opens
+  at its top (`crates/ardia-app/src/kept_place.rs`). The phones ignore it so far.
 - **Cleaning up.** The receiver deletes the record (a tombstone) once it's open. The sender deletes its own sends
   after 7 days if nobody took them. Nobody else ever touches a send: records addressed to other devices are left as
   they are. A Mac before this build has no adapter for `send:`, so it keeps the records in its replica and snapshots
   untouched, and opens its own once it updates (tested).
+
+### Scheduled pages
+
+A page that opens at a time the person chose, on one device or on all of them (the tab menu's Open Later…, or "open
+website.com on all devices tomorrow at 6am" in the command bar; Settings › General › Sync lists the ones still to come,
+to edit or cancel).
+- **The record.** `sched:` in the profile's scope. `w` has no zone: each device compares it with its own clock, in its
+  own time zone, so 6:00 is 6:00 everywhere. A device whose clock already passed it when the record arrives counts as
+  late. An edit rewrites the same key and a cancel deletes it, from any device. Edits wait in `sync.json` (`schedules`)
+  until their batch is journalled, and the device that made one uses it at once, offline too. A device can be chosen by
+  name only if its `dev:` record has `"sched"` in `f`; with All Devices the interface names the ones that lack it.
+- **Opening.** The app checks when a sync changes anything, at launch, when the computer wakes, and at the minute
+  itself; while a page is waiting it looks at the clock at least once a minute, so a changed clock or zone is noticed
+  (`crates/ardia-app/src/scheduled_pages.rs`). A page opens as a background tab in the frontmost regular window showing
+  its profile (a new window if none), with a toast. In the 24 hours after its time it still opens; after that it never
+  does. A launch that shows only a private window waits until the regular windows show. Nothing wakes a sleeping
+  computer.
+- **Once.** The session file holds the latest time each device answered for a key (`answeredSchedules`), written by the
+  same action that opens the tab, so a crash loses both or neither. A key's time at or before its answered one is over:
+  a record delivered again, a restart, a clock set back, daylight saving or a new zone never opens it twice. A page
+  that got too late is answered too, so setting the clock back doesn't bring it back. Only an edit to a later time
+  opens again. `ardia-state/tests/integration/scheduled_pages.rs` walks every order of these with an injected clock.
+- **New devices.** A page from before a device set up sync never opens there.
+- **Cleaning up.** The device that made a page deletes its record about a week after its time, any other device after
+  30 days. A record this version can't read is neither opened nor deleted. Answers are forgotten 90 days after their
+  time, and a page that old is never opened.
+- **On the iPhone.** The same rules run in `ardia-sync-protocol/src/schedule.rs` and `ardia-mobile-sync`
+  (`companion/schedules.rs`). An iPhone app can't open itself, so each page for this iPhone also waits as a local
+  notification for its time on this iPhone's clock, and a tap opens the page in front. The nearest 40 wait at once,
+  under iOS's limit of 64, and every sync refills them (`ScheduledNotices`). While Gaz is in front a page opens as a
+  background tab at its time, with a toast; if it can't within 3 s, the notification shows there too. A page that syncs in
+  after its time, while Gaz is in the background, notifies
+  at once, one time. A tab holds the page's key and time (`sched:<uuid>@<time>`), and so does the ledger that keeps sent
+  tabs from opening twice, so an app that dies between the tab, the ledger and the answer opens it once
+  (`ScheduledPagesTests`). iOS is asked for permission only when a page first waits for this iPhone. With notifications
+  off, a page opens the next time Gaz is in front, within the same 24 hours. Stopping sync takes the notifications away.
+  Open Later… is in the page menu, and Settings › Sync lists the pages to edit or cancel.
+
+### Tabs on other devices
+
+"Your Devices" in the overflow menu lists each device's open tabs. Under a device's tabs it also has Bring These Tabs
+Here and Close a Tab There. On the iPhone the list is Your Devices… in the page menu and in Settings › Sync: a tap opens a tab,
+and a swipe or a long press has Close Tab There.
+- **The record.** `cmd:` in the profile's scope, from one device to one other. A device can be asked only if its `dev:`
+  record has `"cmd"` in `f`. `tabs:` publishes no tab ids, so a request names tabs by their address, exactly as the
+  asker saw it, and only addresses that device lists now. The receiver checks every field and acts only on a tab of the
+  same profile, in a regular window, that still shows that address. An address listed twice is asked for twice.
+- **What closes.** The closed tabs go to that computer's Recently Closed, and a toast there names the asker. The window
+  stays, even when its last tab went. These stay open, and the answer says why (`k`): `gone` (closed, or on another page by
+  then), `pinned`, `unsaved` (a changed field, something typed in any frame, a page that asks before leaving, or one
+  that doesn't answer within 1.5 s), `call` (camera, microphone or screen in use), `download` (the tab's own download still runs),
+  `program` (the CLI holds the tab) and `shared` (the profile syncs all open tabs, so closing one there would close it on
+  every device; the menu doesn't offer it then either). The person who asked reads the reason in a toast.
+- **Bringing tabs.** This device opens the tabs first, unloaded, leaving out those it already has open, and waits until
+  the session file is on disk. Only then does it ask the other one to close them. If saving takes longer than 20 s
+  nothing is asked, and the toast says that they stay open there too. So a quit, sleep or lost connection at any point
+  can leave a tab open on both devices, never on none. The answer carries each page's place (see Sent tabs), and the
+  tab goes there when it loads; a page that already loaded moves only if nobody scrolled or used it. A place not used
+  yet is lost with a quit, like any other. `tabs:` holds the 30 most recent loaded http and https tabs, so tabs
+  that sleep there, and any beyond 30, are neither listed nor brought.
+- **Once, and only soon.** A request counts for 10 minutes after `at` (and 2 minutes before it, for clocks that differ).
+  The receiver keeps its whole answer in the session file (`answeredCommands`), written by the same action that closes
+  the tabs, so a crash loses both or neither and a repeated record is never acted on again; a tab reopened there stays.
+  The asker keeps its request in `sync.json` (`commands`) until it hears the answer, and gives up after 12 minutes, but only
+  once it has looked for an answer after them, so one that came in time is heard however late the asker looks. The
+  toast then says that the tab may still be open there, because the answer could be late rather than the request.
+- **Cleaning up.** The asker deletes the record once it has the answer or gave up. Any other device deletes one it finds
+  after 30 days, and forgets its own answers then.
+- **On the iPhone.** The same rules run in `ardia-sync-protocol/src/commands/` and `ardia-mobile-sync`
+  (`companion/commands.rs`). The iPhone always has `"cmd"` in `f`, but acts only while Gaz is in front: a request that is over
+  10 minutes old by then is never acted on, and the asker hears that the iPhone didn't answer. It looks at the live page for
+  unsaved work, a call or a running download (`WebSession.reasonToKeep`); a tab that isn't loaded holds none of them. Its
+  answers are in SQLite (`answered_commands`, no address or title, kept 30 days), written by the transaction that closes the
+  tabs. Tabs brought here are flushed to disk before the request is written. The iPhone keeps no place on a page, so it
+  answers without one and opens a brought tab at the top.
+- **Unsaved work.** `UNSAVED_WORK` looks for a field that differs from the page's own value, or an editor in focus. A page also
+  counts as `unsaved` if someone typed, pasted, dropped or picked something in any of its frames since it loaded, and that
+  field or editor is still in the page and not empty. A password or a tick box counts once touched, without looking at it.
+  `ardia-sync-protocol/src/commands/watch_work.js` runs from document start in every frame and keeps only which elements a real
+  input event reached, in open shadow roots, frames of other sites and editors written into a frame too. Each frame
+  answers yes or no when asked, and one that doesn't within 1.5 s counts as `unsaved`. In a frame that may not run scripts no
+  touch can be seen, so every filled field or editor there counts. A search left in its box counts too. Closing a tab on
+  its own device never asks this.
+- On the iPhone and in WebKit on the Mac the script runs in a world the page can't reach. The iPhone asks every frame; the Mac
+  (`ardia-app/src/device_commands/page_work.rs`) asks the main frame and those that were touched or can't tell. In Chromium it
+  is part of the page script, and if the engine says something was typed but no frame of the page noticed, the tab stays.
+  On Windows and Linux the page script is built into the engine and doesn't have this part yet, so there a tab stays
+  whenever something was typed in it since the page loaded, also after it was sent.
+- An untouched drop-down never counts as a changed field, also when no option is marked as chosen in the page's HTML.
+- `ardia-sync-protocol/src/commands/ledger_tests.rs` walks every order of delays, crashes on either side, lost answers and
+  reopened tabs with an injected clock; `ardia-app/tests/integration/device_commands.rs` runs two devices over a folder. The iPhone's half is in
+  `ardia-mobile-store/src/store_commands_tests.rs`, a Mac and a phone ask each other in
+  `ardia-sync/src/phone_interop_tests/asked.rs`, and two iPhones do in `DeviceTabsTests`.
+
+### Continue from another device
+
+When another computer was in use a few minutes ago, the new tab page shows a card with the page used there, and the
+command bar for a new tab shows it as its last row. Settings › General › Sync › Continue from your other devices
+(`continueFromDevices`, on by default, synced) turns it off.
+- **Keys.** The arrow and page keys pass over the row whenever there is another one, so they pick what they picked before
+  it came, and Enter opens it only once it was picked. With no other row, the arrows reach it.
+- **What is published.** Only `a` in `tabs:`, beside the open tabs that record already lists: when the first of them was
+  last in use, rounded down to the minute. In use means that the tab was opened or chosen, or that it is shown in the
+  browser window in front and a key or the pointer moved. Linux doesn't tell the time of the last input, so there only opening
+  and choosing a tab count. A private window never counts. With the setting off, the next sync takes `a` out.
+- **How often.** `a` never starts a sync. A cycle that runs anyway writes it with the list's next change, or alone at
+  most once in 5 minutes (`ardia-sync-merge/src/last_use.rs`): at most 12 writes an hour and 288 a day for a profile whose
+  window is in front all day. Through a relay a write is one request, and then every device looks for what is new and
+  the others fetch it: about 10 requests with five devices. All five in use without a break for 24 hours come to about
+  14,400 of the 100,000 requests Cloudflare's free plan allows a day, and one person uses one device at a time. A device
+  nobody uses writes nothing.
+- **What is offered.** The first tab of the device used last, if that was within 15 minutes (or up to 2 ahead, for clocks
+  that differ). Never the page of the device used before it, never in a private window, and not a page used here since.
+- **In the command bar** the row comes after all others, and only while nothing is typed. Return never picks it by itself, even when it is the
+  only row. The compact bar doesn't show it.
+- **The place.** Picking the page opens it at once, or shows the tab that already has it, and then asks the other device
+  for the place with a `cmd:` that says `place` (see Tabs on other devices). Nothing closes there. A place that comes after
+  the page loaded moves it only if nobody scrolled or used it. A device with the setting off tells no place.
+- **On the iPhone.** The rules are the same code (`ardia-sync-protocol/src/pick_up.rs`,
+  `ardia-sync-merge/src/last_use.rs`). In use means that the tab is the chosen one while Gaz is in front; tabs opened
+  behind it are newer in the list, so the tab used last is moved first. After a restart the time already told stands until
+  another tab is used. The start page shows the page as a card, and the search page as its last row, only while nothing is
+  typed: Go never opens it, and the arrows of a keyboard pass over it whenever there is another row. A page the search
+  page already lists isn't listed twice. The offer asks its site for nothing, not even its icon, until it is chosen.
+  Settings › Sync › Continue From Your Other Devices follows the computers' `continueFromDevices` until it is changed on
+  the iPhone, and then counts for that iPhone alone, because the iPhone writes no settings. The iPhone opens the page at
+  the top: it asks for no place and has none to tell.
+- Android publishes no `a` and offers no page.
+- `ardia-sync-protocol/src/pick_up_tests.rs` and `ardia-mobile-sync/src/companion/last_use_tests.rs` walk every order of times,
+  a Mac and a phone offer each other a page in `ardia-sync/src/phone_interop_tests/continued.rs`, and two iPhones in `ContinueTests`.
+
+### Sent texts and files
+
+Text or a file for another device, or for all of them (Send to Device… in the command bar, in the menu of selected text on
+a page, in the menu of a link on a WebKit page, and in the menu of a finished download). On the iPhone it is Send Text or
+File… in the page menu and in Settings › Sync, Send to Device… in the menu of a finished download, and the share sheet of
+any app. Files need a relay. A synced folder carries text only: a folder has no
+place that is emptied again, and what one device writes there stays for everyone who syncs it.
+- **The records.** One `drop:` record per device, like `send:`, in the profile's scope. A device can be chosen only if its
+  `dev:` record has `"drop"` in `f`, and the interface names the ones that lack it. Text is in the record; text over 64 KB
+  goes as `Text.txt`. A file (up to 100 MB) is sealed in parts of just under 2 MB with the sync keys, each bound to the blob
+  id, its number and their count, and lies in the relay's own place for such files, not in the chain. Every part is there
+  before the first record is written, and all records are written in one batch.
+- **Receiving.** The parts come into `<data dir>/Drops/Receiving`, sealed as they are, and a quit goes on with the next
+  part. When all are there, size and hash are checked while the file is written beside its final place, then it takes a free
+  name in the download folder in one step, marked as downloaded from the internet. It is listed in Downloads and never
+  opened. The download folder is the one from Settings; "ask where to save" doesn't apply, since nobody may be there.
+- **Once.** The ledger in `sync.json` (`drops`) keeps what was taken, so a record delivered again does nothing. A device
+  clears its own record once it has the file, and never before the ledger that says so is on disk: the desktop writes both
+  in one step, and the iPhone clears it one sync after the ledger was saved, also when another profile keeps failing to
+  sync. The blob is deleted when no record in `k` is left, by whichever device sees
+  that first; deleting it twice is harmless. `ardia-sync-protocol/src/drops/ledger_tests.rs` walks every order of two
+  receivers, lost and repeated deliveries, expiry and cancellation; `drops/quit_tests.rs` quits at every step of sending and
+  receiving, and `ardia-mobile-sync/tests/integration/drops.rs` does the same with two phones, also with one that fails,
+  goes on and is stopped while it fails again.
+- **After 7 days** a text or a file that wasn't taken is given up: the record goes, then the blob, and the relay deletes
+  whatever is older by itself. A file that couldn't be uploaded for two days is given up too, and so is a text or a file
+  whose record couldn't be written for 7 days and a queued text whose sealed copy is gone or damaged. The person who sent it
+  is told each time, on the iPhone also after a failed sync or a restart. A copy that only can't be read right now waits.
+- **Found again.** A device keeps the last 20 things it received for 7 days, texts sealed under `Drops/Texts`, and lists
+  them in the sheet with what is on its way. Clear forgets them; a file stays in the download folder. Turning sync off
+  deletes `Drops`, on the iPhone also what the share sheet left, with or without a connection. Nothing else deletes them:
+  being signed out, a missing file or an error isn't turning sync off.
+- **When it can't.** A full relay, Cloudflare's daily limit or no connection only wait, and the sheet says which. After a
+  failure a file waits 10 s, then longer each time up to 15 minutes. On the iPhone it goes at once when the person sends
+  something or taps Sync Now, or when the network is back or another one. A file
+  that is too large, damaged, gone or has no room on the disk ends with a notice.
+- **On the iPhone.** The same rules run in `ardia-sync-protocol/src/drops/` and `ardia-mobile-sync` (`companion/drops.rs`,
+  `engine/parcels.rs`), with the shelf in the app's private sync folder. Parts move while the app is open, for the short
+  time iOS gives it after it is left if anything still has to go out, and in its background refresh; iOS decides when that
+  is, so a file for an iPhone that isn't in use usually arrives when Gaz is next opened. A file goes into Downloads. A text
+  shows with a Copy button; in the background, or while a sheet or a full screen page covers the app, both are a
+  notification, for which iOS is asked only once something has arrived while the app was open. A tap on a text shows it as
+  soon as sync's saved state is read, without waiting for a sync. The words are never on the pasteboard until Copy is tapped.
+- **From the share sheet.** The extension has little memory, no keys and no network of its own here. It copies each text or
+  file into `Parcels/<id>/` in the App Group (`parcel.json` and `content`), with the system's file copy and never through
+  memory, under a hidden name that is made visible in one step. Several files shared at once become visible only when all of
+  them are there; if one fails, none is sent. The app takes what is whole the next time it runs, sends it
+  once and deletes it; what is damaged or older than 7 days is deleted unsent and the person is told. It waits while it can't
+  be read or no synced profile is known yet. A folder the extension can't have made (a symbolic link, an id with characters
+  that no id has, a letter over 64 KB) is deleted without a word.
+
+### Notes and plugin data
+
+A plugin with the `sync` capability keeps items through `ardia/sync` (`spec/plugins-v3.md`). Notes & Chat keeps its notes there.
+Its chats and API keys stay on the computer. The phones have no plugins: they carry the records and show nothing.
+- **One version per computer.** Each computer writes only records that end in its own writer id, a random name kept in
+  `<data>/PluginStorage/<plugin>/synced/writer.json`, so no computer can overwrite what another one wrote. `e` is the edit
+  that made the value, and `k` every edit it was made with knowledge of.
+- **Which one shows.** A version that knows the other's edit replaces it. When neither knew the other's, the later edit
+  stays and the other text becomes an item of its own (`c`), so both are kept. An edit wins over a deletion that didn't know
+  it. Every computer works this out alone and gets the same answer: a copy's key is a hash of the key and the edit.
+- **Saving over something unseen** counts as such a meeting too. A plugin passes the version it last read, and a version
+  it hadn't read is kept as a copy.
+- **Cleaning up.** Once another computer carries the same version, only the lowest writer id keeps its record and the
+  others withdraw theirs. A deletion stays as a record without `v`, so a computer that was off for a year can't bring
+  the item back. A file missing from the disk is never read as a deletion.
+- **A copied profile** has the writer id of the first. A computer that meets a record under its own id that it didn't
+  write takes a new one and sends its unsent edits again under it.
+- **Limits.** An item of more than 500 KB, or one past 2 MB for all of them, stays on its computer and the note says so: a relay
+  takes files of at most 4 MB, and a snapshot has to fit in one. Copies and deletions go out regardless.
+- A plugin that is off keeps its records in the chain and gets them when it is turned on. An edit goes out 10 seconds
+  after it was made, not 3, because typing makes many.
+- `items/every_order_tests.rs` walks every order of typing, deleting, sending, hearing and stopping halfway on two and
+  three computers with clocks that differ (`ARDIA_ITEM_ORDERS=<n>` goes deeper). `ardia-sync/src/adapters/items/engine_tests.rs` runs
+  whole engines over a folder.
 
 ### Extensions
 
@@ -823,7 +1126,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
     never touches the old folder (`state/sync/folderMove.ts`, `scripts/linux/linux-port.md` › Sync).
   - Then Profiles (toggles, and Add to This Mac), All Open Tabs (a switch per synced profile: "Every open tab syncs, not
     just pinned ones. Closing a tab closes it on your other Macs too."), What Syncs (Bookmarks, History, Open Tabs,
-    Pinned Tabs and Groups, Passwords, Extensions, Settings) and Devices (each with "last synced …").
+    Pinned Tabs and Groups, Passwords, Extensions, Settings, Notes and Plugin Data) and Devices (each with "last synced …").
 - **Stop Syncing This Device?** Dia's copy, reworded so it also fits setting sync up afresh: "To sync with your
   other devices again, you'll need one that is still syncing, or the recovery phrase from your Recovery Kit. You
   can also set up sync from scratch in an empty folder. Everything on this Mac stays as it is.", with Save
@@ -847,7 +1150,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
   (`macbook.and.iphone`), a submenu per device (`iphone` for a phone, `laptopcomputer` or `desktopcomputer` for a
   Mac). Each lists "Recent Tabs"; picking one opens it in a new tab. The fallback name is "Unknown Device".
 - **Send to <device>** in a tab's menu sends it (see Sent tabs); with several devices it's **Send to Device**, a
-  submenu. Settings › General › Sync › Devices shows each device with its symbol.
+  submenu of them that ends with **All Devices**. Settings › General › Sync › Devices shows each device with its symbol.
 
 ## Cycle
 
@@ -968,8 +1271,8 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
 ## iPhone
 
 Ardia for iPhone is one more device in the same chain, with the same file format: it writes `dev:` (`k: "phone"`),
-`tabs:`, history visits by the union rule, bookmarks it adds to Other Bookmarks and `send:` records, and keeps every
-other record untouched. It never compacts. Its side is in `apps/phone/ARCHITECTURE.md` › Sync on iPhone.
+`tabs:`, history visits by the union rule, bookmarks it adds to Other Bookmarks, `send:`, `sched:`, `drop:` and `cmd:` records, and keeps
+every other record untouched. It never compacts. Its side is in `apps/phone/ARCHITECTURE.md` › Sync on iPhone.
 
 ## Left for a person
 

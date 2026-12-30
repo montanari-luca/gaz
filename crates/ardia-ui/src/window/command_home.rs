@@ -153,6 +153,7 @@ pub fn home_on(platform: ardia_state::platform::Platform, command: Command) -> C
         | ReturnToPinnedUrl
         | TabSwitcher
         | Share
+        | SendToDevice
         | ReportProblem
         | KeyboardShortcuts
         | ShowOnboarding

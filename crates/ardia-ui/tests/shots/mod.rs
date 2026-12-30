@@ -16,11 +16,13 @@ mod media_pill;
 mod overlay_stage;
 mod plugin_tabs;
 mod plugins;
+mod sending;
 mod settings;
 mod sidebar;
 mod sidebar_text;
 mod site_controls;
 mod splits;
+mod sync;
 mod tab_hover;
 mod tab_motion;
 mod tab_status;
@@ -419,6 +421,12 @@ pub fn main() {
             "settings-theme-hex",
             settings::shoot_the_theme_editor_hex_field_in_settings,
         ),
+        ("sync-relay", sync::shoot_the_relay_setup),
+        ("sync-pairing", sync::shoot_connecting_a_device),
+        ("sync-first-run", sync::shoot_sync_in_the_first_setup),
+        ("sync-scheduled", sync::shoot_scheduled_pages),
+        ("sync-send", sending::shoot_sending_to_a_device),
+        ("pick-up", sending::shoot_continuing_from_a_device),
         ("settings-plugins", plugins::shoot_the_plugins_settings),
         ("control-pill", plugins::shoot_the_control_pill),
         ("tab-containers", containers::shoot_tab_containers),

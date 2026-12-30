@@ -722,6 +722,9 @@ impl BrowserWindowView {
             }
             return;
         }
+        if self.run_device_command(id) || self.run_pick_up(id, window, cx) {
+            return;
+        }
         if id == crate::popovers::menu_items::ADD_SHARED_FOLDER {
             drop(
                 self.host
@@ -747,14 +750,10 @@ impl BrowserWindowView {
             drop(self.host.sync_action(action));
             return;
         }
-        if let Some((tab, device)) = id
-            .strip_prefix(crate::popovers::menu_items::SEND_TAB)
-            .and_then(|rest| rest.split_once(':'))
+        if self.run_send_tab(id)
+            || self.run_open_later(id, window, cx)
+            || self.run_send_to_device(id, window, cx)
         {
-            drop(self.host.sync_action(crate::sync_api::SyncAction::SendTab {
-                tab: TabId::new(tab),
-                device: device.to_owned(),
-            }));
             return;
         }
         if id == crate::sidebar::tab_switcher::KEY_ID {
@@ -1609,6 +1608,9 @@ impl BrowserWindowView {
             Command::ToolTour => {
                 let keys = crate::keybindings::hint(&self.state, "toggleSidebar");
                 crate::onboarding::tour::start_from_command(self.window_id.clone(), keys, cx);
+            }
+            Command::SendToDevice => {
+                self.send_to_device(crate::send_to_device::Load::Nothing, window, cx);
             }
             Command::TidyPins => {
                 for msg in

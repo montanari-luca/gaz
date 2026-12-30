@@ -15,6 +15,7 @@ ardia-platform.workspace = true
 ardia-profile.workspace = true
 ardia-theme.workspace = true
 ardia-sync-merge.workspace = true
+ardia-sync-protocol.workspace = true
 ardia-browsing-core.workspace = true
 ardia-omnibox.workspace = true
 ardia-import-core.workspace = true

@@ -6,6 +6,7 @@ pub mod canon;
 pub mod clocks;
 pub mod hlc;
 pub mod json;
+pub mod last_use;
 pub mod order;
 mod outgoing;
 mod rest;

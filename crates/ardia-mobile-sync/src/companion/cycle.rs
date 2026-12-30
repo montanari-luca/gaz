@@ -1,16 +1,20 @@
 mod mutations;
 mod run;
 
+use super::DeviceCommand;
+use super::abilities::Abilities;
 use super::adapters::{LocalTab, LocalVisit, Shared, Work, is_web_url};
+use super::on_disk::OnDisk;
 use super::state::{Ack, Companion, CompanionError, CompanionState, Num};
 use super::view::{View, build_view, default_profile_id, live_profiles, visible};
 use crate::clock;
 use crate::host::{ChainStatus, Host};
 use crate::js;
 use ardia_sync_merge::{IndexMap, IndexSet, Millis, js_json};
+use ardia_sync_protocol::drops::ledger::Unsent;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -36,6 +40,10 @@ pub struct CycleInput {
     pub visits: Option<Vec<LocalVisit>>,
     #[serde(default)]
     pub fetched_due: Vec<String>,
+    #[serde(default)]
+    pub can: Abilities,
+    #[serde(default)]
+    pub tells_use: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -66,13 +74,25 @@ pub struct CycleOutput {
     pub received: Vec<Received>,
     pub history_removed: Vec<Removal>,
     pub visits_due: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub texts: Vec<ArrivedDrop>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unsent: Vec<Unsent>,
+    #[serde(skip)]
+    pub told: Vec<DeviceCommand>,
     pub published: usize,
     pub changed: usize,
     pub pending: u64,
     pub saved: bool,
 }
 
-fn profile_scope(sync_id: &str) -> String {
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArrivedDrop {
+    pub key: String,
+    pub from: String,
+}
+
+pub(super) fn profile_scope(sync_id: &str) -> String {
     format!("p:{sync_id}")
 }
 
@@ -124,8 +144,9 @@ fn forget_old_sends(c: &mut CompanionState, now: f64) {
     }
 }
 
-fn take_work(c: &mut CompanionState) -> Shared {
+fn take_work(c: &mut CompanionState, on_disk: OnDisk) -> Shared {
     Arc::new(Mutex::new(Work {
+        on_disk,
         sends: std::mem::take(&mut c.sends),
         acks: std::mem::take(&mut c.acks),
         bookmarks: std::mem::take(&mut c.bookmarks),
@@ -134,11 +155,14 @@ fn take_work(c: &mut CompanionState) -> Shared {
         visited: std::mem::take(&mut c.visited),
         due: std::mem::take(&mut c.due),
         removals: std::mem::take(&mut c.removals),
+        schedules: std::mem::take(&mut c.schedules),
+        drops: std::mem::take(&mut c.drops),
+        commands: std::mem::take(&mut c.commands),
         ..Work::default()
     }))
 }
 
-fn put_work(c: &mut CompanionState, work: &Shared) {
+fn put_work(c: &mut CompanionState, work: &Shared) -> Vec<DeviceCommand> {
     let mut w = work.lock();
     c.sends = std::mem::take(&mut w.sends);
     c.acks = std::mem::take(&mut w.acks);
@@ -148,6 +172,13 @@ fn put_work(c: &mut CompanionState, work: &Shared) {
     c.visited = std::mem::take(&mut w.visited);
     c.due = std::mem::take(&mut w.due);
     c.removals = std::mem::take(&mut w.removals);
+    c.schedules = std::mem::take(&mut w.schedules);
+    c.schedules.retain(|_, edits| !edits.is_empty());
+    c.drops = std::mem::take(&mut w.drops);
+    c.commands = std::mem::take(&mut w.commands);
+    c.untold.append(&mut w.arrived);
+    c.unsent.append(&mut w.unsent);
+    std::mem::take(&mut w.told)
 }
 
 fn received_of(c: &mut CompanionState) -> Vec<Received> {
@@ -222,7 +253,11 @@ impl Companion {
     ) -> Result<CycleOutput, CompanionError> {
         let (now, passed) = (input.now.unwrap_or(now), host.passed_ms());
         let codes = self.codes();
+        let on_disk = self.on_disk();
         let c = self.state_mut()?;
+        if input.can.opens_schedules {
+            c.opens_since.get_or_insert(now);
+        }
         let history_removed = removals_of(c);
         let visits_due = due_of(c);
         let status = host.chain_status();
@@ -234,6 +269,9 @@ impl Companion {
                 received: Vec::new(),
                 history_removed,
                 visits_due,
+                texts: Vec::new(),
+                unsent: Vec::new(),
+                told: Vec::new(),
                 published: 0,
                 changed: 0,
                 pending: 0,
@@ -255,16 +293,29 @@ impl Companion {
         c.ghosts.retain(|g| float(now) - g.since.0 < GHOST_MS);
         let scopes_before = c.scopes.len();
         let seen_before = seen_by_device(c);
-        let work = take_work(c);
+        let asked = c.commands.clone();
+        let work = take_work(c, on_disk);
         let outcome = scopes_run(c, &work, input, &mut run, codes);
-        put_work(c, &work);
-        if let Err(err) = outcome {
-            self.clear_view();
-            return Err(err.into());
-        }
+        let told = put_work(c, &work);
+        let dirty = run.published > 0 || run.changed > 0 || run.recovered;
         let scopes_changed = c.scopes.len() != scopes_before || seen_by_device(c) != seen_before;
-        c.clock = Some(run.clock.last());
+        let clock = Some(run.clock.last());
+        let shown = outcome.map_err(CompanionError::from).and_then(|()| {
+            let is_due = !input.retiring && (dirty || scopes_changed || !self.has_view());
+            self.new_view(is_due, host)
+        });
+        let view = match shown {
+            Ok(view) => view,
+            Err(error) => {
+                self.keep_for_the_next(asked, clock, host);
+                return Err(error);
+            }
+        };
+        let c = self.state_mut()?;
+        c.clock = clock;
         forget_old_sends(c, float(now));
+        c.handed
+            .retain(|_, at| float(now) - at.0 < SEND_KEY_KEPT_MS);
         let received = if input.retiring {
             Vec::new()
         } else {
@@ -272,27 +323,50 @@ impl Companion {
         };
         let mut out = CycleOutput {
             status,
-            view: None,
+            view,
             received,
             history_removed: removals_of(c),
             visits_due: due_of(c),
+            texts: std::mem::take(&mut c.untold),
+            unsent: std::mem::take(&mut c.unsent),
+            told,
             published: run.published,
             changed: run.changed,
             pending: run.pending,
             saved: false,
         };
-        let dirty = run.published > 0 || run.changed > 0 || run.recovered;
         out.saved = self.save(dirty, host);
-        if !input.retiring
-            && (dirty || scopes_changed || !self.has_view())
-            && let Some(c) = self.state()
-        {
-            let view = build_view(&c.scopes, &c.device);
-            if self.view_is_new(js_json(&serde_json::to_value(&view).unwrap_or(Value::Null))) {
-                out.view = Some(view);
-            }
-        }
         Ok(out)
+    }
+
+    fn new_view(&mut self, is_due: bool, host: &dyn Host) -> Result<Option<View>, CompanionError> {
+        let Some(c) = self.state().filter(|_| is_due) else {
+            return Ok(None);
+        };
+        let view = build_view(&c.scopes, &c.device);
+        if !self.view_is_new(js_json(&serde_json::to_value(&view).unwrap_or(Value::Null))) {
+            return Ok(None);
+        }
+        let is_kept = host.keep_view(&view);
+        is_kept.then_some(Some(view)).ok_or(CompanionError::NotKept)
+    }
+
+    fn keep_for_the_next(
+        &mut self,
+        asked: Map<String, Value>,
+        clock: Option<String>,
+        host: &dyn Host,
+    ) {
+        self.clear_view();
+        let has_receipts = self.holds_unsaved_drops() && !host.is_called_off();
+        let Ok(c) = self.state_mut() else {
+            return;
+        };
+        c.commands = asked;
+        if has_receipts {
+            c.clock = clock;
+            self.save(true, host);
+        }
     }
 
     pub fn view(&mut self) -> Result<View, CompanionError> {

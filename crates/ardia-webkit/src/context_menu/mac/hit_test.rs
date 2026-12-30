@@ -9,7 +9,7 @@ use objc2_foundation::{NSPoint, NSRect, NSString};
 use objc2_web_kit::WKWebView;
 
 use super::{native_id, pasteable};
-use crate::context_menu::{MediaKind, Target};
+use crate::context_menu::{MediaKind, Sending, Target};
 
 pub(super) fn value(object: &AnyObject, name: &CStr) -> Option<Retained<AnyObject>> {
     let responds: bool = unsafe { msg_send![object, respondsToSelector: Sel::register(name)] };
@@ -57,6 +57,10 @@ pub(super) fn target_of(
     let mut target = Target {
         search_engine: engine.as_ref().map(|e| e.0.clone()).unwrap_or_default(),
         search_engine_id: engine.map(|e| e.1).unwrap_or_default(),
+        sending: match crate::host::coordinator() {
+            Some(host) if host.sends_to_device(tab) => Sending::ToDevices,
+            _ => Sending::NoDevice,
+        },
         native: proposed
             .itemArray()
             .iter()

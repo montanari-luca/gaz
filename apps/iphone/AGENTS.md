@@ -30,9 +30,13 @@ errors, iOS 26 minimum, iPhone only.
   display names, background task ids and quick action types all come from `ARDIA_IDENTITY` (see App identity).
 - `Extensions/Share`, `Extensions/Action`, `Extensions/Widgets`: each extension writes to the App Group outbox
   (`CoreOutboxWriter.swift`) and checks links with `CoreLinkGate.swift`. None of them opens the database.
+  Share also leaves texts and files for another device in the App Group (`ParcelHandover`), copied on disk and never
+  loaded into its small memory; `ardia-mobile/src/sync/parcels.rs` reads and sends them.
 - `Extensions/CodeFill`: fills two-factor codes in other apps. It reads the authenticator's files from the App Group's
   `Codes` folder and never writes to them (`spec/authenticator.md`, section 10). Its steps and screen are in
   `ArdiaSystem/CodeFill`, where they are tested on the Mac.
+- Sync with other devices beyond tabs is in `ArdiaRuntime`'s `SyncCoordinator+Scheduled`, `+Parcels`, `+DeviceTabs` and `+Continue`
+  files, over desks declared in `ArdiaShell/Contracts/`. An iPhone acts on another device's request only while Gaz is in front.
 - `ArdiaUI/`: a local Swift package with one module per feature. It builds for iOS and macOS, so most tests run with
   `swift test`.
   - `ArdiaDesign`: tokens, glass, motion, haptics, components, the cross-module contracts in `Contracts/` and
@@ -209,6 +213,14 @@ Sync
 - A session keeps the folder it opened. When a cycle can't list it, `SyncCoordinator.reopenFolder` resolves the saved
   bookmark again and starts a new session only if that folder has the sync data. It never uses `change_folder`, which
   is for a different folder and resets what the phone knows about it (#15347).
+- The sync location is a folder or a relay (`SyncPlace`). A relay pairing has `relayHost` and an empty bookmark in
+  `pairing.json`. The rules are in Rust (`ardia-mobile-sync/src/relay.rs`); `RelayConnection` only carries requests, blocks
+  the Rust thread that asked, and `stop()` ends them all. Never let it follow a redirect or keep a cookie.
+- `RelayLive` only wakes the regular check, which stays. It runs while the app is in front.
+- A scanned relay code works once. Its phrase stays in memory until the relay has been checked, so a failed check offers
+  Try Again instead of a new scan. A phone that syncs already never changes to another sync by scanning.
+- After a check that worked in a folder, `followMove` looks for the note that sync moved to a relay. The engine changes first
+  and `pairing.json` second; a kill in between repeats the move.
 - Spaces belong to the Mac and are read-only on the phone. Bookmarks are add-only: the phone queues a SaveBookmark
   outbox item and never edits, moves or deletes.
 - Not in this pass: Google Drive transport and compaction on the phone.
@@ -356,7 +368,7 @@ Security (every external input is untrusted)
   Reader images load only through `PageImageFetcher`, which allows public addresses on every redirect and DNS answer and
   caps sizes. `FaviconLoaderTests` fails on `URLSession.shared`, `AsyncImage` or a new file that opens a `URLSession`.
 - Pasted and fetched sizes are capped. Research fetches check the resolved IP.
-- `ardiaMedia` and the password scripts run in isolated content worlds. Password fill is main frame only, https
+- `ardiaMedia`, `ardiaWork` (which fields someone typed in, `PageWork`) and the password scripts run in isolated content worlds. Password fill is main frame only, https
   only, origin checked, fills on tap, and is off in private tabs.
 - Download names lose control, bidi and path characters and are length capped. https to http redirects are refused.
 - Ids come from the system random source. Secrets are zeroized in Rust and never logged. The log bridge passes only
@@ -463,6 +475,8 @@ These are read only when `ArdiaTestBuild` is YES (the Debug configuration). Rele
 
 ## Known gaps and what is not verified
 
+- Pairing through a relay was tested in a simulator against the relay's own code on the same Mac, not on a phone against
+  Cloudflare.
 - Pairing with a real Mac end to end, the QR scanner and Face ID on a device, and widgets placed on a real Home Screen
   have not been tested on hardware. Only the simulator and unit tests cover them.
 - Whether a reinstalled Expo build reads sync state that the native app has advanced (`chainSeen`, applied ranges) is

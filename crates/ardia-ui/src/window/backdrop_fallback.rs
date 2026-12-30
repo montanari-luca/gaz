@@ -74,12 +74,15 @@ impl Premultiplied {
         }
     }
 
-    fn opaque(self) -> Rgba {
+    fn straight(self) -> Rgba {
+        if self.a <= 0.0 {
+            return Rgba::default();
+        }
         Rgba {
-            r: self.r.clamp(0.0, 1.0),
-            g: self.g.clamp(0.0, 1.0),
-            b: self.b.clamp(0.0, 1.0),
-            a: 1.0,
+            r: (self.r / self.a).clamp(0.0, 1.0),
+            g: (self.g / self.a).clamp(0.0, 1.0),
+            b: (self.b / self.a).clamp(0.0, 1.0),
+            a: self.a.min(1.0),
         }
     }
 }
@@ -118,11 +121,14 @@ impl FallbackBackdrop {
             None => base,
         }
         .scaled(self.gradients.opacity);
-        let stack = group.over(Premultiplied::of(self.spec.base_tint));
-        stack
-            .scaled(self.overlay_opacity())
-            .over(Premultiplied::of(self.material()))
-            .opaque()
+        let stack = group
+            .over(Premultiplied::of(self.spec.base_tint))
+            .scaled(self.overlay_opacity());
+        if self.spec.see_through {
+            stack.straight()
+        } else {
+            stack.over(Premultiplied::of(self.material())).straight()
+        }
     }
 
     pub fn raster_size(size: [f32; 2]) -> [u32; 2] {
@@ -145,7 +151,7 @@ impl FallbackBackdrop {
                 ];
                 let color = self.shade(&base, at, size);
                 let byte = |value: f32| (value * 255.0).round() as u8;
-                image::Rgba([byte(color.r), byte(color.g), byte(color.b), 255])
+                image::Rgba([color.r, color.g, color.b, color.a].map(byte))
             },
         )
     }
@@ -327,16 +333,24 @@ pub fn tile_corners(
     tile: Bounds<Pixels>,
     radius: Pixels,
 ) -> Corners<Pixels> {
+    tile_corners_of(frame, tile, Corners::all(radius))
+}
+
+pub fn tile_corners_of(
+    frame: Bounds<Pixels>,
+    tile: Bounds<Pixels>,
+    corners: Corners<Pixels>,
+) -> Corners<Pixels> {
     let left = tile.origin.x <= frame.origin.x;
     let top = tile.origin.y <= frame.origin.y;
     let right = tile.right() >= frame.right();
     let bottom = tile.bottom() >= frame.bottom();
-    let at = |touches: bool| if touches { radius } else { Pixels::ZERO };
+    let at = |touches: bool, radius: Pixels| if touches { radius } else { Pixels::ZERO };
     Corners {
-        top_left: at(top && left),
-        top_right: at(top && right),
-        bottom_right: at(bottom && right),
-        bottom_left: at(bottom && left),
+        top_left: at(top && left, corners.top_left),
+        top_right: at(top && right, corners.top_right),
+        bottom_right: at(bottom && right, corners.bottom_right),
+        bottom_left: at(bottom && left, corners.bottom_left),
     }
 }
 

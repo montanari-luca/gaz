@@ -1,3 +1,4 @@
+use super::abilities::{Abilities, TAKES_SENT_TABS, has_feature};
 use super::adapters::last_visit_of;
 use super::legacy::from_legacy;
 use super::logins::{ViewLoginOwner, view_logins};
@@ -5,6 +6,7 @@ use super::pinned::{ViewPinned, pinned_area};
 use super::theme::{ViewTheme, theme_of};
 use crate::collate::locale_compare;
 use crate::js;
+use ardia_sync_merge::last_use::used_at;
 use ardia_sync_merge::order::folder_children;
 use ardia_sync_merge::{IndexMap, ScopeState};
 use serde::{Deserialize, Serialize};
@@ -41,6 +43,8 @@ pub struct ViewDevice {
     pub last_seen: Option<i64>,
     pub is_current: bool,
     pub can_receive_tabs: bool,
+    #[serde(flatten)]
+    pub can: Abilities,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +61,8 @@ pub struct ViewDeviceTabs {
     pub kind: DeviceKind,
     pub tabs: Vec<ViewTab>,
     pub last_seen: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub used_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,6 +141,8 @@ pub struct View {
     pub logins_truncated: bool,
     pub search: Option<ViewSearch>,
     pub look: Option<ViewLook>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continues: Option<bool>,
 }
 
 pub fn visible<'a>(
@@ -254,6 +262,7 @@ fn device_tabs(
             kind,
             tabs,
             last_seen: device.last_seen,
+            used_at: used_at(v),
         });
     }
     out.sort_by(|a, z| by_last_seen_then_id(devices, &a.device_id, &z.device_id));
@@ -506,9 +515,8 @@ pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
             kind: DeviceKind::of(js::field(v, "k")),
             last_seen: last_seen.get(id.as_str()).copied(),
             is_current: id == me,
-            can_receive_tabs: js::field(v, "f")
-                .and_then(Value::as_array)
-                .is_some_and(|f| f.iter().any(|x| x == "send")),
+            can_receive_tabs: has_feature(v, TAKES_SENT_TABS),
+            can: Abilities::of(v),
             id: id.clone(),
         };
         devices.insert(id, device);
@@ -570,5 +578,6 @@ pub fn build_view(scopes: &IndexMap<String, ScopeState>, me: &str) -> View {
         logins_truncated,
         search: search_of(app),
         look: look_of(app),
+        continues: setting_of(app, "continueFromDevices").and_then(|on| on.as_bool()),
     }
 }

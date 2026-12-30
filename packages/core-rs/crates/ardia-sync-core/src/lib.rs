@@ -5,6 +5,8 @@ mod error;
 pub mod foundation_base64;
 mod keys;
 mod lowercase_letters;
+#[cfg(feature = "pairing")]
+pub mod pairing;
 pub mod phrase;
 pub mod vault;
 pub mod wordlist;

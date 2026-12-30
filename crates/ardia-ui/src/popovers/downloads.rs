@@ -16,6 +16,7 @@ use gpui::{
     AnyElement, IntoElement, ParentElement, Pixels, Point, SharedString, Styled, div, prelude::*,
 };
 
+use crate::host::UiHost;
 use crate::msg::{MenuTarget, Msg};
 use crate::popovers::context_menu::{MenuEntry, MenuItem, sections};
 use crate::primitives::controls::{
@@ -1126,7 +1127,13 @@ pub fn downloads_button_menu(
     ])
 }
 
-pub fn download_menu(download: &Download, opens_when_done: bool) -> Vec<MenuEntry> {
+pub fn menu_of(download: &Download, window: &WindowId, host: &dyn UiHost) -> Vec<MenuEntry> {
+    let opens = host.opens_when_done(download.id.as_str());
+    let sends = crate::send_to_device::sends_download(download, window, host);
+    download_menu(download, opens, sends)
+}
+
+pub fn download_menu(download: &Download, opens_when_done: bool, sends: bool) -> Vec<MenuEntry> {
     let id = download.id.to_string();
     let command = |command: DownloadCommand| Msg::Download {
         id: id.clone(),
@@ -1137,7 +1144,8 @@ pub fn download_menu(download: &Download, opens_when_done: bool) -> Vec<MenuEntr
     let trash = exists
         .then(|| crate::pages::downloads::trash_request(download))
         .flatten();
-    let lead = if awaits_keep(download) {
+    let send = (sends && exists).then(|| crate::send_to_device::download_entry(&id));
+    let mut lead = if awaits_keep(download) {
         vec![
             MenuItem::new("keep", "Keep")
                 .icon(Icon::CheckCircleFill)
@@ -1183,6 +1191,7 @@ pub fn download_menu(download: &Download, opens_when_done: bool) -> Vec<MenuEntr
                 .entry(),
         ]
     };
+    lead.extend(send);
     sections(vec![
         lead,
         vec![
@@ -1315,7 +1324,8 @@ mod tests {
 
     #[test]
     fn the_download_menu_follows_its_state() {
-        let titles = |d: &Download| crate::popovers::context_menu::titles(&download_menu(d, false));
+        let titles =
+            |d: &Download| crate::popovers::context_menu::titles(&download_menu(d, false, false));
         assert_eq!(
             titles(&download(DownloadState::Downloading)),
             [

@@ -26,9 +26,20 @@ struct ShareInputTests {
     #expect(item.content == .refused(scheme: "javascript"))
   }
 
-  @Test func plainTextWithoutLinksIsNothing() {
-    let item = ShareInput.resolve([.text("just some words")], contextTitle: "", source: .shareExtension, gate: gate)
-    #expect(item.content == .nothing)
+  @Test func plainTextWithoutLinksIsATextToSend() {
+    let item = ShareInput.resolve([.text("just some words"), .text(" \n")], contextTitle: "", source: .shareExtension, gate: gate)
+    #expect(item.content == .parcels([.text("just some words")]))
+    #expect(ShareInput.resolve([.text(" \n")], contextTitle: "", source: .shareExtension, gate: gate).content == .nothing)
+  }
+
+  @Test func filesAreSentUnlessAPageCameWithThem() {
+    let file = ShareInput.Loaded.file(name: "a.pdf", provider: 1)
+    let alone = ShareInput.resolve([.text("a caption"), file], contextTitle: "", source: .shareExtension, gate: gate)
+    #expect(alone.content == .parcels([.file(name: "a.pdf", provider: 1)]))
+    let page = ShareInput.resolve([.url("https://a.example/"), file], contextTitle: "", source: .shareExtension, gate: gate)
+    #expect(page.link?.host == "a.example" && page.parcels.isEmpty)
+    let refused = ShareInput.resolve([.url("javascript:alert(1)"), file], contextTitle: "", source: .shareExtension, gate: gate)
+    #expect(refused.content == .refused(scheme: "javascript"))
   }
 
   @Test func textWithOneLinkUsesTheRestAsTitle() {
@@ -73,12 +84,12 @@ struct ShareInputTests {
     #expect(ShareInput.text(from: String(repeating: "a", count: ShareInput.rawTextLimit + 1)) == nil)
   }
 
-  @Test func textIsCutToSixtyFourKibibytesOnACharacterBoundary() throws {
-    let loaded = try #require(ShareInput.text(from: String(repeating: "é", count: ShareInput.textLimit)))
-    guard case .text(let text) = loaded else {
-      Issue.record("expected text")
-      return
-    }
+  @Test func aLongTextIsSentWholeAndSearchedForLinksOnlyAtItsStart() throws {
+    let long = String(repeating: "é", count: ShareInput.textLimit)
+    #expect(ShareInput.text(from: long) == .text(long))
+    let late = String(repeating: "a ", count: ShareInput.textLimit) + "https://late.example/"
+    #expect(ShareInput.resolve([.text(late)], contextTitle: "", source: .shareExtension, gate: gate).content == .parcels([.text(late)]))
+    let text = ShareInput.prefix(long, bytes: ShareInput.textLimit)
     #expect(text.utf8.count <= ShareInput.textLimit)
     #expect(text.utf8.count >= ShareInput.textLimit - 1)
     #expect(text.allSatisfy { $0 == "é" })

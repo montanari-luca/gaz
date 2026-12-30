@@ -1,4 +1,6 @@
+use crate::companion::{CommandAnswers, View};
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, Transport, TransportError};
+use ardia_sync_protocol::drops::ledger::Texts;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -18,6 +20,10 @@ pub trait Host {
     fn persist_journal(&self, scope: &str, batches: &[String]) -> Result<(), TransportError>;
     fn save_state(&self, json: &str, seqs: &BTreeMap<String, u64>) -> bool;
 
+    fn max_payload_bytes(&self) -> Option<usize> {
+        None
+    }
+
     fn write_before(
         &self,
         scope: &str,
@@ -35,6 +41,22 @@ pub trait Host {
         self.read(scope, known).map(RecoveryRead::Listing)
     }
 
+    fn texts(&self) -> Option<&dyn Texts> {
+        None
+    }
+
+    fn answers(&self) -> Option<&dyn CommandAnswers> {
+        None
+    }
+
+    fn keep_view(&self, _view: &View) -> bool {
+        true
+    }
+
+    fn is_called_off(&self) -> bool {
+        false
+    }
+
     fn passed_ms(&self) -> Millis {
         ardia_sync_merge::clocks::through_sleep_ms()
     }
@@ -45,6 +67,10 @@ pub(crate) struct HostTransport<'a> {
 }
 
 impl Transport for HostTransport<'_> {
+    fn max_payload_bytes(&self) -> Option<usize> {
+        self.host.max_payload_bytes()
+    }
+
     fn write(&self, scope: &str, payload: &str) -> Result<String, TransportError> {
         self.host.write(scope, payload)
     }

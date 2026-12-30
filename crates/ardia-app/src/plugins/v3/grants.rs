@@ -499,6 +499,11 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
         Blast::SecretsClipboard,
         "the clipboard",
     );
+    flagged(
+        caps.has(Capability::Sync),
+        Blast::Network,
+        "your other computers, through Sync, for what it keeps the same on all of them",
+    );
     for origin in &caps.webview {
         items.push(AccessItem {
             blast: Blast::WebViewOrigins,

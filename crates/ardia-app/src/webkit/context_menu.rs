@@ -45,6 +45,10 @@ impl crate::coordinator::AppCoordinator {
                 self.share_from_tab_menu(&tab, &share);
                 return;
             }
+            MenuCommand::SendToDevice(text) => {
+                self.effect(crate::coordinator::ShellEffect::SendToDevice { window, text });
+                return;
+            }
             MenuCommand::Back => {
                 self.send(HostCommand::GoBack(tab));
                 return;

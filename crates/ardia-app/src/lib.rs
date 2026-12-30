@@ -57,6 +57,7 @@ pub mod coordinator;
 mod counted;
 #[path = "dev_hot_tokens/mod.rs"]
 mod dev_hot_tokens_shared;
+pub(crate) mod device_commands;
 pub use platform::dev_hot_tokens;
 pub mod dock_default;
 pub mod download_hooks;
@@ -109,6 +110,7 @@ pub mod intro_music;
 pub mod ipc;
 #[cfg(test)]
 mod keep_on_top_tests;
+mod kept_place;
 mod last_tab_policy;
 pub mod last_window;
 pub mod launch_guard;
@@ -207,6 +209,7 @@ mod quote_link;
 #[cfg(test)]
 mod race_lab;
 pub mod reader;
+mod received_drops;
 pub mod reconcile;
 pub mod recorder;
 mod relaunch;
@@ -217,6 +220,7 @@ pub mod report_telemetry;
 pub mod request_ticket;
 pub mod resize_acks;
 pub mod saved_history;
+pub mod scheduled_pages;
 pub mod screen_capture;
 pub mod screen_lock;
 pub mod screen_share;

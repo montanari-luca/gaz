@@ -8,13 +8,21 @@
     let icon: Image?
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 40
 
+    private var symbol: String {
+      switch item.parcels.first {
+      case .text: "text.alignleft"
+      case .file: "doc"
+      case nil: "globe"
+      }
+    }
+
     var body: some View {
       HStack(alignment: .top, spacing: Spacing.page) {
         Group {
           if let icon {
             icon.resizable().interpolation(.high).scaledToFit()
           } else {
-            Image(systemName: "globe")
+            Image(systemName: symbol)
               .font(.system(size: side * 0.5, weight: .medium))
               .foregroundStyle(SemanticColor.icon.scheme.style)
           }

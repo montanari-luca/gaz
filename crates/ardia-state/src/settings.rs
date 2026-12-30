@@ -455,6 +455,7 @@ settings! {
     fade_unloaded_tabs: "fadeUnloadedTabs" => bool = false, any, true;
     strike_sleeping_tabs: "strikeSleepingTabs" => bool = false, any, true;
     warn_before_closing_tab_group: "warnBeforeClosingTabGroup" => bool = true, any, true;
+    continue_from_devices: "continueFromDevices" => bool = true, any, true;
     battery_saver_when: "batterySaverWhen" => BatterySaverWhen = BatterySaverWhen::LowBattery, any, false;
     unload_profiles_after: "unloadProfilesAfter" => UnloadProfilesAfter = UnloadProfilesAfter::FifteenMinutes, any, false;
     memory_saver: "memorySaver" => bool = true, any, false;
@@ -842,7 +843,7 @@ mod tests {
         keys.dedup();
         assert_eq!(keys.len(), SETTINGS.len());
         assert_eq!(Settings::from_value(Some(&Value::Object(fields))), defaults);
-        assert_eq!(SETTINGS.len(), 165);
+        assert_eq!(SETTINGS.len(), 166);
         assert_eq!(SETTINGS.iter().filter(|s| !s.config_file).count(), 19);
     }
 

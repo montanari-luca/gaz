@@ -610,16 +610,8 @@ pub fn style(look: &crate::look::Look, glass: bool) -> AnyElement {
             if glass && look.glass {
                 crate::primitives::glass::glass_surface_styled(
                     tile_div,
-                    gpui::GlassSurfaceStyle {
-                        tint: Some(
-                            crate::primitives::glass::GlassRole::Control.tint(if index == 0 {
-                                tint
-                            } else {
-                                p.glass_panel_tint
-                            }),
-                        ),
-                        ..Default::default()
-                    },
+                    crate::primitives::glass::GlassRole::Control
+                        .style(if index == 0 { tint } else { p.glass_panel_tint }, p.dark),
                 )
             } else if glass {
                 let state = if index == 0 {

@@ -28,7 +28,7 @@ const MAX_SCAN_BYTES: u64 = 64 * 1024;
 const MAX_WALK_STEPS: usize = 4 * MAX_FRAMES;
 const NOT_A_CRASH: [u32; 3] = [0xffff_ffff, 0x0517_a7ed, 0x0cca_11ed];
 const APP_LIBRARY: &str = "libardia_app.so";
-const APP_BINARIES: [&str; 3] = ["ardia", "ardia.exe", "chrome"];
+const APP_BINARIES: [&str; 4] = ["ardia", "ardia.exe", "gaz.exe", "chrome"];
 const POINTER_BITS: u64 = 0x0000_ffff_ffff_ffff;
 
 struct Reader<'a>(&'a [u8]);

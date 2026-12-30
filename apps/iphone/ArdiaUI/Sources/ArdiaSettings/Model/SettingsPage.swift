@@ -21,6 +21,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   case sync
   case syncConnect
   case syncWords
+  case syncRelay
   case defaultBrowser
   case passwords
   case authenticator
@@ -49,6 +50,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     "sync": .sync,
     "syncConnect": .syncConnect,
     "syncWords": .syncWords,
+    "syncRelay": .syncRelay,
     "defaultBrowser": .defaultBrowser,
     "passwords": .passwords,
     "authenticator": .authenticator,
@@ -81,7 +83,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .licenses: [.general, .about]
     case .appIcon, .theme: [.appearance]
     case .searchEngine, .siteSearches: [.search]
-    case .syncConnect: [.sync]
+    case .syncConnect, .syncRelay: [.sync]
     case .syncWords: [.sync, .syncConnect]
     default: []
     }
@@ -109,6 +111,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .sync: String(localized: "Sync")
     case .syncConnect: String(localized: "Connect to Your Computer")
     case .syncWords: String(localized: "Recovery Phrase")
+    case .syncRelay: String(localized: "Relay")
     case .defaultBrowser: String(localized: "Default Browser")
     case .passwords: String(localized: "Passwords")
     case .authenticator: String(localized: "Authenticator")
@@ -147,13 +150,14 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .myFilters: ("text.badge.checkmark", "teal")
     case .syncConnect: ("qrcode.viewfinder", "blue")
     case .syncWords: ("key.fill", "blue")
+    case .syncRelay: ("point.3.connected.trianglepath.dotted", "blue")
     case .filterList: ("shield.lefthalf.filled", "teal")
     }
   }
 
   public func isOffered(_ offers: SettingsOffers) -> Bool {
     switch self {
-    case .sync, .syncConnect, .syncWords: offers.sync
+    case .sync, .syncConnect, .syncWords, .syncRelay: offers.sync
     case .passwords: offers.sync && offers.passwords
     case .pictureInPicture: offers.pictureInPicture
     case .experimental: offers.experimental || offers.pinchToSummarize

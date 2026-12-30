@@ -105,6 +105,7 @@ icons! {
     Bang => "exclamationmark", "<path d=\"M8 2.75v7M8 12.75v.25\"/>";
     Command => "command", "<path d=\"M5.25 5.25h5.5v5.5h-5.5ZM5.25 5.25V3.9a1.4 1.4 0 1 0-1.35 1.35h1.35M10.75 5.25h1.35a1.4 1.4 0 1 0-1.35-1.35ZM10.75 10.75v1.35a1.4 1.4 0 1 0 1.35-1.35ZM5.25 10.75H3.9a1.4 1.4 0 1 0 1.35 1.35Z\"/>";
     DevTools => "chevron.left.forwardslash.chevron.right", "<path d=\"M5 4.5 1.75 8 5 11.5M11 4.5 14.25 8 11 11.5M9.25 3 6.75 13\"/>";
+    PaperPlane => "paperplane", "<path d=\"M14.25 1.75 1.75 6.25l5.25 2.75 2.75 5.25Z\"/><path d=\"M14.25 1.75 7 9\"/>";
     Laptop => "laptopcomputer", "<rect x=\"2.75\" y=\"3.25\" width=\"10.5\" height=\"7.5\" rx=\"1.25\"/><path d=\"M1.25 13h13.5\"/>";
     Iphone => "iphone", "<rect x=\"4.75\" y=\"1.25\" width=\"6.5\" height=\"13.5\" rx=\"1.5\"/><path d=\"M7 3h2\"/>";
     DesktopComputer => "desktopcomputer", "<rect x=\"1.75\" y=\"2.25\" width=\"12.5\" height=\"8.75\" rx=\"1.25\"/><path d=\"M8 11v2.75M5.25 13.75h5.5\"/>";

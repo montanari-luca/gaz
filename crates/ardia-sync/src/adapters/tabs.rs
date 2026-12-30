@@ -1,74 +1,33 @@
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use ardia_state::actions::{Action, NewTab};
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Extraction};
 use ardia_state::sync_engine::title_rest::TitleRest;
 use ardia_state::sync_engine::{IndexMap, IndexSet};
+use ardia_state::tabs::Tab;
 use ardia_state::windows::{Toast, ToastKind, WindowKind};
 use ardia_state::{BrowserState, ProfileId, TabId, WindowId};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{CycleContext, DEVICE, DEVICE_TABS, SEND};
+use crate::profile_scope;
 use crate::summary;
-use crate::{Scopes, profile_scope};
 use ardia_state::sync_api::{DeviceKind, device_label, device_symbol};
 
+pub use ardia_sync_protocol::place::Place;
 pub use ardia_sync_protocol::tabs::{
     MAX_DEVICE_TABS, MAX_SENT_TITLE, MAX_SENT_URL, RECEIVED_KEPT_MS,
     SEND_LIFETIME_MS as SEND_KEPT_MS, is_web_url, sendable_url,
 };
+
+mod last_use;
+mod sending;
+pub use sending::{SendRecord, SentPage, queue_send, send_record};
+use sending::{ledger_of, store_ledger};
+
 pub const SHOW_TAB_ACTION: &str = "showSyncedTab:";
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct SendRecord {
-    pub u: String,
-    pub t: String,
-    pub to: String,
-    pub from: String,
-    pub at: i64,
-}
-
-impl SendRecord {
-    pub fn to_value(&self) -> Value {
-        json!({ "u": self.u, "t": self.t, "to": self.to, "from": self.from, "at": self.at })
-    }
-}
-
-pub fn send_record(value: Option<&Value>) -> Option<SendRecord> {
-    let v = value?.as_object()?;
-    let to = v.get("to")?.as_str()?.to_owned();
-    let from = v.get("from")?.as_str()?.to_owned();
-    let u = v
-        .get("u")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let t: String = v
-        .get("t")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .encode_utf16()
-        .take(MAX_SENT_TITLE)
-        .collect::<Vec<u16>>()
-        .pipe_utf16();
-    let at = v
-        .get("at")
-        .and_then(Value::as_f64)
-        .filter(|n| n.is_finite())
-        .map_or(0, |n| n as i64);
-    Some(SendRecord { u, t, to, from, at })
-}
-
-trait PipeUtf16 {
-    fn pipe_utf16(self) -> String;
-}
-
-impl PipeUtf16 for Vec<u16> {
-    fn pipe_utf16(self) -> String {
-        String::from_utf16_lossy(&self)
-    }
-}
 
 pub struct DeviceTabsAdapter {
     cx: CycleContext,
@@ -97,8 +56,8 @@ fn with_title_rest<T>(
     f(cx.memory.lock().slot::<TitleRest>(&slot))
 }
 
-pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) -> Value {
-    let mut open: Vec<&std::sync::Arc<ardia_state::tabs::Tab>> = state
+fn listed_tabs<'a>(state: &'a BrowserState, profile: &ProfileId) -> Vec<&'a Arc<Tab>> {
+    let mut open: Vec<&Arc<Tab>> = state
         .tabs
         .values()
         .filter(|t| {
@@ -114,9 +73,13 @@ pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) 
         })
         .collect();
     open.sort_by_key(|t| std::cmp::Reverse(t.last_active_at));
-    let tabs: Vec<Value> = open
+    open.truncate(MAX_DEVICE_TABS);
+    open
+}
+
+pub fn device_tabs_value(state: &BrowserState, profile: &ProfileId, name: &str) -> Value {
+    let tabs: Vec<Value> = listed_tabs(state, profile)
         .into_iter()
-        .take(MAX_DEVICE_TABS)
         .map(|t| json!({ "u": t.url, "t": t.custom_title.clone().filter(|c| !c.is_empty()).unwrap_or_else(|| t.title.clone()) }))
         .collect();
     json!({ "n": name, "tabs": tabs })
@@ -131,8 +94,9 @@ impl Adapter for DeviceTabsAdapter {
         if self.retired {
             return None;
         }
-        self.cx.view.profile_view(&self.profile)?;
-        let waits = with_title_rest(&self.cx, &self.profile, |titles| titles.waits());
+        let state = self.cx.view.profile_view(&self.profile)?;
+        let waits = with_title_rest(&self.cx, &self.profile, |titles| titles.waits())
+            || last_use::is_in_front(&self.cx, &state, &self.profile);
         (!waits).then(|| self.cx.view.state_token())
     }
 
@@ -147,6 +111,14 @@ impl Adapter for DeviceTabsAdapter {
         let sends = with_title_rest(&self.cx, &self.profile, |titles| {
             titles.hold(&mut list, told.as_ref(), now)
         });
+        last_use::tell(
+            &self.cx,
+            &state,
+            &self.profile,
+            &mut list,
+            told.as_ref(),
+            now,
+        );
         let values = IndexMap::from_iter([(mine.clone(), list)]);
         let (cycle, profile, published) = (self.cx.clone(), self.profile.clone(), mine.clone());
         Some(
@@ -168,86 +140,6 @@ impl Adapter for DeviceTabsAdapter {
     ) -> bool {
         true
     }
-}
-
-fn ledger_of(doc: &SyncDoc, scope: &str) -> (Map<String, Value>, Map<String, Value>) {
-    let ledger = doc.extra.get("sends").and_then(|s| s.get(scope));
-    let outgoing = ledger
-        .and_then(|l| l.get("outgoing"))
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    let received = ledger
-        .and_then(|l| l.get("received"))
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    (outgoing, received)
-}
-
-fn store_ledger(
-    doc: &mut SyncDoc,
-    scope: &str,
-    outgoing: Map<String, Value>,
-    received: Map<String, Value>,
-) {
-    let mut sends = doc
-        .extra
-        .get("sends")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    sends.insert(
-        scope.to_owned(),
-        json!({ "outgoing": outgoing, "received": received }),
-    );
-    doc.extra.insert("sends".into(), Value::Object(sends));
-}
-
-pub fn queue_send(
-    doc: &mut SyncDoc,
-    scopes: &Scopes,
-    state: &BrowserState,
-    tab: &TabId,
-    device: &str,
-    now: i64,
-) -> bool {
-    let Some(tab) = state.tab(tab.as_str()) else {
-        return false;
-    };
-    let Some(link) = doc.profiles.get(tab.profile_id.as_str()).cloned() else {
-        return false;
-    };
-    let Some(me) = doc.device_id.clone() else {
-        return false;
-    };
-    if !sendable_url(&tab.url)
-        || !summary::send_targets(doc, scopes, &tab.profile_id, now)
-            .iter()
-            .any(|d| d.id == device)
-    {
-        return false;
-    }
-    let title = tab
-        .custom_title
-        .clone()
-        .filter(|c| !c.is_empty())
-        .unwrap_or_else(|| tab.title.clone());
-    let send = SendRecord {
-        u: tab.url.clone(),
-        t: title,
-        to: device.to_owned(),
-        from: me,
-        at: now,
-    };
-    let scope = profile_scope(&link.sync_id);
-    let (mut outgoing, received) = ledger_of(doc, &scope);
-    outgoing.insert(
-        format!("{SEND}{}", uuid::Uuid::new_v4().hyphenated()),
-        send.to_value(),
-    );
-    store_ledger(doc, &scope, outgoing, received);
-    true
 }
 
 pub fn record_open_tab_closes(doc: &mut SyncDoc, closes: &[(ProfileId, String)]) -> bool {
@@ -646,6 +538,9 @@ pub fn deliver_sent_tabs(
         match outcome {
             Ok(Some((window, tab))) => {
                 delivered.push(key.clone());
+                if let Some(place) = &send.place {
+                    cx.host.keep_place(&tab, &send.u, place);
+                }
                 opened_by_window
                     .entry(window.clone())
                     .or_default()
@@ -732,6 +627,7 @@ mod tests {
             to: "A".into(),
             from: "B".into(),
             at: 1,
+            place: None,
         };
         assert_eq!(send_record(Some(&send.to_value())), Some(send.clone()));
         assert_eq!(
@@ -763,6 +659,7 @@ mod tests {
             to: to.into(),
             from: "phone".into(),
             at,
+            place: None,
         }
     }
 
@@ -879,6 +776,40 @@ mod tests {
         assert_eq!(sent_after(617)[3..], ["Loading"]);
         shows("other", "Other");
         assert_eq!(sent_after(618)[4..], ["Other"]);
+    }
+
+    #[test]
+    fn a_page_read_in_front_is_told_every_five_minutes_and_not_once_its_window_is_left() {
+        use crate::adapters::tests_support::{MemoryTransport, run_cycle_with_clock};
+        use crate::host::InFront;
+        let (cx, profile, win) = mac_window(None, "https://long.example/");
+        let base = ardia_state::store::now_ms();
+        let folder = MemoryTransport::default();
+        let mut scope = ardia_state::sync_engine::ScopeState {
+            joined: true,
+            ..Default::default()
+        };
+        let mut sent_after = |seconds: i64| {
+            let now = base + seconds * 1000;
+            let tabs = DeviceTabsAdapter::new(&cx, &profile, false);
+            let list: Vec<Box<dyn Adapter>> = vec![Box::new(tabs)];
+            run_cycle_with_clock(&folder, "p:x", &mut scope, "mac-a", list, &move || now);
+            let ops = folder.all_ops().into_iter();
+            ops.filter(|(key, _)| key == "tabs:mac-a").count()
+        };
+        *cx.host.front.lock() = Some(InFront {
+            window: win,
+            idle: std::time::Duration::from_secs(5),
+        });
+        for minute in 0..60 {
+            let sent = i64::try_from(sent_after(minute * 60)).expect("a count");
+            assert!((sent - 1 - minute / 5).abs() <= 1, "{sent} at {minute}");
+        }
+        *cx.host.front.lock() = None;
+        let before = sent_after(3_600);
+        for minute in 61..120 {
+            assert_eq!(sent_after(minute * 60), before, "{minute}");
+        }
     }
 
     #[test]

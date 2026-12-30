@@ -1,5 +1,5 @@
 $GpuiLayout = @{
-  Launcher = "Ardia.exe"
+  Launcher = "Gaz.exe"
   Engine = "chrome.dll"
   EngineLauncher = "chrome.exe"
   AppLibrary = "ArdiaApp.dll"
@@ -24,7 +24,7 @@ $GpuiOwnedFolders = @(
 )
 
 $GpuiKeptFiles = @(
-  "Ardia.exe",
+  "Gaz.exe",
   "ArdiaApp.dll",
   "Ardia.ico",
   "Ardia.build.json",

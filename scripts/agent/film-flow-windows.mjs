@@ -12,7 +12,7 @@ const DESKTOP = Object.freeze({ width: 1440, height: 900 });
 const BORDER = Object.freeze({ side: 8, top: 2 });
 export const FILMING = "film-flow is filming";
 
-export const isWindowsPackage = (path) => /-setup\.exe$/i.test(path) || existsSync(join(path, "Ardia.exe"));
+export const isWindowsPackage = (path) => /-setup\.exe$/i.test(path) || existsSync(join(path, "Gaz.exe"));
 export const onHostedRunner = (env = process.env) => env.GITHUB_ACTIONS === "true" && env.RUNNER_ENVIRONMENT === "github-hosted";
 
 const SEEDS = ["session.json", "telemetry.json", "onboarding.json", "release-notes.json"];
@@ -83,11 +83,11 @@ export function windowsDeps() {
         throw new Error("filming takes over the Windows desktop and installs Ardia, so it only runs on a GitHub-hosted runner: scripts/agent/run --ci --runner windows-latest");
       }
       const copy = join(copyDir, "Ardia");
-      if (existsSync(join(source, "Ardia.exe"))) {
+      if (existsSync(join(source, "Gaz.exe"))) {
         cpSync(source, copy, { recursive: true });
       } else {
         checkPublishedSum(source);
-        const installed = join(process.env.LOCALAPPDATA, "Programs", "Ardia");
+        const installed = join(process.env.LOCALAPPDATA, "Programs", "Gaz");
         run(source, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], "the installer");
         cpSync(installed, copy, { recursive: true });
         rmSync(installed, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

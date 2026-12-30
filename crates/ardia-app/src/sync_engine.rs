@@ -6,5 +6,7 @@ pub mod host;
 pub mod keys;
 #[cfg(test)]
 mod pinned_tests;
+pub(crate) mod plugin_items;
 pub mod recovery_kit;
+pub mod sending;
 pub mod ui_bridge;

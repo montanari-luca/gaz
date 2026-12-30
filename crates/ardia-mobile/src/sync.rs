@@ -1,27 +1,47 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ardia_mobile_sync::companion::send_state::SendState;
+use ardia_mobile_sync::companion::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
 use ardia_mobile_sync::engine::{CachedSnapshot, FolderCheck};
 use ardia_mobile_sync::{
     ChainStatus, CycleOutcome, EngineOptions, HistoryRemoval, LocalBrowsing, ReceivedTab,
     SyncEngine, SyncError,
 };
+use ardia_sync_protocol::drops::shelf::Shelf;
+use parcels::Parcels;
 use parking_lot::Mutex;
 use zeroize::Zeroizing;
 
 use ardia_mobile_store::now_ms;
 
 mod bridge;
+mod commands;
+mod parcels;
+mod pick_up;
 mod records;
+mod relay;
 
 pub(crate) use bridge::{FolderBridge, StoreBridge};
 pub use bridge::{
     LocalStore, LocalStoreError, SyncFolder, SyncFolderError, sync_folder_at, sync_store_at,
 };
+pub use commands::{
+    AnsweredHere, AskedHere, FoundTab, HeardBack, TabsBrought, UnsavedWorkScripts,
+    unsaved_work_scripts,
+};
+pub use parcels::{
+    ParcelStage, ParcelView, ProfileParcelViews, SharedParcels, sync_forget_parcels,
+};
+pub use pick_up::{PageToContinue, page_to_continue};
 pub use records::{
-    CachedSyncView, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart, SyncStarted,
-    SyncView,
+    CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,
+    SyncStarted, SyncView,
+};
+pub use relay::{
+    RelayCheck, RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire,
+    RelayWireError, SyncRelay, sync_is_invite, sync_relay_address, sync_relay_name,
 };
 
 use crate::core::Inner;
@@ -95,13 +115,14 @@ pub struct SyncSession {
     engine: Arc<Mutex<SyncEngine>>,
     cancel: ardia_mobile_sync::CancelToken,
     device_id: String,
+    parcels: Option<Parcels>,
 }
 
 impl SyncSession {
     pub(crate) async fn start(
         inner: Arc<Inner>,
         start: SyncStart,
-        folder: Arc<dyn SyncFolder>,
+        folder: Arc<dyn ardia_mobile_sync::SyncFolder>,
         store: Arc<dyn LocalStore>,
     ) -> CoreResult<SyncStarted> {
         let SyncStart {
@@ -109,6 +130,7 @@ impl SyncSession {
             secret,
             folder_identity,
             chain_seen,
+            parcels,
         } = start;
         let secret = Zeroizing::new(secret);
         checked_secret(&secret)?;
@@ -116,8 +138,13 @@ impl SyncSession {
         checked_text(&folder_identity, "folder identity")?;
         let options = EngineOptions {
             chain_seen,
+            shelf: parcels
+                .as_ref()
+                .map(|places| Arc::new(Shelf::new(Path::new(&places.shelf)))),
+            answers: Some(Arc::new(commands::StoredAnswers(Arc::clone(&inner.store)))),
             ..EngineOptions::default()
         };
+        let secret_of_files = secret.clone();
         let opening_device = device_id.clone();
         let (engine, cached) = inner
             .worker
@@ -125,7 +152,7 @@ impl SyncSession {
                 let engine = SyncEngine::new(
                     &opening_device,
                     &secret,
-                    Arc::new(FolderBridge(folder)),
+                    folder,
                     &folder_identity,
                     Arc::new(StoreBridge(store)),
                     options,
@@ -141,12 +168,16 @@ impl SyncSession {
             inner.spaces.learn(&snapshot.view, &inner.store, &inner.hub);
         }
         let lane = Lane::new("ardia-sync")?;
+        let parcels = parcels
+            .map(|places| Parcels::new(&inner, &engine, &secret_of_files, &places.downloads))
+            .transpose()?;
         let session = Arc::new(Self {
             inner,
             lane,
             engine,
             cancel,
             device_id,
+            parcels,
         });
         Ok(SyncStarted {
             session,
@@ -276,6 +307,44 @@ impl SyncSession {
             checked_text(profile, "profile")?;
         }
         self.with_engine(move |engine| Ok(engine.send_state(&key, profile_sync_id.as_deref())?))
+            .await
+    }
+
+    pub async fn schedule(&self, page: PageToSchedule) -> CoreResult<()> {
+        for (text, field) in [
+            (&page.key, "key"),
+            (&page.profile_sync_id, "profile"),
+            (&page.url, "url"),
+            (&page.title, "title"),
+            (&page.opens, "time"),
+        ] {
+            checked_text(text, field)?;
+        }
+        for device in page.to.iter().flatten() {
+            checked_text(device, "device")?;
+        }
+        self.with_engine(move |engine| Ok(engine.schedule(&page)?))
+            .await
+    }
+
+    pub async fn cancel_schedule(&self, key: String, profile_sync_id: String) -> CoreResult<()> {
+        checked_text(&key, "key")?;
+        checked_text(&profile_sync_id, "profile")?;
+        self.with_engine(move |engine| Ok(engine.cancel_schedule(&key, &profile_sync_id)?))
+            .await
+    }
+
+    pub async fn scheduled(&self, at: LocalTime) -> CoreResult<Vec<ScheduledPage>> {
+        self.with_engine(move |engine| Ok(engine.scheduled(at)?))
+            .await
+    }
+
+    pub async fn answer_schedules(
+        &self,
+        pages: Vec<AnsweredPage>,
+        at: LocalTime,
+    ) -> CoreResult<()> {
+        self.with_engine(move |engine| Ok(engine.answer_schedules(&pages, at)?))
             .await
     }
 

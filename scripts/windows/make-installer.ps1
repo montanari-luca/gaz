@@ -27,7 +27,7 @@ function Install-Compiler([string]$installed, [string]$scratch) {
   if ($run.ExitCode -ne 0) { throw "Inno Setup's installer exited with $($run.ExitCode)" }
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $Source "Ardia.exe") -PathType Leaf)) { throw "'$Source' has no Ardia.exe" }
+if (-not (Test-Path -LiteralPath (Join-Path $Source "Gaz.exe") -PathType Leaf)) { throw "'$Source' has no Gaz.exe" }
 if (-not (Test-Path -LiteralPath (Join-Path $Source "ArdiaApp.dll") -PathType Leaf)) { throw "'$Source' has no ArdiaApp.dll" }
 if (-not (Test-Path -LiteralPath (Join-Path $Source "chrome.dll") -PathType Leaf)) { throw "'$Source' has no chrome.dll: the installer ships the app assembled with the engine" }
 $sourceRoot = (Resolve-Path -LiteralPath $Source).Path

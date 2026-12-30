@@ -2,11 +2,14 @@ pub mod adapters;
 pub mod choices;
 #[cfg(any(windows, test))]
 mod cloud_folders;
+pub mod commands;
 pub mod commits;
 mod cycle_crash;
 mod drive;
+mod drops;
 mod folder_news;
 pub mod host;
+mod http_client;
 pub mod keys;
 pub mod links;
 pub mod local_files;
@@ -19,7 +22,10 @@ mod platform;
 pub mod policy;
 pub mod profile_sync;
 pub mod quit;
+pub mod relay;
+mod remote_profiles;
 pub mod remote_tab;
+mod scheduling;
 pub mod session_marks;
 mod setting_edits;
 pub mod store;
@@ -55,6 +61,10 @@ mod quit_folder_tests;
 #[cfg(test)]
 mod rebase_tests;
 #[cfg(test)]
+mod scheduling_tests;
+#[cfg(test)]
+mod sending_tests;
+#[cfg(test)]
 mod settings_commit_tests;
 #[cfg(test)]
 mod skipped_profile_tests;
@@ -70,8 +80,8 @@ use std::time::{Duration, Instant};
 
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
-    FolderInfo, FolderRecreateResult, PhraseProblem, SyncState, google_drive_account,
-    google_drive_location,
+    FolderInfo, FolderRecreateResult, PhraseProblem, SendTo, SyncState, google_drive_account,
+    google_drive_location, is_remote, relay_address,
 };
 use ardia_state::sync_engine::Clock;
 use ardia_state::sync_engine::scope::{
@@ -95,6 +105,7 @@ use store::{CommitError, Durable, RealFs, StoreHandle};
 use vault::{ChainStatus, NewFolderError, Ubiquity, Vault};
 
 pub const CYCLE_MS: u64 = 15_000;
+pub const RELAYED_CYCLE_MS: u64 = 60_000;
 pub const AFTER_EDIT_MS: u64 = 3_000;
 const FOLDER_WATCH_DEBOUNCE_MS: u64 = 75;
 pub const QUIT_WAIT: Duration = Duration::from_secs(3);
@@ -156,6 +167,8 @@ pub struct SyncEngine {
     drive_sign_in: AtomicBool,
     quitting: Arc<AtomicBool>,
     folder_patience: Arc<FolderPatience>,
+    relay: relay::engine::Link,
+    drops: Arc<drops::Drops>,
     memory: Arc<Mutex<AdapterMemory>>,
     published: Mutex<summary::Published>,
     setting_edits: Mutex<SettingEdits>,
@@ -470,6 +483,8 @@ impl SyncEngine {
             folder_op: AtomicBool::new(false),
             drive_sign_in: AtomicBool::new(false),
             folder_patience: FolderPatience::new(quitting.clone()),
+            relay: Default::default(),
+            drops: Arc::new(drops::Drops::new(data_dir)),
             quitting,
             memory: Arc::new(Mutex::new(AdapterMemory::default())),
             published: Mutex::new(summary::Published::default()),
@@ -561,6 +576,9 @@ impl SyncEngine {
                 drive_cleanup_pending: false,
             };
         }
+        if let Some(info) = path.and_then(|path| self.relay_info(path)) {
+            return info;
+        }
         let chosen = path.map(PathBuf::from).unwrap_or_else(|| default.clone());
         let icloud_drive_exists_here = self.policy().icloud_supported;
         let exists = vault::is_dir(&chosen);
@@ -624,6 +642,8 @@ impl SyncEngine {
     ) -> Vault {
         if let Some(account) = google_drive_account(folder) {
             Vault::google_drive(keys, self.drive_credentials(account))
+        } else if let Some(vault) = self.relayed(folder, &keys) {
+            vault
         } else {
             Vault::new(Path::new(folder), keys, self.ubiquity.clone())
         }
@@ -774,6 +794,7 @@ impl SyncEngine {
             }
         } else {
             self.inner.lock().writer.run_launch_effects();
+            self.drops.clear();
             let retired = self.host.state().sync_retired();
             if !retired.is_empty() {
                 self.host
@@ -991,7 +1012,7 @@ impl SyncEngine {
         doc.enabled
             .then(|| doc.folder.clone())
             .flatten()
-            .filter(|f| !f.trim().is_empty() && google_drive_account(f).is_none())
+            .filter(|f| !f.trim().is_empty() && !is_remote(f))
     }
 
     pub fn note_folder_changed_paths(&self, paths: &[String]) {
@@ -1080,6 +1101,7 @@ impl SyncEngine {
                 now_ms(),
             )
         };
+        self.show_drops(&mut snapshot.view);
         #[cfg(test)]
         if let Some(built) = built {
             built();
@@ -1231,6 +1253,9 @@ impl SyncEngine {
             self.save();
             return;
         }
+        if self.follow_move(&vault, &folder) {
+            return;
+        }
         let outcome = ardia_telemetry::counts::counting_under(consent.clone(), || {
             self.reseed_pending(&vault, &device, setup.as_ref())
                 .and_then(|_| {
@@ -1305,6 +1330,9 @@ impl SyncEngine {
                 self.publish_chain_gone(status, folder, consent, was_offline)
             }
             None => match problem {
+                TransportError::Unreadable(reason) if relay_address(folder).is_some() => {
+                    self.publish_status(SyncState::Offline, Some(reason), None)
+                }
                 TransportError::Unreadable(_) => self.publish_status(
                     SyncState::Offline,
                     Some("The sync folder can’t be read. Check that it’s still there and that Gaz can open it.".to_owned()),
@@ -1339,6 +1367,8 @@ impl SyncEngine {
                     } else {
                         drive::Problem::Unavailable.to_string()
                     }
+                } else if let Some(problem) = self.relay_problem(folder) {
+                    problem.to_string()
                 } else {
                     let info = self.folder_info(Some(folder));
                     ardia_state::sync_api::unavailable_folder_error(Some(&info), COMPUTER)
@@ -1506,6 +1536,11 @@ impl SyncEngine {
                 "Set up a new Google Drive sync if the previous sync was deleted.".into(),
             );
         }
+        if relay_address(folder).is_some() {
+            return FolderRecreateResult::Failed(
+                "Set up your relay again if the previous sync was deleted.".into(),
+            );
+        }
         let info = self.folder_info(Some(folder));
         if info.in_icloud && !info.icloud_available {
             failed();
@@ -1538,27 +1573,7 @@ impl SyncEngine {
                 self.save();
             }
         };
-        {
-            let inner = self.inner.lock();
-            let with_data: Vec<String> = inner
-                .scopes
-                .iter()
-                .filter(|(_, state)| has_scope_data(state))
-                .map(|(scope, _)| scope.clone())
-                .collect();
-            let mut doc = inner.doc.lock();
-            if !with_data.is_empty() {
-                let mut all = reseed_scopes(&doc);
-                for scope in with_data {
-                    if !all.contains(&scope) {
-                        all.push(scope);
-                    }
-                }
-                doc.extra.insert(RESEED_SCOPES.into(), Value::from(all));
-            }
-            doc.extra
-                .insert(RESEED_CYCLE_OWED.into(), Value::Bool(true));
-        }
+        self.owe_everything();
         if let Err(problem) = self.save_doc_now() {
             put_back();
             failed();
@@ -1614,6 +1629,7 @@ impl SyncEngine {
             removed_profile_keys: Arc::new(links::removed_record_keys(&doc, &inner.scopes, &state)),
             removed_device_keys: Arc::new(links::removed_device_keys(&doc, &inner.scopes)),
             keys: self.keys.keys(),
+            drops: Some(self.drops.clone()),
             host: self.host.clone(),
             view,
             doc: inner.doc.clone(),
@@ -1833,6 +1849,7 @@ impl SyncEngine {
                 view.refresh();
             }
             links::settle_theme_adoption(&mut meta, scopes.get(APP_SCOPE), true);
+            links::forget_vanished(&mut meta, scopes);
             merge_back(&mut doc.lock(), meta);
             if let Err(problem) = writer.commit(doc, scopes, Live::None, Step::default()) {
                 return Err(TransportError::Failed(problem.to_string()));
@@ -1891,9 +1908,8 @@ impl SyncEngine {
                 }
                 if !self.host.state().profiles.contains_key(&profile) {
                     doc.profiles.shift_remove(&profile_id);
-                    if let Some(Value::Object(sends)) = doc.extra.get_mut("sends") {
-                        sends.shift_remove(&scope);
-                    }
+                    links::note_deleted_here(&mut doc, &link.sync_id);
+                    drops::forget_sends(&mut doc, &scope);
                     drop(doc);
                     inner.scopes.shift_remove(&scope);
                 }
@@ -2042,46 +2058,6 @@ impl SyncEngine {
         Ok(())
     }
 
-    fn set_up_in(&self, folder: &str, beside_data: bool) -> Result<(), TurnOnError> {
-        if !self.policy().folder_sync_supported && google_drive_account(folder).is_none() {
-            return Err(TurnOnError::Folder(SYNC_FOLDERS_UNSUPPORTED.to_owned()));
-        }
-        self.check_location(folder, beside_data)?;
-        let device = ardia_state::sync_engine::sync_core::new_file_id()
-            .map_err(|_| TurnOnError::Unavailable)?;
-        let entropy = ardia_state::sync_engine::sync_core::phrase::generate_entropy()
-            .map_err(|_| TurnOnError::Unavailable)?;
-        if !self.key_store.save(&entropy[..], &device) {
-            return Err(TurnOnError::Keychain(SECRET_STORE.to_owned()));
-        }
-        self.keys.set(Some(&entropy[..]));
-        let ready = if google_drive_account(folder).is_some() {
-            Ok(())
-        } else {
-            std::fs::create_dir_all(folder).map_err(|e| e.to_string())
-        };
-        let created = ready.and_then(|_| {
-            self.vault(folder)
-                .ok_or_else(|| "locked".to_owned())?
-                .create_chain()
-                .map_err(|e| e.to_string())
-        });
-        if let Err(problem) = created {
-            self.forget(&device);
-            return Err(TurnOnError::Folder(problem));
-        }
-        if let Err(problem) = self.begin(folder, &device, false) {
-            if let Some(vault) = self.vault(folder)
-                && let Err(left) = vault.delete_chain()
-            {
-                log::warn!("[sync] the new sync data couldn't be removed: {left}");
-            }
-            self.forget(&device);
-            return Err(TurnOnError::Folder(problem));
-        }
-        Ok(())
-    }
-
     pub fn enter_phrase(&self, folder: &str, text: &str) -> Result<(), PhraseProblem> {
         let locked = {
             let inner = self.inner.lock();
@@ -2105,7 +2081,11 @@ impl SyncEngine {
             &entropy[..],
         ));
         let probe = self.vault_with_keys(&folder, keys);
+        if let Some(answer) = Self::relay_accepts(&probe) {
+            answer?;
+        }
         let matches = match probe.drive_chain_exists() {
+            None if relay_address(&folder).is_some() => true,
             Some(Err(drive::Problem::MarkerNotVisible)) => false,
             Some(result) => result.map_err(|_| PhraseProblem::Unavailable)?,
             None => probe.local_chain_state().map_err(|_| {
@@ -2219,7 +2199,9 @@ impl SyncEngine {
                 (doc.folder.clone(), doc.types.clone())
             };
             let mut fresh = SyncDoc {
-                folder: if drive_account.is_none() {
+                folder: if drive_account.is_none()
+                    && !(delete_data && folder.as_deref().and_then(relay_address).is_some())
+                {
                     folder.clone()
                 } else {
                     None
@@ -2279,7 +2261,7 @@ impl SyncEngine {
             let error = format!(
                 "Sync was turned off, but the disk hasn't confirmed it yet, so its key is kept until it does: {problem}"
             );
-            self.memory.lock().clear();
+            self.forget_what_is_running();
             drop(claimed.take());
             self.settle_settings_without_sync();
             self.publish_status(SyncState::Off, Some(error.clone()), None);
@@ -2295,7 +2277,7 @@ impl SyncEngine {
             self.schedule(Duration::from_millis(AFTER_EDIT_MS));
             return Err(error);
         }
-        self.memory.lock().clear();
+        self.forget_what_is_running();
         {
             let mut schedule = self.schedule.lock();
             schedule.forget_wakes();
@@ -2480,31 +2462,52 @@ impl SyncEngine {
     }
 
     pub fn send_tab(&self, tab: &ardia_state::TabId, device: &str) -> bool {
-        self.send_tab_if(tab, device, None, || true)
+        let to = SendTo::Device(device.to_owned());
+        adapters::tabs::SentPage::of(&self.host.state(), tab)
+            .is_some_and(|page| !self.send_page_if(&page, &to, None, || true).is_empty())
     }
 
-    pub fn send_tab_if(
+    #[cfg(any(test, feature = "test-hooks"))]
+    pub fn sends_seen(&self) -> Option<Vec<Value>> {
+        let inner = self.inner.try_lock()?;
+        let doc = inner.doc.lock();
+        let waiting = doc.extra.get("sends").and_then(Value::as_object);
+        let waiting = waiting.into_iter().flat_map(|scopes| scopes.values());
+        let waiting = waiting.filter_map(|ledger| ledger["outgoing"].as_object());
+        let written = inner.scopes.values();
+        let seen = written
+            .flat_map(|scope| scope.visible(adapters::SEND))
+            .map(|(_, send)| send)
+            .chain(waiting.flat_map(|outgoing| outgoing.values().cloned()))
+            .collect();
+        Some(seen)
+    }
+
+    pub fn send_page_if(
         &self,
-        tab: &ardia_state::TabId,
-        device: &str,
-        checked_url: Option<&str>,
+        page: &adapters::tabs::SentPage,
+        to: &SendTo,
+        still_in: Option<&ardia_state::TabId>,
         still_wanted: impl FnOnce() -> bool,
-    ) -> bool {
+    ) -> Vec<String> {
         if self.stopping() || self.status().state == SyncState::Locked {
-            return false;
+            return Vec::new();
         }
         let queued = {
             let inner = self.inner.lock();
             let mut doc = inner.doc.lock();
             let state = self.host.state();
-            let moved = checked_url
-                .is_some_and(|url| state.tab(tab.as_str()).is_none_or(|now| now.url != url));
+            let moved = still_in.is_some_and(|tab| {
+                state
+                    .tab(tab.as_str())
+                    .is_none_or(|now| now.url != page.url)
+            });
             if moved || !still_wanted() {
-                return false;
+                return Vec::new();
             }
-            adapters::tabs::queue_send(&mut doc, &inner.scopes, &state, tab, device, now_ms())
+            adapters::tabs::queue_send(&mut doc, &inner.scopes, page, to, now_ms())
         };
-        if queued {
+        if !queued.is_empty() {
             self.save();
             self.schedule(Duration::ZERO);
         }
@@ -2515,11 +2518,7 @@ impl SyncEngine {
         self.stopping.load(Ordering::Acquire)
     }
 
-    pub fn add_remote_profile(&self, sync_id: &str) -> Option<ProfileId> {
-        self.add_remote_profile_if(sync_id, || true)
-    }
-
-    pub fn add_remote_profile_if(
+    fn add_from_sync(
         &self,
         sync_id: &str,
         still_wanted: impl FnOnce() -> bool,
@@ -2583,9 +2582,6 @@ impl SyncEngine {
         };
         let added = added.filter(|id| self.host.state().profiles.contains_key(id));
         self.publish(None);
-        if self.enabled() {
-            self.schedule(Duration::ZERO);
-        }
         added
     }
 

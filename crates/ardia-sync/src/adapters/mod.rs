@@ -1,11 +1,15 @@
 pub mod app;
 pub mod authenticator;
 pub mod bookmarks;
+pub(crate) mod commands;
 pub mod data_engine;
+pub(crate) mod drops;
 pub mod extensions;
 pub mod history;
+pub mod items;
 pub mod passwords;
 pub mod pinned;
+pub(crate) mod schedules;
 pub mod settings;
 pub mod tabs;
 #[cfg(test)]
@@ -155,6 +159,7 @@ pub struct CycleContext {
     pub removed_profile_keys: Arc<std::collections::HashSet<String>>,
     pub removed_device_keys: Arc<std::collections::HashSet<String>>,
     pub keys: Option<Arc<ardia_state::sync_engine::sync_core::SyncKeys>>,
+    pub drops: Option<Arc<crate::drops::Drops>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -164,6 +169,12 @@ pub struct DeviceDetails {
 }
 
 impl CycleContext {
+    fn name_of(&self, device: &str) -> Option<String> {
+        let record = self.app_records.get(&format!("{DEVICE}{device}"))?;
+        let name = record.v.get("n")?.as_str()?;
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
     pub fn types_synced(&self, data_type: &str) -> bool {
         self.doc
             .lock()
@@ -571,6 +582,9 @@ fn app_adapter_list(cx: &CycleContext) -> Vec<Box<dyn Adapter>> {
     {
         list.push(Box::new(adapter));
     }
+    if cx.types_synced("pluginData") {
+        list.extend(items::adapter(cx));
+    }
     list
 }
 
@@ -613,6 +627,9 @@ fn profile_adapter_list(
         !cx.type_synced("tabs", profile),
     ))));
     list.push(Box::new(tabs::SentTabsAdapter::new(cx, profile)));
+    list.push(Box::new(schedules::SchedulesAdapter::new(cx, profile)));
+    list.push(Box::new(drops::DropsAdapter::new(cx, profile)));
+    list.push(Box::new(commands::CommandsAdapter::new(cx, profile)));
     if cx.type_synced("passwords", profile) {
         list.push(passwords::adapter(cx, profile, force_passwords));
     }

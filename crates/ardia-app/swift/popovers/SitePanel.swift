@@ -48,7 +48,7 @@ struct SitePanel {
   let secondary: (String) -> Void
   var style = PopoverStyle.fallback(site: true)
 
-  func makeController(glass: Bool) -> NSViewController {
+  func makeController(ground: PopoverGround) -> NSViewController {
     let top = actionRow()
     let extensionsHeader = sectionHeader()
     let grid = extensionGrid()
@@ -76,7 +76,7 @@ struct SitePanel {
       stack.setCustomSpacing(4, after: settingsHeader)
       stack.setCustomSpacing(10, after: settingsView)
     }
-    return PopoverContent.controller(body: stack, glass: glass, style: style)
+    return PopoverContent.controller(body: stack, ground: ground, style: style)
   }
 
   private func actionRow() -> NSView {
@@ -160,7 +160,7 @@ struct SitePanel {
     let text = verticalStack(
       [
         makeLabel(row.title, size: 13, weight: .semibold),
-        makeLabel(row.value, size: 12, color: .secondaryLabelColor),
+        makeLabel(row.value, size: 12, color: Tint.quiet),
       ], spacing: 0)
     let content = horizontalStack([disc(row.symbol, on: row.on), text], spacing: style.iconGap)
     let hover = HoverRow(

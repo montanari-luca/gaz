@@ -117,6 +117,7 @@ struct Envelope<'a, T: Serialize> {
     kind: &'a str,
     dark: bool,
     glass: bool,
+    frost: Option<[f32; 4]>,
     style: style::PopoverStyle,
     anchor: [f32; 4],
     edge: Edge,
@@ -135,6 +136,11 @@ pub fn envelope<T: Serialize>(
         kind,
         dark: c.p.dark,
         glass: c.look.glass,
+        frost: c
+            .look
+            .ground
+            .neutral_glass_tint()
+            .map(|tint| [tint.r, tint.g, tint.b, tint.a]),
         style: style::PopoverStyle::new(c.p, kind),
         anchor: [
             scaled(anchor.x),

@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ardia_state::{Action, BrowserStore, TabId};
+use ardia_sync::adapters::items::shelf::Items;
 use ardia_ui::plugins::model::{PluginRemoval, RemovalIdentity};
 use parking_lot::Mutex;
 use serde_json::Value;
@@ -37,6 +38,7 @@ impl ManagerConfig {
 pub struct StoreEnv {
     pub store: Arc<BrowserStore>,
     pub toasts: Arc<Mutex<Vec<String>>>,
+    pub items: Option<Arc<Items>>,
 }
 
 impl V3Env for StoreEnv {
@@ -68,6 +70,10 @@ impl V3Env for StoreEnv {
     }
 
     fn changed(&self) {}
+
+    fn synced_items(&self) -> Option<Arc<Items>> {
+        self.items.clone()
+    }
 
     fn toast(&self, title: &str, _message: &str) {
         self.toasts.lock().push(title.to_owned());

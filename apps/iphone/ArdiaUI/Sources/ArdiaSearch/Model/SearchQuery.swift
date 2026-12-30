@@ -217,10 +217,11 @@ public final class SearchQuery {
   public func moveHighlight(up: Bool, rowsBelowField: Bool = false) {
     guard !rows.isEmpty else { return }
     let away = rowsBelowField ? !up : up
+    let reached = rows.count > 1 && rows.last?.isContinued == true ? rows.count - 1 : rows.count
     switch (highlighted, away) {
     case (nil, true): highlighted = 0
     case (nil, false): break
-    case (let index?, true): highlighted = min(index + 1, rows.count - 1)
+    case (let index?, true): highlighted = min(index + 1, reached - 1)
     case (0, false): highlighted = nil
     case (let index?, false): highlighted = index - 1
     }
@@ -244,6 +245,9 @@ public final class SearchQuery {
       return validate(url, source: .typed).map { .open($0, incognito: incognito) } ?? .refused
     case .macTab(let url, _, _):
       return validate(url, source: .sync).map { .open($0, incognito: incognito) } ?? .refused
+    case .continued(let page):
+      if let tabID = page.tabID { return .switchTab(id: tabID) }
+      return validate(page.url, source: .sync).map { .open($0, incognito: incognito) } ?? .refused
     case .calculator(_, let value):
       return .copy(value)
     case .settings(let result):
@@ -493,7 +497,9 @@ public final class SearchQuery {
         idleRows.append(SearchRow(id: "mac:" + tab.url, kind: .macTab(url: tab.url, title: tab.title, device: tab.device)))
       }
     }
-    return lowest + idleRows.prefix(SearchTiming.idleLimit)
+    let shown = lowest + idleRows.prefix(SearchTiming.idleLimit)
+    guard !incognito, let page = idle.continued, !shown.contains(where: { $0.pageURL == page.url }) else { return shown }
+    return shown + [SearchRow(id: "continued", kind: .continued(page))]
   }
 }
 

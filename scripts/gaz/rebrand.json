@@ -167,6 +167,87 @@
       ]
     },
     {
+      "from": "Ardia.exe",
+      "to": "Gaz.exe",
+      "files": [
+        "scripts/windows/*",
+        "scripts/windows/installer/*",
+        "scripts/verify-packaged-features*.mjs",
+        "scripts/agent/film-flow-windows*.mjs",
+        ".github/workflows/windows.yml",
+        ".github/workflows/film-windows.yml",
+        ".agents/guides/*.md",
+        "apps/browser/src/boundaries.json",
+        "crates/ardia-app/src/system_probe/**",
+        "third_party/gpui/gpui_windows/src/taskbar_icon.rs"
+      ]
+    },
+    {
+      "from": "assert_eq!(relaunch.name, \"Ardia\");",
+      "to": "assert_eq!(relaunch.name, \"Gaz\");",
+      "files": [
+        "third_party/gpui/gpui_windows/src/taskbar_icon.rs"
+      ]
+    },
+    {
+      "from": "@(\"ardia.exe\", \"helper.dll\"",
+      "to": "@(\"gaz.exe\", \"helper.dll\"",
+      "files": [
+        "scripts/windows/pe-imports.test.ps1"
+      ]
+    },
+    {
+      "from": "Ardia\\.exe",
+      "to": "Gaz\\.exe",
+      "files": [
+        "scripts/windows/*",
+        "scripts/windows/installer/*",
+        "scripts/verify-packaged-features*.mjs",
+        "scripts/agent/film-flow-windows*.mjs",
+        "scripts/ci/workflow-paths.test.mjs"
+      ]
+    },
+    {
+      "from": "programs\\ardia\\ardia.exe",
+      "to": "programs\\gaz\\gaz.exe",
+      "files": [
+        "crates/ardia-app/src/system_probe/**"
+      ]
+    },
+    {
+      "from": "Programs\\Ardia",
+      "to": "Programs\\Gaz",
+      "files": [
+        "scripts/windows/installer-check.ps1",
+        "scripts/windows/windows.md",
+        ".github/workflows/windows.yml",
+        "crates/ardia-app/src/system_probe/**"
+      ]
+    },
+    {
+      "from": "Programs\\\\Ardia",
+      "to": "Programs\\\\Gaz",
+      "files": [
+        "scripts/agent/film-flow-windows*.mjs",
+        "scripts/ci/workflow-paths.test.mjs",
+        "crates/ardia-app/src/system_probe/**"
+      ]
+    },
+    {
+      "from": "\"Programs\", \"Ardia\"",
+      "to": "\"Programs\", \"Gaz\"",
+      "files": [
+        "scripts/agent/film-flow-windows.mjs"
+      ]
+    },
+    {
+      "from": "\\\\programs\\\\ardia(",
+      "to": "\\\\programs\\\\gaz(",
+      "files": [
+        "scripts/agent/film-flow-lib.mjs"
+      ]
+    },
+    {
       "from": "{autoprograms}\\Ardia\"",
       "to": "{autoprograms}\\Gaz\"",
       "files": [

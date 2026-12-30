@@ -12,6 +12,8 @@ mod tests;
 #[cfg_attr(windows, path = "durable/windows.rs")]
 #[cfg_attr(not(any(unix, windows)), path = "durable/other.rs")]
 mod platform;
+#[cfg(windows)]
+pub(crate) use platform::wide as wide_path;
 
 use std::ffi::OsString;
 use std::fs::File;
@@ -274,7 +276,7 @@ fn refused(target: &Path, kind: Refused) -> io::Result<()> {
     }
 }
 
-fn sync_folder(folder: &Path) -> io::Result<()> {
+pub(crate) fn sync_folder(folder: &Path) -> io::Result<()> {
     #[cfg(test)]
     SYNCED_FOLDERS
         .lock()

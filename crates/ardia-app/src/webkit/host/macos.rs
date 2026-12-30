@@ -47,6 +47,10 @@ impl PageHost for AppCoordinator {
         (engine.name, engine.id)
     }
 
+    fn sends_to_device(&self, tab: Option<&TabId>) -> bool {
+        tab.is_some_and(|tab| self.sends_from(&self.store().snapshot(), tab))
+    }
+
     fn load_answers(&self, profile: String, origin: String, done: Box<dyn FnOnce() + Send>) {
         self.post(move |c| c.load_webkit_answers(&profile, &origin, move |_| done()));
     }

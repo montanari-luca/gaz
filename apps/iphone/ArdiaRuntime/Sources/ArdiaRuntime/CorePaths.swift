@@ -1,4 +1,5 @@
 import ArdiaSystem
+import ArdiaWeb
 import Foundation
 
 nonisolated public struct CorePaths: Hashable, Sendable {
@@ -7,13 +8,15 @@ nonisolated public struct CorePaths: Hashable, Sendable {
   public let appGroupSystem: URL?
   public let codes: URL?
   public let legacyExpo: LegacyExpoLocation
+  public let downloads: URL?
 
-  public init(data: URL, sync: URL, appGroupSystem: URL?, codes: URL? = nil, legacyExpo: LegacyExpoLocation) {
+  public init(data: URL, sync: URL, appGroupSystem: URL?, codes: URL? = nil, legacyExpo: LegacyExpoLocation, downloads: URL? = nil) {
     self.data = data
     self.sync = sync
     self.appGroupSystem = appGroupSystem
     self.codes = codes
     self.legacyExpo = legacyExpo
+    self.downloads = downloads
   }
 
   public var legacyExpoDatabase: URL { legacyExpo.privateDatabase }
@@ -29,7 +32,8 @@ nonisolated public struct CorePaths: Hashable, Sendable {
       legacyExpo: LegacyExpoLocation(
         filesVisibleFolder: documents.appending(path: "SQLite", directoryHint: .isDirectory),
         privateFolder: support.appending(path: "SQLite", directoryHint: .isDirectory)
-      )
+      ),
+      downloads: DownloadCenter.standardDirectory()
     )
   }
 
@@ -42,7 +46,8 @@ nonisolated public struct CorePaths: Hashable, Sendable {
       legacyExpo: LegacyExpoLocation(
         filesVisibleFolder: root.appending(path: "Documents", directoryHint: .isDirectory).appending(path: "SQLite", directoryHint: .isDirectory),
         privateFolder: root.appending(path: "SQLite", directoryHint: .isDirectory)
-      )
+      ),
+      downloads: root.appending(path: "Downloads", directoryHint: .isDirectory)
     )
   }
 

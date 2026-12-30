@@ -129,6 +129,7 @@ impl Device {
             removed_profile_keys: Arc::new(Default::default()),
             removed_device_keys: Arc::new(Default::default()),
             keys: None,
+            drops: None,
         };
         let clock = Clock::with_now(id, None, || NOW);
         Device {

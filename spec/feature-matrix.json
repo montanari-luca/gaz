@@ -94,6 +94,15 @@
       "iphone": "shared",
       "android": "shared"
     },
+    "continue-from-devices": {
+      "title": "Continue the page used last on another device",
+      "core": "ardia-sync-merge, ardia-sync-protocol, ardia-sync, ardia-mobile-sync",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "shared",
+      "android": "desktop-only:android-takes-sent-sites-only"
+    },
     "custom-site-searches": {
       "title": "Custom site searches & bangs",
       "core": "ardia-omnibox",
@@ -184,6 +193,15 @@
       "iphone": "desktop-only:desktop-windowing-and-splits",
       "android": "desktop-only:desktop-windowing-and-splits"
     },
+    "notes-sync": {
+      "title": "Notes and plugin data the same on every computer (Sync)",
+      "core": "ardia-sync-protocol, ardia-sync, ardia-app",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-extensions-and-plugins",
+      "android": "desktop-only:desktop-extensions-and-plugins"
+    },
     "omnibox": {
       "title": "Omnibox URL safety, ranking, and inline completion",
       "core": "ardia-omnibox",
@@ -192,6 +210,15 @@
       "linux": "shared",
       "iphone": "shared",
       "android": "shared"
+    },
+    "other-devices-tabs": {
+      "title": "Close a tab on another device, or bring all of its tabs here",
+      "core": "ardia-sync, ardia-sync-protocol, ardia-mobile-sync",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "shared",
+      "android": "desktop-only:android-takes-sent-sites-only"
     },
     "page-translation": {
       "title": "Page translation",
@@ -565,6 +592,14 @@
       "linux": "implemented",
       "iphone": "desktop-only:desktop-sidebar-and-toolbar-layout",
       "android": "desktop-only:desktop-sidebar-and-toolbar-layout"
+    },
+    "continueFromDevices": {
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "implemented",
+      "android": "desktop-only:android-takes-sent-sites-only",
+      "mobileKey": "sync.continueFromDevices"
     },
     "copyUrlHintsShown": {
       "macos": "implemented",
@@ -2285,6 +2320,13 @@
       "iphone": "shared",
       "android": "shared",
       "mobileAction": "Select"
+    },
+    "sendToDevice": {
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "implemented",
+      "android": "desktop-only:android-takes-sent-sites-only"
     },
     "setAppearance": {
       "macos": "implemented",

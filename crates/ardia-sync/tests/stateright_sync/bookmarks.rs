@@ -64,6 +64,7 @@ pub(super) fn run<T>(
         removed_profile_keys: Default::default(),
         removed_device_keys: Default::default(),
         keys: None,
+        drops: None,
     };
     let result = cycle(bookmarks::adapter(&cx, &profile));
     let state = store.snapshot();

@@ -27,7 +27,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
-const MAC: &str = "macaaaaaaaaaaaaaaaaaaaaaaa";
+pub(crate) const MAC: &str = "macaaaaaaaaaaaaaaaaaaaaaaa";
 
 fn hex(text: &str) -> Vec<u8> {
     (0..text.len())
@@ -36,13 +36,13 @@ fn hex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-fn entropy(seed: u8) -> Vec<u8> {
+pub(crate) fn entropy(seed: u8) -> Vec<u8> {
     (0..32)
         .map(|i| seed.wrapping_mul(31).wrapping_add(i))
         .collect()
 }
 
-fn counter_ids(prefix: char) -> IdSource {
+pub(crate) fn counter_ids(prefix: char) -> IdSource {
     let next = Arc::new(AtomicU64::new(0));
     Arc::new(move || {
         let mut n = next.fetch_add(1, Ordering::SeqCst) + 1;
@@ -59,14 +59,14 @@ fn counter_ids(prefix: char) -> IdSource {
     })
 }
 
-fn elapsed(now: i64) -> Clocks {
+pub(crate) fn elapsed(now: i64) -> Clocks {
     Clocks {
         wall: now,
         passed: now - START,
     }
 }
 
-fn options(now: i64, prefix: char) -> EngineOptions {
+pub(crate) fn options(now: i64, prefix: char) -> EngineOptions {
     EngineOptions {
         clocks: Arc::new(move || elapsed(now)),
         file_ids: counter_ids(prefix),
@@ -82,6 +82,7 @@ pub(crate) fn browsing(name: &str) -> LocalBrowsing {
             title: "A".into(),
             last_active_ms: START - 1000,
             profile_sync_id: None,
+            used_at_ms: None,
         }]),
         visits: Some(vec![LocalVisitRecord {
             url: "https://example.com/a".into(),
@@ -90,6 +91,7 @@ pub(crate) fn browsing(name: &str) -> LocalBrowsing {
             profile_sync_id: None,
         }]),
         fetched_due: Vec::new(),
+        ..LocalBrowsing::default()
     }
 }
 
@@ -128,6 +130,20 @@ pub(crate) fn mac_world(seed: u8) -> (Arc<MemoryFolder>, Vec<u8>) {
         "maaaaaaaaaaaaaaaaaaaaaaaac",
     );
     (folder, entropy)
+}
+
+pub(crate) const SECOND_PROFILE: &str = "workaaaaaaaaaaaaaaaaaaaa";
+
+pub(crate) fn add_a_profile(folder: &MemoryFolder, entropy: &[u8]) -> String {
+    let keys = SyncKeys::from_entropy(entropy).unwrap();
+    let ops = json!([{
+        "k": format!("prof:{SECOND_PROFILE}"),
+        "h": "0muorpc00.0004.macaaaaaaaaaaaaaaaaaaaaaaa",
+        "v": { "n": "Work" },
+    }]);
+    mac_log(&keys, folder, "app", 2, &ops, "maaaaaaaaaaaaaaaaaaaaaaaad");
+    let scope = keys.scope_tag(&format!("p:{SECOND_PROFILE}"));
+    format!("{}/{scope}", keys.chain_tag())
 }
 
 pub(crate) fn phone(
@@ -1337,7 +1353,26 @@ impl TitledPhone {
         self.engine.cycle(&local, false, None).is_ok()
     }
 
+    fn is_used(&mut self, seconds: i64, used: Option<i64>, tells_use: bool) {
+        self.clock.store(START + seconds * 1000, Ordering::SeqCst);
+        let mut local = browsing("Phone");
+        local.tells_use = tells_use;
+        let mut opened_behind = local.tabs.as_ref().unwrap()[0].clone();
+        opened_behind.url = "https://behind.example/".into();
+        opened_behind.last_active_ms = START + 3_600_000;
+        let tabs = local.tabs.as_mut().unwrap();
+        tabs[0].url = "https://used.example/".into();
+        tabs[0].used_at_ms = used.map(|at| START + at * 1000);
+        tabs.push(opened_behind);
+        self.engine.cycle(&local, false, None).unwrap();
+    }
+
     fn sent_titles(&self) -> Vec<String> {
+        let title = |list: &Value| list["tabs"][0]["t"].as_str().unwrap().to_owned();
+        self.sent_lists().iter().map(title).collect()
+    }
+
+    fn sent_lists(&self) -> Vec<Value> {
         let cancel = CancelToken::new();
         let vault = Vault {
             folder: self.folder.as_ref(),
@@ -1355,13 +1390,12 @@ impl TitledPhone {
             let log: Value = serde_json::from_str(payload).unwrap();
             for op in log["ops"].as_array().into_iter().flatten() {
                 if op["k"].as_str().is_some_and(|k| k.starts_with("tabs:")) {
-                    let title = op["v"]["tabs"][0]["t"].as_str().unwrap().to_owned();
-                    sent.push((log["seq"].as_u64().unwrap(), title));
+                    sent.push((log["seq"].as_u64().unwrap(), op["v"].clone()));
                 }
             }
         }
-        sent.sort();
-        sent.into_iter().map(|(_, title)| title).collect()
+        sent.sort_by_key(|(seq, _)| *seq);
+        sent.into_iter().map(|(_, list)| list).collect()
     }
 }
 
@@ -1387,6 +1421,39 @@ fn a_page_that_keeps_changing_its_title_does_not_make_every_phone_sync_write() {
     assert_eq!(phone.sent_titles()[3..], ["Loading"], "a page goes at once");
     assert!(phone.syncs(618, "b", "B"));
     assert_eq!(phone.sent_titles()[4..], ["B"], "and so does its title");
+}
+
+#[test]
+fn a_phone_in_front_tells_its_last_use_at_most_every_five_minutes_and_an_unused_one_never() {
+    let mut phone = TitledPhone::new("usedaaaaaaaaaaaaaaaaaaaaa", 43);
+    let first = |list: &Value| list["tabs"][0]["u"].as_str().unwrap().to_owned();
+    phone.is_used(0, None, false);
+    assert_eq!(phone.sent_lists().len(), 1);
+    assert!(phone.sent_lists()[0].get("a").is_none());
+    assert_eq!(first(&phone.sent_lists()[0]), "https://behind.example/");
+    for sync in 0..240 {
+        phone.is_used(sync * 15, Some(sync * 15), true);
+        let sent = i64::try_from(phone.sent_lists().len()).unwrap();
+        assert!((sent - 2 - sync / 20).abs() <= 1, "{sent} at {sync}");
+    }
+    let sent = phone.sent_lists();
+    for list in &sent[1..] {
+        assert_eq!(first(list), "https://used.example/");
+        assert_eq!(list["a"].as_i64().unwrap() % 60_000, 0, "to the minute");
+    }
+    for minute in 60..180 {
+        phone.is_used(minute * 60, Some(3_585), true);
+        phone.is_used(minute * 60 + 30, None, true);
+    }
+    let left = phone.sent_lists();
+    assert!(
+        left.len() <= sent.len() + 1,
+        "nobody uses it: {}",
+        left.len()
+    );
+    phone.is_used(10_900, Some(3_585), false);
+    let off = phone.sent_lists();
+    assert!(off.last().unwrap().get("a").is_none(), "turned off");
 }
 
 #[test]

@@ -154,7 +154,7 @@ test("updates are expected where the build ships update config", () => {
   assert.equal(updatesExpectation({ feed: true, platform: "linux" }).expect, "configured");
   const installed = updatesExpectation({ feed: true, platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Ardia", exists: (path) => path.endsWith("unins000.exe") });
   assert.equal(installed.expect, "configured");
-  const fromExe = updatesExpectation({ feed: true, platform: "windows", app: "C:/Ardia/Ardia.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Ardia/unins000.exe" });
+  const fromExe = updatesExpectation({ feed: true, platform: "windows", app: "C:/Ardia/Gaz.exe", exists: (path) => path.replace(/\\/g, "/") === "C:/Ardia/unins000.exe" });
   assert.equal(fromExe.expect, "configured");
   const portable = updatesExpectation({ feed: true, platform: "windows", app: "C:/temp/ArdiaGPUI", exists: () => false });
   assert.equal(portable.expect, "off");
@@ -346,12 +346,12 @@ test("markdown lists every check and says what is enforced", () => {
 });
 
 test("launcherOf finds the packaged launcher on each platform", () => {
-  const files = new Set(["/opt/ardia/bin/ardia", "C:/Ardia/Ardia.exe", "/squash/AppRun"]);
+  const files = new Set(["/opt/ardia/bin/ardia", "C:/Ardia/Gaz.exe", "/squash/AppRun"]);
   const exists = (path) => files.has(path.replace(/\\/g, "/"));
   const isFile = () => false;
   assert.equal(launcherOf("/opt/ardia", "linux", exists, isFile).replace(/\\/g, "/"), "/opt/ardia/bin/ardia");
   assert.equal(launcherOf("/squash", "linux", exists, isFile).replace(/\\/g, "/"), "/squash/AppRun");
-  assert.equal(launcherOf("C:/Ardia", "windows", exists, isFile).replace(/\\/g, "/"), "C:/Ardia/Ardia.exe");
+  assert.equal(launcherOf("C:/Ardia", "windows", exists, isFile).replace(/\\/g, "/"), "C:/Ardia/Gaz.exe");
   assert.equal(launcherOf("/Applications/Gaz.app", "macos", exists, isFile), "/Applications/Gaz.app");
   assert.equal(launcherOf("/usr/bin/ardia", "linux", () => true, () => true), "/usr/bin/ardia");
   assert.throws(() => launcherOf("/nowhere", "linux", exists, isFile), /has none of bin\/ardia/);
@@ -877,10 +877,10 @@ test("a chrome://extensions page with no extensions renders its empty list and p
 
 test("a standalone launch gives Windows its debugging port through the environment and Linux through a switch", () => {
   const scratch = { dataDir: "/scratch/d", marker: "m1", cdpPort: 9444 };
-  const windows = spawnPlan({ app: "C:/copy", platform: "windows" }, scratch, () => "C:/copy/Ardia.exe");
+  const windows = spawnPlan({ app: "C:/copy", platform: "windows" }, scratch, () => "C:/copy/Gaz.exe");
   assert.equal(windows.env.ARDIA_REMOTE_DEBUGGING_PORT, "9444");
   assert.ok(!windows.args.some((arg) => arg.startsWith("--remote-debugging-port")));
-  assert.equal(windows.launcher, "C:/copy/Ardia.exe");
+  assert.equal(windows.launcher, "C:/copy/Gaz.exe");
   const linux = spawnPlan({ app: "/opt/ardia", platform: "linux" }, scratch, () => "/opt/ardia/bin/ardia");
   assert.ok(linux.args.includes("--remote-debugging-port=9444"));
   assert.equal(linux.env.ARDIA_REMOTE_DEBUGGING_PORT, undefined);

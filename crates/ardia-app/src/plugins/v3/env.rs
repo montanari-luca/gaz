@@ -3,6 +3,7 @@ use std::sync::{Arc, Weak};
 
 use ardia_state::windows::{Toast, ToastKind};
 use ardia_state::{Action, BrowserState, ProfileId, TabId};
+use ardia_sync::adapters::items::shelf::Items;
 use serde_json::{Value, json};
 
 use ardia_ui::UiHost as _;
@@ -120,6 +121,12 @@ pub trait V3Env: Send + Sync {
     fn webkit_scripts(&self, _owner: &str, _plan: super::webkit_bridge::WebKitPlan) {}
 
     fn webkit_bridge(&self, _owner: &str, _frame: Value) {}
+
+    fn synced_items(&self) -> Option<Arc<Items>> {
+        None
+    }
+
+    fn synced_items_edited(&self) {}
 }
 
 pub const NO_ENGINE: &str = "Gaz's engine isn't running";
@@ -587,6 +594,15 @@ impl V3Env for CoordinatorV3Env {
 
     fn webkit_bridge(&self, owner: &str, frame: Value) {
         crate::webkit::post_plugin_frame(&self.coordinator, owner, frame);
+    }
+
+    fn synced_items(&self) -> Option<Arc<Items>> {
+        self.with(|c| crate::sync_engine::plugin_items::of(c))
+            .flatten()
+    }
+
+    fn synced_items_edited(&self) {
+        self.with(|c| crate::sync_engine::plugin_items::edited(c));
     }
 
     fn toast(&self, title: &str, message: &str) {

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -8,6 +9,8 @@ use ardia_state::sync_engine::sync_core::{MAGIC, NONCE_BYTES, PADDING, TAG_BYTES
 use zeroize::Zeroizing;
 
 use super::Vault;
+use super::remote::Remote;
+use crate::relay::Relay;
 
 const STILL_COPIED: Duration = Duration::from_secs(600);
 
@@ -28,11 +31,11 @@ fn blob_scope(scope: &str) -> String {
 
 impl Vault {
     pub fn carries_files(&self) -> bool {
-        self.drive.is_none()
+        !matches!(self.remote, Some(Remote::Drive(_)))
     }
 
-    pub fn folder(&self) -> &Path {
-        &self.folder
+    pub fn folder(&self) -> Option<&Path> {
+        self.remote.is_none().then_some(self.folder.as_path())
     }
 
     pub fn request_download(&self, path: &Path) {
@@ -51,11 +54,92 @@ impl Vault {
         self.keys.scope_tag(&blob_scope(scope))
     }
 
+    fn blob_pieces(&self, scope: &str, id: &str, size: u64) -> Vec<String> {
+        let most = self.blob_piece_bytes() as u64;
+        if self.remote.is_none() || size <= most {
+            return vec![id.to_owned()];
+        }
+        let count = size.div_ceil(most);
+        (0..count)
+            .map(|n| {
+                self.keys
+                    .tag(&format!("{}/{id}/{n}/{count}", blob_scope(scope)))
+            })
+            .collect()
+    }
+
+    fn blob_piece_bytes(&self) -> usize {
+        self.sealed_limit.saturating_sub(4096).max(1)
+    }
+
     pub fn write_blob(&self, scope: &str, id: &str, bytes: &[u8]) -> Result<(), TransportError> {
-        self.write_with_id(&blob_scope(scope), bytes, id)
+        let pieces = self.blob_pieces(scope, id, bytes.len() as u64);
+        if let [whole] = pieces.as_slice() {
+            return self.write_with_id(&blob_scope(scope), bytes, whole);
+        }
+        pieces
+            .iter()
+            .zip(bytes.chunks(self.blob_piece_bytes()))
+            .try_for_each(|(piece, bytes)| self.write_with_id(&blob_scope(scope), bytes, piece))
     }
 
     pub fn read_blob(&self, scope: &str, id: &str, size: u64) -> BlobRead {
+        match &self.remote {
+            None => self.read_folder_blob(scope, id, size),
+            Some(Remote::Relay(relay)) => self.read_relay_blob(relay, scope, id, size),
+            Some(Remote::Drive(_)) => BlobRead::Waiting,
+        }
+    }
+
+    fn read_relay_blob(&self, relay: &Relay, scope: &str, id: &str, size: u64) -> BlobRead {
+        let tag = self.blob_folder_name(scope);
+        let pieces = self.blob_pieces(scope, id, size);
+        let Ok(listed) = relay.scope(&tag) else {
+            return BlobRead::Waiting;
+        };
+        let listed: HashMap<_, _> = listed.into_iter().collect();
+        let mut sealed = 0;
+        for piece in &pieces {
+            match listed.get(piece) {
+                None => return BlobRead::Waiting,
+                Some(entry) if entry.damaged => return BlobRead::Refused,
+                Some(entry) => sealed += entry.size,
+            }
+        }
+        let room = (pieces.len() * (PADDING + 64)) as u64;
+        if sealed > size.saturating_add(room) {
+            return BlobRead::Refused;
+        }
+        let mut whole = Zeroizing::new(Vec::new());
+        let mut opened = 0;
+        let mut spoiled = false;
+        let fetched = relay.fetch_whole(&tag, &pieces, |at, sealed| {
+            match self.keys.open(sealed, &tag, &pieces[at]) {
+                Ok(bytes) if at == opened => {
+                    whole.extend_from_slice(&bytes);
+                    opened += 1;
+                }
+                Ok(_) => {}
+                Err(_) => {
+                    relay.reject(&tag, &pieces[at]);
+                    spoiled = true;
+                }
+            }
+        });
+        if spoiled {
+            return BlobRead::Refused;
+        }
+        if fetched.is_err() || opened < pieces.len() {
+            return BlobRead::Waiting;
+        }
+        if whole.len() as u64 == size {
+            BlobRead::Opened(whole)
+        } else {
+            BlobRead::Refused
+        }
+    }
+
+    fn read_folder_blob(&self, scope: &str, id: &str, size: u64) -> BlobRead {
         let tag = self.blob_folder_name(scope);
         let name = file_name(id);
         let path = self.chain_path().join(&tag).join(&name);

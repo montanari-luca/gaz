@@ -412,6 +412,18 @@ fn a_copied_or_shared_link_loses_only_its_trackers() {
 }
 
 #[test]
+fn a_page_is_watched_for_everything_someone_can_put_into_it() {
+    let scripts = unsaved_work_scripts();
+    let events = r#"["beforeinput", "input", "change", "paste", "drop"]"#;
+    assert!(scripts.watch.contains(events));
+    let handler = format!("messageHandlers.{}.postMessage", scripts.handler);
+    assert!(scripts.watch.contains(&handler));
+    let asked = scripts.ask.strip_prefix("return ").unwrap();
+    let rule = asked.strip_suffix(".ask()").unwrap();
+    assert!(scripts.watch.starts_with(rule));
+}
+
+#[test]
 fn the_core_version_is_the_crate_version() {
     assert_eq!(core_version(), env!("CARGO_PKG_VERSION"));
 }
@@ -471,10 +483,30 @@ pub(crate) fn sync_entropy(seed: u8) -> Vec<u8> {
         .collect()
 }
 
-pub(crate) fn mac_folder(dir: &Path, entropy: &[u8]) {
+pub(crate) fn leave_log(
+    dir: &Path,
+    entropy: &[u8],
+    device: &str,
+    (scope, id, ops): (&str, &str, String),
+) {
     use ardia_mobile_sync::SyncFolder as _;
     let keys = ardia_mobile_sync::SyncKeys::from_entropy(entropy).unwrap();
     let folder = ardia_mobile_sync::FsFolder::new(dir);
+    let payload = format!(
+        r#"{{"v":1,"kind":"log","device":"{device}","seq":1,"at":1790812800000,"ops":{ops}}}"#
+    );
+    let scope_dir = format!("{}/{}", keys.chain_tag(), keys.scope_tag(scope));
+    folder.create_directory(keys.chain_tag()).ok();
+    folder.create_directory(&scope_dir).ok();
+    let sealed = keys
+        .seal(payload.as_bytes(), &keys.scope_tag(scope), id)
+        .unwrap();
+    folder
+        .write(&format!("{scope_dir}/{id}.nns"), &sealed)
+        .unwrap();
+}
+
+pub(crate) fn mac_folder(dir: &Path, entropy: &[u8]) {
     let logs = [
         (
             "app",
@@ -491,19 +523,8 @@ pub(crate) fn mac_folder(dir: &Path, entropy: &[u8]) {
             ),
         ),
     ];
-    for (scope, id, ops) in logs {
-        let payload = format!(
-            r#"{{"v":1,"kind":"log","device":"{MAC}","seq":1,"at":1790812800000,"ops":{ops}}}"#
-        );
-        let scope_dir = format!("{}/{}", keys.chain_tag(), keys.scope_tag(scope));
-        folder.create_directory(keys.chain_tag()).ok();
-        folder.create_directory(&scope_dir).ok();
-        let sealed = keys
-            .seal(payload.as_bytes(), &keys.scope_tag(scope), id)
-            .unwrap();
-        folder
-            .write(&format!("{scope_dir}/{id}.nns"), &sealed)
-            .unwrap();
+    for log in logs {
+        leave_log(dir, entropy, MAC, log);
     }
 }
 
@@ -515,9 +536,11 @@ pub(crate) fn phone_browsing() -> ardia_mobile_sync::LocalBrowsing {
             title: "Phone".to_owned(),
             last_active_ms: 1_790_812_700_000,
             profile_sync_id: None,
+            used_at_ms: None,
         }]),
         visits: None,
         fetched_due: Vec::new(),
+        ..ardia_mobile_sync::LocalBrowsing::default()
     }
 }
 
@@ -566,6 +589,7 @@ async fn a_phone_session_joins_the_mac_folder_and_announces_the_view() {
         secret: entropy.clone(),
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let started = core
         .start_sync(start.clone(), Arc::clone(&folder), Arc::clone(&store))
@@ -926,6 +950,7 @@ async fn a_cancel_that_lands_while_a_cycle_waits_its_turn_stops_that_cycle() {
         secret: entropy,
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -982,6 +1007,7 @@ async fn sync_calls_waiting_on_a_long_cycle_never_starve_the_rest_of_the_core() 
         secret: entropy,
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
+        parcels: None,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -1021,6 +1047,7 @@ fn a_sync_start_never_prints_its_key() {
         secret: vec![0xab; 32],
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: true,
+        parcels: None,
     };
     let printed = format!("{start:?}");
     assert!(!printed.contains("171"), "{printed}");

@@ -1,5 +1,5 @@
 use ardia_crypto::{Backend, Crypto, Wiping, KEY_BYTES};
-use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::engine::general_purpose::{STANDARD as BASE64, URL_SAFE_NO_PAD};
 use base64::Engine;
 use std::marker::PhantomData;
 
@@ -19,6 +19,7 @@ pub const LOCAL_SCOPE_TAG: &str = "local";
 pub const MATERIAL_BYTES: usize = 2 * KEY_BYTES;
 
 const LENGTH_BYTES: usize = 4;
+const RELAY_TOKEN_LABEL: &[u8] = b"relay-token/v1";
 
 const BYTE_ORDER_MARK: &str = "\u{feff}";
 
@@ -144,6 +145,14 @@ impl<C: Crypto> SyncKeysWith<C> {
 
     pub fn scope_tag(&self, scope: &str) -> String {
         self.tag(&format!("scope/{scope}"))
+    }
+
+    #[must_use]
+    pub fn relay_token(&self) -> Zeroizing<String> {
+        let mut bytes = C::hmac_sha256(&self.name_key, &[RELAY_TOKEN_LABEL]);
+        let token = Zeroizing::new(URL_SAFE_NO_PAD.encode(bytes));
+        bytes.zeroize();
+        token
     }
 
     pub fn associated_data(&self, scope_tag: &str, file_id: &str) -> Vec<u8> {

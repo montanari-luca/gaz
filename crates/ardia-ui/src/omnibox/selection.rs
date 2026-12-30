@@ -16,7 +16,9 @@ impl CommandPanel {
     }
 
     pub fn step(&mut self, delta: i32) {
-        self.set_selection(wrapped_step(self.selected, self.result.items.len(), delta));
+        let rows = self.rows_for_keys();
+        let at = self.selected.filter(|at| *at < rows);
+        self.set_selection(wrapped_step(at, rows, delta));
     }
 
     pub fn select(&mut self, index: usize, cx: &mut gpui::App) {

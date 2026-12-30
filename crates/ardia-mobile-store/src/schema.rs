@@ -54,6 +54,8 @@ const COMPATIBLE: &[&str] = &[
      REFERENCES tabs(id) ON DELETE CASCADE, group_id TEXT NOT NULL \
      REFERENCES tab_groups(id) ON DELETE CASCADE) STRICT",
     "CREATE INDEX IF NOT EXISTS tab_group_members_group ON tab_group_members(group_id)",
+    "CREATE TABLE IF NOT EXISTS answered_commands (key TEXT PRIMARY KEY NOT NULL, \
+     answers TEXT NOT NULL, answered_ms INTEGER NOT NULL) STRICT",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

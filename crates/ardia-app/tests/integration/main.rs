@@ -65,6 +65,14 @@ mod challenge;
 #[cfg(unix)]
 mod control_areas;
 #[cfg(unix)]
+mod control_sending;
+#[cfg(unix)]
+mod device_commands;
+#[cfg(unix)]
+mod scheduled_opening;
+#[cfg(unix)]
+mod sent_texts;
+#[cfg(unix)]
 mod socket_methods;
 #[cfg(unix)]
 mod sync_init;

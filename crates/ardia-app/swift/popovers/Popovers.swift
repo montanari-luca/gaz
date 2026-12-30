@@ -8,8 +8,11 @@ private struct Header: Decodable {
   let kind: String
   let dark: Bool
   let glass: Bool
+  let frost: PopoverInk?
   let anchor: [Double]
   let edge: String
+
+  var ground: PopoverGround { PopoverContent.ground(glass: glass, frost: frost) }
 }
 
 private struct Envelope<Body: Decodable>: Decodable {
@@ -32,7 +35,7 @@ final class PopoverHost: NSObject {
   private var context: UnsafeMutableRawPointer?
   private var event: ArdiaPopoverEvent?
   private var kind = ""
-  private var glass = false
+  private var ground = PopoverGround.solid
   private weak var anchorWindow: NSWindow?
   private var anchor: [Double] = []
   private var downloads: DownloadsPanel?
@@ -67,7 +70,7 @@ final class PopoverHost: NSObject {
     self.context = context
     self.event = event
     kind = header.kind
-    glass = PopoverContent.usesGlass(header.glass)
+    ground = header.ground
     let popover = NSPopover()
     Self.prepare(popover)
     popover.appearance = NSAppearance(named: header.dark ? .darkAqua : .aqua)
@@ -102,7 +105,7 @@ final class PopoverHost: NSObject {
       reposition()
       guard self.popover === popover else { return }
     }
-    if kind == "downloads", glass == PopoverContent.usesGlass(header.glass),
+    if kind == "downloads", ground == header.ground,
       let next = try? JSONDecoder().decode(Envelope<DownloadsBody>.self, from: data),
       downloads?.style == (next.style ?? .fallback(site: false)),
       downloads?.refresh(with: next.body) == true
@@ -110,7 +113,7 @@ final class PopoverHost: NSObject {
       return
     }
     if let controller = makeController(header, data: data) {
-      glass = PopoverContent.usesGlass(header.glass)
+      ground = header.ground
       Self.extend(controller, by: popover.contentViewController?.view.safeAreaInsets ?? NSEdgeInsets())
       popover.contentViewController = controller
       popover.contentSize = controller.preferredContentSize
@@ -151,7 +154,7 @@ final class PopoverHost: NSObject {
         body: envelope.body, press: press,
         pressExtension: { [weak self] id, tile in self?.pressExtension(id, tile: tile) },
         secondary: secondary, style: envelope.style ?? .fallback(site: true)
-      ).makeController(glass: header.glass)
+      ).makeController(ground: header.ground)
     case "downloads":
       guard let envelope = try? JSONDecoder().decode(Envelope<DownloadsBody>.self, from: data) else {
         return nil
@@ -168,7 +171,7 @@ final class PopoverHost: NSObject {
         }
       }
       downloads = panel
-      return panel.makeController(glass: header.glass)
+      return panel.makeController(ground: header.ground)
     default:
       return nil
     }
@@ -360,7 +363,7 @@ public func ardiaPopoverDownloadsSize(
   else { return }
   let size = DownloadsPanel(
     body: envelope.body, press: { _ in }, secondary: { _ in }, style: envelope.style ?? .fallback(site: false))
-    .makeController(glass: false).preferredContentSize
+    .makeController(ground: .solid).preferredContentSize
   width?.pointee = Double(size.width)
   height?.pointee = Double(size.height)
 }

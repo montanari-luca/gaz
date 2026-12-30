@@ -635,7 +635,7 @@ impl BackdropDriver {
     }
 }
 
-fn drop_next_frame(
+pub(crate) fn drop_next_frame(
     stale: impl IntoIterator<Item = Arc<RenderImage>> + 'static,
     window: &mut Window,
 ) {

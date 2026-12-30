@@ -258,12 +258,12 @@ mod tests {
         let _globals = globals();
         let relaunch = Relaunch::new(
             "Ardia.Browser".into(),
-            Path::new(r"C:\Program Files\Ardia\Ardia.exe"),
+            Path::new(r"C:\Program Files\Ardia\Gaz.exe"),
             Path::new(r"C:\Users\me\AppData\Local\Ardia\app-icon-plum.ico"),
         );
         assert_eq!(relaunch.app_id, "Ardia.Browser");
-        assert_eq!(relaunch.command, r#""C:\Program Files\Ardia\Ardia.exe""#);
-        assert_eq!(relaunch.name, "Ardia");
+        assert_eq!(relaunch.command, r#""C:\Program Files\Ardia\Gaz.exe""#);
+        assert_eq!(relaunch.name, "Gaz");
         assert_eq!(
             relaunch.icon,
             r"C:\Users\me\AppData\Local\Ardia\app-icon-plum.ico,0"
@@ -319,7 +319,7 @@ mod tests {
         let _globals = globals();
         let relaunch = Relaunch::new(
             APP_ID.to_owned(),
-            Path::new(r"C:\Ardia\Ardia.exe"),
+            Path::new(r"C:\Ardia\Gaz.exe"),
             Path::new(r"C:\Ardia\app-icon-plum.ico"),
         );
         let written: Vec<PROPERTYKEY> = relaunch.values().iter().map(|(key, _)| **key).collect();

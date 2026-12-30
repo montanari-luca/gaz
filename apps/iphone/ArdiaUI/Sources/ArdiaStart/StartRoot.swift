@@ -10,6 +10,7 @@ public struct StartRoot: View {
   @Environment(\.spaceDirectory) private var spaceDirectory
   @Environment(\.glassClarity) private var clarity
   @Environment(\.screenSpace) private var screenSpace
+  @Environment(\.continueDesk) private var continueDesk
   @State private var dropTargeted = false
   @State private var autoOpenedNewTab = false
 
@@ -48,6 +49,14 @@ public struct StartRoot: View {
           .allowsHitTesting(!searching)
           .accessibilityHidden(searching)
         VStack(spacing: Spacing.small) {
+          if !searching, !incognito, let continueDesk {
+            TimelineView(.everyMinute) { _ in
+              if let page = continueDesk.pageToContinue(at: .now) {
+                ContinueCard(page: page) { model.carryOn(with: page) }
+                  .transition(.opacity)
+              }
+            }
+          }
           if !searching, availableSpaces.count > 1 {
             startSpaceDots
               .besideBarStrip(strip)

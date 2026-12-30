@@ -1,3 +1,4 @@
+use ardia_mobile_sync::engine::{ArrivedText, CarryNotice};
 use std::sync::Arc;
 
 use ardia_mobile_sync::companion::View;
@@ -8,7 +9,7 @@ use ardia_mobile_sync::{
 
 use crate::error::{CoreError, SyncCode};
 use crate::omnibox::CustomEngine;
-use crate::sync::SyncSession;
+use crate::sync::{HeardBack, SyncSession};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct SyncSearch {
@@ -25,6 +26,8 @@ pub struct SyncView {
     pub logins_truncated: bool,
     pub search: Option<SyncSearch>,
     pub look: Option<ardia_mobile_sync::companion::view::ViewLook>,
+    #[uniffi(default = None)]
+    pub continues: Option<bool>,
 }
 
 impl From<View> for SyncView {
@@ -49,6 +52,7 @@ impl From<View> for SyncView {
                     .collect(),
             }),
             look: view.look,
+            continues: view.continues,
         }
     }
 }
@@ -101,6 +105,9 @@ pub struct SyncCycle {
     pub received: Vec<ReceivedTab>,
     pub history_removed: Vec<HistoryRemoval>,
     pub visits_due: Vec<String>,
+    pub texts: Vec<ArrivedText>,
+    pub unsent: Vec<CarryNotice>,
+    pub heard: Vec<HeardBack>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -115,6 +122,9 @@ impl From<CycleOutcome> for SyncCycle {
             received: outcome.received,
             history_removed: outcome.history_removed,
             visits_due: outcome.visits_due,
+            texts: outcome.texts,
+            unsent: outcome.unsent,
+            heard: outcome.told.into_iter().map(HeardBack::from).collect(),
             pending: outcome.pending,
             published: outcome.published,
             changed: outcome.changed,
@@ -135,6 +145,14 @@ pub struct SyncStart {
     pub secret: Vec<u8>,
     pub folder_identity: String,
     pub chain_seen: bool,
+    #[uniffi(default = None)]
+    pub parcels: Option<ParcelPlaces>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ParcelPlaces {
+    pub shelf: String,
+    pub downloads: String,
 }
 
 impl std::fmt::Debug for SyncStart {
@@ -143,6 +161,7 @@ impl std::fmt::Debug for SyncStart {
             .field("device_id", &self.device_id)
             .field("secret", &"<redacted>")
             .field("folder_identity", &self.folder_identity)
+            .field("parcels", &self.parcels)
             .field("chain_seen", &self.chain_seen)
             .finish()
     }
@@ -163,7 +182,9 @@ impl From<SyncError> for CoreError {
             SyncError::Random => SyncCode::NoRandom,
             SyncError::Sealed => SyncCode::Damaged,
             SyncError::Folder(FolderError::Missing) => SyncCode::FolderMissing,
-            SyncError::Folder(FolderError::TimedOut) => SyncCode::FolderTimedOut,
+            SyncError::Folder(FolderError::TimedOut | FolderError::NotYet) => {
+                SyncCode::FolderTimedOut
+            }
             SyncError::Folder(FolderError::TooLarge) => SyncCode::FolderTooLarge,
             SyncError::Folder(FolderError::Exists | FolderError::Io(_)) => {
                 SyncCode::FolderUnavailable

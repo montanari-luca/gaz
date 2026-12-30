@@ -36,7 +36,7 @@ const PLATFORMS = Object.freeze({
 const platformOf = (name) => PLATFORMS[name] ?? PLATFORMS.darwin;
 const DECIDED_TELEMETRY = Object.freeze({ sharing: false, installId: null, decidedAt: 1, askDoneAt: 1 });
 
-const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i, /^\/(opt|usr)\/(lib|share)?\/?ardia/i, /\\appdata\\local\\programs\\ardia(\\|$)/i];
+const INSTALLED_ROOTS = [/^\/applications(\/|$)/i, /^\/system(\/|$)/i, /^\/(opt|usr)\/(lib|share)?\/?ardia/i, /\\appdata\\local\\programs\\gaz(\\|$)/i];
 
 const swipeAt = { x: 700, y: 420 };
 const swipeStep = (phase, dx) => ({ type: "scroll", native: true, ...swipeAt, dx, phase });

@@ -695,6 +695,8 @@ fn surface(c: &Chrome, variant: Variant, radius: f32) -> gpui::Div {
 pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
     let shell = if covered {
         div().h(px(bar.h))
+    } else if c.p.glass {
+        c.p.resting_command_bar(panel_radius(Variant::Hero), layout::panel_inset(c, true))
     } else {
         surface(c, Variant::Hero, panel_radius(Variant::Hero))
     };

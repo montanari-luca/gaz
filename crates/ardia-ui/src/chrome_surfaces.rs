@@ -111,9 +111,12 @@ impl crate::BrowserWindowView {
             | HostTopics::MENU_CLOSED
             | HostTopics::PAGE_PRESSED
             | HostTopics::SWITCHER_KEYS
-            | HostTopics::PEOPLE;
+            | HostTopics::PEOPLE
+            | HostTopics::SYNC;
         topics.intersects(HostTopics::ALL.without(transient))
             || (topics.contains(HostTopics::PICTURES)
                 && (self.thumbnail_visible.get() || self.host.has_retired_tab_pictures()))
+            || (topics.contains(HostTopics::SYNC)
+                && crate::content::toolbar::is_new_tab_page(self.active_tab().as_deref()))
     }
 }

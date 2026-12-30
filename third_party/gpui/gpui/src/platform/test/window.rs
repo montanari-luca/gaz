@@ -107,6 +107,7 @@ pub(crate) struct TestWindowState {
     backdrop_layer: Option<BackdropLayerSpec>,
     native_view_corner_radii: Vec<(NativeViewId, Corners<Pixels>)>,
     composites_visual_effects: bool,
+    blurs_behind_window: bool,
     composites_opacity_groups: bool,
     visual_effects: Vec<VisualEffectRegion>,
     pub(crate) fast_popup_host: crate::fast::beyond_window::test_host::TestPopupHost,
@@ -238,6 +239,7 @@ impl TestWindow {
             backdrop_layer: None,
             native_view_corner_radii: Vec::new(),
             composites_visual_effects: false,
+            blurs_behind_window: false,
             composites_opacity_groups: true,
             visual_effects: Vec::new(),
             fast_popup_host: Default::default(),
@@ -642,6 +644,10 @@ impl TestWindow {
         self.0.lock().composites_visual_effects = composites;
     }
 
+    pub fn set_blurs_behind_window(&self, blurs: bool) {
+        self.0.lock().blurs_behind_window = blurs;
+    }
+
     /// The visual effect regions of the scene drawn last, in draw order.
     pub fn visual_effects(&self) -> Vec<VisualEffectRegion> {
         self.0.lock().visual_effects.clone()
@@ -837,6 +843,10 @@ impl PlatformWindow for TestWindow {
 
     fn composites_visual_effects(&self) -> bool {
         self.0.lock().composites_visual_effects
+    }
+
+    fn blurs_behind_window(&self) -> bool {
+        self.0.lock().blurs_behind_window
     }
 
     fn composites_opacity_groups(&self) -> bool {

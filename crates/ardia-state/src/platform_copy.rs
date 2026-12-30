@@ -239,6 +239,9 @@ pub const fn sync_qr_note(platform: Platform) -> &'static str {
     }
 }
 
+pub const SYNC_CONNECT_RELAY: &str = "On your other device, open Gaz › Settings › General › Sync, click Connect… and enter this relay name. Keep this open until that device is connected.";
+pub const SYNC_INVITE_NOTE: &str = "For a phone, click Show Code. On the phone, open Gaz, tap Sync With Computer, and scan the code. It works once and hides itself after 5 minutes.";
+
 pub fn sync_connect_subtitle(platform: Platform) -> String {
     format!(
         "On your other {}, open Gaz › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
@@ -504,6 +507,8 @@ mod tests {
                 sync_qr_note(platform),
                 &choose_sync_folder_detail(platform),
                 &sync_connect_subtitle(platform),
+                SYNC_CONNECT_RELAY,
+                SYNC_INVITE_NOTE,
                 &sync_stop_subtitle(platform),
                 &sync_delete_subtitle(platform),
                 recovery_kit_intro(platform),

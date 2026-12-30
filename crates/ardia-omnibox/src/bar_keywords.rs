@@ -93,6 +93,15 @@ pub const BAR_KEYWORDS: &[(&str, &[&str])] = &[
     ("copyUrlAsMarkdown", &["markdown link"]),
     ("bookmarkPage", &["add bookmark", "bookmark"]),
     ("share", &["airdrop", "share link", "send link"]),
+    (
+        "sendToDevice",
+        &[
+            "send text",
+            "send file",
+            "send to my other devices",
+            "sent texts and files",
+        ],
+    ),
     ("zoomReset", &["reset zoom"]),
     ("devTools", &["inspect", "devtools", "console"]),
     ("inspectElements", &["inspect element", "element picker"]),

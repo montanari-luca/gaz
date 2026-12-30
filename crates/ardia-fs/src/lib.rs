@@ -1,3 +1,4 @@
+pub mod arrival;
 #[cfg(unix)]
 pub mod atomic;
 #[cfg(unix)]

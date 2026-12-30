@@ -5,6 +5,7 @@ use ardia_state::tabs::Tab;
 use ardia_state::{Action, TabId};
 
 use crate::coordinator::AppCoordinator;
+use crate::device_commands::page_work::LivePage;
 use crate::tab_lifecycle::KeptAwake;
 use crate::webkit::page;
 
@@ -23,6 +24,7 @@ impl AppCoordinator {
 
     pub(crate) fn webkit_typing_left(&self, tab: &TabId) {
         self.bridge.lock().webkit.typed_in.remove(tab);
+        self.page_work_left(&LivePage::WebKit(tab.clone()));
     }
 
     fn webkit_kept_by(&self, listed: &Tab) -> Option<KeptAwake> {

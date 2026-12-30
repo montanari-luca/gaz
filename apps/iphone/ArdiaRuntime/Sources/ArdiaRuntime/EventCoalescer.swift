@@ -10,6 +10,7 @@ nonisolated public struct EventCoalescer: Hashable, Sendable {
   private var bookmarks = false
   private var downloads = false
   private var settings = false
+  private var parcels = false
   private var outboxWaiting: UInt32?
   private var ingested: UInt32 = 0
   private var refused: UInt32 = 0
@@ -30,6 +31,7 @@ nonisolated public struct EventCoalescer: Hashable, Sendable {
     case .bookmarksChanged: bookmarks = true
     case .downloadsChanged: downloads = true
     case .settingsChanged: settings = true
+    case .parcelsChanged: parcels = true
     case .outboxWaiting(let count): outboxWaiting = count
     case .outboxIngested(let count): ingested = ingested.addingReportingOverflow(count).partialValue
     case .outboxDropped(let refused, let expired):
@@ -57,6 +59,7 @@ nonisolated public struct EventCoalescer: Hashable, Sendable {
     if bookmarks || resync { events.append(.bookmarksChanged) }
     if downloads || resync { events.append(.downloadsChanged) }
     if settings || resync { events.append(.settingsChanged) }
+    if parcels, !resync { events.append(.parcelsChanged) }
     if let outboxWaiting { events.append(.outboxWaiting(count: outboxWaiting)) }
     if ingested > 0 { events.append(.outboxIngested(count: ingested)) }
     if refused > 0 || expired > 0 { events.append(.outboxDropped(refused: refused, expired: expired)) }

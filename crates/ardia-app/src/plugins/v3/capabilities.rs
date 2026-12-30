@@ -26,9 +26,10 @@ pub enum Capability {
     PrivateWindows = 15,
     Extensions = 16,
     Programs = 17,
+    Sync = 18,
 }
 
-const CAPABILITY_TABLE: [(Capability, &str); 18] = [
+const CAPABILITY_TABLE: [(Capability, &str); 19] = [
     (Capability::Tabs, "tabs"),
     (Capability::Browser, "browser"),
     (Capability::State, "state"),
@@ -47,10 +48,11 @@ const CAPABILITY_TABLE: [(Capability, &str); 18] = [
     (Capability::PrivateWindows, "privateWindows"),
     (Capability::Extensions, "extensions"),
     (Capability::Programs, "programs"),
+    (Capability::Sync, "sync"),
 ];
 
 impl Capability {
-    pub const ALL: [Capability; 18] = [
+    pub const ALL: [Capability; 19] = [
         Capability::Tabs,
         Capability::Browser,
         Capability::State,
@@ -69,6 +71,7 @@ impl Capability {
         Capability::PrivateWindows,
         Capability::Extensions,
         Capability::Programs,
+        Capability::Sync,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -115,6 +118,7 @@ impl Capability {
                 | Capability::FullAccess
                 | Capability::Extensions
                 | Capability::Programs
+                | Capability::Sync
         )
     }
 }
@@ -250,6 +254,9 @@ impl Serialize for Capabilities {
         }
         if self.has(Capability::Programs) {
             state.serialize_field(Capability::Programs.key(), &true)?;
+        }
+        if self.has(Capability::Sync) {
+            state.serialize_field(Capability::Sync.key(), &true)?;
         }
         state.end()
     }
@@ -477,7 +484,7 @@ mod tests {
         let all_json = serde_json::to_string(&all).unwrap();
         assert_eq!(
             all_json,
-            r#"{"process":["git"],"fs":["~/notes"],"net":["api.example.com"],"tabs":true,"browser":true,"state":true,"engine":true,"ardiaData":true,"fullAccess":true,"cdp":true,"secrets":true,"clipboard":true,"worker":true,"shortcuts":true,"chrome":true,"uiOverrides":true,"windowRoot":true,"tabViewport":true,"webview":["https://example.com"],"privateWindows":true,"extensions":true,"scripts":["https://example.com/*"],"programs":true}"#
+            r#"{"process":["git"],"fs":["~/notes"],"net":["api.example.com"],"tabs":true,"browser":true,"state":true,"engine":true,"ardiaData":true,"fullAccess":true,"cdp":true,"secrets":true,"clipboard":true,"worker":true,"shortcuts":true,"chrome":true,"uiOverrides":true,"windowRoot":true,"tabViewport":true,"webview":["https://example.com"],"privateWindows":true,"extensions":true,"scripts":["https://example.com/*"],"programs":true,"sync":true}"#
         );
 
         all.revoke(Capability::Programs);

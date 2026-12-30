@@ -1,6 +1,7 @@
 pub mod add_extension;
 pub mod authenticator;
 pub mod automations;
+mod backdrop;
 mod confirmations;
 pub mod containers;
 pub mod data;
@@ -495,11 +496,7 @@ impl SettingsWindowView {
         };
         view.sync_input_styles(cx);
         view.sync_app_appearance(cx);
-        view.backdrop.aim(
-            sidebar_material(view.look.backdrop(crate::window::looks_active(window))),
-            false,
-            motion_clock::now(),
-        );
+        view.aim_backdrop(window);
         view.backdrop.apply(window, motion_clock::now());
         view.refresh_system(cx);
         view.dns_action("read", cx);
@@ -960,11 +957,7 @@ impl SettingsWindowView {
         }
         if self.look.refresh(&self.state, "", window.appearance()) {
             self.sync_input_styles(cx);
-            self.backdrop.aim(
-                sidebar_material(self.look.backdrop(crate::window::looks_active(window))),
-                false,
-                motion_clock::now(),
-            );
+            self.aim_backdrop(window);
         }
         self.sync_status = self.host.sync_status();
         subpages::close_password_sheet_when_locked(self, window, cx);
@@ -1096,11 +1089,7 @@ impl SettingsWindowView {
         self.sync_app_appearance(cx);
         if self.look.refresh(&self.state, "", window.appearance()) {
             self.sync_input_styles(cx);
-            self.backdrop.aim(
-                sidebar_material(self.look.backdrop(crate::window::looks_active(window))),
-                false,
-                motion_clock::now(),
-            );
+            self.aim_backdrop(window);
         }
         self.backdrop.apply(window, motion_clock::now());
         keybindings::sync(&self.state, cx);
@@ -2559,7 +2548,7 @@ impl SettingsWindowView {
         let searching = !self.query.trim().is_empty();
         crate::sidebar::header::window_drag(div())
             .id("settings-nav")
-            .bg(self.look.p.canvas().blend(self.look.p.group_fill))
+            .bg(self.look.window_canvas().blend(self.look.p.group_fill))
             .flex_none()
             .w(px(NAV_WIDTH))
             .h_full()
@@ -2669,6 +2658,7 @@ impl SettingsWindowView {
             window,
         );
         crate::sidebar::motion_clock::note_still(cx.reduce_motion());
+        self.aim_backdrop(window);
         if self.backdrop.apply(window, motion_clock::now()) || self.flash.is_some() {
             window.request_animation_frame();
         }
@@ -2735,7 +2725,7 @@ impl SettingsWindowView {
                     .h_full()
                     .flex()
                     .flex_col()
-                    .bg(p.canvas())
+                    .bg(self.look.window_canvas())
                     .relative()
                     .child(self.rebuilt_pane(cx))
                     .child(self.toolbar()),
@@ -2788,19 +2778,6 @@ pub fn mouse_stored(button: gpui::MouseButton, modifiers: gpui::Modifiers) -> Op
         }
     }
     Some(stored)
-}
-
-pub fn sidebar_material(spec: gpui::BackdropLayerSpec) -> gpui::BackdropLayerSpec {
-    let clear: gpui::Rgba = gpui::transparent_black().into();
-    gpui::BackdropLayerSpec {
-        top: clear,
-        mid: clear,
-        bottom: clear,
-        base_tint: clear,
-        grain_intensity: 0.0,
-        see_through: false,
-        ..spec
-    }
 }
 
 #[derive(Debug, Default)]

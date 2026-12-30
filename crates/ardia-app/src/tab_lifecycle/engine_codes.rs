@@ -57,10 +57,19 @@ fn engine_code_veto(code: i32) -> SleepVeto {
     }
 }
 
+fn typed_text_unchecked(kept_by: &[i32]) -> bool {
+    !kept_by.is_empty() && kept_by.iter().all(|code| PAGE_REASONS.contains(code))
+}
+
+pub(super) fn may_have_been_typed_in(kept_by: &[i32]) -> bool {
+    typed_text_unchecked(kept_by)
+        || kept_by
+            .iter()
+            .any(|code| engine_code_veto(*code) == SleepVeto::TypedInput)
+}
+
 pub(super) fn may_hold_unsaved_work(kept_by: &[i32]) -> bool {
-    let typed_text_unchecked =
-        !kept_by.is_empty() && kept_by.iter().all(|code| PAGE_REASONS.contains(code));
-    typed_text_unchecked
+    typed_text_unchecked(kept_by)
         || kept_by.iter().any(|code| {
             matches!(
                 engine_code_veto(*code),

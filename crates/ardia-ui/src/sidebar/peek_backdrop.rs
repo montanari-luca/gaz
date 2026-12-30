@@ -53,7 +53,7 @@ impl SidebarBackdrop {
 
     fn sidebar_tint(mut self, glass: bool) -> Self {
         if glass {
-            self.treatment.base_tint.a = GlassRole::Sidebar.opacity();
+            self.treatment.base_tint.a = GlassRole::Sidebar.opacity(self.dark);
         }
         self
     }
@@ -111,7 +111,11 @@ impl RenderOnce for SidebarBackdrop {
                 gpui::linear_color_stop(colour(self.panel.bottom()), 1.0),
             ))
         })
-        .children(self.painted.map(|painted| panel_element(painted, radius)))
+        .children(
+            self.painted
+                .filter(|_| !window.blurs_behind_window())
+                .map(|painted| panel_element(painted, radius)),
+        )
     }
 }
 
@@ -172,6 +176,7 @@ pub(crate) fn hover_card_surface(
                     .shadow_outside_only()
                     .child(
                         SidebarBackdrop::new("hover-card-backdrop", look, window, frame, radius)
+                            .see_through(look)
                             .painted(painted),
                     )
             },

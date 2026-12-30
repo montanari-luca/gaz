@@ -2,8 +2,15 @@ pub const PAGE_SCRIPT: &str = concat!(
     "(function (post) {",
     include_str!("../../../engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js"),
     r#"(url => post("faviconLinks", JSON.stringify({url}))); return "#,
+    "(",
+    include_str!("page_work.js"),
+    ")(post, (",
     include_str!("page_script.js"),
-    "(post); })"
+    ")(post), (",
+    include_str!("../../ardia-sync-protocol/src/commands/watch_work.js"),
+    ")(",
+    include_str!("../../ardia-sync-protocol/src/commands/changed_fields.js"),
+    ", () => true)); })"
 );
 pub fn page_script_block(start: &str, end: &str) -> &'static str {
     let line_start = |at: usize| {
@@ -125,6 +132,64 @@ assert.equal(listeners.size, 0);
             .arg(&script_path)
             .output()
             .expect("node runs page_script commandWheel check");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn a_frame_without_the_rest_of_the_page_script_still_tells_what_would_be_lost() {
+        let harness = r#"
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createContext, runInContext } from "node:vm";
+const listeners = [];
+const field = {
+  nodeType: 1, isConnected: true, isContentEditable: false, type: "textarea", value: "", defaultValue: "",
+  matches: (selector) => selector.includes("textarea"),
+};
+const document = { body: {}, activeElement: null, querySelectorAll: () => [] };
+const world = createContext({
+  document,
+  location: { protocol: "data:" },
+  Node: { ELEMENT_NODE: 1 },
+  Event: class { constructor(type) { this.type = type; } },
+  addEventListener: (type, heard) => listeners.push([type, heard]),
+  dispatchEvent: (event) => listeners.forEach(([type, heard]) => type === event.type && heard(event)),
+});
+world.window = world.self = world;
+world.top = {};
+const posted = [];
+const receive = runInContext(readFileSync(0, "utf8"), world)((kind, json) => posted.push([kind, JSON.parse(json)]));
+assert.deepEqual(posted.splice(0), [["work", { here: false }]]);
+const type = (text, isTrusted) => {
+  field.value = field.defaultValue = text;
+  world.dispatchEvent({ type: "input", isTrusted, target: field, composedPath: () => [field] });
+};
+const holds = () => {
+  receive("work", '{"ask":3}');
+  return posted.splice(0);
+};
+type("from the page", false);
+assert.deepEqual(holds(), [["work", { ask: 3, holds: false }]]);
+type("draft", true);
+assert.deepEqual(posted.splice(0), [["work", { here: true }]]);
+assert.deepEqual(holds(), [["work", { ask: 3, holds: true }]]);
+type("", true);
+assert.deepEqual(holds(), [["work", { ask: 3, holds: false }]]);
+"#;
+        let mut node = std::process::Command::new("node")
+            .args(["--input-type=module", "-e", harness])
+            .stdin(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("node runs the whole page script");
+        let mut input = node.stdin.take().expect("its input");
+        std::io::Write::write_all(&mut input, PAGE_SCRIPT.as_bytes()).expect("the script");
+        drop(input);
+        let output = node.wait_with_output().expect("an answer");
         assert!(
             output.status.success(),
             "{}",

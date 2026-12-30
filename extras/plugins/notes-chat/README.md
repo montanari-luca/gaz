@@ -10,6 +10,9 @@ A symlink there is left alone, so you can link a working copy.
 
 - **Notes**: a title and Markdown text that takes its look while you type, saved as you type. Read view, copy, a list of
   all notes. A mark such as `**` shows only while the caret is inside it.
+- **Notes on every computer**: while Sync is on, notes are the same on all of them (`ardia/sync`, Settings › General ›
+  Sync › Notes and Plugin Data). Edited on two at once, both versions are kept, and the copy says where it is from. Chats
+  and keys never leave the computer.
 - **Chat**: streams answers from the provider you pick, with your own key. The page and notes beside the chat are its
   context: each shows as a chip above the message and is read only when you send.
 - **Chat writes notes**: "summarize this in a note" adds to the note beside the chat, or opens a new one. Each write has
@@ -68,6 +71,7 @@ one per provider, and a custom server's key is removed with its address.
 | `src/context.ts` | Reading the pages and notes beside a chat |
 | `src/settings.ts` | Keys, chosen model, model lists |
 | `src/store.ts` | Notes and chats on disk, their pages and tabs |
+| `src/synced.ts` | Notes in `ardia/sync`: saving with the version last seen, and asking for what changed elsewhere |
 | `src/ask.ts` | Streaming over `ardia/net` |
 | `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
 
@@ -76,6 +80,11 @@ A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/ma
 ## Choices that look like bugs
 
 - No `temperature` or token limit is sent, except Anthropic's required `max_tokens`: newer models refuse them.
+- Notes from before 1.1 were files. They move into `ardia/sync` at the first start and keep their page address, which `keys`
+  in the index holds. Their keys are hashes of what they said, so a copied profile doesn't show each note twice. A file
+  goes only once its note is saved. One that can't be moved stays a file and is tried again.
+- Typing right after another computer's text arrived can still be typing on the older text, because the field had not drawn
+  the new one yet. `typedOverOlder` tells by which of the two it resembles, and saves it as an edit of the older one.
 - Page text is stored with the message it was sent with, so earlier turns never change and providers can cache them.
 - A note block in a stopped or cut-off answer is never written.
 - Actions don't wait for the page to be drawn or idle (`idle: false`, `frame: false`): a covered window draws nothing, and

@@ -8,12 +8,28 @@ public nonisolated enum ShareNote: Hashable, Sendable {
   case unsupported
   case couldNotSave
   case tooManyWaiting
+  case noTaker
+  case needsRelay
+  case tooLarge
+  case notAFile
+  case unreadable
 
   public init(_ status: ShareSheetModel.Status) {
     switch status {
     case .notPaired: self = .notPaired
     case .macOffline: self = .macOffline
     case .noNetwork: self = .noNetwork
+    case .noTaker: self = .noTaker
+    case .needsRelay: self = .needsRelay
+    }
+  }
+
+  public init(_ failure: ParcelFailure) {
+    switch failure {
+    case .tooLarge: self = .tooLarge
+    case .notAFile: self = .notAFile
+    case .unreadable: self = .unreadable
+    case .couldNotSave: self = .couldNotSave
     }
   }
 
@@ -27,9 +43,14 @@ public nonisolated enum ShareNote: Hashable, Sendable {
     case .macOffline: "Mac Offline"
     case .noNetwork: "No Network"
     case .refused: "Can’t Share This Link"
-    case .unsupported: "No Web Page"
+    case .unsupported: "Nothing to Share"
     case .couldNotSave: "Couldn’t Save"
     case .tooManyWaiting: "Too Many Waiting"
+    case .noTaker: "No Other Device Yet"
+    case .needsRelay: "Files Need a Relay"
+    case .tooLarge: "File Too Large"
+    case .notAFile: "Can’t Send a Folder"
+    case .unreadable: "Couldn’t Read the File"
     }
   }
 
@@ -39,9 +60,14 @@ public nonisolated enum ShareNote: Hashable, Sendable {
     case .macOffline: "It sends when your Mac is back."
     case .noNetwork: "It sends when you’re online."
     case .refused: "Gaz only shares web pages."
-    case .unsupported: "Share a web page or a link."
+    case .unsupported: "Share a page, text, a photo or a file."
     case .couldNotSave: "Open Gaz, then try again."
     case .tooManyWaiting: "Open Gaz to send them, then try again."
+    case .noTaker: "Turn on Sync in Gaz here and on your other devices, and keep Gaz up to date there."
+    case .needsRelay: "Set one up in Gaz, in Settings › Sync."
+    case .tooLarge: "Files can be up to 100 MB."
+    case .notAFile: "Compress it first."
+    case .unreadable: "Try again."
     }
   }
 
@@ -54,6 +80,9 @@ public nonisolated enum ShareNote: Hashable, Sendable {
     case .unsupported: "questionmark.circle"
     case .couldNotSave: "exclamationmark.triangle"
     case .tooManyWaiting: "tray.full"
+    case .noTaker: "macbook.and.iphone"
+    case .needsRelay: "externaldrive.badge.wifi"
+    case .tooLarge, .notAFile, .unreadable: "exclamationmark.triangle"
     }
   }
 }

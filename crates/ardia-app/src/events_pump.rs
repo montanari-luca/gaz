@@ -17,6 +17,7 @@ use ardia_theme::RgbaColor;
 use parking_lot::Mutex;
 
 use crate::coordinator::{AppCoordinator, Owner, ShellEffect};
+use crate::device_commands::page_work::{LivePage, WORK};
 use crate::favicons;
 use crate::maps::ProfileOwner;
 use crate::new_tab_pages::stale_home_placeholder;
@@ -1432,7 +1433,12 @@ impl AppCoordinator {
                         self.focused_link_frames.remove(&tab);
                         self.watch_page_for_codes(&tab);
                     }
+                    self.page_work_left(&LivePage::Engine(tab));
                     self.tell_page_scroll_direction(tab);
+                } else if message.kind == WORK {
+                    if let Some(data) = message.data() {
+                        self.note_page_work(LivePage::Engine(tab), &message.frame_id, &data);
+                    }
                 } else if message.kind == crate::page_scroll_direction::ASK && message.main_frame {
                     self.answer_page_scroll_direction(tab);
                 } else if message.kind == "scroll" && message.main_frame {

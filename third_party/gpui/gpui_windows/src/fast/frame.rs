@@ -213,6 +213,9 @@ pub(crate) fn upload_native_views(
         .native_views
         .iter()
         .map(|view| {
+            if view.id == gpui::NativeViewId::LIQUID_GLASS {
+                return crate::directx_renderer::native_view_erase(view);
+            }
             frame
                 .native_view_erases
                 .iter()

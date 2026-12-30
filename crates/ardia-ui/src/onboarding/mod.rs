@@ -18,6 +18,8 @@ mod setup_screen;
 mod shortcuts;
 mod slots;
 pub mod source;
+mod steps;
+pub mod sync_step;
 mod system_probe;
 pub mod tour;
 mod window_layout;
@@ -136,6 +138,9 @@ pub struct OnboardingWindowView {
     pub(crate) look_baseline: Option<LookBaseline>,
     pub(crate) official_plugins: Option<Vec<crate::host::OfficialPlugin>>,
     pub(crate) plugins_step: plugins_step::PluginsStep,
+    pub(crate) sync_step: sync_step::SyncStep,
+    pub(crate) sync_status: crate::host_data::SyncStatus,
+    pub(crate) sync_counting: Option<gpui::Task<()>>,
     pager: SectionPager,
     before_height: Rc<std::cell::Cell<f32>>,
     active_height: Rc<std::cell::Cell<f32>>,
@@ -188,7 +193,8 @@ impl OnboardingWindowView {
             crate::host_data::HostTopics::PLUGINS
                 | crate::host_data::HostTopics::FILE_ICONS
                 | crate::host_data::HostTopics::APP_ICONS
-                | crate::host_data::HostTopics::IMPORT,
+                | crate::host_data::HostTopics::IMPORT
+                | crate::host_data::HostTopics::SYNC,
             window,
             cx,
             Self::on_host_change,
@@ -208,6 +214,9 @@ impl OnboardingWindowView {
         })
         .detach();
         let official_plugins = host.official_plugins();
+        if !flow.redo {
+            host.sync_command(crate::host::SyncCommand::Refresh);
+        }
         let mut view = OnboardingWindowView {
             host,
             state,
@@ -247,6 +256,9 @@ impl OnboardingWindowView {
             look_baseline: None,
             official_plugins,
             plugins_step: plugins_step::PluginsStep::default(),
+            sync_step: sync_step::SyncStep::default(),
+            sync_status: crate::host_data::SyncStatus::default(),
+            sync_counting: None,
             pager: SectionPager::default(),
             before_height: Rc::new(std::cell::Cell::new(0.0)),
             active_height: Rc::new(std::cell::Cell::new(0.0)),
@@ -279,6 +291,7 @@ impl OnboardingWindowView {
         view.sync_app_appearance(cx);
         view.probe_system(cx);
         view.refresh_tiles();
+        view.follow_sync(cx);
         if view.flow.step != Step::Intro {
             let flow_cx = view.context();
             view.flow.settle(&flow_cx);
@@ -321,6 +334,7 @@ impl OnboardingWindowView {
         let mut cx = FlowContext::of(&self.state, self.target.as_ref().map(WindowId::as_str));
         cx.glass = crate::look::liquid_glass_available();
         cx.plugins_offered = plugins_step::shown(self.official_plugins.as_deref());
+        cx.sync = self.sync_offer_now();
         cx
     }
 
@@ -457,6 +471,9 @@ impl OnboardingWindowView {
         }
         if self.flow.step != Step::Pins {
             self.pin_error = None;
+        }
+        if self.flow.step != Step::Sync {
+            self.leave_sync_step();
         }
         self.save_progress();
         cx.notify();
@@ -678,6 +695,9 @@ impl OnboardingWindowView {
     }
 
     pub(crate) fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.flow.step == Step::Sync && self.sync_back(window, cx) {
+            return;
+        }
         let flow_cx = self.context();
         let before = self.flow.section_index(&flow_cx);
         self.flow.back(&flow_cx);
@@ -693,7 +713,7 @@ impl OnboardingWindowView {
         let flow_cx = self.context();
         let before = self.flow.section_index(&flow_cx);
         if index == before + 1 {
-            if self.flow.step == Step::Source {
+            if matches!(self.flow.step, Step::Source | Step::Sync) {
                 self.key_forward(window, cx);
             } else {
                 self.forward(window, cx);
@@ -705,6 +725,7 @@ impl OnboardingWindowView {
         }
         if let Some((step, sub, _)) = self.flow.sections(&flow_cx).get(index).copied()
             && index < before
+            && !(step == Step::Source && flow_cx.sync == flow::SyncOffer::Joined)
         {
             ardia_telemetry::counts::count("onboarding_click_moves");
             self.flow.go_to(step, sub);
@@ -841,6 +862,9 @@ impl OnboardingWindowView {
     ) {
         if topics.contains(crate::host_data::HostTopics::PLUGINS) {
             self.official_plugins = self.host.official_plugins();
+        }
+        if topics.contains(crate::host_data::HostTopics::SYNC) {
+            self.follow_sync(cx);
         }
         let refresh = crate::platform::capabilities(cx).async_import_refresh();
         if refresh && topics.contains(crate::host_data::HostTopics::IMPORT) {
@@ -1008,6 +1032,9 @@ impl OnboardingWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.flow.step == Step::Sync && !self.sync_step.is_settled() {
+            return;
+        }
         let before = self.flow.section_index(&self.context());
         if forward {
             self.key_forward(window, cx);

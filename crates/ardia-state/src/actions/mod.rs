@@ -29,6 +29,7 @@ mod action;
 mod bookmarks_edit;
 mod changes;
 mod closing;
+mod command_ops;
 mod container_ops;
 mod fast_path;
 mod folder_looks;
@@ -50,6 +51,7 @@ mod profile_ops;
 mod rearrange;
 mod reduce;
 mod reopen;
+mod schedule_ops;
 mod settings_ops;
 mod shared_ungroup;
 mod shown_counts;
@@ -879,6 +881,8 @@ impl<'a> Tx<'a> {
                 self.set_sync_mark(mark);
                 Ok(())
             }
+            Action::AnswerSchedule(answer) => self.answer_schedule(answer),
+            Action::AnswerCommand(answer) => self.answer_command(answer),
             Action::ForgetSyncRetired { profiles } => {
                 self.forget_sync_retired(&profiles);
                 Ok(())

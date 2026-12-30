@@ -9,6 +9,7 @@
     case shareOffline = "share-offline"
     case shareLinks = "share-links"
     case shareRefused = "share-refused"
+    case shareFile = "share-file"
     case action
     case widgets
     case lockScreen = "lock-screen"
@@ -36,6 +37,11 @@
       case .shareNotPaired: model.show(SystemDemo.lisbon, snapshot: .empty)
       case .shareLinks: model.show(SystemDemo.links, snapshot: SystemDemo.snapshot)
       case .shareRefused: model.show(SharedItem(content: .refused(scheme: "javascript")), snapshot: SystemDemo.snapshot)
+      case .shareFile:
+        var snapshot = SystemDemo.snapshot
+        snapshot.takers = SystemTakers(
+          devices: [SystemTaker(id: "mac", name: "MacBook Pro"), SystemTaker(id: "phone", name: "iPhone", isPhone: true)], takesFiles: true)
+        model.show(SharedItem(content: .parcels([.file(name: "Trip to Lisbon.mov", provider: 0)])), snapshot: snapshot)
       case .shareOffline:
         model.show(SystemDemo.lisbon, snapshot: SystemDemo.snapshot)
         model.setOffline(true)

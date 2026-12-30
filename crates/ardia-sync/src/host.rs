@@ -5,7 +5,11 @@ use std::time::Duration;
 
 use ardia_engine::SecretValue;
 use ardia_state::actions::{Action, ActionError, Outcome};
-use ardia_state::{BrowserState, BrowserStore, ProfileId};
+use ardia_state::drops::DropNotice;
+use ardia_state::tab_commands::CommandNotice;
+use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId, WindowId};
+use ardia_sync_protocol::items::shelf::Items;
+use ardia_sync_protocol::place::Place;
 use serde_json::Value;
 
 use super::COMPUTER_TITLE;
@@ -21,6 +25,12 @@ pub fn device_name() -> String {
 
 pub type MainJob = Box<dyn FnOnce(&dyn MainThread) + Send>;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InFront {
+    pub window: WindowId,
+    pub idle: Duration,
+}
+
 pub trait MainThread: Send + Sync {
     fn is_shutting_down(&self) -> bool;
     fn on_main_thread(&self) -> bool;
@@ -32,6 +42,13 @@ pub trait MainThread: Send + Sync {
     fn bookmarks_read(&self, engine: &str) -> bool;
     fn data_dir(&self) -> Option<std::path::PathBuf>;
     fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
+        None
+    }
+    fn keep_place(&self, tab: &TabId, url: &str, place: &Place);
+    fn list_received_file(&self, profile: &ProfileId, id: &str, file: &std::path::Path, size: u64);
+    fn tell_of_drop(&self, profile: &ProfileId, notice: &DropNotice);
+    fn tell_of_command(&self, profile: &ProfileId, notice: &CommandNotice);
+    fn in_front(&self) -> Option<InFront> {
         None
     }
     fn call(
@@ -64,6 +81,7 @@ pub struct SyncHost {
     main: Option<Weak<dyn MainThread>>,
     quitting: Arc<AtomicBool>,
     open_writes: Arc<open_writes::OpenWrites>,
+    items: Arc<std::sync::OnceLock<Arc<Items>>>,
     #[cfg(any(test, feature = "test-hooks"))]
     pub before_install: BeforeInstall,
     #[cfg(test)]
@@ -72,6 +90,10 @@ pub struct SyncHost {
     pub empty_outcome: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(test)]
     pub fail_on_call: Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(test)]
+    pub(crate) front: Arc<parking_lot::Mutex<Option<InFront>>>,
+    #[cfg(test)]
+    pub(crate) codes: Arc<parking_lot::Mutex<Option<Arc<dyn SyncedVault>>>>,
 }
 
 impl SyncHost {
@@ -85,6 +107,7 @@ impl SyncHost {
             main,
             quitting,
             open_writes: Arc::default(),
+            items: Arc::default(),
             #[cfg(any(test, feature = "test-hooks"))]
             before_install: BeforeInstall::default(),
             #[cfg(test)]
@@ -93,6 +116,10 @@ impl SyncHost {
             empty_outcome: Arc::default(),
             #[cfg(test)]
             fail_on_call: Arc::default(),
+            #[cfg(test)]
+            front: Arc::default(),
+            #[cfg(test)]
+            codes: Arc::default(),
         }
     }
 
@@ -102,6 +129,7 @@ impl SyncHost {
             main: None,
             quitting: Arc::new(AtomicBool::new(false)),
             open_writes: Arc::default(),
+            items: Arc::default(),
             #[cfg(any(test, feature = "test-hooks"))]
             before_install: BeforeInstall::default(),
             #[cfg(test)]
@@ -110,11 +138,23 @@ impl SyncHost {
             empty_outcome: Arc::default(),
             #[cfg(test)]
             fail_on_call: Arc::default(),
+            #[cfg(test)]
+            front: Arc::default(),
+            #[cfg(test)]
+            codes: Arc::default(),
         }
     }
 
     pub fn store(&self) -> &Arc<BrowserStore> {
         &self.store
+    }
+
+    pub fn share_items(&self, items: Arc<Items>) {
+        let _ = self.items.set(items);
+    }
+
+    pub fn items(&self) -> Option<Arc<Items>> {
+        self.items.get().cloned()
     }
 
     pub fn state(&self) -> Arc<BrowserState> {
@@ -153,7 +193,19 @@ impl SyncHost {
     }
 
     pub fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
+        #[cfg(test)]
+        if let Some(codes) = self.codes.lock().clone() {
+            return Some(codes);
+        }
         self.main.as_ref()?.upgrade()?.authenticator()
+    }
+
+    pub fn in_front(&self) -> Option<InFront> {
+        #[cfg(test)]
+        if let Some(front) = self.front.lock().clone() {
+            return Some(front);
+        }
+        self.main.as_ref()?.upgrade()?.in_front()
     }
 
     pub fn has_main(&self) -> bool {
@@ -213,6 +265,11 @@ impl SyncHost {
         if let Some(coordinator) = self.main.as_ref().and_then(Weak::upgrade) {
             coordinator.post(Box::new(job));
         }
+    }
+
+    pub fn keep_place(&self, tab: &TabId, url: &str, place: &Place) {
+        let (tab, url, place) = (tab.clone(), url.to_owned(), place.clone());
+        self.post(move |coordinator| coordinator.keep_place(&tab, &url, &place));
     }
 
     pub fn post_action(&self, action: Action) {

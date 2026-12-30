@@ -32,6 +32,10 @@ Scrolling forward, pressing Down or Page Down, or clicking the next question on 
 keeps a selected browser or skips an empty picker. Setup code entry and review require an explicit action.
 Review Each Step after applying a setup code opens Custom setup.
 
+While sync is off, first setup asks right after the browser question whether Gaz is used on more than one device: set up
+sync with Cloudflare, connect to a device that already syncs, or skip. A device that joins there isn't asked anything
+that syncs, since its answer would replace what the other devices have. Setting up again doesn't show the question.
+
 The `ardia` command is offered as an official plugin on screen 9 and in Settings › Plugins.
 
 ## Shared controls
@@ -98,6 +102,6 @@ Arc or Dia when it matches theirs, otherwise "Your mix". Setup codes store the p
 
 After first setup, new desktop installs default to sharing anonymous crash reports and usage stats. A previous decision, a dismissed prompt or a repeat setup leaves the current preference alone. The switch stays in Settings › General.
 
-Haptics, meeting tab groups, calendar and live folders, sync, profiles, passwords and autofill, shortcuts,
+Haptics, meeting tab groups, calendar and live folders, what syncs, profiles, passwords and autofill, shortcuts,
 downloads, site permissions, the CLI, update channel, battery saver, PiP, video upscaling, media controls, and
 the warn-before toggles.

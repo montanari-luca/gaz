@@ -18,7 +18,7 @@ pub(super) fn suggestion_list(
         return None;
     }
     let dropdown = variant == Variant::Dropdown;
-    let selected = panel.selected_index();
+    let selected = panel.row_for_enter();
     let trailing = panel.tab_scope_hint();
     let live = crate::omnibox::motion::live();
     let shown = panel.result.items.len();
@@ -37,7 +37,7 @@ pub(super) fn suggestion_list(
         return None;
     }
     if live && (panel.scroll.bounds().size.height - px(height)).abs() > gpui::px(0.01) {
-        panel.scroll.scroll_to_item(selected);
+        panel.scroll.scroll_to_item(selected.unwrap_or(0));
     }
     let list = div()
         .id("command-suggestions")
@@ -61,7 +61,7 @@ pub(super) fn suggestion_list(
                 c,
                 index,
                 s,
-                index == selected,
+                Some(index) == selected,
                 (index == 0).then(|| trailing.clone()).flatten(),
                 live,
             );

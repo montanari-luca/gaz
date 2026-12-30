@@ -1,4 +1,6 @@
+use super::ArrivedDrop;
 use super::adapters::Titles;
+use super::on_disk::OnDisk;
 use crate::clock;
 use crate::host::Host;
 use crate::js;
@@ -6,10 +8,11 @@ use ardia_authenticator::sync::SyncedVault;
 use ardia_sync_merge::{
     IndexMap, LogFile, Millis, ScopeState, canonical, js_json, restore_journal,
 };
+use ardia_sync_protocol::drops::ledger::Unsent;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -100,6 +103,14 @@ pub struct CompanionState {
     pub ghosts: Vec<Ghost>,
     pub sent: Stamps,
     pub published_sends: Stamps,
+    pub schedules: super::schedules::Edits,
+    pub answered: super::schedules::Answers,
+    pub opens_since: Option<Millis>,
+    pub drops: Map<String, Value>,
+    pub untold: Vec<ArrivedDrop>,
+    pub unsent: Vec<Unsent>,
+    pub handed: Stamps,
+    pub commands: Map<String, Value>,
     pub(crate) titles: Titles,
     pub other: Map<String, Value>,
 }
@@ -114,6 +125,8 @@ pub enum CompanionError {
     Damaged,
     #[error("the companion isn't loaded")]
     NotLoaded,
+    #[error("couldn't keep what this cycle found")]
+    NotKept,
     #[error("{0}")]
     Sync(#[from] ardia_sync_merge::TransportError),
 }
@@ -193,6 +206,14 @@ impl CompanionState {
             ghosts: field(&mut fields, "ghosts")?,
             sent: field(&mut fields, "sent")?,
             published_sends: field(&mut fields, "publishedSends")?,
+            schedules: field(&mut fields, "schedules")?,
+            answered: field(&mut fields, "answered")?,
+            opens_since: field(&mut fields, "opensSince")?,
+            drops: field(&mut fields, "drops")?,
+            untold: field(&mut fields, "untold")?,
+            unsent: field(&mut fields, "unsent")?,
+            handed: field(&mut fields, "handed")?,
+            commands: field(&mut fields, "commands")?,
             titles: Titles::default(),
             other: fields,
         })
@@ -231,6 +252,30 @@ impl CompanionState {
         out.insert("sent".into(), to_json(&self.sent));
         if !self.published_sends.is_empty() {
             out.insert("publishedSends".into(), to_json(&self.published_sends));
+        }
+        if !self.schedules.is_empty() {
+            out.insert("schedules".into(), to_json(&self.schedules));
+        }
+        if !self.answered.is_empty() {
+            out.insert("answered".into(), to_json(&self.answered));
+        }
+        if let Some(since) = self.opens_since {
+            out.insert("opensSince".into(), json!(since));
+        }
+        if !self.drops.is_empty() {
+            out.insert("drops".into(), Value::Object(self.drops.clone()));
+        }
+        if !self.untold.is_empty() {
+            out.insert("untold".into(), to_json(&self.untold));
+        }
+        if !self.unsent.is_empty() {
+            out.insert("unsent".into(), to_json(&self.unsent));
+        }
+        if !self.handed.is_empty() {
+            out.insert("handed".into(), to_json(&self.handed));
+        }
+        if !self.commands.is_empty() {
+            out.insert("commands".into(), Value::Object(self.commands.clone()));
         }
         for (key, value) in &self.other {
             out.entry(key.clone()).or_insert_with(|| value.clone());
@@ -284,6 +329,14 @@ impl CompanionState {
             to_json(&self.ghosts),
             to_json(&self.sent),
             to_json(&self.published_sends),
+            to_json(&self.schedules),
+            to_json(&self.answered),
+            json!(self.opens_since),
+            json!(self.drops),
+            to_json(&self.untold),
+            to_json(&self.unsent),
+            to_json(&self.handed),
+            json!(self.commands),
         ]))
     }
 }
@@ -327,6 +380,7 @@ impl std::fmt::Debug for SharedCodes {
 #[derive(Debug, Default)]
 pub struct Companion {
     pub(crate) loaded: Option<CompanionState>,
+    pub(super) on_disk: OnDisk,
     saved_json: String,
     saved_print: String,
     view_json: String,
@@ -412,6 +466,7 @@ impl Companion {
         if restored {
             state.clock = Some(clock.last());
         }
+        self.on_disk = OnDisk::of(&state);
         self.loaded = Some(state);
         self.saved_json.clear();
         self.saved_print.clear();
@@ -459,6 +514,25 @@ impl Companion {
         host: &dyn Host,
         now: Millis,
     ) -> Result<Saved, CompanionError> {
+        self.change_place(folder, false, host, now)
+    }
+
+    pub fn move_with_everything_written_here(
+        &mut self,
+        place: String,
+        host: &dyn Host,
+        now: Millis,
+    ) -> Result<Saved, CompanionError> {
+        self.change_place(Some(place), true, host, now)
+    }
+
+    fn change_place(
+        &mut self,
+        folder: Option<String>,
+        brings_what_it_wrote: bool,
+        host: &dyn Host,
+        now: Millis,
+    ) -> Result<Saved, CompanionError> {
         let previous = self.loaded.clone().ok_or(CompanionError::NotLoaded)?;
         let mut clock = clock::clock(&previous.device, previous.clock.as_deref(), now);
         let mut scopes = IndexMap::new();
@@ -481,6 +555,19 @@ impl Companion {
                         h: stamp.clone(),
                         v: record.v.clone(),
                     });
+                }
+            }
+            if brings_what_it_wrote {
+                let waiting: HashSet<String> = state.outbox.iter().map(|op| op.k.clone()).collect();
+                for (key, record) in &old.records {
+                    let is_kept = waiting.contains(key) || state.records.contains_key(key);
+                    if record.o.0 == previous.device && !is_kept {
+                        state.outbox.push(ardia_sync_merge::Op {
+                            k: key.clone(),
+                            h: record.h.clone(),
+                            v: record.v.clone(),
+                        });
+                    }
                 }
             }
             for op in state.outbox.clone() {
@@ -545,6 +632,7 @@ impl Companion {
         if !host.save_state(&json, &seqs) {
             return false;
         }
+        self.on_disk = OnDisk::of(c);
         self.saved_json = json;
         self.saved_print = print;
         true

@@ -6,6 +6,9 @@ nonisolated public enum PageMenuRow: Hashable, Sendable {
   case summarize
   case sendTo(SendDevice)
   case sendToDevices([SendDevice])
+  case openLater
+  case sendTextOrFile
+  case yourDevices
   case contentBlockers(isOn: Bool, blocked: Int)
   case fillPassword
   case authenticator
@@ -24,6 +27,9 @@ nonisolated public enum PageMenuRow: Hashable, Sendable {
     case .summarize: String(localized: "Summarize Page")
     case .sendTo(let device): String(localized: "Send to \(device.name)")
     case .sendToDevices: String(localized: "Send to Device")
+    case .openLater: String(localized: "Open Later…")
+    case .sendTextOrFile: String(localized: "Send Text or File…")
+    case .yourDevices: String(localized: "Your Devices…")
     case .contentBlockers: String(localized: "Content Blockers")
     case .fillPassword: String(localized: "Fill Password")
     case .authenticator: String(localized: "Authenticator")
@@ -43,6 +49,9 @@ nonisolated public enum PageMenuRow: Hashable, Sendable {
     case .copyLinkAsMarkdown: "link"
     case .summarize: "sparkles"
     case .sendTo, .sendToDevices: "paperplane"
+    case .openLater: "clock"
+    case .sendTextOrFile: "square.and.arrow.up.on.square"
+    case .yourDevices: "macbook.and.iphone"
     case .contentBlockers(let isOn, _): isOn ? "hand.raised" : "hand.raised.slash"
     case .fillPassword: "lock.fill"
     case .authenticator: "lock.shield"

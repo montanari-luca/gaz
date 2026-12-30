@@ -3,6 +3,7 @@ use crate::profile_theme::{CustomBackdrop, WindowTreatment, backdrop_under_grey}
 
 const DARK_GLASS_TINT: f32 = 0.6;
 const LIGHT_GLASS_TINT: f32 = 0.5;
+const DARK_FLOATING_TINT: f32 = 0.7;
 const CUSTOM_GLASS_CLEARING: f32 = 1.2;
 const DARK_CUSTOM_GLASS_TINT: f32 = 3.0;
 const LIGHT_CUSTOM_GLASS_TINT: f32 = 0.8;
@@ -38,6 +39,28 @@ impl WindowTreatment {
             see_through: true,
             ..self.clone()
         }
+    }
+
+    pub fn floating(&self) -> Self {
+        let mut floating = self.clone();
+        if self.see_through && self.dark {
+            floating.base_tint.a = floating.base_tint.a.max(DARK_FLOATING_TINT);
+        }
+        floating
+    }
+
+    pub fn neutral_glass_tint(&self) -> Option<RgbaColor> {
+        let opaque = self
+            .custom
+            .as_ref()
+            .is_some_and(|custom| custom.opacity >= 1.0);
+        (self.see_through && !opaque).then(|| {
+            if self.dark {
+                RgbaColor::BLACK.with_alpha(DARK_FLOATING_TINT)
+            } else {
+                RgbaColor::WHITE.with_alpha(LIGHT_GLASS_TINT)
+            }
+        })
     }
 
     pub fn solid(&self) -> Self {
@@ -107,6 +130,11 @@ mod tests {
             let before = theme.treatment();
             let after = before.see_through();
             assert!(after.see_through);
+            let neutral = after.neutral_glass_tint().unwrap();
+            assert!(
+                (LIGHT_GLASS_TINT..=DARK_FLOATING_TINT).contains(&neutral.a),
+                "{neutral:?}"
+            );
             assert!(
                 hint_of_what_is_behind(&after) > hint_of_what_is_behind(&before) * 1.15,
                 "{:?} dark {}: {} then {}",
@@ -162,6 +190,7 @@ mod tests {
             );
             let ground = theme.treatment().see_through();
             assert_eq!(hint_of_what_is_behind(&ground), 0.0, "dark {dark}");
+            assert_eq!(ground.neutral_glass_tint(), None, "dark {dark}");
         }
     }
 
@@ -170,6 +199,7 @@ mod tests {
         for theme in presets().chain(own_themes()) {
             let ground = theme.treatment().solid();
             assert!(!ground.see_through);
+            assert_eq!(ground.neutral_glass_tint(), None);
             assert_eq!(ground.base_tint.a, 1.0);
             assert_eq!(hint_of_what_is_behind(&ground), 0.0);
         }

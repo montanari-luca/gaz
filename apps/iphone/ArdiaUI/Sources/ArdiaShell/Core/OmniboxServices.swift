@@ -113,6 +113,7 @@ public nonisolated struct OmniboxIdle: Hashable, Sendable {
   public var recentSearches: [String]
   public var macTabs: [OmniboxMacTab]
   public var pins: [OmniboxPin]
+  public var continued: PageToContinue?
 
   public init(recentSearches: [String] = [], macTabs: [OmniboxMacTab] = [], pins: [OmniboxPin] = []) {
     self.recentSearches = recentSearches

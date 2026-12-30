@@ -144,6 +144,16 @@ impl Directory {
     }
 }
 
+pub(crate) fn profile_to_use(
+    view: &View,
+    space: Option<&str>,
+    current_space: Option<&str>,
+) -> Option<String> {
+    Directory::of(view, current_space.map(str::to_owned))
+        .profile_for(space)
+        .map(str::to_owned)
+}
+
 struct Courier<'a> {
     engine: &'a mut SyncEngine,
     store: &'a Store,

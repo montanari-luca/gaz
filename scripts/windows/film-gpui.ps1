@@ -13,7 +13,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Gaz.exe"
 $build = (Get-Content -LiteralPath $Plan -Raw | ConvertFrom-Json).$Side
 $steps = @(Get-Content -LiteralPath $Scenario | Where-Object { $_.Trim() } | ForEach-Object { , ($_.Trim() -split "\s+", 2) })
 New-Item -ItemType Directory -Force -Path $Out | Out-Null

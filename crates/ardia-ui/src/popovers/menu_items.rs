@@ -401,6 +401,7 @@ pub const SIDEBAR_SYMBOLS: &[(&str, &str)] = &[
 ];
 
 pub const SEND_TAB: &str = "syncSendTab:";
+pub const SEND_TAB_EVERYWHERE: &str = "syncSendTabEverywhere:";
 pub const OPEN_SYNCED_TAB: &str = "syncOpenTab:";
 
 pub fn device_icon(symbol: &str) -> Icon {
@@ -408,8 +409,7 @@ pub fn device_icon(symbol: &str) -> Icon {
 }
 
 pub fn send_tab_entry(tab: &Tab, targets: &[crate::sync_api::SendTarget]) -> Option<MenuEntry> {
-    let lower = tab.url.to_ascii_lowercase();
-    if !(lower.starts_with("http:") || lower.starts_with("https:")) || targets.is_empty() {
+    if !crate::open_later::is_web_page(tab) || targets.is_empty() {
         return None;
     }
     let item = |key: String, title: String, target: &crate::sync_api::SendTarget| {
@@ -432,14 +432,25 @@ pub fn send_tab_entry(tab: &Tab, targets: &[crate::sync_api::SendTarget]) -> Opt
             only,
         ));
     }
+    let mut children: Vec<MenuEntry> = targets
+        .iter()
+        .map(|t| item(format!("sendTo:{}", t.id), t.name.clone(), t))
+        .collect();
+    children.push(MenuEntry::Separator);
+    children.push(
+        MenuItem::new("sendToAll", "All Devices")
+            .icon(Icon::MacbookAndIphone)
+            .msg(Msg::Command(SharedString::from(format!(
+                "{SEND_TAB_EVERYWHERE}{}",
+                tab.id
+            ))))
+            .entry(),
+    );
     Some(MenuEntry::submenu(
         "sendToDevice",
         "Send to Device",
         Some(Icon::MacbookAndIphone),
-        targets
-            .iter()
-            .map(|t| item(format!("sendTo:{}", t.id), t.name.clone(), t))
-            .collect(),
+        children,
     ))
 }
 
@@ -1013,6 +1024,12 @@ pub fn tab_menu_full(
     places.extend(bookmark_items(state, tab, &f));
     if !f.incognito {
         places.extend(send_tab_entry(tab, targets));
+        places.extend(
+            extras
+                .open_later
+                .then(|| crate::open_later::menu_entry(tab))
+                .flatten(),
+        );
     }
     places.extend(extras.calendar.iter().cloned());
     let unread = unread_entries(state, tab, extras.page_unread);

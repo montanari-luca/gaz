@@ -134,7 +134,8 @@ pub(crate) fn configure_dwm_dark_mode(
 ) {
     apply_dark_mode(
         windows_build_number,
-        crate::window_frame::chrome_is_dark(appearance),
+        crate::fast::backdrop::chosen_side(hwnd)
+            .unwrap_or_else(|| crate::window_frame::chrome_is_dark(appearance)),
         |attribute, enabled| unsafe {
             DwmSetWindowAttribute(
                 hwnd,

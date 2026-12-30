@@ -20,6 +20,7 @@ use ardia_state::sync_engine::scope::{
 use ardia_state::sync_engine::sync_core::SyncKeys;
 use ardia_state::sync_engine::{Clock, IndexMap, IndexSet, canonical};
 use ardia_state::{BookmarkId, BrowserState, BrowserStore, ProfileId};
+use ardia_sync_protocol::items::shelf::Items;
 use base64::Engine;
 use parking_lot::Mutex;
 use serde_json::{Value, json};
@@ -55,7 +56,7 @@ fn reset_monotonic() {
 fn advance_monotonic(ms: f64) {
     TEST_MONOTONIC_MS.with(|clock| clock.set(clock.get() + ms));
 }
-const ALL_SYNC_TYPES: [&str; 8] = [
+const ALL_SYNC_TYPES: [&str; 9] = [
     "settings",
     "pinned",
     "bookmarks",
@@ -64,6 +65,7 @@ const ALL_SYNC_TYPES: [&str; 8] = [
     "passwords",
     "authenticator",
     "extensions",
+    "pluginData",
 ];
 
 #[derive(Default)]
@@ -1675,6 +1677,14 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
     let a = node("All A");
     let b = node("All B");
     let default = ProfileId::default_profile();
+    let _notes = [&a, &b].map(|node| {
+        let items = Arc::new(Items::new(&node.dir.path().join("items"), "node"));
+        node.engine.share_items(items.clone());
+        let open = items.open("notes-chat", |_| {}).unwrap();
+        let text = node.dir.path().to_string_lossy().into_owned();
+        open.put("one", json!(text), None, 5).unwrap();
+        open
+    });
     pair(&a, &b, folder.path());
     for node in [&a, &b] {
         node.store
@@ -1724,11 +1734,12 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         )
     };
 
-    let expected_app: BTreeSet<String> =
-        ["set:", "share:", "prof:", "pth:", "pta:", "ptab:", "dev:"]
-            .into_iter()
-            .map(str::to_owned)
-            .collect();
+    let expected_app: BTreeSet<String> = [
+        "set:", "share:", "prof:", "pth:", "pta:", "ptab:", "dev:", "item:",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
     let expected_profile: BTreeSet<String> = [
         "tilefold:",
         "pinrow:",
@@ -1742,6 +1753,9 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         "h:",
         "tabs:",
         "send:",
+        "sched:",
+        "drop:",
+        "cmd:",
         "pws:",
         "ext:",
     ]
@@ -1861,6 +1875,10 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
             "dev:REMOTE".into(),
             json!({ "n": "Remote", "k": "mac", "f": ["send"] }),
         ),
+        (
+            "item:notes-chat/two/remote".into(),
+            json!({ "e": ["remote", 1], "k": { "remote": 1 }, "v": "Note 99", "n": "Remote" }),
+        ),
     ];
     let remote_prof: Vec<(String, Value)> = vec![
         ("tilefold:f1".into(), json!({ "f": "folder-1" })),
@@ -1889,6 +1907,18 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         (
             "send:s99".into(),
             json!({ "u": "https://send99.example.com/", "t": "S99", "to": device, "from": "REMOTE", "at": now_ts }),
+        ),
+        (
+            "sched:s99".into(),
+            json!({ "u": "https://sched99.example.com/", "t": "S99", "w": "2099-01-01T06:00", "from": "REMOTE", "at": now_ts }),
+        ),
+        (
+            "drop:00000000-0000-4000-8000-000000000099".into(),
+            json!({ "x": "Text 99", "to": device, "from": "REMOTE", "at": now_ts }),
+        ),
+        (
+            "cmd:00000000-0000-4000-8000-000000000099".into(),
+            json!({ "do": "close", "p": ["https://cmd99.example.com/"], "to": device, "from": "REMOTE", "at": now_ts }),
         ),
         (
             password_key("https://pw99.example.com", "u99"),

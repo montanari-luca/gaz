@@ -40,7 +40,10 @@ impl Gallery {
                     .w(px(124.))
                     .gap(px(space::XS))
                     .child(name)
-                    .child(caption(p, format!("{:.0}% tint", role.opacity() * 100.))),
+                    .child(caption(
+                        p,
+                        format!("{:.0}% tint", role.opacity(look.dark) * 100.),
+                    )),
             );
             for (index, base) in [light, dark, color, light].into_iter().enumerate() {
                 let mut cell = div()
@@ -76,11 +79,11 @@ impl Gallery {
                 }
                 let plate = if look.glass && window.composites_liquid_glass() {
                     if role == GlassRole::Sidebar {
-                        div().bg(role.tint(p.glass_panel_tint))
+                        div().bg(role.tint(p.glass_panel_tint, p.dark))
                     } else {
                         crate::primitives::glass::liquid_glass_shell(
                             radius::badge(),
-                            role.tint(p.glass_panel_tint),
+                            role.tint(p.glass_panel_tint, p.dark),
                         )
                     }
                 } else {

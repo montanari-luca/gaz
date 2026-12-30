@@ -201,6 +201,7 @@ pub struct NtpExtrasLayer {
     emit: Emit,
     host: Arc<dyn UiHost>,
     corner: AnyElement,
+    pick_up: Option<ardia_state::pick_up::PickUp>,
 }
 
 impl NtpExtrasLayer {
@@ -220,6 +221,7 @@ impl NtpExtrasLayer {
             emit: c.emit.clone(),
             host: Arc::clone(c.host),
             corner,
+            pick_up: crate::pick_up::offered(c.host.as_ref(), c.state, &c.window.id),
         }
     }
 }
@@ -784,6 +786,10 @@ impl RenderOnce for NtpExtrasLayer {
         let page_open = state.notes_page;
         let left =
             (self.extras.check_in && !self.incognito).then(|| check_in(&self, &ui, state, now));
+        let pick_up = self.pick_up.as_ref();
+        let pick_up = pick_up.map(|offer| {
+            super::pick_up_card::pick_up_card(offer, left.is_some(), &self.p, &self.emit)
+        });
         state.note_moved_card(self.overlaps.left > 0.0 && left.is_some());
         let opener = {
             let ui = ui.clone();
@@ -827,7 +833,8 @@ impl RenderOnce for NtpExtrasLayer {
                     .bottom_0()
                     .left(px(shift.left))
                     .w(px(self.size.0))
-                    .children(left),
+                    .children(left)
+                    .children(pick_up),
             )
             .child(
                 div()

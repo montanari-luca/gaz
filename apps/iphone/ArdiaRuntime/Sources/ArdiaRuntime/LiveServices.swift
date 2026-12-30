@@ -99,7 +99,8 @@ public final class LiveServices {
         },
         spaces: { [weak sync, weak deckSource] in
           guard let sync else { return SpacesState(sync: .off) }
-          return ViewMapping.spaces(view: sync.view, health: sync.health, currentSpace: deckSource?.snapshot.currentSpaceId)
+          return ViewMapping.spaces(
+            view: sync.view, health: sync.health, onRelay: sync.relayName != nil, currentSpace: deckSource?.snapshot.currentSpaceId)
         },
         privateDownloads: { [weak web, weak model] in
           guard let model, let downloads = web?.downloads else { return [] }
@@ -114,6 +115,11 @@ public final class LiveServices {
     notifications = LiveNotifications(model: model, downloads: web.downloads)
     notifications.stateChanged = { [weak settings] state in settings?.notifications = state }
     settings.notifications = notifications.state
+    notifications.openScheduled = { [weak sync] tap in await sync?.openScheduled(tap) }
+    notifications.receivedText = { [weak sync] key in await sync?.receivedText(key) }
+    notifications.opensByItself = { [weak sync] opening in await sync?.opensByItself(opening) == true }
+    sync.currentSpace = currentSpace
+    sync.onScheduled = { [weak notifications] scheduled in await notifications?.keep(scheduled) }
     clearOnExit = ClearOnLeaving(
       runtime: runtime, model: model, web: web, background: SystemBackgroundWork(),
       forgetsStoredBrowsing: { await Self.forgetStoredBrowsing(isCurrent: $0) })
@@ -146,6 +152,7 @@ public final class LiveServices {
     web.offerCodes(from: authenticator, script: authenticatorFieldScript())
     web.hiddenElements = LiveHiddenElements(runtime: runtime)
     web.sites = sites
+    web.pageWork = PageWorkScripts(unsavedWorkScripts())
     web.configureWebView = { [weak nightShade] webView, isPrivate in
       nightShade?.install(in: webView, host: nil, isPrivate: isPrivate)
     }
@@ -199,7 +206,26 @@ public final class LiveServices {
       model?.refreshTabs()
       notifications?.receivedTabs(notices)
     }
-    OutboxObserver.install { [weak model] in model?.ingestOutbox() }
+    sync.onOpenedScheduled = { [weak self] openings in self?.showOpenedScheduled(openings) }
+    sync.reasonToKeep = { [weak web] id in
+      guard let web else { return .unsaved }
+      return await web.reasonToKeep(tab: id)
+    }
+    sync.onTabNotice = { [weak model, weak web] notice in
+      guard let model else { return }
+      switch notice {
+      case .brought, .closedHere:
+        model.refreshTabs()
+        web?.sync(with: model.tabs)
+      case .closing, .silent, .closed, .kept, .failed: break
+      }
+      model.toasts.show(.tabs(notice))
+    }
+    sync.onParcels = { [weak notifications] notices in notifications?.received(notices) }
+    OutboxObserver.install { [weak model, weak sync] in
+      model?.ingestOutbox()
+      sync?.carryParcels()
+    }
     WidgetRefresh.install()
     Task {
       guard await runtime.openedClient() != nil else { return }
@@ -348,8 +374,25 @@ public final class LiveServices {
     if let known = status.lastKnown, settings.offers.isDefaultBrowser != known { settings.offers.isDefaultBrowser = known }
   }
 
+  private func showOpenedScheduled(_ openings: [String]) {
+    guard let model, let first = openings.first else { return }
+    model.refreshTabs()
+    let title =
+      openings.count == 1 ? String(localized: "Opened a Scheduled Page") : String(localized: "Opened \(openings.count) Scheduled Pages")
+    let runtime = runtime
+    model.toasts.show(
+      Toast(
+        key: "scheduled-opened", title: title, systemImage: "clock",
+        action: Toast.Action(title: String(localized: "Show")) { [weak model] in
+          guard let model, let tab = runtime.client?.tabs.snapshot().open.first(where: { $0.receivedKey == first }) else { return }
+          model.isIncognito = false
+          model.send(.dismissAll)
+          model.selectTab(id: tab.id)
+        }))
+  }
+
   private func writeWidgets(_ view: SyncView?) {
-    var snapshot = ViewMapping.widgetSnapshot(view: view, currentSpace: deckSource.snapshot.currentSpaceId)
+    var snapshot = ViewMapping.widgetSnapshot(view: view, currentSpace: deckSource.snapshot.currentSpaceId, takesFiles: sync.relayName != nil)
     snapshot.recentTabs = recentTabs
     write(snapshot, kinds: nil)
   }

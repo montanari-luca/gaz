@@ -14,6 +14,14 @@ no installer is made. `scripts/gaz/rebrand.json` swaps Ardia's paid runners for 
 private repository's runners have 2 cores, so a pull from Ardia doesn't conflict there. Most of Ardia's other workflows run
 on a timer or on every push to `main`: keep them disabled, or they use up the account's Actions allowance.
 
+Gaz installs into `%LOCALAPPDATA%\Programs\Gaz` and starts from `Gaz.exe`. Its first installers used Ardia's folder, so the
+installer moves such a copy: it installs into the new folder, repoints the shortcuts, pins and login items, then deletes
+from the old folder only the files Gaz put there. It does this only when the uninstall entry of that folder is Gaz's, so an
+Ardia installed beside it stays as it is. These keep Ardia's name on purpose:
+
+- `%LOCALAPPDATA%\Ardia`, the profiles and their keys. Renaming it would move everything a person has in Gaz;
+- `ArdiaApp.dll` and `Ardia.ico`. The prebuilt engine loads the DLL by its name.
+
 Windows comes before Linux, and both share one codebase with the Mac: no fork. The Windows work lives on its
 branch (PR #1116) until the owner merges it. This file is
 the plan and the state of the port. The request is issue #351.
@@ -35,7 +43,7 @@ Logic is written once. Only code that calls the OS is written per platform.
 
 Windows ships the GPUI app: `make-installer.ps1` and `smoke-gpui.ps1` refuse a folder without `ArdiaApp.dll`, so no
 installed build opens the WebUI shell on its own. The WebUI shell this document describes (Chromium's
-`chrome.exe` as `Ardia.exe`, serving the shared desktop UI from `apps/desktop` at `chrome://ardia/`) was removed with
+`chrome.exe` as `Gaz.exe`, serving the shared desktop UI from `apps/desktop` at `chrome://ardia/`) was removed with
 its packaging, installer, `windows-alpha` feed and `windows.yml`; the last tree that had them is `da91d83d26`. The
 Windows engine still builds (x64 on CI's engine workflows, ARM64 on `mini`, `spec/engine/build-windows.md`) from
 `scripts/windows/engine/`, and its native layer, the WebUI host included, stays until the GPUI port decides what it
@@ -61,7 +69,7 @@ mistaken for another device's file.
 
 ## Updates (GPUI)
 
-An installed GPUI build (`unins000.exe` beside `Ardia.exe`, and an `Ardia.build.json` naming this CPU's `gpui` shell)
+An installed GPUI build (`unins000.exe` beside `Gaz.exe`, and an `Ardia.build.json` naming this CPU's `gpui` shell)
 updates itself (`crates/ardia-app/src/windows_updates.rs`, the Windows `UpdateInstaller` adapter of the shared desktop
 lifecycle in `updater/desktop/lifecycle.rs`, wired into `updater/mod.rs` as the Windows platform); a folder
 build or a scratch data folder shows "Updates aren't set up for this build". It checks on the GPUI app's own cadence
@@ -90,7 +98,7 @@ only when one of them blocks a program file. Windows can't close Ardia for it, b
 close. So when a person opens the setup by hand while Ardia runs from that folder, it asks them to quit Ardia first (#15013). It
 doesn't close Ardia's window itself: that loses unsaved text without a question (#14416). When an update from inside Ardia stops, it opens Ardia again on the version it had, unless Windows
 is shutting down or Ardia's main process still runs from that folder, which it asks Windows (WMI) (#14181). Before it replaces a file, every install
-unpacks `Ardia.exe`, `ArdiaApp.dll`, `chrome_elf.dll` and `chrome.dll` to its temporary folder and opens each as an image
+unpacks `Gaz.exe`, `ArdiaApp.dll`, `chrome_elf.dll` and `chrome.dll` to its temporary folder and opens each as an image
 section (`CreateFileMappingW` with `SEC_IMAGE`), which runs no code. If that fails with an app-control error (4551 and its
 siblings), nothing is changed, and an update starts the installed Ardia again unless Windows is shutting down. Files setup can't
 unpack stop it the same way; any other error lets the install go on. An app-control block, found by setup or when Windows
@@ -107,7 +115,7 @@ workflow's `windows-sign` job signs the feed and `publish.sh` uploads it (the re
 ## The engine in the app
 
 The engine is Chromium's own browser, built for Windows with our patches (`spec/engine/build-windows.md`). The product
-is one folder: Chromium's launcher as `Ardia.exe`, `chrome.dll` and the engine's files, the shared desktop UI as
+is one folder: Chromium's launcher as `Gaz.exe`, `chrome.dll` and the engine's files, the shared desktop UI as
 `ardia-ui\` (`pnpm -C apps/desktop build:win`, served from `chrome://ardia/`), `ardia-webui-migrate.exe`,
 `ardia-update-verify.exe` with the pinned `windows-update.pem`, and `Ardia.build.json`. `scripts/windows/assemble-webui.ps1`
 puts an engine and that UI build together and gives the launcher Ardia's icon and name ("Packaging, installing and
@@ -320,7 +328,7 @@ The bullets below that name the React Native app describe what it did, for an up
     never a path.
   - Self-check (`appSystem.ts`, `sampleMinidump.ts`): the inert-calls check asks for reports newer than tomorrow and
     expects none; two more write a GPU-process dump (access violation in `nvoglv64.dll`, uptime 3 s, an engine
-    version) and a browser dump (stack buffer overrun in `Ardia.exe`, an app version) and read each back through
+    version) and a browser dump (stack buffer overrun in `Gaz.exe`, an app version) and read each back through
     `crashReports(0)`. `windowsCrashReports.test.mjs` compiles the same parser with the system C++ compiler and
     checks the dumps the self-check builds, plus damaged, oversized, simulated and hostile ones.
 - A window closed while minimized keeps its restored place and size for the next launch (the frame event's restored
@@ -347,15 +355,15 @@ The bullets below that name the React Native app describe what it did, for an up
 - Ardia is a browser Windows knows about once installed: the installer writes the per-user registration Chromium's
   own `ShellUtil` would, unsuffixed (`ArdiaHTM` and, for PDFs, `ArdiaPDF` are Chromium's ProgIDs for this install mode), plus `ArdiaOTP` for `otpauth:` and
   `otpauth-migration:` links: the ProgIDs, whose open
-  command is `"<app>\Ardia.exe" --single-argument %1` (the form the first-launch and relaunch paths read as one
+  command is `"<app>\Gaz.exe" --single-argument %1` (the form the first-launch and relaunch paths read as one
   address), `StartMenuInternet\Ardia` with Capabilities for http, https, otpauth, otpauth-migration and `.htm .html .pdf .shtml .svg .webp .xht .xhtml`,
   `RegisteredApplications\Ardia`, and `OpenWithProgids` entries, all in HKCU, all removed by the uninstaller. The
   installer does it, not the engine: Chromium registers itself only from its own installer or its settings page, and
   Ardia ships neither. `installer-check.ps1` checks every key after install and that none is left after uninstall.
 - Windows 10 and 11 don't let an app make itself the default browser. `setAsDefaultBrowser` opens Default apps
-  (Ardia's own page, `ms-settings:defaultapps?registeredAppUser=Ardia`, on Windows 11 when this Ardia.exe is the one
+  (Ardia's own page, `ms-settings:defaultapps?registeredAppUser=Ardia`, on Windows 11 when this Gaz.exe is the one
   registered; the general page otherwise) and answers false. `isDefaultBrowser` is true when the user's choice for
-  http and https is `ArdiaHTM` and that ProgID opens this Ardia.exe. The choice is what the shell resolves
+  http and https is `ArdiaHTM` and that ProgID opens this Gaz.exe. The choice is what the shell resolves
   (`AssocQueryString`), then the registry: Windows 11 builds since 2025 write it to `UserChoiceLatest\ProgId` and
   leave the old `UserChoice` on the previous browser, so reading `UserChoice` alone says Edge after the user chose Ardia;
   `ArdiaSystem.defaultBrowserState` returns the parts. Settings › General reads it again whenever an Ardia window
@@ -592,7 +600,7 @@ A test instance needs all of:
 - that folder and its `Chromium` folder, compared by their final paths on a local volume (junctions, `subst` drives and
   8.3 names resolved), are not, inside or around the real profile folders (`%LOCALAPPDATA%\Ardia WebUI`, and the
   React Native app's `%LOCALAPPDATA%\Ardia` and `%APPDATA%\Ardia` an upgraded install may still hold);
-- a test build: an `Ardia.test-build` file beside `Ardia.exe`.
+- a test build: an `Ardia.test-build` file beside `Gaz.exe`.
 
 Windows builds are not signed yet, and the alpha publishes the exact installer CI built and tested, so no build flag
 can tell a published build from a tested one. The marker does instead: CI's tour step writes it into a copy of the
@@ -648,7 +656,7 @@ The engine applies the same decision to its own switches (`main.cc` `DecideTestG
 
 What the marker does and doesn't protect: it marks a build CI tests, and only a build with it honours any of the above.
 The gate keeps test powers off the real profile's folder for an unmodified shipped build; it is not a boundary against
-someone who can write the app folder (who can add the marker, or replace `Ardia.exe` or `chrome.dll`) or who can
+someone who can write the app folder (who can add the marker, or replace `Gaz.exe` or `chrome.dll`) or who can
 already read the real profile. For example, in a marker build a scratch folder whose `Default` profile folder is a
 junction to the real profile's passes the gate; that gives nothing beyond copying the real profile into a scratch
 folder, which a test instance is allowed to open.

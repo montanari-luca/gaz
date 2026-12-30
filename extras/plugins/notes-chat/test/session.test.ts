@@ -249,36 +249,38 @@ test("a stopped or cut-off note is never written", async () => {
 
 test("notes and chats are saved, and a failed save is retried and shown", async () => {
   const note = make("note", "", "");
+  const saved = () => host.items.get(note.id)?.value;
   putText(note, "First");
-  await until("the note is on disk", () => host.files.get(`${note.id}.md`) === "First");
-  host.failWrites = 1;
+  await until("the note is on disk", () => saved()?.text === "First");
+  host.failItems = 1;
   putText(note, "Second");
   await until("the problem shows", () => saveProblem() !== "");
   assert.match(saveProblem(), /disk is full/);
-  await until("the note is on disk", () => host.files.get(`${note.id}.md`) === "Second");
+  await until("the note is on disk", () => saved()?.text === "Second");
   await until("the problem goes", () => saveProblem() === "");
   rename(note, "Named");
-  await until("the title is saved", () => JSON.stringify(host.storage.get("index")).includes("Named"));
+  await until("the title is saved", () => saved()?.title === "Named");
+  const chat = make("chat", "Asked", "{}");
+  await until("the chat is on disk", () => host.files.get(`${chat.id}.json`) === "{}");
+  await until("the list is saved", () => JSON.stringify(host.storage.get("index")).includes("Asked"));
 });
 
 test("a deleted note is gone and doesn't come back", async () => {
   const note = make("note", "Bye", "text");
-  await until("the note is on disk", () => host.files.has(`${note.id}.md`));
+  await until("the note is on disk", () => host.items.has(note.id));
   putText(note, "text 2");
   forget(note.id);
   await remove(note);
   const later = make("note", "Later", "saved after it");
-  await until("a later note is on disk", () => host.files.has(`${later.id}.md`));
-  await until("the list is saved", () => JSON.stringify(host.storage.get("index")).includes(`"${later.id}"`));
-  assert.equal(host.files.has(`${note.id}.md`), false);
+  await until("a later note is on disk", () => host.items.has(later.id));
+  assert.equal(host.items.get(note.id).value, null);
   assert.equal(entries("note").includes(note), false);
-  assert.ok(!JSON.stringify(host.storage.get("index")).includes(`"${note.id}"`));
 });
 
 test("the Add menu's commands open a page beside the tab", async () => {
   host.fired.ring({ command: "notes-chat.new-note", windowId: "w7" });
   await until("a note opens", () => host.opened.length === 1);
-  assert.match(host.opened[0].url, /note-\d+$/);
+  assert.match(host.opened[0].url, /\/note-[a-z0-9]+$/);
   assert.deepEqual(host.opened[0].options, { windowId: "w7", split: "right" });
   assert.deepEqual(host.slots.at(-1).view, "src/note.tsx");
   await until("its tab is named", () => host.labels.some((label) => label.tab === "t99" && label.title === "Untitled Note" && label.icon === "symbol:note.text"));

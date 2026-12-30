@@ -136,6 +136,9 @@ ardia call bookmarks.search -p query=recipes -p limit:=10 --json
 # Which link-routing rule would take a link?
 ardia call airTraffic.test -p url=https://github.com/ardia-browser/ardia --json
 
+# Send a tab to every device that sync lists
+ardia call sync.sendTab -p tab=tab-1 -p device=all
+
 # Pause whatever is playing in a tab
 ardia methods media.control       # check the actions it takes first
 ```

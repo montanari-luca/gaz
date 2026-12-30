@@ -31,6 +31,7 @@ let package = Package(
     .testTarget(
       name: "ArdiaRuntimeTests",
       dependencies: ["ArdiaRuntime", .product(name: "ArdiaCoreKit", package: "mobile-core"), .product(name: "ArdiaEnclave", package: "Enclave"), .product(name: "ArdiaTestSupport", package: "ArdiaUI")] + ui.map { .product(name: $0, package: "ArdiaUI") },
+      resources: [.copy("ts-folder")],
       swiftSettings: strict
     ),
   ]

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use ardia_state::sync_engine::sync_core::SyncKeys;
 use serde_json::{Map, Value};
 
-use crate::{CYCLE_MS, FOLDER_WATCH_DEBOUNCE_MS};
+use crate::{CYCLE_MS, FOLDER_WATCH_DEBOUNCE_MS, RELAYED_CYCLE_MS};
 
 const LEGACY_PREFIX: &str = "pw:";
 const LEGACY_MARKER: &[u8] = b"\"pw:";
@@ -41,6 +41,22 @@ pub(crate) enum NextStep {
     Wait(Option<Instant>),
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum UsualWait {
+    #[default]
+    Unheard,
+    HearsRelay,
+}
+
+impl UsualWait {
+    fn duration(self) -> Duration {
+        Duration::from_millis(match self {
+            Self::Unheard => CYCLE_MS,
+            Self::HearsRelay => RELAYED_CYCLE_MS,
+        })
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Schedule {
     pub(crate) due: Option<Instant>,
@@ -48,6 +64,7 @@ pub(crate) struct Schedule {
     pub(crate) force_passwords: bool,
     pub(crate) stop: bool,
     pub(crate) running: bool,
+    usual_wait: UsualWait,
     look_due: Option<Instant>,
     changed: Changed,
     #[cfg(any(test, feature = "test-hooks"))]
@@ -110,12 +127,30 @@ impl Schedule {
         }
         let next_due = match next_wake {
             NextWake::Immediate => Some(now),
-            NextWake::None => (schedule_default && self.due.is_none())
-                .then(|| now + Duration::from_millis(CYCLE_MS)),
+            NextWake::None => {
+                (schedule_default && self.due.is_none()).then(|| now + self.usual_wait.duration())
+            }
         };
         if let Some(due) = next_due {
             self.due = Some(self.due.map_or(due, |known| known.min(due)));
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hears_relay(&self) -> bool {
+        self.usual_wait == UsualWait::HearsRelay
+    }
+
+    pub(crate) fn hear_from_relay(&mut self, connected: bool) {
+        if self.usual_wait == UsualWait::HearsRelay && !connected {
+            let due = self.now() + UsualWait::Unheard.duration();
+            self.due = self.due.map(|known| known.min(due));
+        }
+        self.usual_wait = if connected {
+            UsualWait::HearsRelay
+        } else {
+            UsualWait::Unheard
+        };
     }
 
     pub(crate) fn note_folder_changed(&mut self, now: Instant, paths: &[String]) -> bool {

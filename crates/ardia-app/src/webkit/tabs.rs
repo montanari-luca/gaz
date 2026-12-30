@@ -38,12 +38,7 @@ mod sleep;
 pub use back::confirm_for_back;
 use back::{LeftPages, MoveKey};
 
-pub const UNSAVED_WORK: &str = r#"(() => {
-  const fields = Array.from(document.querySelectorAll("input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]), textarea, select"));
-  const changed = (f) => f.type === "checkbox" || f.type === "radio" ? f.checked !== f.defaultChecked : f.tagName === "SELECT" ? Array.from(f.options).some((o) => o.selected !== o.defaultSelected) : f.value !== f.defaultValue;
-  const editing = document.activeElement && document.activeElement.isContentEditable;
-  return fields.some(changed) || !!editing;
-})()"#;
+pub use ardia_state::tab_commands::UNSAVED_WORK;
 
 pub const UNSAVED_DEADLINE: Duration = Duration::from_millis(1500);
 pub const SITE_MOVE_SPACING: Duration = Duration::from_millis(engines::SITE_MOVE_SPACING_MS);
@@ -1969,12 +1964,20 @@ impl AppCoordinator {
     }
 
     fn has_unsaved_work(&self, tab: &TabId) -> LocalBoxFuture<'static, bool> {
-        if !page::has(tab) && self.engine_tab(tab).is_none() {
+        self.unsaved_work_or(tab, false)
+    }
+
+    pub(crate) fn may_lose_work(&self, tab: &TabId) -> LocalBoxFuture<'static, bool> {
+        self.unsaved_work_or(tab, true)
+    }
+
+    fn unsaved_work_or(&self, tab: &TabId, unanswered: bool) -> LocalBoxFuture<'static, bool> {
+        if !self.has_loaded_page(tab) {
             return futures::future::ready(false).boxed_local();
         }
         let body = format!("post(\"result\", JSON.stringify({UNSAVED_WORK}))");
         self.evaluate_page_within(tab, &body, UNSAVED_DEADLINE)
-            .map(|answer| answer.and_then(|v| v.as_bool()).unwrap_or(false))
+            .map(move |answer| answer.and_then(|v| v.as_bool()).unwrap_or(unanswered))
             .boxed_local()
     }
 

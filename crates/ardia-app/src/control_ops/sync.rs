@@ -12,7 +12,10 @@ use super::table::{Done, SocketMethod, method};
 use super::targets::Serving;
 use crate::coordinator::AppCoordinator;
 use crate::ipc::ControlError;
-use crate::sync_engine::ui_bridge;
+use crate::sync_engine::{sending, ui_bridge};
+
+mod send_to;
+use send_to::Sending;
 
 const ACKNOWLEDGED: Duration = Duration::from_secs(15);
 const ACKNOWLEDGED_ANSWER: Duration = Duration::from_secs(20);
@@ -357,21 +360,21 @@ fn devices(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError>
 
 fn send_tab(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
     let checked = sendable(c, &p);
-    let (tab, url, device) = or_done!(checked, done);
-    let device_id = device["id"].as_str().unwrap_or_default().to_owned();
-    let queued = ui_bridge::send_tab(c, tab, device_id, url, still_wanted(c, connection));
+    let (tab, url, sending) = or_done!(checked, done);
+    let queued = sending::queue_tab(c, tab, sending.to(), url, still_wanted(c, connection));
     later(c, done, async move {
-        if !queued.await.unwrap_or(false) {
+        let queued = queued.await.unwrap_or_default();
+        if queued.is_empty() {
             return Err(didnt("the tab wasn't queued for the device."));
         }
-        Ok(json!({ "ok": true, "device": device }))
+        Ok(sending.answer(&queued))
     });
 }
 
 fn sendable(
     c: &AppCoordinator,
     p: &Value,
-) -> Result<(ardia_state::TabId, String, Value), ControlError> {
+) -> Result<(ardia_state::TabId, String, Sending), ControlError> {
     let s = writable(c, "sending a tab")?;
     let t = tab_of(&now(c), p.get("tab"))?;
     let lower = t.url.to_ascii_lowercase();
@@ -380,16 +383,14 @@ fn sendable(
             "Only http and https pages can be sent to another device.",
         ));
     }
-    let device = targets_of(&s, &t.profile_id)
-        .into_iter()
-        .find(|d| d.get("id") == p.get("device"));
-    let Some(device) = device else {
+    let sending = Sending::chosen(targets_of(&s, &t.profile_id), p.get("device"));
+    let Some(sending) = sending else {
         return Err(no_window(format!(
             "There's no device {} that takes tabs from this profile (sync.devices lists them).",
             super::kit::shown(p.get("device"))
         )));
     };
-    Ok((t.id.clone(), t.url.clone(), device))
+    Ok((t.id.clone(), t.url.clone(), sending))
 }
 const ADDING: &str = "adding a profile from your other devices";
 const REMOVING: &str = "removing a profile from sync";
@@ -592,7 +593,7 @@ pub const METHODS: &[SocketMethod] = &[
         "sync.setType", true, Later(set_type) wait Some(ACKNOWLEDGED_ANSWER), "{status, types, profiles, …}",
         "Choose whether a kind of data syncs, as the checklist in Settings › General does",
         schema::obj(json!({
-            "type": schema::one_of(&["bookmarks", "history", "tabs", "pinned", "passwords", "extensions", "settings"], "The kind of data"),
+            "type": schema::one_of(&["bookmarks", "history", "tabs", "pinned", "passwords", "extensions", "settings", "pluginData"], "The kind of data"),
             "on": schema::bool("On or off")
         }), &["type", "on"])
     },
@@ -622,11 +623,11 @@ pub const METHODS: &[SocketMethod] = &[
         schema::optional_profile()
     },
     method! {
-        "sync.sendTab", true, Later(send_tab) wait Some(ACKNOWLEDGED_ANSWER), "{ok, device}",
-        "Send a tab to another device, as the tab menu's Send to Device does",
+        "sync.sendTab", true, Later(send_tab) wait Some(ACKNOWLEDGED_ANSWER), "{ok, device} | {ok, devices}",
+        "Send a tab to another device, or to all of them, as the tab menu's Send to Device does",
         schema::obj(json!({
             "tab": schema::tab(),
-            "device": schema::id("A device id from sync.devices")
+            "device": schema::id("A device id from sync.devices, or \"all\" for every device it lists")
         }), &["tab", "device"])
     },
 ];

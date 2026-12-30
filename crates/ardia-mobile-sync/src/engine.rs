@@ -1,21 +1,27 @@
 mod actions;
 mod host;
 mod journal;
+mod local;
+mod moving;
+mod parcels;
 
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
-use crate::companion::{Companion, CompanionError, CycleInput, LoadInput, View};
+use crate::companion::{
+    Abilities, CommandAnswers, Companion, CompanionError, CycleInput, DeviceCommand, LoadInput,
+    View,
+};
 use crate::error::SyncError;
 use crate::folder::SyncFolder;
 use crate::host::ChainStatus;
 use crate::keys::{SyncKeys, is_tag};
 use crate::store::{LocalFile, LocalStore};
 use crate::vault::{Limits, Vault};
-use actions::saved;
 use ardia_authenticator::sync::SyncedVault;
 use ardia_sync_merge::clocks::{ClockSource, Clocks};
 use ardia_sync_merge::{Millis, TransportError};
-use host::{EngineHost, SealedRead, read_fresh, read_sealed, write_sealed};
+use ardia_sync_protocol::drops::shelf::Shelf;
+use host::{EngineHost, SealedRead, read_fresh, read_sealed};
 use journal::Origin;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -27,6 +33,11 @@ use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 pub use journal::{JournalEntry, SyncJournal};
+pub use local::{LocalBrowsing, LocalTabRecord, LocalVisitRecord};
+pub use parcels::{
+    ArrivedText, Carrier, CarryNotice, CarryWatcher, Enclosure, ParcelToSend, ProfileParcels,
+    ReceivedFile,
+};
 
 pub type IdSource = Arc<dyn Fn() -> Result<String, SyncError> + Send + Sync>;
 
@@ -36,6 +47,8 @@ pub struct EngineOptions {
     pub chain_seen: bool,
     pub clocks: ClockSource,
     pub file_ids: IdSource,
+    pub shelf: Option<Arc<Shelf>>,
+    pub answers: Option<Arc<dyn CommandAnswers>>,
 }
 
 impl Default for EngineOptions {
@@ -45,6 +58,8 @@ impl Default for EngineOptions {
             chain_seen: false,
             clocks: Arc::new(Clocks::read),
             file_ids: Arc::new(crate::keys::new_device_id),
+            shelf: None,
+            answers: None,
         }
     }
 }
@@ -61,30 +76,6 @@ pub enum FolderCheck {
     Mismatch,
     NoSyncData,
     Unavailable,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalTabRecord {
-    pub url: String,
-    pub title: String,
-    pub last_active_ms: i64,
-    pub profile_sync_id: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalVisitRecord {
-    pub url: String,
-    pub title: String,
-    pub visited_at_ms: Vec<i64>,
-    pub profile_sync_id: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct LocalBrowsing {
-    pub device_name: String,
-    pub tabs: Option<Vec<LocalTabRecord>>,
-    pub visits: Option<Vec<LocalVisitRecord>>,
-    pub fetched_due: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -127,6 +118,9 @@ pub struct CycleOutcome {
     pub received: Vec<ReceivedTab>,
     pub history_removed: Vec<HistoryRemoval>,
     pub visits_due: Vec<String>,
+    pub texts: Vec<ArrivedText>,
+    pub unsent: Vec<CarryNotice>,
+    pub told: Vec<DeviceCommand>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -141,12 +135,39 @@ impl CycleOutcome {
             received: Vec::new(),
             history_removed: Vec::new(),
             visits_due: Vec::new(),
+            texts: Vec::new(),
+            unsent: Vec::new(),
+            told: Vec::new(),
             pending: 0,
             published: 0,
             changed: 0,
             chain_seen,
         }
     }
+}
+
+fn local_tabs(tabs: &[LocalTabRecord]) -> Vec<LocalTab> {
+    tabs.iter()
+        .map(|t| LocalTab {
+            u: t.url.clone(),
+            t: t.title.clone(),
+            at: float(t.last_active_ms),
+            p: t.profile_sync_id.clone(),
+            used: t.used_at_ms,
+        })
+        .collect()
+}
+
+fn local_visits(visits: &[LocalVisitRecord]) -> Vec<LocalVisit> {
+    visits
+        .iter()
+        .map(|v| LocalVisit {
+            u: v.url.clone(),
+            t: v.title.clone(),
+            vt: v.visited_at_ms.iter().map(|t| float(*t)).collect(),
+            p: v.profile_sync_id.clone(),
+        })
+        .collect()
 }
 
 static LIVE: LazyLock<Mutex<HashMap<String, u64>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -312,6 +333,12 @@ impl SyncEngine {
             timed_out: Cell::new(false),
             file_ids: &self.options.file_ids,
             clocks: &self.options.clocks,
+            texts: self
+                .options
+                .shelf
+                .as_ref()
+                .map(|shelf| shelf.texts(self.keys.core())),
+            answers: self.options.answers.as_deref(),
         };
         let out = body(&mut self.companion, &host, now);
         (out, host.timed_out.get())
@@ -423,36 +450,24 @@ impl SyncEngine {
             return Err(SyncError::Cancelled);
         }
         self.load()?;
+        self.folder.start_a_check();
         let input = CycleInput {
             name: local.device_name.clone(),
             now: None,
             retiring,
-            tabs: local.tabs.as_ref().map(|tabs| {
-                tabs.iter()
-                    .map(|t| LocalTab {
-                        u: t.url.clone(),
-                        t: t.title.clone(),
-                        at: float(t.last_active_ms),
-                        p: t.profile_sync_id.clone(),
-                    })
-                    .collect()
-            }),
-            visits: local.visits.as_ref().map(|visits| {
-                visits
-                    .iter()
-                    .map(|v| LocalVisit {
-                        u: v.url.clone(),
-                        t: v.title.clone(),
-                        vt: v.visited_at_ms.iter().map(|t| float(*t)).collect(),
-                        p: v.profile_sync_id.clone(),
-                    })
-                    .collect()
-            }),
+            tabs: local.tabs.as_deref().map(local_tabs),
+            visits: local.visits.as_deref().map(local_visits),
             fetched_due: {
                 let mut due = local.fetched_due.clone();
                 due.sort();
                 due
             },
+            can: Abilities {
+                opens_schedules: local.can.opens_schedules,
+                takes_drops: local.can.takes_drops && self.options.shelf.is_some(),
+                takes_commands: local.can.takes_commands && self.options.answers.is_some(),
+            },
+            tells_use: local.tells_use,
         };
         let (result, timed_out) = self.with_host(|companion, host, now| {
             companion.cycle(&input, host, now).map(|out| (out, now))
@@ -462,6 +477,7 @@ impl SyncEngine {
             Err(CompanionError::Sync(TransportError::Cancelled)) => {
                 return Err(SyncError::Cancelled);
             }
+            Err(CompanionError::NotKept) => return Err(SyncError::CouldNotSave),
             Err(_) if timed_out => return Ok(CycleOutcome::offline(self.chain_seen.get())),
             Err(e) => return Err(SyncError::Sync(e.to_string())),
         };
@@ -469,17 +485,6 @@ impl SyncEngine {
             view,
             synced_at_ms: Some(now),
         });
-        if let Some(snapshot) = &snapshot {
-            let written = serde_json::to_vec(snapshot)
-                .map_err(|e| SyncError::Sync(e.to_string()))
-                .and_then(|json| {
-                    write_sealed(self.store.as_ref(), &self.keys, LocalFile::Snapshot, &json)
-                });
-            if written.is_err() {
-                self.companion.forget_view();
-                return Err(SyncError::CouldNotSave);
-            }
-        }
         Ok(CycleOutcome {
             status: output.status,
             snapshot,
@@ -506,6 +511,9 @@ impl SyncEngine {
                 })
                 .collect(),
             visits_due: output.visits_due,
+            texts: self.told_texts(&output.texts),
+            unsent: output.unsent.into_iter().map(CarryNotice::from).collect(),
+            told: output.told,
             pending: output.pending,
             published: output.published as u64,
             changed: output.changed as u64,
@@ -525,23 +533,6 @@ impl SyncEngine {
                 }),
             SealedRead::Unreadable | SealedRead::Failed => CachedSnapshot::Unreadable,
         }
-    }
-
-    pub fn change_folder(
-        &mut self,
-        folder: Arc<dyn SyncFolder>,
-        folder_identity: &str,
-    ) -> Result<(), SyncError> {
-        self.check_live()?;
-        self.load()?;
-        let identity = folder_identity.to_owned();
-        let (result, _) = self
-            .with_host(|companion, host, now| companion.change_folder(Some(identity), host, now));
-        saved(result)?;
-        self.folder = folder;
-        folder_identity.clone_into(&mut self.folder_identity);
-        self.chain_seen.set(false);
-        Ok(())
     }
 
     pub fn forget_view(&mut self) {
@@ -580,6 +571,9 @@ impl SyncEngine {
             self.store.remove(file).ok();
         }
         *self.journal.borrow_mut() = SyncJournal::default();
+        if let Some(shelf) = &self.options.shelf {
+            shelf.clear();
+        }
     }
 
     pub fn set_aside(&mut self, reason: &str) {

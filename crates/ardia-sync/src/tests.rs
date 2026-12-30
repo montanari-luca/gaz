@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -10,7 +10,7 @@ use ardia_state::ids::IdGen;
 use ardia_state::model::TabPin;
 use ardia_state::persistence::session::{LoadOptions, SessionData};
 use ardia_state::settings::SettingsPatch;
-use ardia_state::sync_api::{FolderRecreateResult, PhraseProblem, RemoteTab, SyncState};
+use ardia_state::sync_api::{FolderRecreateResult, PhraseProblem, RemoteTab, SendTo, SyncState};
 use ardia_state::sync_engine::sync_core::{SyncKeys, vault as core_vault};
 use ardia_state::windows::WindowKind;
 use ardia_state::{BrowserState, BrowserStore, ProfileId, TabId, WindowId};
@@ -18,6 +18,8 @@ use serde_json::Value;
 use tempfile::{TempDir, tempdir};
 
 use super::adapters::DeviceDetails;
+use super::adapters::tabs::SentPage;
+use super::host::MainThread;
 use super::keys::{FileKeyStore, KeyStore};
 use super::store::{Durable, RealFs};
 use super::vault::{PlainFolders, Ubiquity, Vault};
@@ -55,6 +57,17 @@ pub(super) fn engine_on(
     keys: Box<dyn KeyStore>,
     name: &str,
 ) -> Arc<SyncEngine> {
+    engine_with_main(dir, store, None, fs, keys, name)
+}
+
+fn engine_with_main(
+    dir: &Path,
+    store: Arc<BrowserStore>,
+    main: Option<Weak<dyn MainThread>>,
+    fs: Arc<dyn Durable>,
+    keys: Box<dyn KeyStore>,
+    name: &str,
+) -> Arc<SyncEngine> {
     let d = DeviceDetails {
         version: Some("0.3.0".into()),
         os: Some("macOS 26.1".into()),
@@ -63,7 +76,7 @@ pub(super) fn engine_on(
         dir,
         true,
         store,
-        None,
+        main,
         keys,
         Arc::new(PlainFolders),
         name.to_owned(),
@@ -110,6 +123,24 @@ pub(super) fn mac_with_fs(name: &str, fs: Arc<dyn Durable>) -> Mac {
     }
 }
 
+pub(super) fn mac_with_main(
+    name: &str,
+    main: impl FnOnce(&Arc<BrowserStore>) -> Weak<dyn MainThread>,
+) -> Mac {
+    let _quiet = ardia_telemetry::test_client::quiet_unless_counting();
+    let (data, store) = (tmp(), fresh_store(name));
+    let main = Some(main(&store));
+    let keys = Box::new(FileKeyStore::new(data.path()));
+    let fs = Arc::new(RealFs);
+    Mac {
+        engine: engine_with_main(data.path(), store.clone(), main, fs, keys, name),
+        store,
+        data,
+        name: name.to_owned(),
+        _quiet,
+    }
+}
+
 pub(super) fn mac(name: &str) -> Mac {
     mac_with_fs(name, Arc::new(RealFs))
 }
@@ -122,7 +153,7 @@ fn vault_at(folder: &Path, seed: u8) -> (Arc<SyncKeys>, Vault) {
     )
 }
 
-fn add_tab(m: &Mac, url: &str) -> TabId {
+pub(super) fn add_tab(m: &Mac, url: &str) -> TabId {
     let win = open_win(&m.store, &ProfileId::new("default"), Some(url));
     m.store.snapshot().windows[&win].tab_ids[0].clone()
 }
@@ -153,7 +184,7 @@ fn wait_until(cond: impl Fn() -> bool, msg: &str) {
     }
 }
 
-fn cycle(macs: &[&Mac]) {
+pub(super) fn cycle(macs: &[&Mac]) {
     for m in macs {
         m.engine.run_cycle_now(false, false);
     }
@@ -184,7 +215,7 @@ fn chain_of(m: &Mac, folder: &Path) -> PathBuf {
     folder.join(SyncKeys::new(&*entropy).chain_tag())
 }
 
-fn paired() -> (TempDir, Mac, Mac) {
+pub(super) fn paired() -> (TempDir, Mac, Mac) {
     let (an, bn) = ("Ann’s MacBook Pro", "Office Mac mini");
     let (folder, a, b) = (tmp(), mac(an), mac(bn));
     let path = pstr(folder.path());
@@ -1121,22 +1152,37 @@ fn a_send_checks_its_request_and_its_page_only_once_it_holds_the_document() {
     let (_f, a, b) = paired();
     let (e, b_id, url) = (&a.engine, b.dev_id(), "https://example.com/checked");
     let tab = add_tab(&a, url);
-    assert!(!e.send_tab_if(&tab, &b_id, Some("https://example.com/before"), || true));
+    let to = SendTo::Device(b_id.clone());
+    let nothing: Vec<String> = Vec::new();
+    let page = SentPage::of(&a.store.snapshot(), &tab).unwrap();
+    let before = SentPage {
+        url: "https://example.com/before".into(),
+        ..page.clone()
+    };
+    assert_eq!(
+        e.send_page_if(&before, &to, Some(&tab), || true),
+        nothing,
+        "the tab has moved on from the page that was checked"
+    );
 
     let wanted = Arc::new(AtomicBool::new(true));
     let held = e.doc.lock();
-    let (ec, asked, tid, dev) = (e.clone(), wanted.clone(), tab.clone(), b_id.clone());
+    let (ec, asked, tid, dev) = (e.clone(), wanted.clone(), tab.clone(), to.clone());
+    let checked = page.clone();
     let sending = thread::spawn(move || {
-        ec.send_tab_if(&tid, &dev, Some(url), move || asked.load(Ordering::Acquire))
+        ec.send_page_if(&checked, &dev, Some(&tid), move || {
+            asked.load(Ordering::Acquire)
+        })
     });
     wait_until(|| e.inner.try_lock().is_none(), "send lock");
     assert!(!sending.is_finished());
     wanted.store(false, Ordering::Release);
     drop(held);
-    assert!(!sending.join().unwrap());
+    assert_eq!(sending.join().unwrap(), nothing);
 
     let doc = e.doc.clone();
-    assert!(e.send_tab_if(&tab, &b_id, Some(url), || doc.try_lock().is_none()));
+    let sent = e.send_page_if(&page, &to, Some(&tab), || doc.try_lock().is_none());
+    assert_eq!(sent, vec![b_id]);
 }
 
 #[test]

@@ -36,7 +36,11 @@ public nonisolated enum ShareInputLoader {
     return await withCheckedContinuation { continuation in
       gather.start(continuation)
       for (index, provider) in providers.enumerated() {
-        loadOne(provider) { gather.put($0, at: index) }
+        if let name = ParcelLoader.fileName(of: provider) {
+          gather.put(.file(name: name, provider: index), at: index)
+        } else {
+          loadOne(provider) { gather.put($0, at: index) }
+        }
       }
     }
   }

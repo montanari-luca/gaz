@@ -416,6 +416,55 @@ struct SearchQueryTests {
     #expect(incognito.showsIncognitoCaption)
   }
 
+  @Test(arguments: [0, 2, 8])
+  func `a page to continue comes last and changes neither Go nor the arrows nor the other rows`(searches: Int) async {
+    let page = PageToContinue(device: "Mac", isPhone: false, url: "https://story.example/", title: "A story")
+    let without = OmniboxIdle(recentSearches: (0..<searches).map { "search \($0)" })
+    var with = without
+    with.continued = page
+    let (plain, query) = (makeQuery(omnibox: FakeOmnibox(idle: without)), makeQuery(omnibox: FakeOmnibox(idle: with)))
+    await plain.start()
+    await query.start()
+    #expect(query.rows.dropLast() == plain.rows[...])
+    #expect(query.rows.last?.title == "A story" && query.rows.last?.detail == "Continue from Mac")
+    #expect(query.commitTyped() == .nothing)
+    for _ in 0..<12 {
+      plain.moveHighlight(up: true)
+      query.moveHighlight(up: true)
+      if searches > 0 { #expect(query.highlighted == plain.highlighted) }
+    }
+    #expect(query.highlighted == (searches == 0 ? 0 : plain.rows.count - 1))
+    query.update("a")
+    #expect(!query.rows.contains { $0.isContinued }, "only while nothing is typed")
+  }
+
+  @Test func `a page to continue is listed once, never in incognito, and shows its open tab`() async {
+    var page = PageToContinue(device: "Mac", isPhone: false, url: "https://story.example/", title: "")
+    let rows = { (idle: OmniboxIdle, incognito: Bool) in
+      let query = self.makeQuery(omnibox: FakeOmnibox(idle: idle), incognito: incognito)
+      await query.start()
+      return (query, query.rows)
+    }
+    var idle = OmniboxIdle(macTabs: [OmniboxMacTab(url: page.url, title: "A story", device: "Mac")])
+    idle.continued = page
+    let listed = await rows(idle, false).1
+    #expect(listed.count == 1 && !listed[0].isContinued)
+    idle.macTabs = []
+    #expect(await rows(idle, true).1.isEmpty)
+    let (query, shown) = await rows(idle, false)
+    let opened = shown.first.map { query.commit($0) }
+    guard case .open(let url, incognito: false) = opened else {
+      Issue.record("it opens")
+      return
+    }
+    #expect(url.url == page.url && shown.count == 1)
+    page.tabID = "t7"
+    idle.continued = page
+    let (again, open) = await rows(idle, false)
+    let outcome = open.first.map { again.commit($0) }
+    #expect(outcome == .switchTab(id: "t7"))
+  }
+
   @Test func `idle rows stop at five with the current page lowest`() async {
     let idle = OmniboxIdle(recentSearches: (1...8).map { "search \($0)" })
     let query = makeQuery(

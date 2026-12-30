@@ -3371,7 +3371,7 @@ function unthemedSurfaces(source) {
 const paperSurfaces = {
   [`${ui}/ntp/extras.rs::postage_stamp`]: { hits: 1, why: "a stamp printed on the release notes page, which is light paper in both appearances" },
   [`${ui}/settings/sync_sheets.rs::recovery_kit_sheet`]: { hits: 1, why: "the recovery kit preview is a picture of a printed white page" },
-  [`${ui}/settings/sync_sheets.rs::connect_sheet`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
+  [`${ui}/settings/sync_sheets/connect.rs::connect_sheet`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
 };
 
 test("UI surfaces paint the theme, never a hard-coded white", () => {
@@ -5319,8 +5319,13 @@ test("native popovers grow under their arrow only where macOS grows the content 
   );
   assert.match(
     controls,
-    /static func fill\(glass: Bool\) -> NSColor \{\s*usesGlass\(glass\) \? \.clear : \.windowBackgroundColor\s*\}/,
-    "without glass a popover keeps its own background on every macOS",
+    /var fill: NSColor \{ self == \.solid \? \.windowBackgroundColor : \.clear \}/,
+    "a solid popover keeps its own background on every macOS",
+  );
+  assert.match(
+    controls,
+    /if usesGlass\(glass\) \{ return \.glass \}[\s\S]*?accessibilityDisplayShouldReduceTransparency[\s\S]*?accessibilityDisplayShouldIncreaseContrast\s*else \{ return \.solid \}\s*return \.frosted\(frost\)/,
+    "without Liquid Glass a popover is still see-through, unless macOS asks for solid surfaces",
   );
   const uses = matches(popovers + controls, /hasFullSizeContent\s*=\s*([^\s}]+)/g);
   assert.deepEqual(uses, ["PopoverContent.fillsUnderArrow"], "fillsUnderArrow alone decides about full-size popovers");

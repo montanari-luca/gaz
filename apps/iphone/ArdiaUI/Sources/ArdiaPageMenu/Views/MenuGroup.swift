@@ -8,13 +8,16 @@ struct MenuGroup: View {
   let isLast: Bool
   let run: (PageMenuAction) -> Void
   let openSite: () -> Void
+  let openLater: () -> Void
+  let sendParcel: () -> Void
+  let showDevices: () -> Void
   @ScaledMetric(relativeTo: TextRole.body.style) private var iconColumn: CGFloat = MenuRow.iconColumn
 
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
         if index > 0 { Divider().padding(.leading, Spacing.page + iconColumn + MenuRow.iconGap) }
-        MenuRow(row: row, run: run, openSite: openSite)
+        MenuRow(row: row, run: run, openSite: openSite, openLater: openLater, sendParcel: sendParcel, showDevices: showDevices)
       }
     }
     .background(Color(.secondarySystemGroupedBackground))
@@ -34,6 +37,9 @@ struct MenuRow: View {
   let row: PageMenuRow
   let run: (PageMenuAction) -> Void
   let openSite: () -> Void
+  let openLater: () -> Void
+  let sendParcel: () -> Void
+  let showDevices: () -> Void
   @ScaledMetric(relativeTo: TextRole.body.style) private var iconColumn: CGFloat = MenuRow.iconColumn
 
   var body: some View {
@@ -88,6 +94,9 @@ struct MenuRow: View {
     case .print: run(.print)
     case .addToHomeScreen: run(.addToHomeScreen)
     case .siteSettings: openSite()
+    case .openLater: openLater()
+    case .sendTextOrFile: sendParcel()
+    case .yourDevices: showDevices()
     case .openInApp: run(.openInApp)
     case .openInDefaultBrowser: run(.openInDefaultBrowser)
     case .readingList: run(.toggleReadingList)
@@ -100,6 +109,7 @@ struct MenuRow: View {
   private func label(@ViewBuilder trailing: () -> some View) -> some View {
     HStack(spacing: Self.iconGap) {
       Image(systemName: row.systemImage)
+        .symbolRenderingMode(.monochrome)
         .textRole(.title).fontWeight(.regular)
         .foregroundStyle(SemanticColor.text.scheme.style)
         .frame(width: iconColumn)

@@ -69,13 +69,37 @@ Gaz sends no usage counts, crash reports, freeze reports or daily "opened" count
 | Images the provider links (Notion page icons, GitHub and Bitbucket avatars, such as GitHub's avatar host) | Icons and avatars in Live Folder rows, pull request previews and Connected accounts, loaded from the address the provider's reply gives | The app's own client | Yes | Live Folders don't run in private windows | App-wide | No Chromium cookies | You connect an account and its items are shown | Disconnect the account | `crates/ardia-app/src/shell/images.rs` |
 | Your Confluence site (user-chosen) | Live Folders for Confluence, over HTTPS only: setup refuses an `http://` address, and a site saved with one gets no request until you connect again | The app's own client | Yes | Refused in private windows | App-wide | The token you granted | You connect it | Disconnect it | `crates/ardia-app/src/live/sources.rs` |
 | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` (Google Drive sync) | Sync through your own Google Drive instead of a folder: sealed, end-to-end encrypted files in the app's hidden Drive folder, and signing in to it (the consent page opens as a page in your default browser). Google sees the account, opaque file names, sizes and times, never the contents or keys | The app's own client, redirects refused | Yes | Private windows never sync | Each profile you choose to sync | The Drive token you granted, no cookies | Mac builds with Drive sync configured, and you pick Use Google Drive… | Turn off sync in Settings › General › Sync | `crates/ardia-sync/src/drive.rs`, `crates/ardia-sync/src/drive/oauth.rs` |
+| Your relay on `workers.dev` (your own Cloudflare account) | Sync through a relay you set up instead of a folder: sealed, end-to-end encrypted files, and a live connection that says when something new arrived. Cloudflare sees your network address, opaque file names, sizes and times, never the contents or keys. While a new device asks to connect, the relay also holds that device’s name for up to 5 minutes, and the recovery phrase sealed for it alone. A file you send to another device waits there too, sealed the same way, until every device you sent it to has it, and at most 7 days. What you share to another device from an iPhone app waits inside the iPhone until Gaz sends it, and at most 7 days | The app's own client, redirects refused | Yes | Private windows never sync | Each profile you choose to sync | A token made from your recovery phrase, no cookies | You set up a relay or join one | Turn off sync in Settings › General › Sync | `crates/ardia-sync/src/relay.rs`, `crates/ardia-sync/src/relay/live.rs`, `crates/ardia-sync/src/relay/drops.rs`, `crates/ardia-mobile-sync/src/relay.rs`, `crates/ardia-sync-protocol/src/relay/address.rs` |
+| `api.cloudflare.com`, `dash.cloudflare.com` (relay setup) | Puts the relay in your Cloudflare account: finds the account, picks its `workers.dev` name and uploads the relay. The sign-in or token page opens as a page in your default browser | The app's own client, redirects refused | Yes | Not tied to a window | App-wide | The token or sign-in you gave, used for the setup and not saved, no cookies | You choose Set Up with Cloudflare… or Move to Cloudflare… | Don't set up a relay | `crates/ardia-sync/src/relay/cloudflare.rs`, `crates/ardia-sync/src/relay/cloudflare_login.rs` |
 | Hosts a plugin contacts (plugin-chosen) | A plugin's `ardia/net` fetch (`http`/`https`), WebSocket (`ws`/`wss`), and TCP socket calls; the manifest's `net` list is a user disclosure, not an enforced host allowlist | `reqwest` (fetches) / runtime sockets (WebSocket, TCP) | Fetches honor `HTTP_PROXY`/`HTTPS_PROXY` env vars; WebSocket and TCP connect directly | Not tied to a window | App-wide | Only what the plugin sends | The plugin has the network permission and you installed it | Remove or turn off the plugin | `crates/ardia-app/src/plugins/v3/host/net/fetch.rs`, `crates/ardia-app/src/plugins/v3/host/net/websocket/handshake.rs` |
 | Your omnibox provider's host (user-chosen) | A suggestion provider you added in config | The window profile's Chromium network context, as search suggestions | Yes, plus extension and policy proxies | Off | Per profile cache | None | You approve the provider | Remove it from config | `crates/ardia-ui/src/omnibox/provider_queries.rs`, `crates/ardia-app/src/ntp_extras.rs` |
 | `chromeuxreport.googleapis.com` | Real-user field metrics for the origin a `devtools.perfTrace` call traced, read from the tab after the trace ends: only the origin, never a path or query, with the caller's own API key; skipped when the page changed origin during the trace | The app's own client | Yes | Never for a private window's page | Not tied to a profile | None; the API key the caller passed | Only when a control-socket caller sets `includeFieldData` and gives `fieldDataKey`; off otherwise | Don't pass `includeFieldData` | `crates/ardia-app/src/control_ops/perf.rs` |
 
 Folder sync makes no network request: it writes sealed files to a folder you pick and the folder's own service carries
-them (`packages/sync/sync.md`). Only Google Drive sync, listed above, sends anything itself. The phone apps (`apps/iphone`,
-`apps/android`) are out of scope here, except for their site icons.
+them (`packages/sync/sync.md`). Only Google Drive sync and relay sync, listed above, send anything themselves. The phone apps (`apps/iphone`,
+`apps/android`) are out of scope here, except for their site icons and the relay.
+
+With Continue from your other devices on, a syncing computer adds one thing to the open tabs it already syncs: when the
+first of them was last in use, to the minute. It is sealed like the rest. The other computers read it to offer that page, and
+ask for the place on it only when you continue there. It goes out at most once in 5 minutes by itself, so the folder's
+service or the relay can tell from the times of the files that the computer is in use. Private windows never count. Turn it off in
+Settings › General › Sync (`crates/ardia-sync/src/adapters/tabs/last_use.rs`).
+
+Notes from Notes & Chat sync too, sealed like the rest, with the name of the computer that made each edit and the time of it.
+Chats and API keys never leave the computer. Other plugins sync something only if their manifest names `sync`. A plugin that is on
+can read and change only its own items. Turn it off with Notes and Plugin Data in Settings › General › Sync
+(`crates/ardia-sync/src/adapters/items.rs`).
+
+The iPhone app does the same when it syncs: the time counts only while Gaz is in front, never for a private tab, and Settings ›
+Sync › Continue From Your Other Devices turns it off (`crates/ardia-mobile-sync/src/companion/last_use.rs`). A request to close a
+tab there, or to bring tabs here, holds the addresses of those tabs, sealed like the rest, and is deleted once it is answered.
+So that such a request can't close a tab with a draft in it, every page remembers which of its fields someone typed in, until it
+is closed or left. What was typed never leaves the page, and the device that asked hears only that the tab has unsaved work
+(`crates/ardia-sync-protocol/src/commands/watch_work.js`).
+
+The iPhone app talks to your relay only after you scan your computer's code or enter the relay's name, and then the same way as
+a computer: sealed files, a live connection while the app is in front, no cookies and no redirects
+(`apps/iphone/ArdiaRuntime/Sources/ArdiaRuntime/RelayConnection.swift`). Remove it with Stop Syncing in Settings › Sync.
 
 ### Site icons on phones
 

@@ -133,6 +133,18 @@ struct ArdiaApp: App {
     )
   }
 
+  private var parcelDesk: (any ParcelDesk)? {
+    live?.sync ?? (launch.demo ? DemoParcelDesk.shared : nil)
+  }
+
+  private var deviceTabsDesk: (any DeviceTabsDesk)? {
+    live?.sync ?? (launch.demo ? DemoDeviceTabsDesk.shared : nil)
+  }
+
+  private var continueDesk: (any ContinueDesk)? {
+    live?.sync ?? (launch.demo ? DemoContinueDesk.shared : nil)
+  }
+
   private var barPreferences: BarPreferences {
     BarPreferences(matchesPage: settings.bool(.barMatchesPage), tinted: settings.choice(.barTint, as: BarTint.self) == .bar)
   }
@@ -170,6 +182,9 @@ struct ArdiaApp: App {
             .environment(\.pageMenuSource, live?.pageMenu)
             .environment(\.authenticator, live?.authenticator ?? demoCodes)
             .environment(\.authenticatorSettings, .authenticator)
+            .environment(\.parcelDesk, parcelDesk)
+            .environment(\.deviceTabsDesk, deviceTabsDesk)
+            .environment(\.continueDesk, continueDesk)
             .environment(\.designSystemGallery, BuildFlags.isTestBuild ? .designSystemGallery : nil)
             .environment(\.spaceDirectory, spaces)
             .environment(\.tabCleanup, deck.deck)

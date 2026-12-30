@@ -6,8 +6,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Ardia.exe"
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Ardia.exe" }
+$exe = Join-Path (Resolve-Path -LiteralPath $App).Path "Gaz.exe"
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$App' has no Gaz.exe" }
 
 Add-Type -TypeDefinition @"
 using System;
@@ -209,7 +209,7 @@ function Open-Links([string]$path) {
   if (-not $opened.tab) { throw "new_tab returned no tab id" }
   $deadline = (Get-Date).AddSeconds(30)
   while ((Get-Date) -lt $deadline) {
-    if ($script:proc.HasExited) { throw "Ardia.exe exited with code $($script:proc.ExitCode)" }
+    if ($script:proc.HasExited) { throw "Gaz.exe exited with code $($script:proc.ExitCode)" }
     $tab = Find-Tab $opened.tab
     if ($tab -and $tab.title -eq "Peek Links" -and -not $tab.loading) {
       $rect = [PeekInput]::PageRect($script:proc.Id)
@@ -379,12 +379,12 @@ try {
   $pipeName = $null
   while ((Get-Date) -lt $deadline) {
     Pump-Http
-    if ($script:proc.HasExited) { throw "Ardia.exe exited early with code $($script:proc.ExitCode)" }
+    if ($script:proc.HasExited) { throw "Gaz.exe exited early with code $($script:proc.ExitCode)" }
     $pipeName = Find-ControlPipe $dataDir $sid
     if ($pipeName) { break }
     Start-Sleep -Milliseconds 100
   }
-  if (-not $pipeName) { throw "Ardia.exe did not expose a control pipe within $TimeoutSeconds s" }
+  if (-not $pipeName) { throw "Gaz.exe did not expose a control pipe within $TimeoutSeconds s" }
 
   $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", $pipeName, [System.IO.Pipes.PipeDirection]::InOut, [System.IO.Pipes.PipeOptions]::Asynchronous)
   $pipe.Connect(10000)

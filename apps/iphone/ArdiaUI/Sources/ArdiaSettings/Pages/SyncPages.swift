@@ -11,6 +11,12 @@ struct SyncPage: View {
   @State private var confirmingStop = false
   @State private var name: String?
   @State private var nameTask: Task<Void, Never>?
+  @State private var editing: PageToOpenLater?
+  @State private var isSending = false
+  @State private var isListingDevices = false
+  @Environment(\.parcelDesk) private var parcelDesk
+  @Environment(\.deviceTabsDesk) private var deviceTabsDesk
+  @State private var changeFailed = false
 
   private var sync: SyncSummary { services.sync }
   private var off: Bool { !sync.isEnabled && sync.attention == .none }
@@ -60,6 +66,13 @@ struct SyncPage: View {
           Text("Choose the Gaz Sync folder again.")
             .textRole(.tiny)
         }
+      case .relay:
+        Section {
+          SettingsPageLink(page: .syncConnect, title: String(localized: "Connect Again"))
+        } footer: {
+          Text("Show the code on your computer again, then scan it. Your tabs stay on this iPhone.")
+            .textRole(.tiny)
+        }
       case .phrase:
         Section {
           SettingsPageLink(page: .syncConnect, title: SettingsCopy.enterRecoveryPhrase)
@@ -90,7 +103,7 @@ struct SyncPage: View {
     } header: {
       Text("What You Get")
     } footer: {
-      Text("End-to-end encrypted in your iCloud Drive.")
+      Text("End-to-end encrypted in your iCloud Drive or on your own relay.")
         .textRole(.tiny)
     }
   }
@@ -118,6 +131,10 @@ struct SyncPage: View {
         }
       }
     }
+    sendToDevice
+    yourDevices
+    continueFromDevices
+    scheduledPages
     Section {
       TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
         name = typed
@@ -131,17 +148,22 @@ struct SyncPage: View {
       .textInputAutocapitalization(.words)
       .submitLabel(.done)
       .onSubmit(saveName)
-      Button { actions.run(.chooseFolder) } label: {
-        LabeledContent {
-          Text(sync.folderName ?? String(localized: "Gaz Sync"))
-            .foregroundStyle(SemanticColor.supporting.scheme.style)
-        } label: {
-          TileLabel(title: String(localized: "Folder"), systemImage: "folder.fill", tint: SettingsTint.blue)
-            .foregroundStyle(SemanticColor.text.scheme.style)
+      if let relay = sync.relayName {
+        SettingsPageLink(page: .syncRelay, value: relay)
+      } else {
+        Button { actions.run(.chooseFolder) } label: {
+          LabeledContent {
+            Text(sync.folderName ?? String(localized: "Gaz Sync"))
+              .foregroundStyle(SemanticColor.supporting.scheme.style)
+          } label: {
+            TileLabel(title: String(localized: "Folder"), systemImage: "folder.fill", tint: SettingsTint.blue)
+              .foregroundStyle(SemanticColor.text.scheme.style)
+          }
+          .contentShape(.rect)
         }
-        .contentShape(.rect)
+        .buttonStyle(.ardiaRow)
+        SettingsPageLink(page: .syncRelay, title: String(localized: "Use a Relay"))
       }
-      .buttonStyle(.ardiaRow)
     } header: {
       Text("This iPhone")
     } footer: {
@@ -161,6 +183,86 @@ struct SyncPage: View {
       Text("This iPhone stops syncing. Its tabs stay here.")
         .textRole(.tiny)
     }
+  }
+
+  @ViewBuilder
+  private var sendToDevice: some View {
+    if let parcelDesk, parcelDesk.sendOffer != nil || !parcelDesk.parcelItems.isEmpty {
+      Section {
+        SettingsActionRow(title: String(localized: "Send Text or File…"), systemImage: "paperplane.fill") { isSending = true }
+          .sheet(isPresented: $isSending) { SendSheet(desk: parcelDesk) }
+      } footer: {
+        Text("What you receive is listed there for 7 days. Files go to Downloads.")
+          .textRole(.tiny)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var yourDevices: some View {
+    if let deviceTabsDesk, !deviceTabsDesk.deviceTabs.isEmpty {
+      Section {
+        SettingsActionRow(title: String(localized: "Your Devices…"), systemImage: "macbook.and.iphone") { isListingDevices = true }
+          .sheet(isPresented: $isListingDevices) { DeviceTabsSheet(desk: deviceTabsDesk) }
+      } footer: {
+        Text("Bring the tabs open on another device here, or close one there.")
+          .textRole(.tiny)
+      }
+    }
+  }
+
+  private var continueFromDevices: some View {
+    Section {
+      SettingToggle(.continueFromDevices, isOn: Binding(
+        get: { services.continuesFromDevices },
+        set: { services.setBool(.continueFromDevices, $0) }))
+    } footer: {
+      Text("Offers the page you just used on another device, and tells your devices when you last used this one.")
+        .textRole(.tiny)
+    }
+  }
+
+  @ViewBuilder
+  private var scheduledPages: some View {
+    if !sync.scheduled.isEmpty {
+      Section {
+        ForEach(sync.scheduled) { page in
+          Button { editing = page } label: {
+            TileLabel(
+              title: OpenLater.label(url: page.url, title: page.title), systemImage: "clock.fill", tint: SettingsTint.orange,
+              detail: "\(OpenLater.when(page.opens)) · \(page.place.label)")
+              .foregroundStyle(SemanticColor.text.scheme.style)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.ardiaRow)
+          .swipeActions {
+            Button(String(localized: "Cancel"), role: .destructive) { change(.cancelScheduledPage(page)) }
+          }
+        }
+      } header: {
+        Text("Scheduled Pages")
+      } footer: {
+        if changeFailed {
+          Text("The scheduled page couldn’t be changed. Try again.")
+            .textRole(.tiny)
+            .foregroundStyle(SemanticColor.destructive.scheme.style)
+        } else if services.notifications.access == .denied || !services.notifications.scheduled {
+          Text("Notifications are off, so pages for this iPhone open when you open Gaz.")
+            .textRole(.tiny)
+        }
+      }
+      .sheet(item: $editing) { page in
+        OpenLaterSheet(page: page, offer: sync.openLater ?? OpenLaterOffer()) {
+          change(.saveScheduledPage($0))
+        } cancelPage: {
+          change(.cancelScheduledPage(page))
+        }
+      }
+    }
+  }
+
+  private func change(_ command: SettingsCommand) {
+    Task { changeFailed = await !actions.runAndWait(command) }
   }
 
   private func syncNow() async {
@@ -191,7 +293,7 @@ struct SyncConnectPage: View {
     Form {
       SettingsHeroView(title: SettingsPage.syncConnect.title, subtitle: nil, systemImage: "macbook.and.iphone", tint: SettingsTint.blue) { EmptyView() }
       Section {
-        SetupStep(number: 1, title: String(localized: "Show the Code on Your Computer"), detail: SettingsCopy.macHint, progress: progress.phraseAdded ? .done : .current) {
+        SetupStep(number: 1, title: String(localized: "Show the Code on Your Computer"), detail: progress.phraseAdded ? SettingsCopy.macHint : progress.relay.problem ?? SettingsCopy.macHint, progress: progress.phraseAdded ? .done : .current) {
           if progress.phraseAdded {
             let layout = dynamicTypeSize.isAccessibilitySize
               ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.tight))
@@ -212,26 +314,39 @@ struct SyncConnectPage: View {
             let layout = stacked ? AnyLayout(VStackLayout(spacing: Spacing.tight)) : AnyLayout(HStackLayout(spacing: Spacing.tight))
             layout {
               Button { scanning = true } label: {
-                Label("Scan Code", systemImage: "qrcode.viewfinder")
+                Label(progress.isConnecting ? String(localized: "Connecting…") : String(localized: "Scan Code"), systemImage: "qrcode.viewfinder")
                   .lineLimit(nil)
               }
               .buttonStyle(.ardia(.primary, fullWidth: true))
+              .loading(progress.isConnecting)
               Button { path.append(.syncWords) } label: {
                 Label(SettingsCopy.enterRecoveryPhrase, systemImage: "character.cursor.ibeam")
                   .lineLimit(nil)
               }
               .buttonStyle(.ardia(.secondary, fullWidth: true))
+              .disabled(progress.isConnecting)
             }
+            relayNameButton
           }
         }
-        SetupStep(number: 2, title: String(localized: "Choose the Gaz Sync Folder"), detail: progress.folderProblem ?? String(localized: "Choose the folder your computer syncs to, for example in iCloud Drive."), progress: progress.phraseAdded ? .current : .upcoming) {
+        SetupStep(number: 2, title: String(localized: "Choose Where Your Computer Syncs"), detail: progress.folderProblem ?? String(localized: "Choose the Gaz Sync folder, for example in iCloud Drive, or use your relay’s name."), progress: progress.phraseAdded ? .current : .upcoming) {
           if progress.phraseAdded {
+            if progress.relay.name != nil {
+              Button { actions.run(.retryRelay) } label: {
+                Text(progress.isConnecting ? String(localized: "Connecting…") : String(localized: "Try Again"))
+                  .lineLimit(nil)
+              }
+              .buttonStyle(.ardia(.primary, fullWidth: true))
+              .loading(progress.isConnecting)
+            }
             Button { actions.run(.chooseFolder) } label: {
-              Text(progress.isConnecting ? String(localized: "Connecting…") : String(localized: "Choose Folder…"))
+              Text(progress.isConnecting && progress.relay.name == nil ? String(localized: "Connecting…") : String(localized: "Choose Folder…"))
                 .lineLimit(nil)
             }
-            .buttonStyle(.ardia(.primary, fullWidth: true))
-            .loading(progress.isConnecting)
+            .buttonStyle(.ardia(progress.relay.name == nil ? .primary : .secondary, fullWidth: true))
+            .loading(progress.isConnecting && progress.relay.name == nil)
+            .disabled(progress.isConnecting)
+            relayNameButton
           }
         }
       } footer: {
@@ -242,6 +357,7 @@ struct SyncConnectPage: View {
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .animation(reduceMotion ? nil : Motion.layout.animation, value: progress.phraseAdded)
     .settingsChrome(SettingsPage.syncConnect.title, hero: true)
+    .leavesOnceConnected(services, path: $path)
     .interactiveDismissDisabled(progress.isConnecting)
     .navigationBarBackButtonHidden(progress.isConnecting)
     .fullScreenCover(isPresented: $scanning) {
@@ -254,6 +370,16 @@ struct SyncConnectPage: View {
         }
       })
     }
+  }
+
+  private var relayNameButton: some View {
+    Button { path.append(.syncRelay) } label: {
+      Text("Use Relay Name")
+        .lineLimit(nil)
+        .frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.ardia(.borderless))
+    .disabled(progress.isConnecting)
   }
 }
 

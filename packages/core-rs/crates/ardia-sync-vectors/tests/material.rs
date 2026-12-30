@@ -36,3 +36,15 @@ fn material_keys_cannot_open_or_seal_passwords() {
         Err(Error::Authentication)
     ));
 }
+
+#[test]
+fn the_relay_token_is_fixed_and_the_same_without_the_phrase() {
+    let full = SyncKeys::new(&[7; 32]);
+    let limited = SyncKeys::from_material(&full.material());
+    assert_eq!(
+        full.relay_token().as_str(),
+        "Y6P3n5PmZd5yaI5p4YRSKj41ql2bfESBq5c9PzIWQ2c"
+    );
+    assert_eq!(full.relay_token(), limited.relay_token());
+    assert_ne!(full.relay_token(), SyncKeys::new(&[8; 32]).relay_token());
+}

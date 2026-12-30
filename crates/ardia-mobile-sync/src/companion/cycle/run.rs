@@ -1,8 +1,8 @@
 use super::{APP, CycleInput, float, profile_scope};
 use crate::companion::adapters::{
-    BookmarksAdapter, DeviceAdapter, DeviceTabsAdapter, HISTORY_WINDOW_MS, HistoryAdapter,
-    LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS, SendsAdapter, Shared, Work,
-    history_expired,
+    BookmarksAdapter, CommandsAdapter, DeviceAdapter, DeviceTabsAdapter, DropsAdapter,
+    HISTORY_WINDOW_MS, HistoryAdapter, LocalTab, LoginsAdapter, ProfileVisit, SEND_LIFETIME_MS,
+    SchedulesAdapter, SendsAdapter, Shared, Work, history_expired,
 };
 use crate::companion::logins::LOGIN_SAVE_LIFETIME_MS;
 use crate::companion::state::{CompanionState, Num};
@@ -200,8 +200,8 @@ pub(super) fn scopes_run(
     let device = run.device.clone();
     let now = float(run.now);
     let mut app: Vec<Box<dyn Adapter>> = vec![Box::new(DeviceAdapter::new(
-        &device,
-        &input.name,
+        (&device, &input.name),
+        input.can.features(),
         run.retiring,
         &ghosts,
     ))];
@@ -297,18 +297,50 @@ pub(super) fn scopes_run(
             .as_ref()
             .map(|_| tabs_of.get(id).cloned().unwrap_or_default());
         let mut adapters: Vec<Box<dyn Adapter>> = vec![
-            Box::new(DeviceTabsAdapter::new(
-                (&device, &input.name),
-                tabs,
-                false,
-                &ghosts,
-                (&scope, &c.titles),
-            )),
+            Box::new(
+                DeviceTabsAdapter::new(
+                    (&device, &input.name),
+                    tabs,
+                    false,
+                    &ghosts,
+                    (&scope, &c.titles),
+                )
+                .telling_use(input.tells_use),
+            ),
             Box::new(SendsAdapter {
                 scope: scope.clone(),
                 work: Arc::clone(work),
             }),
         ];
+        if input.can.opens_schedules {
+            adapters.push(Box::new(SchedulesAdapter {
+                device: device.clone(),
+                scope: scope.clone(),
+                work: Arc::clone(work),
+            }));
+        }
+        if input.can.takes_drops
+            && let Some(texts) = run.host.texts()
+        {
+            adapters.push(Box::new(DropsAdapter {
+                device: device.clone(),
+                scope: scope.clone(),
+                work: Arc::clone(work),
+                texts,
+            }));
+        }
+        if input.can.takes_commands
+            && let Some(answers) = run.host.answers()
+        {
+            adapters.push(Box::new(CommandsAdapter {
+                device: device.clone(),
+                profile: id.clone(),
+                scope: scope.clone(),
+                work: Arc::clone(work),
+                answers,
+                has_looked: false,
+            }));
+        }
         if owns_data {
             let mut sharing: Vec<String> = ids
                 .iter()

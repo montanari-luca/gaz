@@ -421,7 +421,8 @@ meanwhile it answers `refused` and starts nothing (the retiring pass is the last
 nothing. `sync.setProfile` needs the profile's sync link (it appears on the first sync after the profile opens; the
 Settings toggle is disabled until then), and `sync.setOpenTabs` needs the profile on and Open Tabs syncing, as the
 Sync All Open Tabs toggle does. `sync.sendTab` takes an `http(s)` tab and a device from `sync.devices`, the list the
-tab menu's Send to Device shows. `sync.addRemoteProfile` and `sync.removeRemoteProfile` take a
+tab menu's Send to Device shows, and answers `{ok, device}`. With `"device": "all"` the tab goes to every device in that
+list, and the answer is `{ok, devices}`. `sync.addRemoteProfile` and `sync.removeRemoteProfile` take a
 `syncId` from `sync.status`'s `remoteProfiles`, the profiles on your other devices that this Mac doesn't have, and do
 what Add and Remove… beside each do under Settings › General › Profiles on your other devices. Adding joins the synced
 profile, with the profile it shares data with, instead of making an empty one with the same name, and answers its new

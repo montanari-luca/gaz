@@ -17,7 +17,10 @@ use crate::sync_api::{
 };
 use crate::{UiHost, bind_global_keybindings};
 
-fn open(cx: &mut TestAppContext, host: &Arc<MockUiHost>) -> WindowHandle<SettingsWindowView> {
+pub(super) fn open(
+    cx: &mut TestAppContext,
+    host: &Arc<MockUiHost>,
+) -> WindowHandle<SettingsWindowView> {
     host.open_window(WindowKind::Main, Some("https://example.com"));
     open_settings(cx, host)
 }
@@ -33,7 +36,11 @@ fn open_settings(
     handle
 }
 
-fn run(cx: &mut TestAppContext, handle: WindowHandle<SettingsWindowView>, command: &str) {
+pub(super) fn run(
+    cx: &mut TestAppContext,
+    handle: WindowHandle<SettingsWindowView>,
+    command: &str,
+) {
     handle.with_view(cx, |view, window, cx| {
         view.handle(
             Msg::Command(SharedString::from(format!("settings:sync:{command}"))),
@@ -44,14 +51,14 @@ fn run(cx: &mut TestAppContext, handle: WindowHandle<SettingsWindowView>, comman
     cx.run_until_parked();
 }
 
-fn sheet(
+pub(super) fn sheet(
     cx: &mut TestAppContext,
     handle: WindowHandle<SettingsWindowView>,
 ) -> Option<&'static str> {
     handle.read_view(cx, |view, _| view.sync.sheet_name())
 }
 
-fn shown(
+pub(super) fn shown(
     cx: &mut TestAppContext,
     handle: WindowHandle<SettingsWindowView>,
     selector: &'static str,
@@ -61,7 +68,7 @@ fn shown(
     visual.debug_bounds(selector).is_some()
 }
 
-fn folder() -> FolderInfo {
+pub(super) fn folder() -> FolderInfo {
     FolderInfo {
         path: "/tmp/sync-test/Ardia Sync".into(),
         default_path: "/tmp/sync-test/Ardia Sync".into(),
@@ -72,7 +79,7 @@ fn folder() -> FolderInfo {
     }
 }
 
-fn on(state: SyncState) -> SyncStatus {
+pub(super) fn on(state: SyncState) -> SyncStatus {
     SyncStatus {
         loaded: true,
         enabled: true,
@@ -1039,12 +1046,16 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
         .expect("tab")
         .clone();
     let phone = SendTarget {
+        opens_schedules: true,
+        takes_drops: false,
         id: "P".into(),
         name: "Mantra’s iPhone".into(),
         kind: DeviceKind::Phone,
         os: None,
     };
     let mac = SendTarget {
+        opens_schedules: true,
+        takes_drops: false,
         id: "M".into(),
         name: "Studio".into(),
         kind: DeviceKind::Mac,
@@ -1054,8 +1065,19 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
     let one = send_tab_entry(&tab, std::slice::from_ref(&phone)).expect("one");
     assert_eq!(one.title(), Some("Send to Mantra’s iPhone"));
     let both = send_tab_entry(&tab, &[phone.clone(), mac]).expect("two");
-    assert!(
-        matches!(&both, MenuEntry::Submenu(sub) if sub.title.as_ref() == "Send to Device" && sub.children.len() == 2)
+    let MenuEntry::Submenu(sub) = &both else {
+        panic!("{both:?}");
+    };
+    assert_eq!(sub.title.as_ref(), "Send to Device");
+    let children: Vec<Option<&str>> = sub.children.iter().map(MenuEntry::title).collect();
+    assert_eq!(
+        children,
+        [
+            Some("Mantra’s iPhone"),
+            Some("Studio"),
+            None,
+            Some("All Devices")
+        ]
     );
     assert!(
         titles(&tab_or_selection_full(
@@ -1077,6 +1099,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             title: String::new(),
         }],
         os: None,
+        ..RemoteTabs::default()
     }];
     let menu = titles(&overflow_menu_with(&state, &window, &devices));
     let at = menu
@@ -1095,6 +1118,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             title: "B".into(),
         }],
         os: None,
+        ..RemoteTabs::default()
     });
     assert!(
         titles(&overflow_menu_with(&state, &window, &two))
@@ -1108,6 +1132,7 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
             kind,
             tabs: two[0].tabs.clone(),
             os: Some(os.into()),
+            ..RemoteTabs::default()
         }];
         match crate::popovers::context_menu::find(
             &overflow_menu_with(&state, &window, &only),
@@ -1137,6 +1162,8 @@ fn send_tab_and_your_devices_menus_read_like_the_old_ones() {
         ("Your Android Tabs".into(), Some(Icon::Iphone))
     );
     let pc = SendTarget {
+        opens_schedules: true,
+        takes_drops: false,
         id: "W".into(),
         name: "Office PC".into(),
         kind: DeviceKind::Mac,

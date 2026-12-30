@@ -418,6 +418,7 @@ impl Peer {
             removed_profile_keys: Default::default(),
             removed_device_keys: Default::default(),
             keys: None,
+            drops: None,
         };
         let mut run = |scope: &str, state: &mut ScopeState, mut adapters: Vec<Box<dyn Adapter>>| {
             if vault.delivery == Delivery::Rebase {

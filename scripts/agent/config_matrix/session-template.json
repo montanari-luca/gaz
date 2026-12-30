@@ -95,6 +95,7 @@
   "fadeUnloadedTabs": false,
   "strikeSleepingTabs": false,
   "warnBeforeClosingTabGroup": true,
+  "continueFromDevices": true,
   "batterySaverWhen": "lowBattery",
   "unloadProfilesAfter": "never",
   "memorySaver": true,

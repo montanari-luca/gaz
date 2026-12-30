@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -61,7 +61,33 @@ test("the installer is made only from an app that opened, and turns on no update
   assert.match(read("scripts/windows/installer-check.ps1"), /--only updates\.configured --expect-updates auto /);
 });
 
+test("Windows installs Gaz.exe into a Gaz folder and moves an earlier copy only when it was Gaz's", () => {
+  const setup = read("scripts/windows/installer/Ardia.iss");
+  assert.match(setup, /^DefaultDirName=\{code:InstallFolder\}\nUsePreviousAppDir=no$/m);
+  assert.match(setup, /Result := ExpandConstant\('\{localappdata\}\\Programs\\Gaz'\);/);
+  assert.doesNotMatch(setup, /Ardia\.exe|Programs\\Ardia/);
+  const [, id] = setup.match(/^AppId=\{(\{[0-9A-F-]+\})$/m);
+  assert.ok(setup.includes(`Uninstall\\${id}_is1'`), "the earlier copy is found under this app's own uninstall entry");
+  assert.match(setup, /CompareText\(PreviousFolder, EarlierDefaultFolder\) = 0\) and RegQueryStringValue\(HKCU, UninstallEntryKey, 'DisplayName', Name\) and \(Name = 'Gaz'\)/);
+  const removal = setup.slice(setup.indexOf("procedure RemoveEarlierFolder"), setup.indexOf("procedure NoteInstalledShells"));
+  assert.doesNotMatch(removal, /DelTree/, "files that aren't Gaz's stay");
+  assert.ok(removal.indexOf("next install removes them") < removal.indexOf("MovingValue"), "an unfinished move is finished by the next install");
+  assert.match(setup, /UpdateLoginItems;\n    RepointEarlierShortcuts;\n#ifdef RetiredList\n    RemoveEarlierFolder;/);
+  assert.match(read("scripts/windows/gpui-layout.ps1"), /^  Launcher = "Gaz\.exe"$/m);
+  const check = read("scripts/windows/installer-check.ps1");
+  assert.match(check, /Add-EarlierCopy\n[^]*"the installer"\n  Check-EarlierCopyMoved/);
+});
+
 test("Windows shows the program as Gaz", () => {
   const identity = read("scripts/windows/launcher-identity.ps1");
   for (const key of ["FileDescription", "ProductName", "CompanyName"]) assert.match(identity, new RegExp(`^  ${key} = "Gaz"$`, "m"));
+});
+
+test("no Windows script, installer or workflow still expects Ardia.exe in any spelling", () => {
+  const scripts = ["scripts/windows", "scripts/windows/installer"].flatMap((folder) =>
+    readdirSync(join(ROOT, folder), { withFileTypes: true }).filter((entry) => entry.isFile()).map(({ name }) => `${folder}/${name}`),
+  );
+  assert.ok(scripts.includes("scripts/windows/pe-imports.test.ps1"));
+  const paths = [...scripts, WORKFLOW, ".github/workflows/film-windows.yml", "third_party/gpui/gpui_windows/src/taskbar_icon.rs"];
+  assert.deepEqual(paths.filter((path) => /ardia\\*\.exe/i.test(read(path))), []);
 });

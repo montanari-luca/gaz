@@ -104,15 +104,18 @@ pub fn reveal_target(command: &str) -> Option<&str> {
         .filter(|path| !path.is_empty())
 }
 
+const NAMED_BY_PREFIX: [(&str, &str); 5] = [
+    (SHOW_SYNCED_TAB, "Show"),
+    (crate::send_to_device::COPY_SENT_TEXT, "Copy"),
+    (QUOTE_LINK_ACTION, "Copy Quote Link"),
+    (CAPTURE_SAVE_ACTION, "Save"),
+    (CONFIG_PROBLEMS_ACTION, "Dismiss"),
+];
+
 fn action_title(toast: &Toast, action: &str) -> &'static str {
-    if action.starts_with(SHOW_SYNCED_TAB) {
-        return "Show";
-    }
-    if action.starts_with(QUOTE_LINK_ACTION) {
-        return "Copy Quote Link";
-    }
-    if action.starts_with(CAPTURE_SAVE_ACTION) {
-        return "Save";
+    let mut named = NAMED_BY_PREFIX.iter();
+    if let Some((_, title)) = named.find(|(prefix, _)| action.starts_with(prefix)) {
+        return title;
     }
     if reveal_target(action).is_some() {
         crate::platform_copy::SHOW_IN_FILE_MANAGER
@@ -125,8 +128,6 @@ fn action_title(toast: &Toast, action: &str) -> &'static str {
         } else {
             "Open Settings"
         }
-    } else if action == CONFIG_PROBLEMS_ACTION {
-        "Dismiss"
     } else if toast.kind == ToastKind::Undo {
         "Undo"
     } else {

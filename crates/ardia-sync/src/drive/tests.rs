@@ -9,6 +9,7 @@ use ardia_state::sync_engine::sync_core::SyncKeys;
 
 use super::super::vault::{ChainStatus, Vault};
 use super::*;
+use crate::oauth::redirect::accept_blocking_stream;
 
 thread_local! { static PORT: Cell<Option<u16>> = const { Cell::new(None) }; }
 

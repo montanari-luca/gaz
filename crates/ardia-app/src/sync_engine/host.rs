@@ -3,8 +3,9 @@ use std::sync::Arc;
 use crate::coordinator::AppCoordinator;
 use ardia_engine::{SecretValue, Services};
 use ardia_state::actions::Outcome;
-use ardia_state::{Action, ActionError, BrowserStore, ProfileId};
+use ardia_state::{Action, ActionError, BrowserStore, ProfileId, TabId};
 use ardia_sync::adapters::authenticator::SyncedVault;
+use ardia_sync::adapters::tabs::Place;
 pub use ardia_sync::host::*;
 use serde_json::Value;
 
@@ -50,6 +51,32 @@ impl MainThread for AppCoordinator {
 
     fn authenticator(&self) -> Option<Arc<dyn SyncedVault>> {
         self.authenticator_for_sync()
+    }
+
+    fn keep_place(&self, tab: &TabId, url: &str, place: &Place) {
+        self.keep_place_in(tab, url, place);
+    }
+
+    fn list_received_file(&self, profile: &ProfileId, id: &str, file: &std::path::Path, size: u64) {
+        self.list_received(profile, id, file, size);
+    }
+
+    fn tell_of_drop(&self, profile: &ProfileId, notice: &ardia_state::drops::DropNotice) {
+        self.say_of_drop(profile, notice);
+    }
+
+    fn tell_of_command(
+        &self,
+        profile: &ProfileId,
+        notice: &ardia_state::tab_commands::CommandNotice,
+    ) {
+        self.hear_of_command(profile, notice);
+    }
+
+    fn in_front(&self) -> Option<InFront> {
+        let window = self.platform_focus_window()?;
+        let idle = crate::platform::last_input::since_last_input()?;
+        Some(InFront { window, idle })
     }
 
     fn call(

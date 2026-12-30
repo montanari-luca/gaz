@@ -402,7 +402,7 @@ impl Gallery {
                         radius,
                         glass::merging_glass(
                             radius,
-                            glass::GlassRole::Control.tint(look.p.glass_panel_tint),
+                            glass::GlassRole::Control.tint(look.p.glass_panel_tint, look.p.dark),
                             0x676c617373,
                         ),
                     )

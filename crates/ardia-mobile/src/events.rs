@@ -57,6 +57,7 @@ pub enum CoreEvent {
     SyncViewChanged,
     AuthenticatorChanged,
     AuthenticatorEdited,
+    ParcelsChanged,
     SyncNeedsAttention {
         reason: SyncAttention,
     },

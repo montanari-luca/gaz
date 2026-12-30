@@ -31,6 +31,10 @@ export const host = {
   failWrites: 0,
   failReads: 0,
   failOpens: 0,
+  items: new Map<string, any>(),
+  failItems: 0,
+  slowGets: null as null | Promise<void>,
+  synced: new Bell(),
   answer: (_ask: Ask): Reply => ({ status: 200, body: "{}" }),
   chunk: new Bell(),
   end: new Bell(),
@@ -46,6 +50,17 @@ export const host = {
   next: 1,
 };
 (globalThis as any).fakeHost = host;
+
+export function edit(key: string, value: unknown, from: string, edited = Date.now()): any {
+  const item = { key, value: structuredClone(value), version: `v${host.next++}`, edited, copyOf: null, from, stays: null };
+  host.items.set(key, item);
+  return item;
+}
+
+export function editElsewhere(key: string, value: unknown): void {
+  edit(key, value, "Desk");
+  host.synced.ring({ keys: [key] });
+}
 
 const soon = () => new Promise<void>((done) => setImmediate(done));
 
@@ -94,6 +109,32 @@ const modules: Record<string, Record<string, unknown>> = {
     },
     listFiles: async () => [...host.files.keys()],
     removeFile: async (name: string) => host.files.delete(name),
+  },
+  "ardia/sync": {
+    changed: host.synced,
+    list: async () => structuredClone([...host.items.values()].filter((item) => item.value !== null)),
+    get: async (key: string) => {
+      const found = structuredClone(host.items.get(key));
+      await host.slowGets;
+      return found && found.value !== null ? found : null;
+    },
+    put: async (key: string, value: unknown, options: any = {}) => {
+      await soon();
+      if (host.failItems-- > 0) throw new Error("the disk is full");
+      const known = host.items.get(key);
+      if (known && known.value !== null && known.version !== options.version && JSON.stringify(known.value) !== JSON.stringify(value)) {
+        const copy = `copy-${known.version}`;
+        host.items.set(copy, { ...known, key: copy, copyOf: key });
+        host.synced.ring({ keys: [copy] });
+      }
+      return structuredClone(edit(key, value, "Laptop", known ? undefined : options.edited));
+    },
+    remove: async (key: string) => {
+      await soon();
+      if (!host.items.has(key)) return false;
+      host.items.set(key, { ...host.items.get(key), value: null });
+      return true;
+    },
   },
   "ardia/secrets": {
     get: async (key: string) => host.secrets.get(key) ?? null,

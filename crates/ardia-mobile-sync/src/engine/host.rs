@@ -1,4 +1,5 @@
-use super::{FreshMarker, IdSource, SyncJournal};
+use super::{FreshMarker, IdSource, Snapshot, SyncJournal};
+use crate::companion::{CommandAnswers, View};
 use crate::error::SyncError;
 use crate::folder::FolderError;
 use crate::host::{ChainStatus, Host};
@@ -8,6 +9,8 @@ use crate::vault::{Vault, VaultError};
 use ardia_sync_merge::clocks::ClockSource;
 use ardia_sync_merge::scope::as_float;
 use ardia_sync_merge::{Listing, Millis, RecoveryRead, TransportError};
+use ardia_sync_protocol::drops::ledger::Texts;
+use ardia_sync_protocol::drops::shelf::SealedTexts;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -57,6 +60,8 @@ pub(super) struct EngineHost<'a> {
     pub(super) timed_out: Cell<bool>,
     pub(super) file_ids: &'a IdSource,
     pub(super) clocks: &'a ClockSource,
+    pub(super) texts: Option<SealedTexts<'a>>,
+    pub(super) answers: Option<&'a dyn CommandAnswers>,
 }
 
 impl EngineHost<'_> {
@@ -69,8 +74,34 @@ impl EngineHost<'_> {
 }
 
 impl Host for EngineHost<'_> {
+    fn texts(&self) -> Option<&dyn Texts> {
+        self.texts.as_ref().map(|texts| texts as &dyn Texts)
+    }
+
+    fn answers(&self) -> Option<&dyn CommandAnswers> {
+        self.answers
+    }
+
+    fn keep_view(&self, view: &View) -> bool {
+        let snapshot = Snapshot {
+            view: view.clone(),
+            synced_at_ms: Some(self.vault.now),
+        };
+        serde_json::to_vec(&snapshot).is_ok_and(|json| {
+            write_sealed(self.store, self.keys, LocalFile::Snapshot, &json).is_ok()
+        })
+    }
+
+    fn is_called_off(&self) -> bool {
+        self.vault.cancel.is_requested()
+    }
+
     fn passed_ms(&self) -> Millis {
         (self.clocks)().passed
+    }
+
+    fn max_payload_bytes(&self) -> Option<usize> {
+        self.vault.folder.largest_payload()
     }
 
     fn chain_status(&self) -> ChainStatus {
@@ -82,7 +113,10 @@ impl Host for EngineHost<'_> {
             self.chain_seen.set(true);
             return ChainStatus::Ok;
         }
-        if self.chain_seen.get() || entries.iter().any(|e| e.name != ".DS_Store") {
+        if self.chain_seen.get()
+            || self.vault.folder.knows_when_it_is_empty()
+            || entries.iter().any(|e| e.name != ".DS_Store")
+        {
             ChainStatus::Missing
         } else {
             ChainStatus::Unavailable

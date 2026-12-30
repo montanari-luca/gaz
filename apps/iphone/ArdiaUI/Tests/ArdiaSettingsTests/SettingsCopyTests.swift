@@ -40,10 +40,22 @@ import Testing
   @Test func syncRowWordsPerState() {
     #expect(SettingsCopy.syncRow(.off) == StatusLine("Every tab, anywhere."))
     #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, attention: .folder)) == StatusLine("Choose Your Sync Folder Again", isWarning: true))
+    #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, attention: .relay, statusText: "Your relay is gone")) == StatusLine("Your relay is gone", isWarning: true))
     #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, attention: .phrase)).text == "Enter Recovery Phrase")
     #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, attention: .reset)).text == "Out of Sync")
     #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, attention: .stalled, statusText: "Not syncing")) == StatusLine("Not syncing", isWarning: true))
     #expect(SettingsCopy.syncRow(SyncSummary(isEnabled: true, statusText: "Synced Just Now", hasOversized: true)).isWarning)
+  }
+
+  @Test func aCodeToCompareIsShownInTwoHalves() {
+    #expect(SettingsCopy.grouped("012345") == "012\u{2009}345")
+    #expect(SettingsCopy.grouped("0123") == "0123")
+  }
+
+  @Test func theRelayPageOpensUnderSyncAndOnlyWhereSyncIsOffered() {
+    #expect(SettingsPage.syncRelay.isOffered(SettingsOffers(sync: true)))
+    #expect(!SettingsPage.syncRelay.isOffered(SettingsOffers(sync: false)))
+    #expect(!SettingsPage.syncRelay.title.isEmpty)
   }
 
   @Test func passwordsSwitchHasNoSubtitleOnARoutineStateAndKeepsEveryWarning() {

@@ -115,6 +115,7 @@ public final class LiveSettings: SettingsServices {
     case .nightShade: hooks.nightShadeChanged()
     case .talkToMe, .talkToMeVoice, .talkToMeSpeed: SettingsBridge.updateOldTalkToMe(key, to: self.value(key), defaults: .standard)
     case .pageSummaries: UserDefaults.standard.set(bool(.pageSummaries), forKey: SettingsKey.pageSummaries.rawValue)
+    case .continueFromDevices: coordinator.continueChanged()
     default: break
     }
   }
@@ -134,18 +135,24 @@ public final class LiveSettings: SettingsServices {
         id: device.id, name: device.name, kind: Self.kind(device),
         lastSeen: device.lastSeen.map { Date(unixMilliseconds: $0).formatted(.relative(presentation: .numeric, unitsStyle: .narrow)) })
     }
-    return SyncSummary(
+    var summary = SyncSummary(
       isEnabled: coordinator.isEnabled,
-      attention: Self.attention(coordinator.health),
+      attention: Self.attention(coordinator.health, onRelay: coordinator.relayName != nil, relay: coordinator.relayProblem),
       statusText: coordinator.isHeldByLegacyInbox && coordinator.isEnabled
         ? String(localized: "Sync paused. Gaz will retry pending history changes from before the update.")
-        : Self.status(coordinator.health, pending: coordinator.pending),
+        : Self.status(
+          coordinator.health, pending: coordinator.pending, onRelay: coordinator.relayName != nil, relay: coordinator.relayProblem),
       hasOversized: false,
       deviceName: coordinator.deviceName,
       folderName: coordinator.pairing?.folderName,
+      relayName: coordinator.relayName,
       devices: devices,
-      passwordsLeftOnPhone: false
+      passwordsLeftOnPhone: false,
+      scheduled: coordinator.pagesToOpenLater,
+      openLater: coordinator.openLater
     )
+    summary.computersContinue = coordinator.view?.continues
+    return summary
   }
 
   nonisolated static func kind(_ device: ViewDevice) -> SyncDeviceRow.Kind {
@@ -155,17 +162,23 @@ public final class LiveSettings: SettingsServices {
     }
   }
 
-  nonisolated static func attention(_ health: SyncHealth) -> ArdiaSettings.SyncAttention {
+  nonisolated static func attention(_ health: SyncHealth, onRelay: Bool = false, relay: RelayProblem? = nil) -> ArdiaSettings.SyncAttention {
     switch health {
     case .off, .ok, .connecting: .none
+    case .offline where onRelay && (relay == .denied || relay == .gone): .relay
     case .offline: .stalled
+    case .folderProblem where onRelay, .chainMissing where onRelay: .relay
     case .folderProblem, .chainMissing: .folder
     case .needsReset, .pairingLost: .reset
     }
   }
 
-  nonisolated static func status(_ health: SyncHealth, pending: UInt64) -> String {
+  nonisolated static func status(_ health: SyncHealth, pending: UInt64, onRelay: Bool = false, relay: RelayProblem? = nil) -> String {
     switch health {
+    case .offline where onRelay: relay.map { RelayCopy.text(for: $0) } ?? String(localized: "Waiting for your relay")
+    case .folderProblem where onRelay: RelayCopy.text(for: relay ?? RelayProblem.gone)
+    case .chainMissing where onRelay:
+      relay.map { RelayCopy.text(for: $0) } ?? String(localized: "Your computer hasn’t synced to this relay yet.")
     case .off: ""
     case .connecting: String(localized: "Connecting…")
     case .ok(let at):
@@ -181,7 +194,17 @@ public final class LiveSettings: SettingsServices {
   }
 
   public var connect: ConnectProgress {
-    ConnectProgress(phraseAdded: coordinator.phraseAdded, isConnecting: coordinator.isConnecting, folderProblem: coordinator.folderProblem)
+    ConnectProgress(
+      phraseAdded: coordinator.phraseAdded, isConnecting: coordinator.isConnecting, folderProblem: coordinator.folderProblem,
+      relay: Self.joining(coordinator.joining, name: coordinator.pendingRelayName))
+  }
+
+  nonisolated static func joining(_ joining: RelayJoining, name: String?) -> RelayProgress {
+    switch joining.phase {
+    case .idle: RelayProgress(name: name, problem: joining.problem)
+    case .asking: RelayProgress(name: name, isAsking: true)
+    case .comparing(let code): RelayProgress(name: name, isAsking: true, code: code)
+    }
   }
 
   public var passwords: PasswordsState {
@@ -313,7 +336,7 @@ public final class LiveSettings: SettingsServices {
     switch command {
     case .syncNow:
       return await busy(.syncing) {
-        await self.coordinator.cycleNow()
+        await self.coordinator.syncAsAsked()
         return true
       }
     case .stopSyncing:
@@ -329,9 +352,16 @@ public final class LiveSettings: SettingsServices {
     case .usePhrase(let phrase):
       return coordinator.usePhrase(phrase)
     case .scannedCode(let text):
-      let accepted = coordinator.usePhrase(text)
+      let accepted = coordinator.useScanned(text)
       scanner = accepted ? .scanning : .rejected
       return accepted
+    case .useRelay(let name):
+      return await busy(.connecting) { await self.coordinator.useRelay(name) }
+    case .retryRelay:
+      return await busy(.connecting) { await self.coordinator.retryRelay() }
+    case .stopJoining:
+      coordinator.stopJoining()
+      return true
     case .clearData(let choice, let range):
       return await busy(.clearing) { await self.clear(choice.effective(for: range), range: range) }
     case .updateLists:
@@ -399,6 +429,10 @@ public final class LiveSettings: SettingsServices {
     case .openNotificationSettings:
       guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return false }
       return await UIApplication.shared.open(url)
+    case .saveScheduledPage(let page):
+      return await coordinator.schedule(page)
+    case .cancelScheduledPage(let page):
+      return await coordinator.cancelScheduled(page)
     }
   }
 

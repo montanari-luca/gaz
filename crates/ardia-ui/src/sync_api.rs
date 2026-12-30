@@ -30,6 +30,22 @@ pub enum SyncAction {
     ChooseGoogleDrive {
         cleanup: bool,
     },
+    SetUpRelay {
+        token: Option<PhraseText>,
+        start_over: bool,
+    },
+    OpenRelayTokenPage,
+    ForgetRelayLogin,
+    JoinRequests,
+    AnswerJoin {
+        id: String,
+        approve: bool,
+    },
+    AskToJoin {
+        location: String,
+    },
+    JoinProgress,
+    StopJoining,
     FolderInfo(Option<String>),
     AddRemoteProfile(String),
     RemoveRemoteProfile(String),
@@ -49,10 +65,48 @@ pub enum SyncAction {
     OpenCloudSettings,
     SendTab {
         tab: TabId,
-        device: String,
+        to: SendTo,
+    },
+    OpenLater {
+        profile: ProfileId,
+        key: Option<String>,
+        page: ardia_state::schedule::PageToOpen,
+    },
+    CancelOpenLater {
+        profile: ProfileId,
+        key: String,
+    },
+    SendText {
+        profile: ProfileId,
+        text: String,
+        to: SendTo,
+    },
+    SendFile {
+        profile: ProfileId,
+        path: std::path::PathBuf,
+        to: SendTo,
+    },
+    ForgetDrop {
+        profile: ProfileId,
+        id: Option<String>,
     },
     OpenRemoteTab {
         window: ardia_state::WindowId,
+        profile: ProfileId,
+        device: String,
+        url: String,
+    },
+    CloseRemoteTab {
+        profile: ProfileId,
+        device: String,
+        url: String,
+    },
+    BringTabs {
+        window: ardia_state::WindowId,
+        profile: ProfileId,
+        device: String,
+    },
+    AskPlace {
         profile: ProfileId,
         device: String,
         url: String,
@@ -83,7 +137,11 @@ pub enum SyncAnswer {
     Image(Option<Arc<Image>>),
     Folder(Option<FolderInfo>),
     Flag(bool),
+    Sent(Result<(), ardia_state::drops::DropProblem>),
     Recreated(FolderRecreateResult),
+    RelayFound(String),
+    Requests(Vec<JoinRequest>),
+    Joining(Joining),
 }
 
 pub type SyncReply = futures::channel::oneshot::Receiver<SyncAnswer>;

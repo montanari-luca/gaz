@@ -40,3 +40,7 @@ nonisolated public enum SettingsBusy: Hashable, Sendable {
 nonisolated extension EnvironmentValues {
   @Entry public var settingsServices: (any SettingsServices)?
 }
+
+extension SettingsServices {
+  public var continuesFromDevices: Bool { PageToContinue.isOffered(here: flag(.continueFromDevices), computers: sync.computersContinue) }
+}

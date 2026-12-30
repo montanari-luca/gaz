@@ -494,6 +494,10 @@ impl DirectXRenderer {
         Ok(())
     }
 
+    pub(crate) fn composes(&self) -> bool {
+        !self.disable_direct_composition
+    }
+
     pub(crate) fn render_frame(
         &mut self,
         scene: &Scene,
@@ -1657,6 +1661,17 @@ pub(crate) struct NativeViewErase {
     _pad: [f32; 3],
 }
 
+pub(crate) fn native_view_erase(native_view: &PaintNativeView) -> NativeViewErase {
+    NativeViewDevicePlacement::new(native_view, i32::saturating_sub).map_or_else(
+        NativeViewErase::default,
+        |placement| NativeViewErase {
+            bounds: placement.container.map(|value| value as f32),
+            opacity: erased_opacity(native_view.opacity),
+            _pad: [0.; 3],
+        },
+    )
+}
+
 pub(crate) fn native_view_erases(
     native_views: &[PaintNativeView],
     shows_native_view: &dyn Fn(NativeViewId) -> bool,
@@ -1664,16 +1679,10 @@ pub(crate) fn native_view_erases(
     native_views
         .iter()
         .map(|native_view| {
-            let placement = shows_native_view(native_view.id)
-                .then(|| NativeViewDevicePlacement::new(native_view, i32::saturating_sub))
-                .flatten();
-            match placement {
-                Some(placement) => NativeViewErase {
-                    bounds: placement.container.map(|value| value as f32),
-                    opacity: erased_opacity(native_view.opacity),
-                    _pad: [0.; 3],
-                },
-                None => NativeViewErase::default(),
+            if shows_native_view(native_view.id) {
+                native_view_erase(native_view)
+            } else {
+                NativeViewErase::default()
             }
         })
         .collect()
@@ -1687,7 +1696,9 @@ pub(crate) fn backdrop_regions(
     erases
         .iter()
         .zip(native_views)
-        .filter(|(erase, _)| erase.opacity > 0.)
+        .filter(|(erase, native_view)| {
+            erase.opacity > 0. && native_view.id != NativeViewId::LIQUID_GLASS
+        })
         .filter_map(|(erase, native_view)| {
             let color = if native_view.background.a > 0. {
                 Rgba {
@@ -1704,16 +1715,59 @@ pub(crate) fn backdrop_regions(
             } else {
                 return None;
             };
-            let [x, y, width, height] = erase.bounds;
-            Some(BackdropRegion {
-                bounds: Bounds {
-                    origin: point(ScaledPixels(x), ScaledPixels(y)),
-                    size: size(ScaledPixels(width), ScaledPixels(height)),
-                },
-                color,
-            })
+            Some((edges_of(erase), color))
+        })
+        .flat_map(|(page, color)| {
+            let panels = native_views
+                .iter()
+                .zip(erases)
+                .filter(|(view, erase)| view.id == NativeViewId::LIQUID_GLASS && erase.opacity > 0.)
+                .map(|(_, erase)| edges_of(erase));
+            outside(page, panels)
+                .into_iter()
+                .map(move |[left, top, right, bottom]| BackdropRegion {
+                    bounds: Bounds {
+                        origin: point(ScaledPixels(left), ScaledPixels(top)),
+                        size: size(ScaledPixels(right - left), ScaledPixels(bottom - top)),
+                    },
+                    color,
+                })
         })
         .collect()
+}
+
+fn edges_of(erase: &NativeViewErase) -> [f32; 4] {
+    let [x, y, width, height] = erase.bounds;
+    [x, y, x + width, y + height]
+}
+
+fn outside(page: [f32; 4], panels: impl Iterator<Item = [f32; 4]>) -> Vec<[f32; 4]> {
+    let mut pieces = vec![page];
+    for panel in panels {
+        pieces = pieces
+            .into_iter()
+            .flat_map(|[left, top, right, bottom]| {
+                let hole = [
+                    panel[0].clamp(left, right),
+                    panel[1].clamp(top, bottom),
+                    panel[2].clamp(left, right),
+                    panel[3].clamp(top, bottom),
+                ];
+                if hole[0] >= hole[2] || hole[1] >= hole[3] {
+                    return [Some([left, top, right, bottom]), None, None, None];
+                }
+                [
+                    [left, top, right, hole[1]],
+                    [left, hole[1], hole[0], hole[3]],
+                    [hole[2], hole[1], right, hole[3]],
+                    [left, hole[3], right, bottom],
+                ]
+                .map(|piece| (piece[0] < piece[2] && piece[1] < piece[3]).then_some(piece))
+            })
+            .flatten()
+            .collect();
+    }
+    pieces
 }
 
 fn erased_opacity(opacity: f32) -> f32 {
@@ -2386,7 +2440,7 @@ fn report_live_objects(device: &ID3D11Device) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{DirectXRendererDevices, RENDER_TARGET_FORMAT, create_rasterizer_state};
+    use super::{DirectXRendererDevices, RENDER_TARGET_FORMAT, create_rasterizer_state, outside};
     use crate::DirectXDevices;
     use std::slice;
     use windows::Win32::Graphics::{
@@ -2396,6 +2450,38 @@ mod tests {
         },
         Dxgi::Common::DXGI_SAMPLE_DESC,
     };
+
+    #[test]
+    fn a_page_is_covered_once_everywhere_but_under_panels() {
+        let rects = (0..4 * 4 * 9)
+            .map(|index| {
+                let (x, y) = ((index % 4) as f32 - 1., (index / 4 % 4) as f32 - 1.);
+                let (width, height) = ((index / 16 % 3) as f32 + 1., (index / 48) as f32 + 1.);
+                [x, y, x + width, y + height]
+            })
+            .collect::<Vec<_>>();
+        let page = [0., 0., 3., 3.];
+        let holds = |[left, top, right, bottom]: [f32; 4], x: f32, y: f32| {
+            left < x && x < right && top < y && y < bottom
+        };
+        for (first, second) in rects
+            .iter()
+            .flat_map(|first| rects.iter().map(move |second| (*first, *second)))
+        {
+            let pieces = outside(page, [first, second].into_iter());
+            for index in 0..36 {
+                let x = (index % 6) as f32 - 0.5;
+                let y = (index / 6) as f32 - 0.5;
+                let covering = pieces.iter().filter(|piece| holds(**piece, x, y)).count();
+                let bare = holds(page, x, y) && !holds(first, x, y) && !holds(second, x, y);
+                assert_eq!(
+                    covering,
+                    usize::from(bare),
+                    "{first:?} {second:?} {pieces:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn dropping_a_windows_devices_releases_what_it_left_bound() -> anyhow::Result<()> {

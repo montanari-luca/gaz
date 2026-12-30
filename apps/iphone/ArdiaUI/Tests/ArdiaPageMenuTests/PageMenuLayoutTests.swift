@@ -64,6 +64,47 @@ import Testing
     #expect(source.performed == [.setBlockers(false), .setNightShade(true), .translate])
   }
 
+  @Test func aTextOrFileFollowsTheSendRowsAndNeverShowsForPrivatePages() throws {
+    let shown = PageMenuLayout.groups(for: facts {
+      $0.sendsParcels = true
+      $0.openLater = OpenLaterOffer()
+    }).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .sendTextOrFile))
+    #expect(shown.firstIndex(of: .openLater) == index + 1)
+    #expect(PageMenuRow.sendTextOrFile.title == "Send Text or File…")
+    let isShown = { (set: (inout PageMenuFacts) -> Void) in PageMenuLayout.groups(for: self.facts(set)).flatMap(\.self).contains(.sendTextOrFile) }
+    #expect(!isShown { $0.sendsParcels = true; $0.isPrivate = true })
+    #expect(!isShown { _ in })
+  }
+
+  @Test func yourDevicesFollowsTheSendRowsAndNeverShowsForPrivatePages() throws {
+    let shown = PageMenuLayout.groups(for: facts {
+      $0.sendsParcels = true
+      $0.listsDeviceTabs = true
+      $0.openLater = OpenLaterOffer()
+    }).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .yourDevices))
+    #expect(shown[index - 1] == .sendTextOrFile && shown[index + 1] == .openLater)
+    let isShown = { (set: (inout PageMenuFacts) -> Void) in PageMenuLayout.groups(for: self.facts(set)).flatMap(\.self).contains(.yourDevices) }
+    #expect(!isShown { $0.listsDeviceTabs = true; $0.isPrivate = true })
+    #expect(!isShown { _ in })
+  }
+
+  @Test func openLaterFollowsTheSendRowAndNeverShowsForPrivatePages() throws {
+    let offered = facts {
+      $0.openLater = OpenLaterOffer()
+      $0.sync = .paired(devices: [mac], isPinned: false)
+      $0.readingList = .offered(isSaved: false)
+    }
+    let shown = PageMenuLayout.groups(for: offered).flatMap(\.self)
+    let index = try #require(shown.firstIndex(of: .openLater))
+    #expect(shown[index - 1] == .sendTo(mac) && shown[index + 1] == .readingList(isSaved: false))
+    #expect(PageMenuRow.openLater.title == "Open Later…")
+    #expect(PageMenuLayout.closesMenu(.openLater(OpenLater.draft(url: "https://a.example/", title: ""))))
+    #expect(!PageMenuLayout.groups(for: facts { $0.openLater = OpenLaterOffer(); $0.isPrivate = true }).flatMap(\.self).contains(.openLater))
+    #expect(!PageMenuLayout.groups(for: facts()).flatMap(\.self).contains(.openLater))
+  }
+
   @Test func oneDeviceSendsDirectlyAndSeveralOfferAMenu() {
     let one = rows(facts { $0.sync = .paired(devices: [mac], isPinned: false) })
     #expect(one.contains(.sendTo(mac)))

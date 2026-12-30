@@ -1,0 +1,11 @@
+{
+  "name": "@ardia/relay",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --no-warnings --test \"test/*.test.mjs\""
+  }
+}

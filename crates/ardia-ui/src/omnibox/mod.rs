@@ -7,9 +7,11 @@ mod index;
 pub(crate) use index::IndexReady;
 pub mod key_loss;
 pub mod labels;
+mod later_row;
 pub mod motion;
 pub mod organize;
 mod page_address;
+mod pick_up_row;
 pub mod provider_queries;
 pub mod pulse;
 mod selection;
@@ -244,6 +246,8 @@ pub struct CommandPanel {
     pub extensions: Vec<ExtensionCandidate>,
     pub providers: Vec<ActiveProvider>,
     pub keyword_scopes: bool,
+    pub open_later: Option<crate::open_later::Offer>,
+    pub pick_up: Option<Suggestion>,
     provider_rows: HashMap<String, (String, Vec<ProviderRow>)>,
     provider_round: u64,
     provider_tasks: Vec<gpui::Task<()>>,
@@ -371,7 +375,9 @@ fn base_actions(platform: crate::platform::Platform, incognito: bool) -> Vec<Com
             !incognito
                 || !matches!(
                     spec.command,
-                    Command::ToggleAdaptiveDarkModeForSite | Command::TogglePinnedRow
+                    Command::ToggleAdaptiveDarkModeForSite
+                        | Command::TogglePinnedRow
+                        | Command::SendToDevice
                 )
         })
         .filter(|spec| spec.variants.is_empty() || spec.chooses.is_some())
@@ -514,6 +520,8 @@ impl CommandPanel {
             extensions: Vec::new(),
             providers: Vec::new(),
             keyword_scopes: true,
+            open_later: None,
+            pick_up: None,
             provider_rows: HashMap::new(),
             provider_round: 0,
             provider_tasks: Vec::new(),
@@ -910,6 +918,8 @@ impl CommandPanel {
             None if self.idle() => open_tab_start(state, window),
             None => SuggestionResult::default(),
         };
+        let result = self.with_later_row(result);
+        let result = self.with_pick_up_row(result, &state.settings);
         let completion = if prevent_inline || self.scope.is_some() {
             String::new()
         } else {
@@ -980,7 +990,7 @@ impl CommandPanel {
         if self.shown_rows_key.as_ref() != Some(&rows.key)
             || !same_rows(&self.result.items, &rows.result.items)
         {
-            self.set_selection((!rows.result.items.is_empty()).then_some(0));
+            self.set_selection(Self::first_to_pick(&rows.result));
         }
         self.shown_rows_key = Some(rows.key);
         self.completion = rows.completion;
@@ -1015,7 +1025,7 @@ impl CommandPanel {
         let Some(rows) = self.waiting_rows.take() else {
             return;
         };
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.show_rows(rows, cx);
         self.follow_held(held, cx);
     }
@@ -1417,7 +1427,7 @@ impl CommandPanel {
         }) {
             return Outcome::Stay;
         }
-        let index = (!self.result.items.is_empty()).then(|| self.selected_index());
+        let index = self.row_for_enter();
         self.choose(index, disposition, engine, cx)
     }
 
@@ -1601,7 +1611,7 @@ impl CommandPanel {
         self.provider_rows.retain(|_, (asked, _)| asked == query);
         self.provider_rows
             .insert(id.to_owned(), (query.to_owned(), rows));
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.rebuild(state, window, self.prevent_inline, now, cx);
         self.follow_held(held, cx);
         self.provider_enter_outcome(state, window, cx)
@@ -1754,7 +1764,7 @@ impl CommandPanel {
         now: i64,
         cx: &mut gpui::App,
     ) {
-        let held = held_key(&self.result.items, self.selected_index(), &self.typed);
+        let held = self.held_row();
         self.rebuild(state, window, self.prevent_inline, now, cx);
         self.follow_held(held, cx);
     }

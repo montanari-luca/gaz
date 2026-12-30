@@ -12,7 +12,7 @@ use ardia_app::{AppCoordinator, CoordinatorConfig};
 use ardia_engine::{BrowserEngine, MockBrowserEngine};
 use ardia_state::actions::{Action, NewTab};
 use ardia_state::settings::SettingsPatch;
-use ardia_state::{Interest, TabId, Topics, WindowId};
+use ardia_state::{BrowserStore, Interest, TabId, Topics, WindowId};
 use serde_json::{Value, json};
 
 use crate::common::fresh_store;
@@ -33,12 +33,20 @@ impl Rig {
         Self::configured(false)
     }
 
+    pub(crate) fn saving_in(store: BrowserStore) -> Self {
+        Self::on(store, false)
+    }
+
     fn configured(background: bool) -> Self {
+        Self::on(fresh_store("areas"), background)
+    }
+
+    fn on(store: BrowserStore, background: bool) -> Self {
         let scope = ControlScope::isolated();
         let dir = tempfile::tempdir().expect("dir");
         let engine = Arc::new(MockBrowserEngine::started());
         let shared: Arc<dyn BrowserEngine> = engine.clone();
-        let store = Arc::new(fresh_store("areas"));
+        let store = Arc::new(store);
         let config = CoordinatorConfig {
             data_dir: Some(dir.path().to_path_buf()),
             background,
@@ -127,7 +135,11 @@ impl Rig {
         reply["result"].clone()
     }
 
-    fn until<T>(&mut self, what: &str, mut ready: impl FnMut(&mut Self) -> Option<T>) -> T {
+    pub(crate) fn until<T>(
+        &mut self,
+        what: &str,
+        mut ready: impl FnMut(&mut Self) -> Option<T>,
+    ) -> T {
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             self.app.pump();

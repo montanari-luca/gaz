@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 
+use crate::drops::Parcels;
+use crate::schedule::ScheduledPage;
+use crate::tab_commands::TabCommand;
 use crate::{Millis, ProfileId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -37,6 +40,30 @@ pub fn google_drive_location(account: &str) -> String {
     format!("{GOOGLE_DRIVE_PREFIX}{account}")
 }
 
+pub use ardia_sync_protocol::relay::{
+    relay_address, relay_called, relay_location, relay_name, relay_url,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JoinRequest {
+    pub id: String,
+    pub name: String,
+    pub code: Option<String>,
+    pub is_approved: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Joining {
+    Waiting,
+    Code(String),
+    Joined,
+    Over(String),
+}
+
+pub fn is_remote(location: &str) -> bool {
+    google_drive_account(location).is_some() || relay_address(location).is_some()
+}
+
 pub const STALE_ICLOUD_DEFAULTS: [&str; 3] = [
     "Library/Mobile Documents/com~apple~CloudDocs/Gaz Sync",
     "Library/Mobile Documents/com~apple~CloudDocs/Ardia Sync",
@@ -62,6 +89,15 @@ pub fn chosen_folder(
     path.filter(|path| {
         !path.is_empty() && (!stale_icloud_default(platform, path) || has_sync_data(path))
     })
+}
+
+pub const CLOUDFLARE_CLIENT: &str = match option_env!("GAZ_CLOUDFLARE_CLIENT_ID") {
+    Some(client) => client,
+    None => "5655239ac10aa0add959a0303de7b7b2",
+};
+
+pub fn relay_sign_in_offered() -> bool {
+    !CLOUDFLARE_CLIENT.is_empty()
 }
 
 pub fn google_drive_offered() -> bool {
@@ -125,6 +161,8 @@ pub struct RemoteTabs {
     pub kind: DeviceKind,
     pub tabs: Vec<RemoteTab>,
     pub os: Option<String>,
+    pub takes_commands: bool,
+    pub used_at: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -132,7 +170,24 @@ pub struct SendTarget {
     pub id: String,
     pub name: String,
     pub kind: DeviceKind,
+    pub opens_schedules: bool,
+    pub takes_drops: bool,
     pub os: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SendTo {
+    Device(String),
+    AllDevices,
+}
+
+impl SendTo {
+    pub fn takes(&self, device: &str) -> bool {
+        match self {
+            SendTo::Device(id) => id == device,
+            SendTo::AllDevices => true,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -149,6 +204,9 @@ pub struct SyncEngineView {
     pub remote_profiles: Vec<RemoteProfile>,
     pub remote_tabs: BTreeMap<ProfileId, Vec<RemoteTabs>>,
     pub send_targets: BTreeMap<ProfileId, Vec<SendTarget>>,
+    pub scheduled: BTreeMap<ProfileId, Vec<ScheduledPage>>,
+    pub parcels: BTreeMap<ProfileId, Parcels>,
+    pub commands: BTreeMap<ProfileId, Vec<TabCommand>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -534,6 +592,62 @@ pub fn joined_message(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relay_location_holds_only_a_plain_host() {
+        for (address, url) in [
+            (
+                "gaz-relay.someone.workers.dev",
+                "https://gaz-relay.someone.workers.dev",
+            ),
+            ("sync.example.com", "https://sync.example.com"),
+            ("127.0.0.1:8787", "http://127.0.0.1:8787"),
+        ] {
+            assert_eq!(relay_url(address).as_deref(), Some(url));
+            let location = relay_location(address);
+            assert_eq!(relay_address(&location), Some(address));
+            assert!(is_remote(&location));
+            assert_eq!(google_drive_account(&location), None);
+        }
+        let long = format!("{}.dev", "a.".repeat(130));
+        for address in [
+            "",
+            "localhost",
+            "Example.com",
+            "example.com/path",
+            "example.com:443",
+            "someone@example.com",
+            "example.com?a=b",
+            "example.com#a",
+            "-a.example.com",
+            "a-.example.com",
+            "a..example.com",
+            ".example.com",
+            "example.com.",
+            "exa mple.com",
+            "exämple.com",
+            "10.0.0.1",
+            "[::1]:80",
+            "127.0.0.1",
+            "127.0.0.1:0",
+            "127.0.0.1:08787",
+            "127.0.0.1:+80",
+            "127.0.0.1:99999",
+            "127.0.0.1:80@example.com",
+            long.as_str(),
+        ] {
+            assert_eq!(relay_url(address), None, "{address}");
+            assert_eq!(relay_address(&relay_location(address)), None, "{address}");
+        }
+        for folder in [
+            "/Users/me/Sync",
+            "C:\\Sync",
+            "gaz-relay.someone.workers.dev",
+            "",
+        ] {
+            assert!(!is_remote(folder), "{folder}");
+        }
+    }
 
     #[test]
     fn copy_matches_the_old_sync_sheets() {

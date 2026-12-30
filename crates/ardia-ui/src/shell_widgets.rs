@@ -275,13 +275,13 @@ impl NativeWidget for LiquidGlassWidget {
 
     fn render(&self, cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
         let radius = finite(cx.prop_f64("radius"), 0.0, 64.0, 12.0);
+        let p = crate::alert::window_palette(window, app);
         let tint = finite(
             cx.prop_f64("tint"),
             0.0,
             1.0,
-            crate::primitives::glass::GlassRole::Popover.opacity(),
+            crate::primitives::glass::GlassRole::Popover.opacity(p.dark),
         );
-        let p = crate::alert::window_palette(window, app);
         let surface = color(&cx, "surface");
         let channels = gpui::Rgba::from(surface);
         let use_glass = p.glass && crate::look::glass_permitted();

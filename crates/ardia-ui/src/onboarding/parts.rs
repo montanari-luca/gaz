@@ -482,6 +482,13 @@ pub fn editor_face(el: gpui::Stateful<gpui::Div>, ink: &Ink) -> gpui::Stateful<g
     ChoiceCard::large_face(el, &ink.choice, false, true)
 }
 
+pub fn normalize_number(value: serde_json::Value) -> serde_json::Value {
+    match value.as_f64() {
+        Some(n) => serde_json::json!(n),
+        None => value,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

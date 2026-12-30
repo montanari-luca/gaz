@@ -16,7 +16,9 @@ use crate::primitives::tokens::typography::PanelText;
 mod preview;
 mod see_through;
 
-pub use see_through::{note_blurs_behind_windows, see_through_allowed, window_ground};
+pub use see_through::{
+    note_blurs_behind_windows, note_window_glass, see_through_allowed, window_ground,
+};
 
 pub const UI_FONT: &str = ".SystemUIFont";
 
@@ -40,11 +42,6 @@ pub fn clear_dev_caches() {
 
 pub fn note_liquid_glass_available(available: bool) {
     LIQUID_GLASS_AVAILABLE.with(|cell| cell.set(available));
-}
-
-pub fn note_window_glass(window: &gpui::Window) {
-    note_liquid_glass_available(window.liquid_glass_available());
-    note_blurs_behind_windows(window.composites_visual_effects());
 }
 
 thread_local! {
@@ -333,17 +330,19 @@ impl Palette {
             glass_panel_tint: c(panel_glass_tint(theme, roles.panel, 0.0)),
             glass: false,
             theme_panel,
-            theme_backdrop: {
-                let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
-                crate::sidebar::peek_backdrop::peek_backdrop(
-                    treatment,
-                    true,
-                    nominal,
-                    crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
-                )
-            },
+            theme_backdrop: panel_backdrop(treatment),
         }
     }
+}
+
+fn panel_backdrop(treatment: &WindowTreatment) -> crate::sidebar::peek_backdrop::PeekBackdrop {
+    let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
+    crate::sidebar::peek_backdrop::peek_backdrop(
+        treatment,
+        true,
+        nominal,
+        crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -517,8 +516,16 @@ impl Look {
         if counted && ink.dark() != look.dark {
             ardia_telemetry::counts::count("sidebar_ink_flips");
         }
-        if ink != look.theme {
-            let mut tinted = Look::painted(state, key, ink);
+        let see_through = look.ground.see_through;
+        let sidebar = if ink != look.theme {
+            Some(Look::painted(state, key, ink))
+        } else {
+            see_through.then(|| look.clone())
+        };
+        if see_through {
+            see_through::strengthen_quiet_inks(&mut look.p);
+        }
+        if let Some(mut tinted) = sidebar {
             tinted.p.surface_dark = look.p.surface_dark;
             tinted.p.tooltip_fill = look.p.tooltip_fill;
             tinted.p.tooltip_text = look.p.tooltip_text;
@@ -548,12 +555,16 @@ impl Look {
         let glass = glass_shown(&state.settings, liquid_glass_available());
         p.glass_panel_tint = hsla(panel_glass_tint(&theme, theme.roles.panel, glass_tint));
         p.glass = glass;
+        let ground = window_ground(&treatment);
+        if ground.see_through {
+            p.theme_backdrop = panel_backdrop(&ground.floating());
+        }
         Look {
             glass_tint,
             key,
             high_contrast: theme.high_contrast_text,
             theme,
-            ground: window_ground(&treatment),
+            ground,
             treatment,
             p,
             dark,

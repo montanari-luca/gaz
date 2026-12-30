@@ -295,6 +295,7 @@ fn warm(coordinator: &AppCoordinator) {
     let scratch = coordinator.config.scratch;
     let store = coordinator.store.clone();
     let me = coordinator.weak();
+    let items = Arc::clone(&coordinator.plugin_items);
     let consent = ardia_telemetry::counts::consent_in_scope();
     let finish = FinishColdStart(cold_start);
     #[cfg(test)]
@@ -316,6 +317,7 @@ fn warm(coordinator: &AppCoordinator) {
                 super::device_name(),
                 super::this_device_details(crate::cli::current_app_version()),
             );
+            engine.share_items(super::plugin_items::in_folder(&items, &data_dir));
             ardia_telemetry::counts::counting_under(consent.clone(), || {
                 engine.prepare();
                 folder_watch.start(&engine);
@@ -365,6 +367,8 @@ fn install(coordinator: &AppCoordinator, engine: Arc<SyncEngine>, shared: Arc<Sh
         if let Some(coordinator) = me.upgrade() {
             super::folder_watch::SyncFolderWatch::sync_coordinator(&coordinator);
             coordinator.signal.emit(HostTopics::SYNC);
+            coordinator.post_schedule_check();
+            coordinator.post_device_commands();
         }
     }));
     let held = {
@@ -380,6 +384,8 @@ fn install(coordinator: &AppCoordinator, engine: Arc<SyncEngine>, shared: Arc<Sh
     watch_store(coordinator, &engine);
     engine.start_loop();
     coordinator.signal.emit(HostTopics::SYNC);
+    coordinator.post_schedule_check();
+    coordinator.post_device_commands();
     answer_waiters(coordinator, Some(engine));
 }
 
@@ -566,8 +572,7 @@ pub fn status(coordinator: &AppCoordinator) -> SyncStatus {
     let (probed_state, folder_exists) = if published
         .folder
         .as_deref()
-        .and_then(ardia_ui::sync_api::google_drive_account)
-        .is_some()
+        .is_some_and(ardia_ui::sync_api::is_remote)
     {
         if published.status.data_missing {
             (SyncFolderState::Missing, false)
@@ -672,18 +677,6 @@ pub fn add_remote_profile(
     })
 }
 
-pub fn send_tab(
-    coordinator: &AppCoordinator,
-    tab: ardia_state::TabId,
-    device: String,
-    checked_url: String,
-    still_wanted: impl FnOnce() -> bool + Send + 'static,
-) -> futures::channel::oneshot::Receiver<bool> {
-    on_sync_thread(coordinator, false, move |engine| {
-        engine.send_tab_if(&tab, &device, Some(&checked_url), still_wanted)
-    })
-}
-
 pub fn remove_remote_profile(
     coordinator: &AppCoordinator,
     sync_id: String,
@@ -694,7 +687,7 @@ pub fn remove_remote_profile(
     })
 }
 
-fn on_sync_thread<T: Send + 'static>(
+pub(super) fn on_sync_thread<T: Send + 'static>(
     coordinator: &AppCoordinator,
     unavailable: T,
     work: impl FnOnce(&Arc<SyncEngine>) -> T + Send + 'static,

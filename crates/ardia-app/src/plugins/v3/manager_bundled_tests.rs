@@ -6,11 +6,13 @@ use std::time::{Duration, Instant};
 
 use ardia_state::windows::WindowKind;
 use ardia_state::{BrowserStore, ProfileId, WindowId};
+use ardia_sync::adapters::items::shelf::Items;
 use ardia_ui::host::CompanionPage;
 use parking_lot::Mutex;
 use serde_json::json;
 
 use super::{FILES, ID, is_current, leftovers, place};
+use crate::plugins::v3::host::storage::STORAGE_FOLDER;
 use crate::plugins::v3::manager::{Manager, ManagerConfig};
 use crate::plugins::v3::test_support::{StoreEnv, open_tab, open_window, profile_store};
 use crate::plugins::v3::ui::{UiOp, UiSink};
@@ -164,6 +166,10 @@ fn started(
         Arc::new(StoreEnv {
             store: Arc::clone(store),
             toasts: Arc::clone(toasts),
+            items: Some(Arc::new(Items::new(
+                &data.path().join(STORAGE_FOLDER),
+                "Desk",
+            ))),
         }),
         Arc::clone(mounts) as Arc<dyn UiSink>,
     )
@@ -188,14 +194,15 @@ fn bench() -> Bench {
     }
 }
 
-fn beside(bench: &Bench, page: &str) -> bool {
-    let url = format!("ardia://plugin/{ID}/{page}");
+fn beside(bench: &Bench, kind: &str) -> Option<String> {
     let state = bench.store.snapshot();
-    state.tabs.values().any(|tab| {
-        tab.url.as_str() == url
-            && state
-                .split_of(tab.id.as_str())
-                .is_some_and(|split| split.pane_count() > 1)
+    state.tabs.values().find_map(|tab| {
+        let page = tab
+            .url
+            .as_str()
+            .strip_prefix(&format!("ardia://plugin/{ID}/"))?;
+        let split = state.split_of(tab.id.as_str())?;
+        (page.starts_with(kind) && split.pane_count() > 1).then(|| format!("{ID}/{page}"))
     })
 }
 
@@ -209,15 +216,18 @@ fn picking_note_or_chat_sets_the_plugin_up_and_opens_the_page_beside_the_tab() {
         .manager
         .bring_companion(&bench.window, CompanionPage::Note)
         .unwrap();
-    bench.wait_for("a note opens", || beside(&bench, "note-1"));
+    bench.wait_for("a note opens", || beside(&bench, "note-").is_some());
     bench
         .manager
         .bring_companion(&bench.window, CompanionPage::Chat)
         .unwrap();
-    bench.wait_for("a chat opens", || beside(&bench, "chat-2"));
+    bench.wait_for("a chat opens", || beside(&bench, "chat-1").is_some());
     assert_eq!(
         *bench.mounts.keys.lock(),
-        [format!("{ID}/note-1"), format!("{ID}/chat-2")]
+        [
+            beside(&bench, "note-").unwrap(),
+            beside(&bench, "chat-").unwrap()
+        ]
     );
     bench.wait_for("both tabs are named", || {
         let state = bench.store.snapshot();
@@ -240,7 +250,8 @@ fn a_later_launch_updates_the_plugin_and_keeps_it_on() {
         .manager
         .bring_companion(&bench.window, CompanionPage::Note)
         .unwrap();
-    bench.wait_for("a note opens", || beside(&bench, "note-1"));
+    bench.wait_for("a note opens", || beside(&bench, "note-").is_some());
+    let note = beside(&bench, "note-").unwrap();
     bench.manager.shutdown();
 
     let placed = bench.data.path().join("Plugins").join(ID);
@@ -250,7 +261,7 @@ fn a_later_launch_updates_the_plugin_and_keeps_it_on() {
     let next = bench.manager();
     next.start();
     bench.wait_for("the open note is set up again", || {
-        bench.mounts.keys.lock().contains(&format!("{ID}/note-1"))
+        bench.mounts.keys.lock().contains(&note)
     });
     assert!(is_current(&placed));
     assert!(next.is_running(ID));

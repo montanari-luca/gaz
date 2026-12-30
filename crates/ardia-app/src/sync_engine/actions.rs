@@ -1,9 +1,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use ardia_sync::relay::setup::{Existing, RelaySetup};
 use ardia_ui::sync_api::{SyncAction, SyncAnswer};
 
 use super::host::SyncHost;
+use super::sending::send_tab;
 use super::{SyncEngine, owner_check, recovery_kit};
 
 pub const PANEL_WAIT: Duration = Duration::from_secs(3600);
@@ -28,6 +30,13 @@ fn disclose<T>(
         return None;
     }
     reveal(words)
+}
+
+fn done(outcome: Result<(), String>) -> SyncAnswer {
+    match outcome {
+        Ok(()) => SyncAnswer::Done,
+        Err(problem) => SyncAnswer::Failed(problem),
+    }
 }
 
 fn kit_date() -> String {
@@ -58,6 +67,10 @@ impl ActionContext {
             engine,
             app,
         }
+    }
+
+    pub fn engine(&self) -> &Arc<SyncEngine> {
+        &self.engine
     }
 
     pub fn host(&self) -> &SyncHost {
@@ -114,6 +127,45 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
                 Err(error) => SyncAnswer::Failed(error),
             }
         }
+        SyncAction::SetUpRelay { token, start_over } => {
+            let token = token.map(|token| zeroize::Zeroizing::new(token.0));
+            let existing = if start_over {
+                Existing::Replace
+            } else {
+                Existing::Keep
+            };
+            let token = token.as_ref().map(|token| token.as_str());
+            match engine.set_up_relay(token, existing, platform::open_url) {
+                Ok(RelaySetup::Ready) => SyncAnswer::Done,
+                Ok(RelaySetup::Found(location)) => SyncAnswer::RelayFound(location),
+                Err(problem) => SyncAnswer::Failed(problem),
+            }
+        }
+        SyncAction::OpenRelayTokenPage => {
+            platform::open_url(&ardia_sync::relay::setup::relay_token_page());
+            SyncAnswer::Done
+        }
+        SyncAction::ForgetRelayLogin => {
+            engine.forget_relay_login();
+            SyncAnswer::Done
+        }
+        SyncAction::JoinRequests => match engine.join_requests() {
+            Ok(requests) => SyncAnswer::Requests(requests),
+            Err(problem) => SyncAnswer::Failed(problem),
+        },
+        SyncAction::AnswerJoin { id, approve: false } => done(engine.decline_join(&id)),
+        SyncAction::AnswerJoin { id, approve: true } => {
+            match disclose(context, |words| Some(engine.approve_join(&id, &words))) {
+                Some(approved) => done(approved),
+                None => SyncAnswer::Flag(false),
+            }
+        }
+        SyncAction::AskToJoin { location } => done(engine.ask_to_join(&location)),
+        SyncAction::JoinProgress => SyncAnswer::Joining(engine.join_progress()),
+        SyncAction::StopJoining => {
+            engine.stop_joining();
+            SyncAnswer::Done
+        }
         SyncAction::FolderInfo(path) => SyncAnswer::Folder(engine.folder_answer(path)),
         SyncAction::AddRemoteProfile(sync_id) => {
             SyncAnswer::Flag(engine.add_remote_profile(&sync_id).is_some())
@@ -124,9 +176,26 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
         SyncAction::RemoveDevice(id) => SyncAnswer::Flag(engine.remove_device(&id)),
         SyncAction::RecoveryWords => SyncAnswer::Words(disclose(context, Some)),
         SyncAction::RecoveryQrCode => {
+            let on_relay = engine
+                .published()
+                .folder
+                .is_some_and(|folder| ardia_ui::sync_api::relay_address(&folder).is_some());
             let code = disclose(context, |words| {
-                recovery_kit::qr_png(&words, recovery_kit::QR_SCALE)
+                if !on_relay {
+                    return recovery_kit::qr_png(&words, recovery_kit::QR_SCALE).map(Ok);
+                }
+                match engine.relay_invite(&words) {
+                    Ok(invite) => {
+                        recovery_kit::qr_png(std::slice::from_ref(&*invite), recovery_kit::QR_SCALE)
+                            .map(Ok)
+                    }
+                    Err(problem) => Some(Err(problem)),
+                }
             });
+            let code = match code.transpose() {
+                Ok(code) => code,
+                Err(problem) => return SyncAnswer::Failed(problem),
+            };
             ardia_telemetry::counts::count(if code.is_some() {
                 "sync_codes_shown"
             } else {
@@ -212,11 +281,7 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             })
             .is_some(),
         ),
-        SyncAction::RevealFolder(path)
-            if ardia_ui::sync_api::google_drive_account(&path).is_some() =>
-        {
-            SyncAnswer::Done
-        }
+        SyncAction::RevealFolder(path) if ardia_ui::sync_api::is_remote(&path) => SyncAnswer::Done,
         SyncAction::RevealFolder(path) => {
             platform::reveal(&path);
             SyncAnswer::Done
@@ -225,7 +290,24 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             platform::open_url(CLOUD_SETTINGS_URL);
             SyncAnswer::Done
         }
-        SyncAction::SendTab { tab, device } => SyncAnswer::Flag(engine.send_tab(&tab, &device)),
+        SyncAction::SendTab { tab, to } => {
+            SyncAnswer::Flag(!send_tab(context, &tab, &to, None, || true).is_empty())
+        }
+        SyncAction::OpenLater { profile, key, page } => {
+            SyncAnswer::Flag(engine.schedule_page(&profile, key.as_deref(), page))
+        }
+        SyncAction::CancelOpenLater { profile, key } => {
+            SyncAnswer::Flag(engine.cancel_schedule(&profile, &key))
+        }
+        SyncAction::SendText { profile, text, to } => {
+            SyncAnswer::Sent(engine.send_text(&profile, &text, &to))
+        }
+        SyncAction::SendFile { profile, path, to } => {
+            SyncAnswer::Sent(engine.send_file(&profile, &path, &to))
+        }
+        SyncAction::ForgetDrop { profile, id } => {
+            SyncAnswer::Flag(engine.forget_drop(&profile, id.as_deref()))
+        }
         SyncAction::AddSharedFolder { window } => {
             crate::shared_folders::add_shared_folder(context, &window)
         }
@@ -245,6 +327,27 @@ pub fn run(context: &ActionContext, action: SyncAction) -> SyncAnswer {
             url,
         } => SyncAnswer::Flag(ardia_sync::remote_tab::open(
             engine, window, profile, device, url,
+        )),
+        SyncAction::CloseRemoteTab {
+            profile,
+            device,
+            url,
+        } => SyncAnswer::Flag(crate::device_commands::close_remote_tab(
+            context, profile, device, url,
+        )),
+        SyncAction::AskPlace {
+            profile,
+            device,
+            url,
+        } => SyncAnswer::Flag(crate::device_commands::ask_place(
+            context, profile, device, url,
+        )),
+        SyncAction::BringTabs {
+            window,
+            profile,
+            device,
+        } => SyncAnswer::Flag(crate::device_commands::bring_tabs(
+            context, window, profile, device,
         )),
     }
 }

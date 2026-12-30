@@ -169,6 +169,8 @@ impl BrowserWindowView {
                     &state,
                     &self.window_id,
                 );
+                let typed = self.panel.input.read(cx).typed().to_owned();
+                self.panel.open_later = self.offer_to_open_later(&typed);
                 let hero = self.panel.hero_tab.clone().filter(|_| self.panel.is_hero());
                 if let Some(tab) = &hero {
                     ardia_telemetry::journeys::keystroke(
@@ -226,7 +228,7 @@ impl BrowserWindowView {
         if self.queue_panel_key(&msg, submitted, window) {
             return;
         }
-        let last = self.panel.result.items.len().saturating_sub(1);
+        let last = self.panel.rows_for_keys().saturating_sub(1);
         let outcome = match msg {
             PanelMsg::Key(PanelKey::PageUp) => {
                 self.panel.page_to(0, cx);
@@ -435,6 +437,7 @@ impl BrowserWindowView {
                         .send(HostCommand::RunBookmarklet(tab.id.clone(), url));
                 }
             }
+            Outcome::Command(id) if self.run_pick_up(&id, window, cx) => {}
             Outcome::Command(id) => {
                 self.dismiss_bar(window, cx);
                 super::organize::run_command(self, &id, window, cx);

@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::coordinator::AppCoordinator;
 
 pub const SEARCH_ITEM: &str = "search";
+pub const SEND_ITEM: &str = "ardia.sendToDevice";
 const PLUGIN_MENU: &str = "ardia.pluginPageMenu";
 const CHROME_SEARCH: &str = "search";
 pub use ardia_webkit::context_menu::selection_label;
@@ -98,10 +99,28 @@ impl AppCoordinator {
             ContextMenuTarget::Selection(_) => {
                 let state = self.store().snapshot();
                 let profile = self.search_profile(&state, tab);
-
-                selection_items(&state, &profile, target)
+                let mut items = selection_items(&state, &profile, target);
+                let shown = self.state_tab(tab);
+                if !items.is_empty() && shown.is_some_and(|tab| self.sends_from(&state, &tab)) {
+                    items.push(ContextMenuItem {
+                        id: SEND_ITEM.to_owned(),
+                        title: ardia_ui::i18n::t(ardia_ui::send_to_device::TITLE).to_owned(),
+                        replaces: None,
+                    });
+                }
+                items
             }
         }
+    }
+
+    pub(crate) fn sends_from(&self, state: &BrowserState, tab: &ardia_state::TabId) -> bool {
+        let tab = state.tab(tab.as_str());
+        let window = tab.and_then(|tab| state.windows.get(&tab.window_id));
+        window.is_some_and(|window| {
+            window.kind == ardia_state::windows::WindowKind::Main
+                && !window.profile_id.is_incognito()
+                && ardia_ui::send_to_device::takes_text(&self.sync_status(), &window.profile_id)
+        })
     }
 
     fn search_profile(&self, state: &BrowserState, tab: EngineTabId) -> ProfileId {
@@ -161,6 +180,14 @@ impl AppCoordinator {
             && let Some(me) = self.weak().upgrade()
             && me.translate_page_menu_command(state_tab, item)
         {
+            return;
+        }
+        if item == SEND_ITEM {
+            let window = self.state_tab(tab).and_then(|tab| self.window_of(&tab));
+            if let Some(window) = window.filter(|_| !text.trim().is_empty()) {
+                let text = text.to_owned();
+                self.effect(crate::coordinator::ShellEffect::SendToDevice { window, text });
+            }
             return;
         }
         if item != SEARCH_ITEM {

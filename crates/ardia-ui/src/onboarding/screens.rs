@@ -263,11 +263,11 @@ impl OnboardingWindowView {
         fcx: &flow::Context,
         cx: &mut Context<Self>,
     ) -> Vec<Segment> {
-        let current = normalize_number(self.flow.resolve(key, fcx));
+        let current = parts::normalize_number(self.flow.resolve(key, fcx));
         options
             .into_iter()
             .map(|(value, title)| {
-                let selected = normalize_number(value.clone()) == current;
+                let selected = parts::normalize_number(value.clone()) == current;
                 let chosen = value;
                 Segment {
                     image: None,
@@ -442,7 +442,7 @@ impl OnboardingWindowView {
                     }
                     let options = options
                         .into_iter()
-                        .map(|(value, title)| (normalize_number(value), title))
+                        .map(|(value, title)| (parts::normalize_number(value), title))
                         .collect();
                     let segments =
                         self.segments("cleanUpInactiveTabsAfterMinutes", options, false, fcx, cx);
@@ -649,6 +649,7 @@ impl OnboardingWindowView {
                 section_layout("Where do links from other apps open?", None, body, &ink)
             }
             QuestionId::Plugins => self.plugins_section(cx),
+            QuestionId::Sync => self.sync_section(cx),
             QuestionId::Outro => self.outro_section(cx),
         }
     }
@@ -1022,6 +1023,7 @@ impl OnboardingWindowView {
     pub(crate) fn can_key_forward_in(&self, flow_cx: &flow::Context) -> bool {
         match self.flow.current(flow_cx) {
             Some(QuestionId::Source) => self.setup_code.is_none(),
+            Some(QuestionId::Sync) => self.sync_step.is_settled(),
             Some(QuestionId::Outro) | None => false,
             Some(_) => true,
         }
@@ -1036,6 +1038,7 @@ impl OnboardingWindowView {
                 self.skip(true, window, cx)
             }
             Some(QuestionId::Default) => self.skip(false, window, cx),
+            Some(QuestionId::Sync) => self.sync_key_forward(window, cx),
             Some(QuestionId::Outro) | None => {}
             Some(_) => self.forward(window, cx),
         }
@@ -1299,6 +1302,10 @@ impl OnboardingWindowView {
                 self.plugins_forward(window, cx);
                 return;
             }
+            QuestionId::Sync => {
+                self.sync_forward(window, cx);
+                return;
+            }
             QuestionId::Outro => {
                 self.finish(window, cx);
                 return;
@@ -1320,6 +1327,9 @@ impl OnboardingWindowView {
             && let Some(actions) = self.setup_code_actions(cx)
         {
             return actions;
+        }
+        if id == QuestionId::Sync {
+            return self.sync_actions(cx);
         }
         let back = (!self.flow.is_first(fcx))
             .then(|| self.listen(cx, |this, window, cx| this.back(window, cx)));
@@ -1396,13 +1406,6 @@ impl OnboardingWindowView {
             out.push(self.setup_code_link(cx));
         }
         out
-    }
-}
-
-fn normalize_number(value: Value) -> Value {
-    match value.as_f64() {
-        Some(n) => json!(n),
-        None => value,
     }
 }
 

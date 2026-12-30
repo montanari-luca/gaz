@@ -74,7 +74,7 @@ impl LocalFiles<'_> {
             real.starts_with(folder)
                 || std::fs::canonicalize(folder).is_ok_and(|folder| real.starts_with(folder))
         };
-        if inside(self.data_dir) || inside(self.vault.folder()) {
+        if inside(self.data_dir) || self.vault.folder().is_some_and(inside) {
             return false;
         }
         let (Some(file), Some(home)) = (parts_of(real), parts_of(&home)) else {

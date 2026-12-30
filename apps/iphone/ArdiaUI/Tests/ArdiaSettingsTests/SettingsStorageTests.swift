@@ -69,7 +69,7 @@ import Testing
     #expect(SettingsPage(name: "notifications") == .notifications)
     #expect(SettingsPage(name: "privacy") == .privacy)
     #expect(NotificationsState().kinds(SettingsOffers(sync: false)) == [.downloads])
-    #expect(NotificationsState().kinds(SettingsOffers()) == [.downloads, .macTabs])
+    #expect(NotificationsState().kinds(SettingsOffers()) == [.downloads, .macTabs, .scheduled, .received])
   }
 
   @Test func searchFindsOfferedPagesAndPrefersTitleMatches() {

@@ -60,6 +60,10 @@ impl SyncKeys {
         }
     }
 
+    pub(crate) fn core(&self) -> &ardia_sync_core::SyncKeys {
+        &self.inner
+    }
+
     #[must_use]
     pub fn material(&self) -> Zeroizing<[u8; MATERIAL_BYTES]> {
         self.inner.material()
@@ -72,6 +76,10 @@ impl SyncKeys {
 
     pub fn chain_tag(&self) -> &str {
         self.inner.chain_tag()
+    }
+
+    pub fn relay_token(&self) -> Zeroizing<String> {
+        self.inner.relay_token()
     }
 
     pub fn scope_tag(&self, scope: &str) -> String {

@@ -685,6 +685,7 @@ impl Drop for WindowsWindow {
         self.0.dialog_owner.close();
         self.0.native_views.detach_all(self.0.hwnd);
         self.0.foreign_shades.clear();
+        crate::fast::backdrop::choose_side(self.0.hwnd, None);
         crate::fast::teardown::hide_window(&self.0.state.fast_teardown, self.0.hwnd);
         // `DestroyWindow` below sends `WM_SHOWWINDOW`; without a callback the
         // resulting visibility report has nothing to notify.
@@ -1057,7 +1058,10 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
-        let background_appearance = crate::fast::backdrop::drawn_appearance(background_appearance);
+        let background_appearance = crate::fast::backdrop::drawn_appearance(
+            background_appearance,
+            self.state.renderer.borrow().composes(),
+        );
         self.state.background_appearance.set(background_appearance);
         let hwnd = self.0.hwnd;
 
@@ -1088,6 +1092,20 @@ impl PlatformWindow for WindowsWindow {
                     set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4);
                 }
             }
+        }
+    }
+
+    fn blurs_behind_window(&self) -> bool {
+        self.state.background_appearance.get() == WindowBackgroundAppearance::Blurred
+    }
+
+    fn set_backdrop_layer(&self, spec: Option<BackdropLayerSpec>) {
+        if crate::fast::backdrop::choose_side(self.0.hwnd, spec.map(|spec| spec.appearance)) {
+            configure_dwm_dark_mode(
+                self.0.hwnd,
+                self.state.appearance.get(),
+                crate::window_frame::windows_build(),
+            );
         }
     }
 
@@ -1266,7 +1284,7 @@ impl PlatformWindow for WindowsWindow {
             .renderer
             .borrow_mut()
             .render_frame(scene, self.state.background_appearance.get(), &|id| {
-                self.native_views.is_hosted(id)
+                id == NativeViewId::LIQUID_GLASS || self.native_views.is_hosted(id)
             })
             .log_err();
         self.native_views.scene_drawn(scene);

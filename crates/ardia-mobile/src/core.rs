@@ -26,7 +26,7 @@ use crate::library::{Settings, SpaceBook};
 use crate::logging::{LogLevel, log};
 use crate::omnibox::{Omnibox, OmniboxState};
 use crate::paths::checked_dir;
-use crate::sync::{LocalStore, SyncFolder, SyncSession, SyncStart, SyncStarted};
+use crate::sync::{FolderBridge, LocalStore, SyncFolder, SyncSession, SyncStart, SyncStarted};
 use crate::worker::Worker;
 
 pub(crate) const MOST_PAGE: u32 = 1000;
@@ -310,6 +310,7 @@ impl Core {
         folder: Arc<dyn SyncFolder>,
         store: Arc<dyn LocalStore>,
     ) -> CoreResult<SyncStarted> {
+        let folder = Arc::new(FolderBridge(folder));
         SyncSession::start(Arc::clone(&self.inner), start, folder, store).await
     }
 

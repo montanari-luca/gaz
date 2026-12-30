@@ -247,6 +247,7 @@ pub fn tab_extras(
     extras::TabExtras {
         pip_open: c.host.media_pip_open(&tab.id),
         page_unread: ardia_state::unread::page_unread(tab).is_some(),
+        open_later: crate::open_later::takes_part(&c.host.sync_status(), &tab.profile_id),
         calendar,
     }
 }
@@ -499,7 +500,7 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
             .items()
             .iter()
             .find(|d| d.id.to_string() == *id)
-            .map(|d| crate::popovers::downloads::download_menu(d, c.host.opens_when_done(id)))
+            .map(|d| crate::popovers::downloads::menu_of(d, &window.id, c.host.as_ref()))
             .unwrap_or_default(),
         MenuTarget::Site(menu) => crate::site::menus::site_menu(c, menu)?,
         _ => return None,

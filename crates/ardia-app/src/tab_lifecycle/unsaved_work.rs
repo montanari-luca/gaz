@@ -1,8 +1,8 @@
-use ardia_engine::EngineError;
+use ardia_engine::{EngineError, EngineTabId};
 use ardia_state::TabId;
 use ardia_state::pin_share::live_page_of;
 
-use super::engine_codes::{may_hold_unsaved_work, page_went_unchecked};
+use super::engine_codes::{may_have_been_typed_in, may_hold_unsaved_work, page_went_unchecked};
 use super::is_awake_engine_tab;
 use crate::coordinator::AppCoordinator;
 
@@ -45,6 +45,17 @@ impl AppCoordinator {
             }
         });
         tabs
+    }
+
+    pub(crate) fn engine_heard_typing(&self, page: EngineTabId) -> bool {
+        let Some(engine) = self.engine() else {
+            return false;
+        };
+        match engine.sleep_if_hidden(page, LONGER_THAN_ANY_TAB_IS_HIDDEN_SECONDS) {
+            Ok(kept_by) => may_have_been_typed_in(&kept_by),
+            Err(EngineError::UnknownTab(_)) => false,
+            Err(_) => true,
+        }
     }
 }
 

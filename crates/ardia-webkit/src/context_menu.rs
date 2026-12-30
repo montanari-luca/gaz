@@ -160,6 +160,7 @@ pub enum MenuCommand {
         place: OpenMode,
     },
     Share(Value),
+    SendToDevice(String),
     Search {
         text: String,
         engine: String,
@@ -228,6 +229,13 @@ impl Entry {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Sending {
+    #[default]
+    NoDevice,
+    ToDevices,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Target {
     pub link: Option<String>,
@@ -249,6 +257,7 @@ pub struct Target {
     pub pasteable: bool,
     pub search_engine: String,
     pub search_engine_id: String,
+    pub sending: Sending,
     pub native: Vec<String>,
     pub native_enabled: Vec<String>,
     pub link_frame: Option<String>,
@@ -553,6 +562,33 @@ mod tests {
             enabled: false,
             checked: None,
         }));
+    }
+
+    #[test]
+    fn a_link_and_selected_text_go_to_a_device_only_while_one_can_take_them() {
+        let link = Target {
+            link: Some("https://example.com/b".into()),
+            ..page()
+        };
+        let words = Target {
+            selection: "Milk, eggs".into(),
+            ..page()
+        };
+        for (target, title, sent) in [
+            (link, "Send Link to Device…", "https://example.com/b"),
+            (words, "Send to Device…", "Milk, eggs"),
+        ] {
+            let sends = |target: &Target| {
+                let sent = Act::Command(MenuCommand::SendToDevice(sent.into()));
+                build(target).contains(&item(title, sent))
+            };
+            assert!(!sends(&target), "{title}");
+            let ready = Target {
+                sending: Sending::ToDevices,
+                ..target
+            };
+            assert!(sends(&ready), "{title}");
+        }
     }
 
     #[test]

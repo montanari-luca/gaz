@@ -113,6 +113,7 @@ string_enum!(Command {
     ReturnToPinnedUrl = "returnToPinnedUrl",
     TabSwitcher = "tabSwitcher",
     Share = "share",
+    SendToDevice = "sendToDevice",
     ReportProblem = "reportProblem",
     KeyboardShortcuts = "keyboardShortcuts",
     CopyDiagnostics = "copyDiagnostics",
@@ -706,6 +707,10 @@ pub const COMMANDS: &[CommandSpec] = &[
         .symbol("square.and.arrow.up")
         .keys(&["⌥⌘S"])
         .page(),
+    spec(Command::SendToDevice, "Send to Device…")
+        .bar("Send Text or File to a Device")
+        .symbol("paperplane")
+        .window_off(),
     spec(Command::ReportProblem, "Report a Problem…").keys(&["⌥⇧⌘I"]),
     spec(Command::KeyboardShortcuts, "Keyboard Shortcuts").symbol("keyboard"),
     spec(Command::CopyDiagnostics, "Copy Diagnostics"),

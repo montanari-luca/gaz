@@ -1,19 +1,28 @@
+pub mod abilities;
 pub mod adapters;
+mod commands;
 pub mod cycle;
+mod drops;
+mod last_use;
 pub mod legacy;
 pub mod logins;
+mod on_disk;
 pub mod pinned;
 pub mod saves;
+pub mod schedules;
 pub mod send_state;
 pub mod state;
 pub mod theme;
 pub mod view;
 
+pub use abilities::Abilities;
+pub use commands::{CommandAnswers, DeviceCommand, PagesToAsk};
 pub use cycle::{
-    BookmarkInput, CycleInput, CycleOutput, Mutation, ProfileKey, Received, Removal, RemovalsDone,
-    SendInput,
+    ArrivedDrop, BookmarkInput, CycleInput, CycleOutput, Mutation, ProfileKey, Received, Removal,
+    RemovalsDone, SendInput,
 };
 pub use saves::LoginInput;
+pub use schedules::{AnsweredPage, LocalTime, PageToSchedule, ScheduledPage};
 pub use send_state::{SendPublished, SendState};
 pub use state::{Companion, CompanionError, CompanionState, LoadInput, Loaded, Saved};
 pub use view::View;

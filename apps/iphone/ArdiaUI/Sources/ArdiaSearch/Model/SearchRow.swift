@@ -10,6 +10,7 @@ nonisolated public struct SearchRow: Hashable, Sendable, Identifiable {
     case browseForMe(text: String)
     case settings(SettingsSearchResult)
     case currentPage(url: String, title: String)
+    case continued(PageToContinue)
   }
 
   public let id: String
@@ -25,6 +26,7 @@ nonisolated public struct SearchRow: Hashable, Sendable, Identifiable {
     case .query(let text, _, _, _): text
     case .page(let url, let title, _), .macTab(let url, let title, _), .currentPage(let url, let title):
       title.isEmpty ? Self.host(of: url) : title
+    case .continued(let page): page.title.isEmpty ? Self.host(of: page.url) : page.title
     case .calculator(_, let value): "= " + value
     case .browseForMe: "Browse for Me"
     case .settings(let result): result.title
@@ -38,6 +40,7 @@ nonisolated public struct SearchRow: Hashable, Sendable, Identifiable {
     case .calculator(let expression, _): expression
     case .browseForMe(let text): text
     case .settings(let result): result.path
+    case .continued(let page): page.heading
     case .macTab, .currentPage: nil
     }
   }
@@ -48,13 +51,14 @@ nonisolated public struct SearchRow: Hashable, Sendable, Identifiable {
     case .calculator: "equal.circle.fill"
     case .browseForMe: "sparkle.magnifyingglass"
     case .settings(let result): result.systemImage
-    case .page, .macTab, .currentPage: nil
+    case .page, .macTab, .currentPage, .continued: nil
     }
   }
 
   public var pageURL: String? {
     switch kind {
     case .page(let url, _, _), .macTab(let url, _, _), .currentPage(let url, _): url
+    case .continued(let page): page.url
     case .query, .calculator, .browseForMe, .settings: nil
     }
   }
@@ -62,6 +66,11 @@ nonisolated public struct SearchRow: Hashable, Sendable, Identifiable {
   public var queryText: String? {
     if case .query(let text, _, _, _) = kind { return text }
     return nil
+  }
+
+  var isContinued: Bool {
+    if case .continued = kind { return true }
+    return false
   }
 
   public var isRememberedSearch: Bool {

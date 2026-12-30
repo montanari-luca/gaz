@@ -3959,3 +3959,43 @@ test("iCloud Passwords popover transition guard survives hostile page prototype 
   assert.equal(host._inlineStyle.getPropertyValue("animation"), "none");
   assert.equal(host._inlineStyle.getPropertyPriority("animation"), "important");
 });
+
+function pageWork({ ask = () => false, watch = () => {} } = {}) {
+  const source = readFileSync(new NativeURL("../src/page_work.js", import.meta.url), "utf8");
+  const posted = [];
+  const received = [];
+  const work = { ask, watch };
+  const receive = (kind, json) => received.push([kind, json]);
+  const call = vm.runInNewContext(`(${source})`)((kind, json) => posted.push([kind, JSON.parse(json)]), receive, work);
+  return { call, posted, received };
+}
+
+test("a frame says once asked whether something typed in it would be lost, and passes every other call on", () => {
+  for (const holds of [true, false]) {
+    const page = pageWork({ ask: () => holds });
+    page.call("media", '{"on":true}');
+    page.call("work", '{"ask":7}');
+    assert.deepEqual(page.received, [["media", '{"on":true}']]);
+    assert.deepEqual(page.posted, [["work", { ask: 7, holds }]]);
+  }
+});
+
+test("a frame tells the app when someone types in it or it goes away, never what was typed", () => {
+  let tell = null;
+  const page = pageWork({ watch: (say, onlyIfNeeded) => ((tell = say), assert.equal(onlyIfNeeded, true)) });
+  tell("here", "x1", false);
+  tell("here", "x1", true);
+  tell("gone", "x1", false);
+  assert.deepEqual(page.posted, [["work", { here: false }], ["work", { here: true }], ["work", { gone: false }]]);
+});
+
+test("a page that breaks the check keeps its tab and the rest of the page script", () => {
+  const broken = () => {
+    throw new Error("the page changed what the check uses");
+  };
+  const page = pageWork({ ask: broken, watch: broken });
+  page.call("work", '{"ask":1}');
+  page.call("scroll", "{}");
+  assert.deepEqual(page.posted, [["work", { ask: 1, holds: true }]]);
+  assert.deepEqual(page.received, [["scroll", "{}"]]);
+});
