@@ -140,6 +140,15 @@ impl AppCoordinator {
     pub(crate) fn on_webkit_page_event(&self, tab: &TabId, listed: &Tab, event: PageEvent) {
         match event {
             PageEvent::ExternalApp(request) => {
+                if let Some(ours) = crate::authenticator::ask_in_gaz(&request) {
+                    if let Some(id) = request.get("id").and_then(Value::as_str) {
+                        page::resolve_external(id, false, false);
+                    }
+                    if self.bridge.lock().prompts.external_app(tab, &ours) {
+                        self.publish_prompts(tab);
+                    }
+                    return;
+                }
                 if crate::site::external_app_ask(&request).is_none() {
                     if let Some(id) = request.get("id").and_then(Value::as_str) {
                         page::resolve_external(id, false, false);

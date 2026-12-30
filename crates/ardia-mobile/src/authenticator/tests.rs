@@ -246,3 +246,30 @@ async fn a_vault_the_phone_cannot_read_yet_is_waited_for_and_never_called_damage
     assert_eq!(codes.view().phase, AuthenticatorPhase::Locked);
     codes.unlock(PASSWORD.to_owned()).await.unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_picture_or_a_link_is_read_only_while_open_and_shown_before_it_is_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = Arc::new(Phone::default());
+    let (_core, codes) = opened(dir.path(), &phone).await;
+    codes.create(PASSWORD.to_owned()).await.unwrap();
+    assert!(codes.locks_in_ms().is_some_and(|left| left > 0));
+    for name in [None, Some("codes.png".to_owned())] {
+        let read = codes
+            .read_picture(vec![LINK.to_owned()], name.clone())
+            .await;
+        let Ok(AuthenticatorRead::Preview { preview }) = read else {
+            panic!("{name:?} gave {read:?}");
+        };
+        assert_eq!(preview.found.len(), 1);
+        assert_eq!(codes.view().entries, []);
+    }
+    codes.lock();
+    assert_eq!(codes.locks_in_ms(), None);
+    assert!(
+        codes
+            .read_picture(vec![LINK.to_owned()], None)
+            .await
+            .is_err()
+    );
+}

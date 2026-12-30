@@ -80,10 +80,25 @@ struct DeepLinkRoutingTests {
     ("ardiarust://downloads", ReceivedLink(link: .downloads, origin: .unsignedDeepLink)),
     ("ardiarust://Downloads/?sig=secret", ReceivedLink(link: .downloads, origin: .signedDeepLink)),
     ("ardiarust://tab/DEMO-2", ReceivedLink(link: .tab(id: "demo-2"), origin: .unsignedDeepLink)),
+    ("otpauth://totp/A?secret=JBSWY3DPEHPK3PXP", ReceivedLink(link: .setUpCodes("otpauth://totp/A?secret=JBSWY3DPEHPK3PXP"), origin: .unsignedDeepLink)),
+    ("OTPAUTH-MIGRATION://offline?data=CjE", ReceivedLink(link: .setUpCodes("OTPAUTH-MIGRATION://offline?data=CjE"), origin: .unsignedDeepLink)),
   ])
   func `every app host parses to the Expo route`(text: String, expected: ReceivedLink) throws {
     let intake = LinkIntake(core: PreviewCoreServices(), signer: SignedWith(key: "secret"))
     #expect(try intake.receive(url: #require(URL(string: text))).get() == expected)
+  }
+
+  @Test func `a setup link opens the authenticator, waits there once and opens no tab`() throws {
+    let link = "otpauth://totp/GitHub:sam?secret=JBSWY3DPEHPK3PXP"
+    model.send(.present(.archive))
+    try open(link)
+    #expect(model.shell.sheet == .authenticator)
+    #expect(model.tabs.tabs.count == 2)
+    #expect(model.setupLink == link)
+    try open("otpauth-migration://offline?data=CjE")
+    #expect(model.shell.sheet == .authenticator)
+    #expect(model.takeSetupLink() == link + "\notpauth-migration://offline?data=CjE")
+    #expect(model.takeSetupLink() == nil)
   }
 
   @Test func `an unsigned search only fills the search field`() throws {

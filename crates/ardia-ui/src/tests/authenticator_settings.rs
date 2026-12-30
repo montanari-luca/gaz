@@ -15,14 +15,14 @@ use crate::settings::destination::request;
 use crate::settings::rows::Pane;
 use crate::settings::{SettingsDestination, SettingsWindowView};
 
-struct Page<'a> {
-    host: Arc<MockUiHost>,
+pub(super) struct Page<'a> {
+    pub(super) host: Arc<MockUiHost>,
     handle: WindowHandle<SettingsWindowView>,
-    cx: &'a mut TestAppContext,
+    pub(super) cx: &'a mut TestAppContext,
 }
 
 impl<'a> Page<'a> {
-    fn open(cx: &'a mut TestAppContext, phase: Phase) -> Self {
+    pub(super) fn open(cx: &'a mut TestAppContext, phase: Phase) -> Self {
         let (host, handle) = open_settings(cx);
         host.set_authenticator(shown(phase, 2));
         let mut page = Page { host, handle, cx };
@@ -30,7 +30,7 @@ impl<'a> Page<'a> {
         page
     }
 
-    fn go(&mut self) {
+    pub(super) fn go(&mut self) {
         self.go_to(SettingsDestination::authenticator());
     }
 
@@ -46,11 +46,11 @@ impl<'a> Page<'a> {
         v
     }
 
-    fn bounds(&mut self, selector: &str) -> Option<Bounds<Pixels>> {
+    pub(super) fn bounds(&mut self, selector: &str) -> Option<Bounds<Pixels>> {
         self.visual().debug_bounds(leak(selector.to_owned()))
     }
 
-    fn click(&mut self, selector: &str) {
+    pub(super) fn click(&mut self, selector: &str) {
         let at = self
             .bounds(selector)
             .unwrap_or_else(|| panic!("{selector} is drawn"))
@@ -60,21 +60,21 @@ impl<'a> Page<'a> {
         v.run_until_parked();
     }
 
-    fn typed(&mut self, text: &str) {
+    pub(super) fn typed(&mut self, text: &str) {
         self.cx.simulate_input(self.handle.into(), text);
         self.cx.run_until_parked();
     }
 
-    fn keys(&mut self, keys: &str) {
+    pub(super) fn keys(&mut self, keys: &str) {
         self.cx.simulate_keystrokes(self.handle.into(), keys);
         self.cx.run_until_parked();
     }
 
-    fn sheet_open(&mut self) -> bool {
+    pub(super) fn sheet_open(&mut self) -> bool {
         self.bounds("authenticator-sheet").is_some()
     }
 
-    fn last(&self) -> Option<AuthenticatorCall> {
+    pub(super) fn last(&self) -> Option<AuthenticatorCall> {
         self.host.authenticator_calls().last().cloned()
     }
 }

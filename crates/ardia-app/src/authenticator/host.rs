@@ -396,6 +396,10 @@ impl AuthenticatorHost for AppCoordinator {
         self.check_authenticator();
     }
 
+    fn take_setup_link(&self) -> Option<Secret> {
+        self.authenticator().and_then(|desk| desk.take_links())
+    }
+
     fn authenticator_used(&self) {
         self.touch_authenticator();
     }

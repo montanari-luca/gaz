@@ -1005,6 +1005,22 @@
       "detected": false
     },
     {
+      "id": "deep-link:authenticator",
+      "source": "other-app",
+      "guard": "An otpauth or otpauth-migration link up to 32 KB is taken before routing, hooks, tabs and the launch queue see it, and waits in memory, at most 32 of them, until Settings > Authenticator reads it as an import. It is parsed only after unlocking and shown in a preview, so nothing is saved until the person confirms. A page can't open the authenticator by itself: it gets a question on its own tab first.",
+      "checks": [
+        "crates/ardia-app/src/authenticator/setup_links.rs#pub(crate) fn open_setup_link(",
+        "crates/ardia-app/src/authenticator/tests/setup_links.rs#fn a_setup_link_from_another_app_waits_for_the_authenticator_and_opens_no_tab(",
+        "crates/ardia-app/src/authenticator/tests/setup_links.rs#fn a_page_must_ask_before_its_setup_link_reaches_the_authenticator(",
+        "crates/ardia-app/src/authenticator/tests/setup_links.rs#fn a_link_kept_on_disk_for_a_starting_gaz_is_never_a_setup_link(",
+        "crates/ardia-ui/src/tests/authenticator_links.rs#fn an_open_authenticator_shows_what_a_setup_link_holds_and_saves_nothing(",
+        "crates/ardia-ui/src/tests/omnibox_hooks.rs#fn a_two_factor_setup_link_is_kept_from_plugins(",
+        "apps/iphone/ArdiaUI/Sources/ArdiaShell/Links/LinkIntake.swift#static let setupSchemes",
+        "apps/iphone/ArdiaUI/Tests/ArdiaShellTests/DeepLinkRoutingTests.swift#func `a setup link opens the authenticator, waits there once and opens no tab`"
+      ],
+      "detected": false
+    },
+    {
       "id": "page:authenticator-setup",
       "source": "page",
       "guard": "Only when the person adds an account from the page, Gaz asks it for up to 16 otpauth links from an isolated world, and for a picture of what is on screen if it has none. Both are parsed like an import and shown in a preview. The page's site is saved with the account only when exactly one account was found and the page is still at the same address afterwards. The page is never told that Gaz looked or what it found.",

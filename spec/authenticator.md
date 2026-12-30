@@ -121,7 +121,25 @@ where it offers passwords.
 - Every export asks for the authenticator password again.
 - A setup code read from a page is saved with that page's site only when it is the only account found.
 
-## 9. Sync
+## 9. Setup links from other apps
+
+Gaz registers for `otpauth:` and `otpauth-migration:` links in the app's own registration on each system: `Info.plist` on
+the Mac and iPhone, `Ardia.iss` on Windows and the desktop entry on Linux. On iPhone that is what lists Gaz under Settings ›
+General › AutoFill & Passwords › Set Up Codes In, which also covers QR codes scanned with the Camera (checked in the iOS
+27 simulator). Nothing makes Gaz the default: the person chooses it there.
+
+- Opening one goes straight to Settings › Authenticator (the authenticator sheet on iPhone): first use or unlocking if
+  needed, then the import preview. Nothing is saved until the person confirms. Links that arrive together are read together.
+- The link holds the account's key, so it is taken out before anything else sees it: no tab, no history, no plugin's
+  `tab.opening` hook or address bar provider, and never the folder where a second launch leaves links for a Gaz that is
+  still starting. The same goes for one typed or pasted into the address bar.
+- A page has to ask. If another app is the system's choice, Gaz offers that app as for any other link. Otherwise the
+  page's site asks to open the authenticator.
+- On a desktop where Gaz itself is the system's choice, Chromium drops a setup link clicked on a page without asking
+  anyone, because it never hands a link to its own app (`OnDefaultSchemeClientWorkerFinished`). WebKit tabs aren't
+  affected. Changing that needs an engine build. Adding the account from the page (the panel's `+`) reads the same link.
+
+## 10. Sync
 
 Codes sync with Gaz Sync under Settings › General › Sync › What syncs › Two-Factor Codes, on by default once Sync is set up.
 Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#two-factor-codes` has the rules.
@@ -132,7 +150,8 @@ Only ciphertext leaves this file, sealed again by Sync. `packages/sync/sync.md#t
 - Sites added by another device are offered while locked only after the next unlock here, because the fingerprints need
   the readable names.
 
-## 10. Not done yet
+## 11. Not done yet
 
 - Code boxes inside another site's embedded frame aren't noticed. The panel covers those.
-- The Android app, and opening `otpauth://` links from other apps.
+- The Android app.
+- Setup links clicked on a Chromium page while Gaz is the desktop's own choice for them (section 9).

@@ -203,6 +203,9 @@ impl AppCoordinator {
         if result == PermissionResult::Accept {
             self.ensure_system_access_for(request_id);
         }
+        if self.answer_setup_link_ask(request_id, result == PermissionResult::Accept) {
+            return;
+        }
         if self.webkit_resolve_notification_permission(request_id, result, remember)
             || self.webkit_resolve_capture_permission(request_id, result, remember)
         {

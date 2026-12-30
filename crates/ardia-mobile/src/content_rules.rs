@@ -3,8 +3,9 @@ use std::sync::Arc;
 
 use ardia_content_rules::phone::{self, Chunk, ListProblem, ListText, PhoneList};
 
-use crate::core::{Core, checked_dir};
+use crate::core::Core;
 use crate::error::CoreResult;
+use crate::paths::checked_dir;
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FilterListSource {

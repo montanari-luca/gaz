@@ -5,4 +5,5 @@ mod desk;
 mod filling;
 mod keeper;
 mod pictures;
+mod setup_links;
 mod synced;

@@ -455,6 +455,28 @@ fn scoped_keyword_hook_queries_with_empty_text_on_space(cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+fn a_two_factor_setup_link_is_kept_from_plugins(cx: &mut TestAppContext) {
+    let browser = Browser::open_with(cx, |host| {
+        host.set_hook_providers(vec![hook("Notes", None, true)])
+    });
+    browser.keys(cx, "cmd-l");
+    browser.typed(cx, "o");
+    browser.host.take_hook_asks();
+    let link = "tpauth://totp/GitHub?secret=JBSWY3DPEHPK3PXP";
+    browser.typed(cx, link);
+    let_typing_pause(cx);
+    let told = browser.host.take_hook_asks();
+    assert!(told.iter().all(|ask| !ask.text.contains("secret")));
+    assert!(
+        browser
+            .host
+            .take_suggestion_asks()
+            .iter()
+            .all(|ask| !ask.url.contains("secret"))
+    );
+}
+
+#[gpui::test]
 fn scoped_keyword_hook_queries_with_empty_text_on_tab(cx: &mut TestAppContext) {
     let browser = Browser::open_with(cx, |host| {
         host.set_hook_providers(vec![hook("Notes", Some("nt"), false)])

@@ -17,6 +17,10 @@ pub trait AuthenticatorHost {
 
     fn authenticator_used(&self) {}
 
+    fn take_setup_link(&self) -> Option<Secret> {
+        None
+    }
+
     fn lock_authenticator(&self) {}
 
     fn authenticator_code(&self, id: &str) -> Option<ShownCode> {

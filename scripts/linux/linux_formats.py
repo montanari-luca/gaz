@@ -279,7 +279,8 @@ def deb_version(version):
 
 
 MAIN_DESKTOP_ENTRY = ('[Desktop Entry]\nType=Application\nName=Gaz\nExec=ardia %U\nIcon=ardia\nTerminal=false\n'
-                      'Categories=Network;WebBrowser;\nMimeType=text/html;application/pdf;x-scheme-handler/http;x-scheme-handler/https;\n'
+                      'Categories=Network;WebBrowser;\nMimeType=text/html;application/pdf;x-scheme-handler/http;x-scheme-handler/https;'
+                      'x-scheme-handler/otpauth;x-scheme-handler/otpauth-migration;\n'
                       'StartupWMClass=ardia\n')
 WINDOW_CLASSES = {'ardia-little': 'Little Gaz', 'ardia-settings': 'Gaz Settings', 'ardia-import': 'Gaz Import'}
 

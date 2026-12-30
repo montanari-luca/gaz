@@ -351,7 +351,7 @@ impl AppCoordinator {
         })
     }
 
-    fn launch_targets(&self, params: &Value) -> Result<(bool, Vec<String>), ControlError> {
+    fn launch_targets(&self, params: &Value) -> Result<(bool, Vec<String>, usize), ControlError> {
         if let Some(problem) =
             crate::control_methods::params_problem(OPEN_WINDOW, params, &["private", "urls"])
         {
@@ -367,7 +367,10 @@ impl AppCoordinator {
                 ));
             }
         };
-        let urls = launch_urls(OPEN_WINDOW, params, false)?;
+        let given = launch_urls(OPEN_WINDOW, params, false)?;
+        let asked = given.len();
+        let urls = self.open_setup_links_in(given, true);
+        let setups = asked - urls.len();
         let state = self.store().snapshot();
         let search = state
             .default_search_engine(&state.last_active_profile())
@@ -382,7 +385,7 @@ impl AppCoordinator {
         if self.is_shutting_down() {
             return Err(ControlError::new("failed", QUITTING));
         }
-        Ok((private, targets))
+        Ok((private, targets, setups))
     }
 
     fn open_launch_home(&self) -> Result<(), ControlError> {
@@ -400,13 +403,16 @@ impl AppCoordinator {
     ) {
         match self.launch_targets(params) {
             Err(problem) => done(Err(problem)),
-            Ok((false, targets)) if targets.is_empty() => {
+            Ok((_, targets, setups @ 1..)) if targets.is_empty() => {
+                done(Ok(json!({"opened":true,"links":setups})));
+            }
+            Ok((false, targets, _)) if targets.is_empty() => {
                 done(
                     self.open_launch_home()
                         .map(|()| json!({"opened":true,"links":0})),
                 );
             }
-            Ok((private, targets)) => self.start_launch_window(
+            Ok((private, targets, _)) => self.start_launch_window(
                 private,
                 targets,
                 &[WINDOWS_OPENED],
@@ -485,6 +491,11 @@ impl AppCoordinator {
     ) {
         if self.is_shutting_down() {
             log::info!("a launch asked for a window while Gaz quits");
+            return;
+        }
+        let asked = urls.len();
+        let urls = self.open_setup_links_in(urls, activation.takes_focus());
+        if asked > 0 && urls.is_empty() {
             return;
         }
         let state = self.store().snapshot();

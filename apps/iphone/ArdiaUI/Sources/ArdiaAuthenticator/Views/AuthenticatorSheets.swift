@@ -9,6 +9,7 @@ nonisolated enum AuthenticatorSheet: Hashable, Identifiable {
   case add
   case scan
   case importing
+  case reading(String)
   case edit(AuthenticatorAccount)
   case export
   case changePassword
@@ -29,9 +30,9 @@ nonisolated enum AuthenticatorSheet: Hashable, Identifiable {
 }
 
 extension View {
-  func authenticatorSheet(_ sheet: Binding<AuthenticatorSheet?>, source: any AuthenticatorSource) -> some View {
+  func authenticatorSheet(_ sheet: Binding<AuthenticatorSheet?>, source: any AuthenticatorSource, closed: @escaping () -> Void = {}) -> some View {
     self
-      .sheet(item: sheet) { shown in
+      .sheet(item: sheet, onDismiss: closed) { shown in
         AuthenticatorSheetView(sheet: shown, source: source) { sheet.wrappedValue = $0 }
           .tint(nil)
       }
@@ -52,6 +53,7 @@ private struct AuthenticatorSheetView: View {
     case .add: AddAccountSheet(source: source, scan: { show(.scan) }) { show(nil) }
     case .scan: ImportSheet(source: source, startsScanning: true) { show(nil) }
     case .importing: ImportSheet(source: source, startsScanning: false) { show(nil) }
+    case .reading(let link): ImportSheet(source: source, startsScanning: false, link: link) { show(nil) }
     case .edit(let account): EditAccountSheet(source: source, account: account) { show(nil) }
     case .export: ExportSheet(source: source) { show(nil) }
     case .changePassword:

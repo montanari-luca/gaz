@@ -206,6 +206,13 @@ fn is_known_scheme(scheme: &str) -> bool {
     KNOWN_SCHEMES.iter().any(|s| s.eq_ignore_ascii_case(scheme))
 }
 
+pub fn is_setup_link(raw: &str) -> bool {
+    let input = trim_typed(raw);
+    ["otpauth://", "otpauth-migration://"]
+        .iter()
+        .any(|start| strip_prefix_ci(input, start).is_some())
+}
+
 pub fn has_known_scheme(input: &str) -> bool {
     let Some(scheme) = scheme_of(input) else {
         return false;

@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use ardia_mobile_sync::{FolderEntry, FolderError, FsFolder, FsStore, LocalFile, StoreError};
 
-use crate::core::checked_dir;
 use crate::error::CoreResult;
+use crate::paths::checked_dir;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
 pub enum SyncFolderError {

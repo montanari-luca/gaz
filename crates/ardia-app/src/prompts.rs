@@ -289,6 +289,20 @@ impl PromptBook {
         self.requests.get(request_id).cloned()
     }
 
+    pub fn external_app_url(&self, request_id: &str) -> Option<&str> {
+        self.by_tab
+            .values()
+            .flatten()
+            .find_map(|entry| match entry {
+                PromptEntry::ExternalApp {
+                    request_id: id,
+                    request,
+                    ..
+                } if id == request_id => request.get("url").and_then(Value::as_str),
+                _ => None,
+            })
+    }
+
     pub fn permissions_of(&self, request_id: &str) -> Vec<String> {
         self.by_tab
             .values()

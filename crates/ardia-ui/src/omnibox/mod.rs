@@ -1532,6 +1532,7 @@ impl CommandPanel {
         if self.waiting_for_keyword()
             || (!scoped && query.is_empty())
             || query.chars().count() > PROVIDER_MAX_QUERY
+            || ardia_state::omnibox::url::is_setup_link(query)
         {
             return Vec::new();
         }

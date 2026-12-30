@@ -43,6 +43,7 @@ mod library;
 mod listed_icons;
 mod logging;
 mod omnibox;
+mod paths;
 mod ranked_tabs;
 mod remote;
 mod remote_suggestions;
@@ -209,7 +210,7 @@ pub fn outbox_enqueue(
     action: OutboxAction,
     now_ms: i64,
 ) -> CoreResult<String> {
-    let dir = crate::core::checked_dir(&app_group_dir, "app group dir")?;
+    let dir = crate::paths::checked_dir(&app_group_dir, "app group dir")?;
     Ok(outbox::enqueue(Path::new(&dir), action, now_ms)?)
 }
 

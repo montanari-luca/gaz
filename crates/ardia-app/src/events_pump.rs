@@ -1645,6 +1645,9 @@ impl AppCoordinator {
             }
             return;
         }
+        if self.ask_to_open_the_authenticator(page, &request) {
+            return;
+        }
         if crate::site::external_app_ask(&request).is_none() {
             ardia_telemetry::counts::count("external_app_requests_without_app");
             if let Some(id) = id

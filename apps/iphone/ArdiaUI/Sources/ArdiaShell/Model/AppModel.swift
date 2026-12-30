@@ -21,6 +21,7 @@ public final class AppModel {
   public private(set) var openedAsDefaultBrowser = false
   public private(set) var heldLink: ReceivedLink?
   public private(set) var lastRefusal: LinkRefusal?
+  public private(set) var setupLink: String?
   public var searchAnchors: [SearchAnchorID: ResolvedSearchAnchor] = [:]
   public var toastAnchor: ToastAnchor = .none
   public var isMiniPlayerShowing = false
@@ -404,6 +405,11 @@ public final class AppModel {
     case .downloads:
       send(.closeSearch)
       send(.present(.library(.downloads)))
+    case .setUpCodes(let text):
+      setupLink = setupLink.map { $0 + "\n" + text } ?? text
+      guard shell.sheet != .authenticator else { return }
+      send(.dismissAll)
+      send(.present(.authenticator))
     case .inbox:
       guard received.origin.actsForThePerson else {
         lastRefusal = .badParameter
@@ -418,6 +424,11 @@ public final class AppModel {
         self.send(.openDeck)
       }
     }
+  }
+
+  public func takeSetupLink() -> String? {
+    defer { setupLink = nil }
+    return setupLink
   }
 
   private func openRegularSearch(query: String = "") {

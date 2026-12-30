@@ -278,7 +278,7 @@ impl AuthenticatorSheets {
         let name = self.view().device.map_or("", |device| device.name);
         let later = PushButton::new("authenticator-later", "Not Now", p)
             .selector("authenticator-later")
-            .on_click(cx.listener(|view, _, window, cx| view.show(Sheet::Ready, window, cx)));
+            .on_click(cx.listener(|view, _, window, cx| view.set_up(window, cx)));
         let buttons = [
             later.into_any_element(),
             self.go("Turn On", ButtonKind::Primary, p, cx),

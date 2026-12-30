@@ -1431,6 +1431,9 @@ impl AppCoordinator {
     }
 
     pub(crate) fn gate_opening_action(&self, action: Action) -> Gated {
+        if self.opened_as_setup_link(&action) {
+            return Gated::Done(Box::default());
+        }
         if PASSED.get() {
             return Gated::Proceed(Box::new(action));
         }

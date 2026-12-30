@@ -3,6 +3,7 @@ mod exporting;
 mod fields;
 mod flow;
 mod importing;
+mod links;
 mod parts;
 mod secrets;
 
@@ -214,6 +215,7 @@ pub struct AuthenticatorSheets {
     busy: bool,
     turn: u64,
     problem: Option<AuthenticatorProblem>,
+    link: Option<Secret>,
     _host: HostLink,
 }
 
@@ -239,12 +241,13 @@ impl AuthenticatorSheets {
             busy: false,
             turn: 0,
             problem: None,
+            link: None,
             _host: host_link,
         }
     }
 
     pub fn is_open(&self) -> bool {
-        self.sheet.is_some() || self.problem.is_some()
+        self.sheet.is_some() || self.problem.is_some() || self.link.is_some()
     }
 
     pub fn view(&self) -> Arc<AuthenticatorView> {
@@ -297,7 +300,9 @@ impl AuthenticatorSheets {
             .has_global::<WantedSheet>()
             .then(|| cx.global_mut::<WantedSheet>().0.take())
             .flatten();
-        if let Some(kind) = wanted {
+        if let Some(link) = self.host.take_setup_link() {
+            self.open_link(link, window, cx);
+        } else if let Some(kind) = wanted {
             self.open(kind, window, cx);
         }
     }
@@ -332,6 +337,7 @@ impl AuthenticatorSheets {
         self.busy = false;
         self.problem = None;
         self.sheet = None;
+        self.link = None;
         self.fields.clear(cx);
         cx.notify();
     }
@@ -348,6 +354,9 @@ impl AuthenticatorSheets {
             let then = *then;
             self.after_unlock(then, window, cx);
         }
+        if self.link.is_some() && self.sheet.is_none() && !self.busy {
+            self.go_on_with_link(window, cx);
+        }
         cx.notify();
     }
 
@@ -357,6 +366,17 @@ impl AuthenticatorSheets {
         window: &mut Window,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, AuthenticatorAnswer, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        self.ask_or(call, window, cx, then, |_, _, _| {});
+    }
+
+    pub(super) fn ask_or(
+        &mut self,
+        call: AuthenticatorCall,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, AuthenticatorAnswer, &mut Window, &mut Context<Self>) + 'static,
+        failed: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) {
         if self.busy {
             return;
@@ -379,7 +399,10 @@ impl AuthenticatorSheets {
                     Err(AuthenticatorProblem::Locked) if view.sheet.is_none() => {
                         view.show(Sheet::Unlock { then: None }, window, cx)
                     }
-                    Err(problem) => view.problem = Some(problem),
+                    Err(problem) => {
+                        failed(view, window, cx);
+                        view.problem = Some(problem);
+                    }
                 }
                 cx.notify();
             });

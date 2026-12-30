@@ -25,6 +25,7 @@ pub struct MockAuthenticator {
     secrets: Vec<Secret>,
     offer: Option<(TabId, CodeOffer)>,
     aside: Vec<TabId>,
+    link: Option<Secret>,
 }
 
 impl MockUiHost {
@@ -55,6 +56,10 @@ impl MockUiHost {
     pub(super) fn note_code_offer_aside(&self, tab: &TabId) {
         self.recorded.lock().authenticator.aside.push(tab.clone());
         self.set_code_offer(None);
+    }
+
+    pub fn set_setup_link(&self, link: &str) {
+        self.recorded.lock().authenticator.link = Some(Secret::new(link));
     }
 
     pub fn queue_authenticator(&self, outcome: Outcome) {
@@ -157,6 +162,10 @@ impl MockUiHost {
 impl AuthenticatorHost for MockUiHost {
     fn authenticator(&self) -> Option<Arc<AuthenticatorView>> {
         self.shown_authenticator()
+    }
+
+    fn take_setup_link(&self) -> Option<Secret> {
+        self.recorded.lock().authenticator.link.take()
     }
 
     fn lock_authenticator(&self) {

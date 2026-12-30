@@ -20,15 +20,15 @@ use parking_lot::Mutex;
 use crate::authenticator::Codes;
 use crate::cancel::CancelToken;
 use crate::delivery::Desk;
-use crate::error::{CoreError, CoreResult, InvalidReason};
+use crate::error::{CoreError, CoreResult};
 use crate::events::{CoreEvent, EventHub, EventStream};
 use crate::library::{Settings, SpaceBook};
 use crate::logging::{LogLevel, log};
 use crate::omnibox::{Omnibox, OmniboxState};
+use crate::paths::checked_dir;
 use crate::sync::{LocalStore, SyncFolder, SyncSession, SyncStart, SyncStarted};
 use crate::worker::Worker;
 
-const LONGEST_PATH: usize = 1024;
 pub(crate) const MOST_PAGE: u32 = 1000;
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -141,21 +141,6 @@ pub(crate) struct Inner {
     pub(crate) exit_clear: Mutex<ExitClear>,
     pub(crate) codes: Mutex<Option<Arc<Codes>>>,
     legacy_expo_db: Option<PathBuf>,
-}
-
-pub(crate) fn checked_dir(text: &str, field: &str) -> CoreResult<PathBuf> {
-    if text.is_empty() || text.len() > LONGEST_PATH || text.contains('\0') {
-        return Err(CoreError::invalid(field, InvalidReason::Malformed));
-    }
-    let path = PathBuf::from(text);
-    if !path.is_absolute()
-        || path
-            .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-    {
-        return Err(CoreError::invalid(field, InvalidReason::NotAllowed));
-    }
-    Ok(path)
 }
 
 impl Core {

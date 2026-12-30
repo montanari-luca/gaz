@@ -78,6 +78,16 @@ pub(super) fn open_wanted_sheet(
     }
 }
 
+pub(super) fn close_sheet_before(
+    view: &SettingsWindowView,
+    pane: Pane,
+    cx: &mut Context<SettingsWindowView>,
+) {
+    if pane != Pane::Authenticator || !view.authenticator.read(cx).is_opening() {
+        close_sheet(view, cx);
+    }
+}
+
 pub(super) fn close_sheet(view: &SettingsWindowView, cx: &mut Context<SettingsWindowView>) {
     if view.authenticator.read(cx).is_open() {
         view.authenticator.update(cx, |sheets, cx| sheets.close(cx));

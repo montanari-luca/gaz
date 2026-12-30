@@ -12,6 +12,7 @@ use ardia_ui::authenticator::{
     AuthenticatorAnswer as Answer, AuthenticatorCall as Call, AuthenticatorProblem as Problem,
     Secret,
 };
+use parking_lot::Mutex;
 use zeroize::Zeroizing;
 
 use crate::authenticator::code_pages::CodePages;
@@ -20,12 +21,15 @@ use crate::authenticator::pictures;
 
 type Outcome = Result<Answer, Problem>;
 
+const MOST_LINKS: usize = 32;
+
 pub struct Desk {
     vault: ardia_authenticator::Desk,
     pub(super) pages: CodePages,
     pub(super) started: AtomicBool,
     pub(super) timing: AtomicBool,
     copies: AtomicU64,
+    links: Mutex<Vec<Secret>>,
 }
 
 impl Deref for Desk {
@@ -76,6 +80,7 @@ impl Desk {
             started: AtomicBool::new(false),
             timing: AtomicBool::new(false),
             copies: AtomicU64::new(0),
+            links: Mutex::default(),
         }
     }
 
@@ -85,6 +90,19 @@ impl Desk {
 
     pub fn is_latest_copy(&self, copy: u64) -> bool {
         self.copies.load(Ordering::Relaxed) == copy
+    }
+
+    pub fn hold_link(&self, link: Secret) {
+        let mut links = self.links.lock();
+        if links.len() < MOST_LINKS {
+            links.push(link);
+        }
+    }
+
+    pub fn take_links(&self) -> Option<Secret> {
+        let links = std::mem::take(&mut *self.links.lock());
+        let joined = links.iter().map(Secret::expose).collect::<Vec<_>>();
+        (!joined.is_empty()).then(|| Secret::new(joined.join("\n")))
     }
 
     pub fn take_file(&self, path: &Path) -> Outcome {

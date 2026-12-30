@@ -6,8 +6,10 @@ mod filling;
 mod host;
 pub mod marks;
 pub mod pictures;
+mod setup_links;
 mod sharing;
 #[cfg(test)]
 mod tests;
 
 pub use ardia_authenticator::keeper;
+pub(crate) use setup_links::ask_in_gaz;

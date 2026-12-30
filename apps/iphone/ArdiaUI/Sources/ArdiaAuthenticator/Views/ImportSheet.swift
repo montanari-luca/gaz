@@ -10,6 +10,7 @@ struct ImportSheet: View {
   nonisolated static let largestFile = 32 * 1024 * 1024
 
   enum Step: Hashable {
+    case reading
     case sources
     case backupPassword
     case preview(AuthenticatorPreview)
@@ -18,9 +19,10 @@ struct ImportSheet: View {
 
   let source: any AuthenticatorSource
   let startsScanning: Bool
+  let link: String?
   let close: () -> Void
 
-  @State private var step = Step.sources
+  @State private var step: Step
   @State private var scans: Bool
   @State private var picksFile = false
   @State private var picksPhotos = false
@@ -28,16 +30,19 @@ struct ImportSheet: View {
   @State private var file: URL?
   @State private var work = AuthenticatorWork()
 
-  init(source: any AuthenticatorSource, startsScanning: Bool, close: @escaping () -> Void) {
+  init(source: any AuthenticatorSource, startsScanning: Bool, link: String? = nil, close: @escaping () -> Void) {
     self.source = source
     self.startsScanning = startsScanning
+    self.link = link
     self.close = close
+    _step = State(initialValue: link == nil ? .sources : .reading)
     _scans = State(initialValue: startsScanning)
   }
 
   var body: some View {
     SheetPage(title: String(localized: "Import Codes")) {
       switch step {
+      case .reading: LoadingIndicator(.spinner, tint: SemanticColor.supporting.color).frame(maxWidth: .infinity, maxHeight: .infinity)
       case .sources: sources
       case .backupPassword:
         SecretForm(
@@ -60,6 +65,11 @@ struct ImportSheet: View {
           Button(String(localized: "Done"), action: close).buttonStyle(.ardia(.primary))
         }
       }
+    }
+    .task {
+      guard step == .reading, let link else { return }
+      let read = await work.run { () async throws(AuthenticatorProblem) in show(try await source.read(text: link)) }
+      if !read { step = .sources }
     }
     .fileImporter(isPresented: $picksFile, allowedContentTypes: [.item]) { picked in
       guard case .success(let url) = picked else { return }
@@ -121,12 +131,14 @@ struct ImportSheet: View {
 
   private func read(_ read: @escaping () async throws(AuthenticatorProblem) -> AuthenticatorRead) {
     Task {
-      await work.run { () async throws(AuthenticatorProblem) in
-        switch try await read() {
-        case .preview(let preview): step = .preview(preview)
-        case .backupLocked: step = .backupPassword
-        }
-      }
+      await work.run { () async throws(AuthenticatorProblem) in show(try await read()) }
+    }
+  }
+
+  private func show(_ read: AuthenticatorRead) {
+    switch read {
+    case .preview(let preview): step = .preview(preview)
+    case .backupLocked: step = .backupPassword
     }
   }
 

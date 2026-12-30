@@ -1,5 +1,6 @@
 use super::*;
 use ardia_engine::{EngineTabId, TabCommand};
+use ardia_ui::host::{HostCommand, UiHost};
 
 const MAIL: &str = "mailto:hello@example.com?subject=Hi";
 
@@ -72,6 +73,46 @@ fn an_app_ask_lists_its_held_link_tab_so_the_prompt_shows() {
         f.pump();
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+#[test]
+fn a_setup_link_in_a_new_tab_asks_there_without_its_key_becoming_an_address() {
+    let _scope = ControlScope::isolated();
+    let f = Fixture::new("setup-link-ask");
+    let url = "otpauth://totp/GitHub:sam?secret=JBSWY3DPEHPK3PXP";
+    let link = opened_for_app(&f, url);
+    f.engine.emit(EngineEvent::ExternalAppRequest {
+        tab: link,
+        request: json!({ "id": "x1", "url": url, "app": null, "origin": "https://github.com" }),
+    });
+    let until = Instant::now() + Duration::from_secs(3);
+    let id = loop {
+        f.pump();
+        let shown = f
+            .app
+            .state_tab(link)
+            .and_then(|tab| UiHost::site_page(f.app.as_ref(), &tab)?.external_app);
+        if let Some(ask) = shown {
+            break ask.id;
+        }
+        assert!(Instant::now() < until, "the question shows on its tab");
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let state = f.app.store().snapshot();
+    assert!(state.tabs.values().all(|tab| !tab.url.contains("secret")));
+    UiHost::send(
+        f.app.as_ref(),
+        HostCommand::ResolvePermission {
+            request: id,
+            result: ardia_engine::PermissionResult::Accept,
+            remember: false,
+        },
+    );
+    pump_for(&f, Duration::from_millis(200));
+    assert!(
+        f.app.state_tab(link).is_none(),
+        "the empty tab goes once the link is in the authenticator"
+    );
 }
 
 #[test]

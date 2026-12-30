@@ -11,7 +11,8 @@ $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{47A92F18-32
 $folder = Join-Path $env:LOCALAPPDATA "Programs\Ardia"
 $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Gaz.lnk"
 $appUserModelId = $GpuiLayout.AppUserModelId
-$progIds = "ArdiaHTM", "ArdiaPDF"
+$progIds = "ArdiaHTM", "ArdiaPDF", "ArdiaOTP"
+$urlTypes = [ordered]@{ "http" = "ArdiaHTM"; "https" = "ArdiaHTM"; "otpauth" = "ArdiaOTP"; "otpauth-migration" = "ArdiaOTP" }
 $client = "HKCU:\Software\Clients\StartMenuInternet\Ardia"
 $capabilities = "Software\Clients\StartMenuInternet\Ardia\Capabilities"
 $registered = "HKCU:\Software\RegisteredApplications"
@@ -234,10 +235,12 @@ try {
   if ((Get-ItemProperty -LiteralPath $registered).Ardia -ne $capabilities) { throw "RegisteredApplications\Ardia is '$((Get-ItemProperty -LiteralPath $registered).Ardia)', not $capabilities" }
   $caps = Get-ItemProperty -LiteralPath "HKCU:\$capabilities"
   if ($caps.ApplicationName -ne "Gaz" -or $caps.ApplicationIcon -ne "$exe,0") { throw "the Capabilities name or icon is wrong" }
-  foreach ($scheme in "http", "https") {
+  foreach ($scheme in $urlTypes.Keys) {
+    $progId = $urlTypes[$scheme]
     $handler = (Get-ItemProperty -LiteralPath "HKCU:\$capabilities\URLAssociations").$scheme
-    if ($handler -ne "ArdiaHTM") { throw "URLAssociations\$scheme is '$handler', not ArdiaHTM" }
+    if ($handler -ne $progId) { throw "URLAssociations\$scheme is '$handler', not $progId" }
   }
+  if (-not ((Get-Item -LiteralPath "HKCU:\Software\Classes\ArdiaOTP").GetValueNames() -contains "URL Protocol")) { throw "ArdiaOTP is not marked as a link type" }
   foreach ($type in $fileTypes.Keys) {
     $progId = $fileTypes[$type]
     $handler = (Get-ItemProperty -LiteralPath "HKCU:\$capabilities\FileAssociations").$type
@@ -246,7 +249,7 @@ try {
   }
   if ((Get-ItemProperty -LiteralPath "HKCU:\$capabilities\StartMenu").StartMenuInternet -ne "Ardia") { throw "Capabilities\StartMenu does not name StartMenuInternet\Ardia" }
   if ((Default-Value "$client\shell\open\command") -ne $expectedOpen) { throw "StartMenuInternet\Ardia's open command is '$(Default-Value "$client\shell\open\command")'" }
-  Write-Host "installer-check: Ardia is registered as a browser and a PDF app: $($progIds -join ' and ') open $command"
+  Write-Host "installer-check: Ardia is registered as a browser, a PDF app and an authenticator: $($progIds -join ' and ') open $command"
 
   if ($null -ne (Read-RegistryValue $loginItems $loginSeed.Retired)) { throw "the install left the $($loginSeed.Retired) login item" }
   $item = (Read-RegistryValue $loginItems $loginSeed.Item).Data

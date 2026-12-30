@@ -528,7 +528,7 @@ impl SettingsWindowView {
             ardia_telemetry::counts::count("settings_searches_dropped");
         }
         self.drop_searches(cx);
-        authenticator::close_sheet(self, cx);
+        authenticator::close_sheet_before(self, destination.pane, cx);
         if self.automations.has_sheet() {
             automations::close_sheet(self, cx);
             window.focus(&self.focus, cx);

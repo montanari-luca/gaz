@@ -89,7 +89,7 @@ impl AuthenticatorSheets {
                         Call::Recover { key, password },
                         window,
                         cx,
-                        |view, _, _, cx| view.close(cx),
+                        |view, _, window, cx| view.after_unlock(None, window, cx),
                     );
                 }
             }
@@ -175,6 +175,7 @@ impl AuthenticatorSheets {
         cx: &mut Context<Self>,
     ) {
         match then {
+            _ if self.link.is_some() => self.read_link(window, cx),
             Some(kind) => self.show(Sheet::of(kind), window, cx),
             None => self.close(cx),
         }
@@ -214,16 +215,22 @@ impl AuthenticatorSheets {
             .view()
             .device
             .is_some_and(|device| device.state == DeviceUnlockState::Off);
-        let next = match offered {
-            true => Sheet::DeviceOffer,
-            false => Sheet::Ready,
-        };
-        self.show(next, window, cx);
+        match offered {
+            true => self.show(Sheet::DeviceOffer, window, cx),
+            false => self.set_up(window, cx),
+        }
+    }
+
+    pub(super) fn set_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.link.is_some() {
+            true => self.read_link(window, cx),
+            false => self.show(Sheet::Ready, window, cx),
+        }
     }
 
     pub(super) fn turn_device_on(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.ask(Call::UseDevice(true), window, cx, |view, _, window, cx| {
-            view.show(Sheet::Ready, window, cx)
+            view.set_up(window, cx)
         });
     }
 
@@ -249,7 +256,7 @@ impl AuthenticatorSheets {
         self.ask(Call::ReadFile, window, cx, Self::take_in);
     }
 
-    fn take_in(&mut self, answer: Answer, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn take_in(&mut self, answer: Answer, window: &mut Window, cx: &mut Context<Self>) {
         match answer {
             Answer::BackupLocked => self.show(Sheet::BackupPassword, window, cx),
             Answer::Preview(preview) => self.show(previewed(preview), window, cx),

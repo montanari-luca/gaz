@@ -83,6 +83,16 @@ Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ArdiaPDF\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP"; ValueType: string; ValueName: ""; ValueData: "Gaz Authenticator Link"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\Application"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Keep two-factor codes"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\Application"; ValueType: string; ValueName: "ApplicationCompany"; ValueData: "Gaz"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\Application"; ValueType: string; ValueName: "AppUserModelId"; ValueData: "Ardia.Browser"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
+Root: HKCU; Subkey: "Software\Classes\ArdiaOTP\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"" --single-argument %1"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia"; ValueType: string; ValueName: ""; ValueData: "Gaz"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Gaz"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Ardia.exe,0"
@@ -98,6 +108,8 @@ Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\FileA
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\StartMenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Ardia"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "ArdiaHTM"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "ArdiaHTM"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "otpauth"; ValueData: "ArdiaOTP"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\Capabilities\URLAssociations"; ValueType: string; ValueName: "otpauth-migration"; ValueData: "ArdiaOTP"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Ardia.exe,0"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Ardia\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Ardia.exe"""
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Ardia"; ValueData: "Software\Clients\StartMenuInternet\Ardia\Capabilities"; Flags: uninsdeletevalue

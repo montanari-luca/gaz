@@ -7,6 +7,7 @@ public struct LinkIntake {
   public static let longestID = 128
   nonisolated public static let signatureName = "sig"
   public static let appScheme = AppIdentity.current.urlScheme
+  static let setupSchemes: Set<String> = ["otpauth", "otpauth-migration"]
 
   let core: any CoreServices
   let signer: any LinkSigning
@@ -24,6 +25,9 @@ public struct LinkIntake {
     }
     if scheme == "http" || scheme == "https" {
       return validated(text, origin: .defaultBrowser).map { ReceivedLink(link: .open($0), origin: .defaultBrowser) }
+    }
+    if Self.setupSchemes.contains(scheme) {
+      return .success(ReceivedLink(link: .setUpCodes(text), origin: .unsignedDeepLink))
     }
     guard scheme == Self.appScheme else { return .failure(.unsupportedScheme) }
     return appLink(components)

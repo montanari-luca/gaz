@@ -13,7 +13,8 @@ public struct AuthenticatorRoot: View {
     NavigationStack {
       Group {
         if let source {
-          AuthenticatorHome(source: source, origin: AuthenticatorSite.origin(of: model.pageMenuContext?.url))
+          AuthenticatorHome(
+            source: source, origin: AuthenticatorSite.origin(of: model.pageMenuContext?.url), hasLink: model.setupLink != nil, takeLink: model.takeSetupLink)
         } else {
           ContentUnavailableView(AuthenticatorCopy.title, systemImage: "lock.shield")
         }
@@ -22,12 +23,15 @@ public struct AuthenticatorRoot: View {
         ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { model.send(.dismissSheet) }.fontWeight(.semibold) }
       }
     }
+    .onDisappear { _ = model.takeSetupLink() }
   }
 }
 
 struct AuthenticatorHome: View {
   let source: any AuthenticatorSource
   let origin: String?
+  var hasLink = false
+  var takeLink: () -> String? = { nil }
   @State private var sheet: AuthenticatorSheet?
   @State private var hasOpened = false
 
@@ -48,8 +52,17 @@ struct AuthenticatorHome: View {
     .navigationTitle(AuthenticatorCopy.title)
     .navigationBarTitleDisplayMode(.inline)
     .task { await source.recheck() }
-    .authenticatorSheet($sheet, source: source)
-    .onChange(of: source.state.phase, initial: true) { _, phase in if phase == .open { hasOpened = true } }
+    .authenticatorSheet($sheet, source: source, closed: readLink)
+    .onChange(of: source.state.phase, initial: true) { _, phase in
+      if phase == .open { hasOpened = true }
+      readLink()
+    }
+    .onChange(of: hasLink) { readLink() }
+  }
+
+  private func readLink() {
+    guard hasLink, sheet == nil, source.state.phase == .open, let link = takeLink() else { return }
+    sheet = .reading(link)
   }
 }
 

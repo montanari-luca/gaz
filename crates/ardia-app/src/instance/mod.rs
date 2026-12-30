@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use ardia_engine::LinkActivation;
+use ardia_state::omnibox::url::is_setup_link;
 use ardia_state::platform::PlatformProfile;
 
 use crate::cli::LaunchConfig;
@@ -62,7 +63,7 @@ pub fn is_record_name(name: &str) -> bool {
 
 pub fn queueable(urls: &[String]) -> Vec<&String> {
     urls.iter()
-        .filter(|url| crate::links::is_openable(url))
+        .filter(|url| crate::links::is_openable(url) && !is_setup_link(url))
         .take(MAX_QUEUED_LINKS)
         .collect()
 }

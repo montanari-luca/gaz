@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 
 use ardia_engine::LinkActivation;
 use ardia_state::TabId;
-use ardia_state::actions::{Action, ActionError, PageUpdate};
+use ardia_state::actions::{Action, ActionError};
 use ardia_state::air_traffic::OpenAs;
 use ardia_state::windows::WindowKind;
 
@@ -180,6 +180,10 @@ impl AppCoordinator {
             pointer,
         } = arrival;
         self.link_batches.lock().arrived();
+        if self.open_setup_link(url, activation.takes_focus()) {
+            self.settle_link(batch, None);
+            return true;
+        }
         let state = self.store.snapshot();
         let scripted =
             state.settings.allow_javascript_from_apple_events && crate::links::runs_javascript(url);
@@ -559,74 +563,5 @@ impl AppCoordinator {
             }
             _ => {}
         }
-    }
-
-    pub(super) fn note_leaving_new_tab(&self, tab: &TabId) {
-        let from_new_tab = self
-            .store
-            .snapshot()
-            .tab(tab.as_str())
-            .is_some_and(|t| t.url.is_empty());
-        let mut bridge = self.bridge.lock();
-        let runtime = bridge.runtime_mut(tab);
-        let shown = runtime.new_tab_shown.take().is_some();
-        runtime.back_to_new_tab |= from_new_tab || shown;
-    }
-
-    pub(super) fn show_new_tab_behind(&self, tab: &TabId) -> bool {
-        let state = self.store.snapshot();
-        let Some(listed) = state.tab(tab.as_str()) else {
-            return false;
-        };
-        let mut bridge = self.bridge.lock();
-        let Some(runtime) = bridge.tab_runtime.get_mut(tab) else {
-            return false;
-        };
-        if listed.live.can_go_back
-            || listed.url.is_empty()
-            || runtime.new_tab_shown.is_some()
-            || !runtime.back_to_new_tab
-        {
-            return false;
-        }
-        runtime.new_tab_shown = Some((
-            listed.url.clone(),
-            listed.title.clone(),
-            listed.favicon.clone(),
-        ));
-        drop(bridge);
-        self.dispatch_quietly(Action::UpdatePage {
-            tab: tab.clone(),
-            update: PageUpdate {
-                url: Some(String::new()),
-                title: Some(String::new()),
-                favicon: Some(None),
-                opened_by_page: Some(false),
-                ..PageUpdate::default()
-            },
-        });
-        true
-    }
-
-    pub(super) fn hide_new_tab(&self, tab: &TabId) -> bool {
-        let Some((url, title, favicon)) = self
-            .bridge
-            .lock()
-            .tab_runtime
-            .get_mut(tab)
-            .and_then(|runtime| runtime.new_tab_shown.take())
-        else {
-            return false;
-        };
-        self.dispatch_quietly(Action::UpdatePage {
-            tab: tab.clone(),
-            update: PageUpdate {
-                url: Some(url),
-                title: Some(title),
-                favicon: Some(favicon),
-                ..PageUpdate::default()
-            },
-        });
-        true
     }
 }
