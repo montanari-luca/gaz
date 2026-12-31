@@ -6,6 +6,7 @@ use crate::quit_stops::{OneStopAtATime, Stops};
 
 const CONTROL_SOCKET_RETRY: std::time::Duration = std::time::Duration::from_millis(500);
 const CONTROL_SOCKET_RETRIES: u32 = 20;
+const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_millis(250);
 
 struct ControlSocketSlot {
     path: Option<std::path::PathBuf>,
@@ -18,6 +19,7 @@ struct ControlSocketSlot {
     retries: u32,
     retry_token: u64,
     retry_delay: std::time::Duration,
+    last_answers: std::time::Duration,
 }
 
 impl ControlSocketSlot {
@@ -41,6 +43,7 @@ impl Default for ControlSocketSlot {
             retries: 0,
             retry_token: 0,
             retry_delay: CONTROL_SOCKET_RETRY,
+            last_answers: LAST_ANSWERS,
         }
     }
 }
@@ -50,6 +53,7 @@ pub(super) struct ControlSocket {
     slot: parking_lot::Mutex<ControlSocketSlot>,
     start: parking_lot::Mutex<()>,
     stop: OneStopAtATime,
+    unwritten: crate::ipc::unwritten::Unwritten,
 }
 
 impl AppCoordinator {
@@ -249,6 +253,11 @@ impl AppCoordinator {
             let Some(server) = self.take_control_server() else {
                 return true;
             };
+            let last_answers = self.control_socket.slot.lock().last_answers;
+            let written_by = deadline.min(std::time::Instant::now() + last_answers);
+            if !self.control_socket.unwritten.none_left_by(written_by) {
+                log::warn!("a program didn't read its last answer before the quit went on");
+            }
             server.stop_accepting();
             let server = ManuallyDrop::new(server);
             let mut stops = Stops::new();
@@ -271,6 +280,15 @@ impl AppCoordinator {
         slot.epoch += 1;
         slot.cancel_retry();
         slot.server.take()
+    }
+
+    pub(crate) fn unwritten_answers(&self) -> crate::ipc::unwritten::Unwritten {
+        self.control_socket.unwritten.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_wait_for_last_answers(&self, at_most: std::time::Duration) {
+        self.control_socket.slot.lock().last_answers = at_most;
     }
 
     pub(crate) fn control_socket_scope(&self) -> crate::control_scope::ControlScope {

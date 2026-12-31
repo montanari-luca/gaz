@@ -6,6 +6,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::ControlError;
+use super::unwritten::ToWrite;
 use crate::coordinator::AppCoordinator;
 
 pub const MAX_LINE: usize = 1024 * 1024;
@@ -58,7 +59,12 @@ pub fn answer_wire_line(
     line: &[u8],
     coordinator: &Weak<AppCoordinator>,
 ) -> String {
-    answer_wire_line_with(connection, request, line, coordinator, None)
+    answer_wire_line_with(connection, request, line, coordinator, None).line
+}
+
+pub(crate) struct WireAnswer {
+    pub(crate) line: String,
+    _to_write: Option<ToWrite>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,7 +79,7 @@ pub(crate) fn answer_wire_line_with(
     line: &[u8],
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> String {
+) -> WireAnswer {
     let _counting = crate::counted::carried().enter();
     let parsed = crate::control_protocol::parse_request(line);
     answer_wire_parsed_with(connection, request, parsed, coordinator, peer)
@@ -85,10 +91,16 @@ pub(crate) fn answer_wire_parsed_with(
     parsed: Result<crate::control_protocol::Request, (Value, ControlError)>,
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> String {
+) -> WireAnswer {
     let _counting = crate::counted::carried().enter();
-    let (answer, mutating) = answer_request(connection, request, parsed, coordinator, peer);
-    crate::control_protocol::fitted_reply(&answer, mutating)
+    let mutating = parsed
+        .as_ref()
+        .is_ok_and(|request| crate::control_protocol::mutates(&request.method));
+    let (answer, to_write) = answer_request(connection, request, parsed, coordinator, peer);
+    WireAnswer {
+        line: crate::control_protocol::fitted_reply(&answer, mutating),
+        _to_write: to_write,
+    }
 }
 
 fn answer_request(
@@ -97,16 +109,11 @@ fn answer_request(
     parsed: Result<crate::control_protocol::Request, (Value, ControlError)>,
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> (Value, bool) {
-    let parsed = match parsed {
-        Ok(request) => request,
-        Err((id, problem)) => return (reply(id, Err(problem)), false),
-    };
-    let mutating = crate::control_protocol::mutates(&parsed.method);
-    (
-        answer_parsed(connection, request, parsed, coordinator, peer),
-        mutating,
-    )
+) -> (Value, Option<ToWrite>) {
+    match parsed {
+        Ok(parsed) => answer_parsed(connection, request, parsed, coordinator, peer),
+        Err((id, problem)) => (reply(id, Err(problem)), None),
+    }
 }
 
 fn post_under(
@@ -159,7 +166,7 @@ fn answer_parsed(
     parsed: crate::control_protocol::Request,
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> Value {
+) -> (Value, Option<ToWrite>) {
     let crate::control_protocol::Request {
         id,
         method,
@@ -173,22 +180,21 @@ fn answer_parsed(
                 .upgrade()
                 .is_some_and(|c| c.control_admits(connection, &method).is_ok()))
     {
-        return reply(id, Ok(ardia_profile::trace::flight::profile()));
+        return (reply(id, Ok(ardia_profile::trace::flight::profile())), None);
     }
     let Some(coordinator) = coordinator.upgrade() else {
-        return reply(
-            id,
-            Err(ControlError::new("failed", "Gaz is shutting down.")),
-        );
+        let answer = Err(ControlError::new("failed", "Gaz is shutting down."));
+        return (reply(id, answer), None);
     };
     let _span = ardia_profile::span(ardia_profile::Span::ControlRequest);
+    let unwritten = coordinator.unwritten_answers();
     let socket_family = socket_call_field(&method);
     if method == crate::control_protocol::OPEN_QUEUED {
         let answer = coordinator
             .control_admits(connection, &method)
             .and_then(|()| open_queued(&coordinator, &params));
         note_socket_call(socket_family, &answer);
-        return reply(id, answer);
+        return (reply(id, answer), Some(unwritten.one()));
     }
     if (method == "methods" || (method == "status" && !crate::synthetic_input::enabled()))
         && (params.is_null() || params.is_object())
@@ -201,10 +207,13 @@ fn answer_parsed(
             }
         });
         note_socket_call(socket_family, &answer);
-        return reply(id, answer);
+        return (reply(id, answer), Some(unwritten.one()));
     }
     let abandoned = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let (sender, receiver) = sync_channel(1);
+    let answered = move |answer: Result<Value, ControlError>| {
+        let _ = sender.send((answer, unwritten.one()));
+    };
     let usage = method == "workspace" && params.get("usage") == Some(&Value::Bool(true));
     let answers_later = crate::control_ops::table::find(&method)
         .filter(|entry| matches!(entry.run, crate::control_ops::table::Run::Later(_)));
@@ -219,9 +228,7 @@ fn answer_parsed(
         crate::request_ticket::Ticket::admitted(coordinator.clock(), waits, abandoned.clone());
     if let Some(entry) = answers_later {
         post_under(&coordinator, ticket, move |coordinator| {
-            let done: crate::control_ops::table::Done = Box::new(move |answer| {
-                let _ = sender.send(answer);
-            });
+            let done: crate::control_ops::table::Done = Box::new(answered);
             let admitted = coordinator
                 .control_admits(connection, &method)
                 .and_then(|()| entry.checked(&params));
@@ -241,29 +248,23 @@ fn answer_parsed(
                 coordinator,
                 connection,
                 params,
-                Box::new(move |answer| {
-                    let _ = sender.send(answer);
-                }),
+                Box::new(answered),
             );
         });
     } else if method == "apply" {
         let serving = abandoned.clone();
         post_under(&coordinator, ticket, move |coordinator| {
             crate::control_events::serving(request, serving, || {
-                coordinator.control_apply_then(connection, &params, move |answer| {
-                    let _ = sender.send(answer);
-                });
+                coordinator.control_apply_then(connection, &params, answered);
             });
         });
     } else if method == "windows" {
         post_under(&coordinator, ticket, move |coordinator| {
             if let Err(problem) = coordinator.control_admits(connection, &method) {
-                let _ = sender.send(Err(problem));
+                answered(Err(problem));
                 return;
             }
-            coordinator.read_windows(&params, move |answer| {
-                let _ = sender.send(answer);
-            });
+            coordinator.read_windows(&params, answered);
         });
     } else if usage
         || method == "tabs.consoleDelta"
@@ -271,18 +272,15 @@ fn answer_parsed(
     {
         post_under(&coordinator, ticket, move |coordinator| {
             if let Err(problem) = coordinator.control_admits(connection, &method) {
-                let _ = sender.send(Err(problem));
+                answered(Err(problem));
                 return;
             }
-            let done = move |answer| {
-                let _ = sender.send(answer);
-            };
             if method == crate::control_protocol::OPEN_WINDOW {
-                coordinator.open_launch_window_then(&params, done);
+                coordinator.open_launch_window_then(&params, answered);
             } else if usage {
-                coordinator.read_workspace_usage(params, done);
+                coordinator.read_workspace_usage(params, answered);
             } else {
-                coordinator.read_console_delta(params, done);
+                coordinator.read_console_delta(params, answered);
             }
         });
     } else if method == crate::control_methods::DEVTOOLS_ENDPOINT {
@@ -290,7 +288,7 @@ fn answer_parsed(
         post_under(&coordinator, ticket, move |coordinator| {
             let done = move |answer: Result<Value, ControlError>| {
                 crate::engine_cli_counts::note_devtools_endpoint(consent.as_ref(), &answer);
-                let _ = sender.send(answer);
+                answered(answer);
             };
             let checked = crate::control_methods::params_problem(&method, &params, &[])
                 .map_or_else(|| coordinator.control_admits(connection, &method), Err);
@@ -305,7 +303,7 @@ fn answer_parsed(
             let answer = crate::control_events::serving(request, serving, || {
                 coordinator.answer_control_with_activation(connection, &method, &params, activation)
             });
-            let _ = sender.send(answer);
+            answered(answer);
         });
     }
     let gate = coordinator.weak();
@@ -313,38 +311,38 @@ fn answer_parsed(
     ardia_profile::strict::blocking(ardia_profile::strict::Blocking::Ipc);
     let deadline = std::time::Instant::now() + waits;
     let poll_slice = Duration::from_millis(100);
-    let answer = loop {
+    let left = || ControlError::new("failed", crate::ipc::LEFT_BEFORE_ANSWER);
+    let (answer, to_write) = loop {
         let now = std::time::Instant::now();
         if now >= deadline {
             crate::control_events::abandon_request(connection, request, &abandoned);
-            break Err(ControlError::new(
-                "failed",
-                crate::control_protocol::NO_ANSWER_IN_TIME,
-            ));
+            let problem = ControlError::new("failed", crate::control_protocol::NO_ANSWER_IN_TIME);
+            break (Err(problem), None);
         }
         let slice = (deadline - now).min(poll_slice);
         match receiver.recv_timeout(slice) {
-            Ok(answer) => break answer,
+            Ok((answer, to_write)) => break (answer, Some(to_write)),
             Err(RecvTimeoutError::Timeout) => {
                 if gate
                     .upgrade()
                     .is_some_and(|c| !c.control_connection_live(connection))
                 {
                     crate::control_events::abandon_request(connection, request, &abandoned);
-                    break Err(ControlError::new("failed", crate::ipc::LEFT_BEFORE_ANSWER));
+                    break (Err(left()), None);
                 }
                 if peer.map_or(Peer::Here, |peer| peer()) == Peer::Gone {
                     crate::control_events::abandon_request(connection, request, &abandoned);
-                    break Err(ControlError::new("failed", crate::ipc::LEFT_BEFORE_ANSWER));
+                    break (Err(left()), None);
                 }
             }
             Err(RecvTimeoutError::Disconnected) => {
-                break Err(ControlError::new("failed", "Gaz stopped before answering."));
+                let problem = ControlError::new("failed", "Gaz stopped before answering.");
+                break (Err(problem), None);
             }
         }
     };
     note_socket_call(socket_family, &answer);
-    reply(id, answer)
+    (reply(id, answer), to_write)
 }
 
 pub(crate) fn socket_call_field(method: &str) -> &'static str {

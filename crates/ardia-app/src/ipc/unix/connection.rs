@@ -261,10 +261,11 @@ impl Replier {
             Some(&peer_state),
         );
         if !self.live()
-            || !crate::control_events::write_permitted(&self.writer, &*self.permit, &answer)
+            || !crate::control_events::write_permitted(&self.writer, &*self.permit, &answer.line)
         {
             return false;
         }
+        drop(answer);
         crate::control_events::after_reply(self.connection, request);
         true
     }
