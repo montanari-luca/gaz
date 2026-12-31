@@ -262,7 +262,7 @@ impl AppCoordinator {
             let same_history = |tab: &TabId| {
                 state
                     .tab(tab.as_str())
-                    .is_some_and(|listed| state.engine_profile(&listed.profile_id) == cleared)
+                    .is_some_and(|listed| state.engine_profile(listed.page_profile()) == cleared)
             };
             for left in &mut book.left_pages {
                 if same_history(&left.tab) {

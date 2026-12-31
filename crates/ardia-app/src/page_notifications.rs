@@ -173,9 +173,10 @@ impl AppCoordinator {
             id: note.id.clone(),
         };
         let wire = self.with_page_notes(|book| book.remember(sender.clone()));
-        let (Some(engine), Some(dir)) =
-            (self.engine(), self.service_profile_dir(&listed.profile_id))
-        else {
+        let (Some(engine), Some(dir)) = (
+            self.engine(),
+            self.service_profile_dir(listed.page_profile()),
+        ) else {
             self.refuse_page_notification(&wire);
             return;
         };

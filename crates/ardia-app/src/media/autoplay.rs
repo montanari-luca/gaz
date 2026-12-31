@@ -104,9 +104,10 @@ impl AppCoordinator {
         if !origin.starts_with("http") || self.is_shutting_down() {
             return;
         }
-        let (Some(engine), Some(dir)) =
-            (self.engine(), self.service_profile_dir(&listed.profile_id))
-        else {
+        let (Some(engine), Some(dir)) = (
+            self.engine(),
+            self.service_profile_dir(listed.page_profile()),
+        ) else {
             return;
         };
         let everywhere = state.settings.block_autoplay_everywhere;
@@ -115,7 +116,7 @@ impl AppCoordinator {
                 .lock()
                 .media
                 .autoplay
-                .lookup(&listed.profile_id, &origin, everywhere);
+                .lookup(listed.page_profile(), &origin, everywhere);
         let lookup = slot.get_or_init(|| {
             Services::new(engine.as_ref(), &dir)
                 .sites()

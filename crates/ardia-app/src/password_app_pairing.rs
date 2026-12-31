@@ -245,7 +245,7 @@ impl AppCoordinator {
             .or_else(|| {
                 tab.as_ref()
                     .and_then(|tab| state.tab(tab.as_str()))
-                    .map(|tab| tab.profile_id.clone())
+                    .map(|tab| tab.page_profile().clone())
             });
         let Some(owner) = owner else {
             return;

@@ -367,7 +367,7 @@ impl AppCoordinator {
             .tabs
             .values()
             .filter(|tab| active_profiles.contains(&tab.profile_id) && !tab.url.is_empty())
-            .map(|tab| crate::page_icons::page_icon_key(&tab.profile_id, tab.url.as_str()))
+            .map(|tab| crate::page_icons::page_icon_key(tab.page_profile(), tab.url.as_str()))
             .collect();
         let keep_backdrops = if aggressive {
             crate::backdrop::MAX_BACKDROPS / 4
@@ -501,9 +501,9 @@ impl AppCoordinator {
         }
         let mut in_use = crate::idle_profiles::shown_engine_profiles(state);
         in_use.extend(bridge.tabs.iter().filter_map(|(tab, _)| {
-            state
-                .tab(tab.as_str())
-                .map(|listed| crate::reconcile::canonical_profile_folder(state, &listed.profile_id))
+            state.tab(tab.as_str()).map(|listed| {
+                crate::reconcile::canonical_profile_folder(state, listed.page_profile())
+            })
         }));
         candidates.any(|folder| !in_use.contains(folder))
     }

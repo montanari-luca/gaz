@@ -170,7 +170,8 @@ impl AppCoordinator {
         }
         let same_profile = |capturer: &TabId| {
             state.tab(capturer.as_str()).is_some_and(|owner| {
-                state.engine_profile(&owner.profile_id) == state.engine_profile(&viewed.profile_id)
+                state.engine_profile(owner.page_profile())
+                    == state.engine_profile(viewed.page_profile())
             })
         };
         let (own, popups) = {

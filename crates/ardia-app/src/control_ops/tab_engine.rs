@@ -59,7 +59,7 @@ pub fn engine_tab(c: &AppCoordinator, tab: &TabId) -> Option<EngineTab> {
     let state = c.store().snapshot();
     let profile = state
         .tab(tab.as_str())
-        .map(|t| state.engine_profile(&t.profile_id))
+        .map(|t| state.engine_profile(t.page_profile()))
         .unwrap_or_default();
     let engine = c.engine()?;
     let live = c.engine_tab(tab)?;

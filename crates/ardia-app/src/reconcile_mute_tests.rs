@@ -36,7 +36,7 @@ fn rebind_to_a_new_page(world: &World, tab: &TabId) -> EngineTabId {
     let window = listed.window_id.clone();
     let profile = world
         .app
-        .engine_profile(&listed.profile_id)
+        .engine_profile(listed.page_profile())
         .expect("a profile");
     let engine_window = world.app.engine_window(&window).expect("an engine window");
     let fresh = world

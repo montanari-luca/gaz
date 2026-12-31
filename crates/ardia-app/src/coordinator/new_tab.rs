@@ -19,7 +19,7 @@ pub(super) fn dispatch_batch(app: &AppCoordinator, actions: Vec<Action>) {
         let mut profiles = std::collections::HashSet::new();
         for (id, tab) in after.tabs.iter() {
             if !before.tabs.contains_key(id) {
-                profiles.insert(tab.profile_id.clone());
+                profiles.insert(tab.page_profile().clone());
             }
         }
         for profile in &profiles {

@@ -432,7 +432,7 @@ pub struct ContainerMark {
 pub fn container_of<'a>(state: &'a BrowserState, tab: &Tab) -> Option<&'a Container> {
     let id = tab.container_id.as_ref()?;
     state
-        .profile(tab.profile_id.as_str())?
+        .profile(tab.page_profile().as_str())?
         .containers
         .iter()
         .find(|container| &container.id == id)

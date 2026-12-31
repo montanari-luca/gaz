@@ -196,7 +196,7 @@ impl AppCoordinator {
     ) {
         let opened = self.dispatch_quietly(Action::OpenWindow {
             kind: WindowKind::LittleArdia,
-            profile: Some(opener.profile_id.clone()),
+            profile: Some(opener.page_profile().clone()),
             url: None,
             frame: None,
         });

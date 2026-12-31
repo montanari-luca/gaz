@@ -335,9 +335,7 @@ impl crate::coordinator::Bridge {
     ) {
         for (id, runtime) in &mut self.tab_runtime {
             if let Some(tab) = state.tab(id.as_str())
-                && (tab.profile_id == *profile
-                    || (tab.profile_id.is_incognito()
-                        && tab.profile_id.incognito_original() == *profile))
+                && crate::page_owner::uses_data_of(tab, profile)
             {
                 runtime.action_states = None;
             }
@@ -431,7 +429,8 @@ impl crate::coordinator::Bridge {
 impl AppCoordinator {
     pub(crate) fn extension_profile(&self, window: &WindowId) -> Option<(ProfileId, bool)> {
         let state = self.store.snapshot();
-        let profile = state.window(window.as_str())?.profile_id.clone();
+        let window = state.window(window.as_str())?;
+        let profile = state.front_profile(window).clone();
         if profile.is_incognito() {
             Some((profile.incognito_original(), true))
         } else {

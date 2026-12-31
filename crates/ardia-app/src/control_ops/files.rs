@@ -162,10 +162,10 @@ fn arm(
             .get("seconds")
             .and_then(Value::as_u64)
             .unwrap_or(DEFAULT_ARM_SECONDS),
-        engine_profile: tab.as_ref().map(|t| s.engine_profile(&t.profile_id)),
+        engine_profile: tab.as_ref().map(|t| s.engine_profile(t.page_profile())),
         profile_dir: tab
             .as_ref()
-            .and_then(|t| c.service_profile_dir(&t.profile_id)),
+            .and_then(|t| c.service_profile_dir(t.page_profile())),
         before: s
             .downloads
             .items()

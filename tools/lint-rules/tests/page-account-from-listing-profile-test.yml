@@ -1,0 +1,27 @@
+id: page-account-from-listing-profile
+valid:
+  - |
+    fn folder(state: &BrowserState, tab: &Tab) -> String {
+        state.engine_profile(tab.page_profile())
+    }
+  - |
+    fn folder(state: &BrowserState, window: &BrowserWindow) -> String {
+        state.engine_profile(&window.profile_id)
+    }
+  - |
+    fn listed_here(state: &BrowserState, tab: &Tab, window: &BrowserWindow) -> bool {
+        tab.profile_id == window.profile_id
+    }
+invalid:
+  - |
+    fn folder(state: &BrowserState, tab: &Tab) -> String {
+        state.engine_profile(&tab.profile_id)
+    }
+  - |
+    fn engine(app: &AppCoordinator, listed: &Tab) -> Option<EngineProfileId> {
+        app.resolve_profile(&listed.profile_id)
+    }
+  - |
+    fn folder(state: &BrowserState, tab: &Tab) -> String {
+        crate::reconcile::canonical_profile_folder(state, &tab.profile_id)
+    }

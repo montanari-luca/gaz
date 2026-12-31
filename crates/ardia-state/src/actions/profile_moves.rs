@@ -97,7 +97,7 @@ impl Tx<'_> {
             .unwrap_or_else(|| self.arrival_index(&w, profile));
         let mut moved = (*tab).clone();
         moved.move_to_profile(profile.clone());
-        let same_data = self.s.engine_profile(&tab.profile_id) == self.s.engine_profile(profile);
+        let same_data = self.s.engine_profile_of(&tab) == self.s.engine_profile(profile);
         let keeps = same_data && tab.page.pending_restore().is_some();
         let saved = tab.page.wake.clone().filter(|_| keeps);
         moved.page = if tab.page.has_page() && !tab.url.is_empty() {

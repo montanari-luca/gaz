@@ -59,13 +59,13 @@ impl AppCoordinator {
                 },
             });
         }
-        self.clear_profile_failures(&listed.profile_id);
+        self.clear_profile_failures(listed.page_profile());
         self.bridge.lock().defer_reload(tab, ignore_cache);
         if let Some(engine) = self.engine().filter(|engine| engine.is_started()) {
-            if let Some(engine_profile) = self.engine_profile(&listed.profile_id)
+            if let Some(engine_profile) = self.engine_profile(listed.page_profile())
                 && engine_profile_gone(engine.as_ref(), engine_profile)
             {
-                self.recover_stale_engine_profile(engine_profile, &listed.profile_id);
+                self.recover_stale_engine_profile(engine_profile, listed.page_profile());
             }
             if listed.profile_id.is_incognito() {
                 let original = listed.profile_id.incognito_original();

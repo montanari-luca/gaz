@@ -222,7 +222,7 @@ fn offscreen(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
     };
     let profile_dir = state
         .tab(tab.as_str())
-        .map(|t| state.engine_profile(&t.profile_id))
+        .map(|t| state.engine_profile(t.page_profile()))
         .unwrap_or_default();
     let owns = engine.call_service(
         "ac_cli_owns_tab",

@@ -382,9 +382,12 @@ impl AppCoordinator {
                 true
             }
             LinkRoute::LittleArdia => {
-                let profile = profile
-                    .cloned()
-                    .or_else(|| state.tab(opener.as_str()).map(|t| t.profile_id.clone()));
+                let source = state.tab(opener.as_str());
+                let profile = source
+                    .filter(|tab| state.borrows_data(tab) || profile.is_none())
+                    .map(|tab| tab.page_profile())
+                    .or(profile)
+                    .cloned();
                 let opened = self.store().dispatch(Action::OpenWindow {
                     kind: WindowKind::LittleArdia,
                     profile,
@@ -545,6 +548,7 @@ impl AppCoordinator {
         }
         let space = LinkSpace {
             profile: pending.profile,
+            owner: pending.owner,
             container: pending.container,
         };
         let ClickedLink {

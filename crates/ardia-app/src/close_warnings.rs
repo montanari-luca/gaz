@@ -350,7 +350,7 @@ fn crosses_profiles(state: &BrowserState, from: &ProfileId, to: &ProfileId) -> b
 fn move_warning(state: &BrowserState, tabs: &[TabId], profile: &ProfileId) -> Option<Warning> {
     let listed: Vec<_> = tabs.iter().filter_map(|t| state.tab(t.as_str())).collect();
     let first = listed.first()?;
-    if !crosses_profiles(state, &first.profile_id, profile) {
+    if !crosses_profiles(state, first.page_profile(), profile) {
         return None;
     }
     let many = listed.len() > 1;

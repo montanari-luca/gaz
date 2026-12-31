@@ -43,7 +43,7 @@ impl AppCoordinator {
         let consent = crate::counted::token();
         ardia_telemetry::counts::add_for(consent.as_ref(), super::STARTED, 1);
         let source = Some(super::save::CaptureSource {
-            profile: listed.profile_id.clone(),
+            profile: listed.page_profile().clone(),
             url: listed.url.clone(),
         });
         let reply = engine.capture_frame(engine_tab);

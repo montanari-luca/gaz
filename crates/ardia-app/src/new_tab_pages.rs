@@ -46,7 +46,7 @@ impl PendingHomeOrigin {
             window_gen: tab.live.window_generation,
             profile: tab.profile_id.clone(),
             tab_gen: tab.profile_generation,
-            profile_folder: crate::reconcile::canonical_profile_folder(state, &tab.profile_id),
+            profile_folder: crate::reconcile::canonical_profile_folder(state, tab.page_profile()),
             container: tab.container_id.clone(),
             in_pinned: state.in_pinned_container(tab.id.as_str()),
             split: state.split_of(tab.id.as_str()).map(|s| s.id.clone()),
@@ -72,13 +72,13 @@ impl PendingHomeOrigin {
             self.profile.clone()
         };
         state.profiles.contains_key(&owner)
-            && crate::reconcile::canonical_profile_folder(state, &self.profile)
-                == self.profile_folder
             && state.tab(self.tab.as_str()).is_some_and(|tab| {
                 self.still_blank(tab)
                     && tab.window_id == self.window
                     && tab.live.window_generation == self.window_gen
                     && tab.profile_id == self.profile
+                    && crate::reconcile::canonical_profile_folder(state, tab.page_profile())
+                        == self.profile_folder
                     && tab.profile_generation == self.tab_gen
                     && tab.container_id == self.container
                     && state.in_pinned_container(self.tab.as_str()) == self.in_pinned

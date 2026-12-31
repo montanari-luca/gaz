@@ -101,7 +101,7 @@ impl AppCoordinator {
             tab.clone(),
             Intent {
                 url: normalized_url(url),
-                profile: listed.profile_id.clone(),
+                profile: listed.page_profile().clone(),
                 at: now,
                 consent: ardia_telemetry::counts::consent_in_scope(),
             },

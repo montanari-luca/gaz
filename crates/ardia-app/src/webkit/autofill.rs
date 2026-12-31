@@ -73,7 +73,7 @@ impl AppCoordinator {
     fn webkit_toggles(&self, tab: &TabId) -> Option<ardia_ui::ProfileFlags> {
         let state = self.store().snapshot();
         let listed = state.tab(tab.as_str())?;
-        self.engine_profile_flags(&listed.profile_id)
+        self.engine_profile_flags(listed.page_profile())
     }
 
     pub(crate) fn webkit_autofill_message(&self, tab: &TabId, message: &PageMessage) {
@@ -284,11 +284,11 @@ impl AppCoordinator {
             if let Some(listed) = state.tab(tab.as_str()) {
                 let destination = match target.kind {
                     Kind::Address => ardia_ui::settings::SettingsDestination::addresses(
-                        listed.profile_id.clone(),
+                        listed.page_profile().clone(),
                     ),
-                    Kind::Card => {
-                        ardia_ui::settings::SettingsDestination::cards(listed.profile_id.clone())
-                    }
+                    Kind::Card => ardia_ui::settings::SettingsDestination::cards(
+                        listed.page_profile().clone(),
+                    ),
                 };
                 self.effect(crate::coordinator::ShellEffect::open_settings(Some(
                     destination,

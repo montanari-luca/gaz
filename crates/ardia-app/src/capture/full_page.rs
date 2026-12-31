@@ -179,7 +179,7 @@ impl AppCoordinator {
         };
         let consent = crate::counted::token();
         let source = Some(super::save::CaptureSource {
-            profile: listed.profile_id.clone(),
+            profile: listed.page_profile().clone(),
             url: listed.url.clone(),
         });
         let Some((attempt, first)) =

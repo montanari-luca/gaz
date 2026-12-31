@@ -20,9 +20,11 @@ impl AppCoordinator {
     }
 
     pub(crate) fn warm_spare_renderer_for_blank_tab(&self, tab: &TabId) {
-        let profile = self
-            .store
-            .read(|state| state.tab(tab.as_str()).map(|tab| tab.profile_id.clone()));
+        let profile = self.store.read(|state| {
+            state
+                .tab(tab.as_str())
+                .map(|tab| tab.page_profile().clone())
+        });
         let engine_profile =
             profile.and_then(|profile| self.bridge.lock().profiles.engine_of(&profile));
         if let Some(profile) = engine_profile {
@@ -48,9 +50,9 @@ impl AppCoordinator {
         else {
             return;
         };
-        let known = self.bridge.lock().profiles.engine_of(&tab.profile_id);
+        let known = self.bridge.lock().profiles.engine_of(tab.page_profile());
         let wanted =
-            crate::reconcile::chromium_profile_folder(&state.engine_profile(&tab.profile_id));
+            crate::reconcile::chromium_profile_folder(&state.engine_profile(tab.page_profile()));
         let profile = known.or_else(|| {
             engine.default_profile().ok().filter(|id| {
                 engine.profile_info(*id).is_ok_and(|info| {

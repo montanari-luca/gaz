@@ -390,10 +390,11 @@ impl AppCoordinator {
             Some(WindowKind::Incognito) => WindowKind::Incognito,
             _ => WindowKind::Main,
         };
-        let profile = if listed.profile_id.is_incognito() {
-            listed.profile_id.incognito_original()
+        let owner = listed.page_profile();
+        let profile = if owner.is_incognito() {
+            owner.incognito_original()
         } else {
-            listed.profile_id.clone()
+            owner.clone()
         };
         let action = match listed.container_id.clone() {
             Some(container) if kind == WindowKind::Main => Action::OpenInContainer {

@@ -1,0 +1,30 @@
+id: page-account-from-listing-profile
+language: rust
+severity: error
+message: "picks a page's cookies or engine by the profile that lists its tab"
+note: "A shared Top App is listed in every profile but uses the account of the one it was pinned in, so tab.profile_id opens it signed in to the wrong account. Pass tab.page_profile(), or use BrowserState::engine_profile_of(tab)."
+files:
+  - crates/**/*.rs
+ignores:
+  - crates/**/tests/**
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: function
+        regex: (^|\.|::)(engine_profile|resolve_profile|engine_of|blocker_ready_for_page|canonical_profile_folder|service_profile_dir|saved_engine_profile|page_icon_key|page_icon_theme)$
+    - has:
+        field: arguments
+        has:
+          stopBy: end
+          kind: field_expression
+          all:
+            - has:
+                field: field
+                regex: ^profile_id$
+            - has:
+                field: value
+                not:
+                  regex: (^|\.)(w|win|window|shown)$
+    - not:
+        matches: in-test-code

@@ -449,8 +449,8 @@ impl AppCoordinator {
         let state = self.store.snapshot();
         let tab = state.tab(tab.as_str())?;
         let origin = model::site_origin(&tab.url)?;
-        let dir = self.service_profile_dir(&tab.profile_id)?;
-        Some((origin, dir, state.engine_profile(&tab.profile_id)))
+        let dir = self.service_profile_dir(tab.page_profile())?;
+        Some((origin, dir, state.engine_profile(tab.page_profile())))
     }
 
     fn site_settings_identity(&self, tab: &TabId) -> Option<(String, String, Option<String>)> {
@@ -660,7 +660,7 @@ impl AppCoordinator {
             return;
         };
         let host = ardia_state::omnibox::readable::readable_host(&origin);
-        let carry_profile = state.engine_profile(&current.profile_id);
+        let carry_profile = state.engine_profile(current.page_profile());
         let asked = self.ask_in_window(
             &current.window_id,
             Confirmation {
@@ -684,7 +684,7 @@ impl AppCoordinator {
             let outcome = me
                 .clear_site_of(
                     engine,
-                    &current.profile_id,
+                    current.page_profile(),
                     container.as_deref(),
                     dir,
                     carry_profile,
@@ -719,7 +719,7 @@ impl AppCoordinator {
                         self.store
                             .snapshot()
                             .tab(tab.as_str())
-                            .and_then(|t| self.service_profile_dir(&t.profile_id)),
+                            .and_then(|t| self.service_profile_dir(t.page_profile())),
                     ) {
                         let reply = self.write_site_setting(
                             Services::new(engine.as_ref(), &dir),
@@ -762,7 +762,7 @@ impl AppCoordinator {
             self.store
                 .snapshot()
                 .tab(tab.as_str())
-                .and_then(|t| self.service_profile_dir(&t.profile_id)),
+                .and_then(|t| self.service_profile_dir(t.page_profile())),
         ) else {
             return;
         };

@@ -310,7 +310,10 @@ pub fn more_menu(c: &Chrome, tab: &Tab) -> Vec<MenuEntry> {
                 MenuItem::new("site-settings", "Site Settings…").symbol("slider.horizontal.3"),
                 close_then(vec![
                     Msg::Count("site_settings_opens_from_site_controls"),
-                    Msg::SettingsTo(SettingsDestination::site(tab.profile_id.clone(), origin)),
+                    Msg::SettingsTo(SettingsDestination::site(
+                        tab.page_profile().clone(),
+                        origin,
+                    )),
                 ]),
             ));
         }

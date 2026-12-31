@@ -149,6 +149,7 @@ impl EngineFeed {
 
 pub(crate) struct LinkSpace {
     pub(crate) profile: Option<ProfileId>,
+    pub(crate) owner: Option<ProfileId>,
     pub(crate) container: Option<ardia_state::ContainerId>,
 }
 
@@ -158,6 +159,7 @@ pub(crate) struct PendingLink {
     pub(crate) opener: TabId,
     pub(crate) opener_engine: Option<EngineTabId>,
     pub(crate) profile: Option<ProfileId>,
+    pub(crate) owner: Option<ProfileId>,
     pub(crate) container: Option<ardia_state::ContainerId>,
     pub(crate) disposition: String,
     pub(crate) app_link: bool,
@@ -855,7 +857,7 @@ impl AppCoordinator {
         }
         let page = format!(
             "{}\n{}",
-            state.engine_profile(&tab.profile_id),
+            state.engine_profile(tab.page_profile()),
             ardia_state::omnibox::suggest::page_key(url)
         );
         enum VisitDecision {
@@ -894,7 +896,7 @@ impl AppCoordinator {
                         recorded.favicon = favicon;
                     }
                     let update = crate::coordinator::DeferredVisitUpdate {
-                        profile: tab.profile_id.clone(),
+                        profile: tab.page_profile().clone(),
                         url: url.to_owned(),
                         title: title.to_owned(),
                         favicon: recorded.favicon.clone(),
@@ -961,7 +963,7 @@ impl AppCoordinator {
                     self.dispatch_deferred_visit(previous);
                 }
                 self.dispatch_quietly(Action::RecordVisit {
-                    profile: tab.profile_id.clone(),
+                    profile: tab.page_profile().clone(),
                     url: url.to_owned(),
                     title: title.to_owned(),
                     favicon,
@@ -1726,46 +1728,6 @@ impl AppCoordinator {
         self.boot_session();
     }
 
-    fn space_sharing_engine_profile(
-        &self,
-        owner: ProfileId,
-        engine_profile: Option<EngineProfileId>,
-        opener: Option<&TabId>,
-        window: &WindowId,
-    ) -> ProfileId {
-        let state = self.store.snapshot();
-        let candidates = opener
-            .and_then(|tab| state.tab(tab.as_str()))
-            .map(|tab| tab.profile_id.clone())
-            .into_iter()
-            .chain(state.window(window.as_str()).map(|w| w.profile_id.clone()));
-        let owner_folder = state
-            .profiles
-            .contains_key(&owner)
-            .then(|| crate::reconcile::canonical_profile_folder(&state, &owner));
-        let bridge = self.bridge.lock();
-        let shares = |profile: &ProfileId| {
-            *profile == owner
-                || engine_profile.is_some_and(|id| bridge.profiles.engine_of(profile) == Some(id))
-                || owner_folder.as_deref().is_some_and(|folder| {
-                    !profile.is_incognito()
-                        && state.profiles.contains_key(profile)
-                        && crate::reconcile::canonical_profile_folder(&state, profile) == folder
-                })
-        };
-        let chosen = candidates.into_iter().find(|profile| shares(profile));
-        drop(bridge);
-        match chosen {
-            Some(chosen) => {
-                if chosen != owner {
-                    ardia_telemetry::counts::count("page_tabs_kept_in_their_space");
-                }
-                chosen
-            }
-            None => owner,
-        }
-    }
-
     fn open_window_for(
         &self,
         kind: WindowKind,
@@ -1984,13 +1946,15 @@ impl AppCoordinator {
             let needs_slot = {
                 let mut bridge = self.bridge.lock();
                 if let Some(listed) = state.tab(known.as_str()) {
-                    let current_profile = bridge.profiles.engine_of(&listed.profile_id);
+                    let current_profile = bridge.profiles.engine_of(listed.page_profile());
                     let tab_profile = bridge.tab_profile(&known);
                     let is_shown = state
                         .window(listed.window_id.as_str())
                         .is_some_and(|w| crate::reconcile::shown_tabs(&state, w).contains(&known));
                     if is_shown && current_profile.is_some() && current_profile == tab_profile {
-                        bridge.stale_profile_recoveries.remove(&listed.profile_id);
+                        bridge
+                            .stale_profile_recoveries
+                            .remove(listed.page_profile());
                     }
                 }
                 let wanted_slot = bridge
@@ -2092,7 +2056,7 @@ impl AppCoordinator {
                 }) {
                     self.note_link_tab_opening(tab, engine);
                 }
-                let profile = match owner {
+                let home = match owner {
                     Some(ProfileOwner::Regular(profile)) => {
                         Some(self.space_sharing_engine_profile(
                             profile,
@@ -2103,6 +2067,8 @@ impl AppCoordinator {
                     }
                     _ => None,
                 };
+                let (profile, owner) =
+                    home.map_or((None, None), |home| (Some(home.profile), home.owner));
                 if let Some(opener) = opener.clone().filter(|_| link_opening_gated(disposition)) {
                     let app_link = crate::app_link_tabs::opens_in_another_app(&info.url);
                     let pending = PendingLink {
@@ -2110,6 +2076,7 @@ impl AppCoordinator {
                         opener,
                         opener_engine,
                         profile: profile.clone(),
+                        owner: owner.clone(),
                         container: container.clone(),
                         disposition: disposition.to_owned(),
                         app_link,
@@ -2157,7 +2124,11 @@ impl AppCoordinator {
                 }
                 match self.list_engine_tab(
                     &state_window,
-                    LinkSpace { profile, container },
+                    LinkSpace {
+                        profile,
+                        owner,
+                        container,
+                    },
                     opener,
                     disposition,
                     None,
@@ -2473,7 +2444,11 @@ impl AppCoordinator {
         url: Option<String>,
         by_page: bool,
     ) -> Option<TabId> {
-        let LinkSpace { profile, container } = space;
+        let LinkSpace {
+            profile,
+            owner,
+            container,
+        } = space;
         let splits = disposition == "split_view";
         let split_from = opener.clone().filter(|_| splits);
         let opener = match opener {
@@ -2489,6 +2464,7 @@ impl AppCoordinator {
             tab: NewTab {
                 url: url.filter(|url| !is_blank_link(url)),
                 profile,
+                data_profile: owner,
                 opener,
                 container: container.clone(),
                 background: opened_behind(disposition) || splits,
@@ -2719,7 +2695,7 @@ impl AppCoordinator {
             return;
         }
         if let Some(engine) = self.engine() {
-            let current_profile = self.engine_profile(&listed.profile_id);
+            let current_profile = self.engine_profile(listed.page_profile());
             let check_profile = bound_engine_profile
                 .map(|(engine_profile, _)| engine_profile)
                 .or(current_profile);
@@ -2728,8 +2704,11 @@ impl AppCoordinator {
                     crate::reconcile::ProfileStatus::Live => {}
                     crate::reconcile::ProfileStatus::Gone => {
                         if current_profile == Some(engine_profile) {
-                            self.recover_stale_engine_profile(engine_profile, &listed.profile_id);
-                            let _ = self.resolve_profile(&listed.profile_id);
+                            self.recover_stale_engine_profile(
+                                engine_profile,
+                                listed.page_profile(),
+                            );
+                            let _ = self.resolve_profile(listed.page_profile());
                         } else {
                             self.mark_dirty();
                         }
@@ -2919,9 +2898,9 @@ impl AppCoordinator {
             self.set_icon_theme(&state_tab, cached);
         }
         let request = if tab.favicon_reported() {
-            self.refresh_icon(&tab.profile_id, &url)
+            self.refresh_icon(tab.page_profile(), &url)
         } else {
-            self.request_icon(&tab.profile_id, &url)
+            self.request_icon(tab.page_profile(), &url)
         };
         if cached.is_none() && request == favicons::IconRequest::FailedRecently {
             self.apply_settled_icon_theme(&state_tab, None);

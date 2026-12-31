@@ -210,7 +210,7 @@ pub(crate) fn carry_host_zoom(
     tab: &ardia_state::tabs::Tab,
     host: &str,
 ) {
-    crate::webkit::page::set_host_zoom(&state.engine_profile(&tab.profile_id), host, tab.zoom);
+    crate::webkit::page::set_host_zoom(&state.engine_profile(tab.page_profile()), host, tab.zoom);
 }
 
 #[cfg(test)]

@@ -133,6 +133,6 @@ pub fn resolve_listed_favicon(
         &tab.url,
         tab.has_live_favicon(),
         host,
-        &tab.profile_id,
+        tab.page_profile(),
     )
 }

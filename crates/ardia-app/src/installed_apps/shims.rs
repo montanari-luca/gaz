@@ -1295,6 +1295,7 @@ mod tests {
             opener: ardia_state::TabId::new("t"),
             opener_engine: None,
             profile: profile.map(ardia_state::ProfileId::new),
+            owner: None,
             container: None,
             disposition: "foreground_tab".into(),
             app_link: false,

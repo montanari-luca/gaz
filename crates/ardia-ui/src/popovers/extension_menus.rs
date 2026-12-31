@@ -109,7 +109,7 @@ pub(super) fn overflow_entries_at(
             MenuItem::new("manage", "Manage Extensions…")
                 .symbol("puzzlepiece.extension")
                 .msg(Msg::SettingsTo(SettingsDestination::extensions(
-                    c.window.profile_id.clone(),
+                    c.state.front_profile(c.window).clone(),
                 )))
                 .entry(),
             MenuItem::new("add", "Add Extension…")
@@ -205,7 +205,7 @@ pub fn extension_entries(c: &Chrome, extension: &str) -> Vec<MenuEntry> {
             MenuItem::new("manage", "Manage Extension")
                 .symbol("puzzlepiece.extension")
                 .msg(Msg::SettingsTo(SettingsDestination::extension(
-                    c.window.profile_id.clone(),
+                    c.state.front_profile(c.window).clone(),
                     item.id.clone(),
                 )))
                 .entry(),

@@ -207,7 +207,7 @@ impl AppCoordinator {
             .store
             .snapshot()
             .tab(tab.as_str())
-            .map(|t| t.profile_id.clone())?;
+            .map(|t| t.page_profile().clone())?;
         self.engine_profile(&profile)
     }
 

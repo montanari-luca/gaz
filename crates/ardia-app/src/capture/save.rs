@@ -119,7 +119,7 @@ impl AppCoordinator {
         let state = self.store.snapshot();
         let listed = state.tab(tab.as_str())?;
         Some(CaptureSource {
-            profile: listed.profile_id.clone(),
+            profile: listed.page_profile().clone(),
             url: listed.url.clone(),
         })
     }

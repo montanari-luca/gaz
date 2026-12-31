@@ -70,6 +70,7 @@ pub fn shown_engine_profiles(state: &BrowserState) -> HashSet<String> {
                 .contains_key(&profile)
                 .then(|| crate::reconcile::canonical_profile_folder(state, &profile))
         })
+        .chain(crate::page_owner::lent_engine_profiles(state))
         .collect()
 }
 
@@ -77,7 +78,7 @@ pub fn cli_held_engine_profiles(state: &BrowserState) -> HashSet<String> {
     crate::control_tabs::holds_left()
         .into_iter()
         .filter_map(|held| state.tab(held.tab.as_str()))
-        .map(|tab| crate::reconcile::canonical_profile_folder(state, &tab.profile_id))
+        .map(|tab| crate::reconcile::canonical_profile_folder(state, tab.page_profile()))
         .collect()
 }
 
@@ -199,7 +200,7 @@ impl AppCoordinator {
         let state = self.store().snapshot();
         let Some(profile) = state
             .tab(tab.as_str())
-            .map(|listed| listed.profile_id.clone())
+            .map(|listed| listed.page_profile().clone())
         else {
             return;
         };
@@ -409,7 +410,7 @@ impl AppCoordinator {
             .filter(|(tab, _)| {
                 state
                     .tab(tab.as_str())
-                    .is_some_and(|listed| profiles.contains(&listed.profile_id))
+                    .is_some_and(|listed| profiles.contains(listed.page_profile()))
             })
             .map(|(tab, engine_tab)| (tab.clone(), *engine_tab))
             .collect();
@@ -561,7 +562,7 @@ impl AppCoordinator {
                 .tabs
                 .values()
                 .filter(|tab| {
-                    tab.profile_id == *profile && tab.container_id.as_ref() == Some(container)
+                    tab.page_profile() == profile && tab.container_id.as_ref() == Some(container)
                 })
                 .map(|tab| tab.id.clone())
                 .collect(),
@@ -693,7 +694,7 @@ impl AppCoordinator {
                 if let Some(listed) = state.tab(tab.as_str()) {
                     in_use.insert(crate::reconcile::canonical_profile_folder(
                         state,
-                        &listed.profile_id,
+                        listed.page_profile(),
                     ));
                 }
             }

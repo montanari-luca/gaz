@@ -67,7 +67,7 @@ impl AppCoordinator {
     pub(super) fn webkit_profile_dir(&self, tab: &TabId) -> Option<String> {
         let state = self.store().snapshot();
         let listed = state.tab(tab.as_str())?;
-        self.service_profile_dir(&listed.profile_id)
+        self.service_profile_dir(listed.page_profile())
     }
 
     fn webkit_passwords_offered(&self, tab: &TabId) -> bool {
@@ -78,7 +78,7 @@ impl AppCoordinator {
         if listed.is_incognito() || !self.ardia_offers_password_saving(tab) {
             return false;
         }
-        self.engine_profile_flags(&listed.profile_id)
+        self.engine_profile_flags(listed.page_profile())
             .is_some_and(|flags| flags.passwords_offered)
     }
 

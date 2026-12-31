@@ -16,9 +16,10 @@ impl AppCoordinator {
         let chosen = self.state_tab(tab);
         let in_hidden_profile_strip = chosen.as_ref().is_some_and(|chosen| {
             state.window(window.as_str()).is_some_and(|w| {
+                let front = state.front_profile(w);
                 state.tab(chosen.as_str()).is_some_and(|t| {
-                    crate::reconcile::canonical_profile_folder(&state, &t.profile_id)
-                        != crate::reconcile::canonical_profile_folder(&state, &w.profile_id)
+                    !state.same_data(&t.profile_id, &w.profile_id)
+                        || !state.same_data(t.page_profile(), front)
                 })
             })
         });

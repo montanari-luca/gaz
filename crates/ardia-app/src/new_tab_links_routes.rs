@@ -652,6 +652,7 @@ fn a_late_unmatched_click_keeps_its_opener_and_foreground_placement() {
         opener: opener.clone(),
         opener_engine: f.app.engine_tab(&opener),
         profile: Some(profile.clone()),
+        owner: None,
         container: None,
         disposition: "foreground_tab".into(),
         app_link: false,

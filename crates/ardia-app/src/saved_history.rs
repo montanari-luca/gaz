@@ -125,9 +125,10 @@ impl AppCoordinator {
         let Some(listed) = state.tab(tab.as_str()).filter(|tab| !tab.is_incognito()) else {
             return;
         };
-        let (Some(engine), Some(folder)) =
-            (self.engine(), self.service_profile_dir(&listed.profile_id))
-        else {
+        let (Some(engine), Some(folder)) = (
+            self.engine(),
+            self.service_profile_dir(listed.page_profile()),
+        ) else {
             return;
         };
         let reply = engine.call_service(
@@ -338,7 +339,7 @@ impl AppCoordinator {
         {
             return false;
         }
-        let Some(folder) = self.service_profile_dir(&listed.profile_id) else {
+        let Some(folder) = self.service_profile_dir(listed.page_profile()) else {
             return false;
         };
         let profile_dir = PathBuf::from(&folder);

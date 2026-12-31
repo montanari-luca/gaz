@@ -470,7 +470,7 @@ fn webkit_ask_start(notifications: bool) -> (Lab, WebKitAskRun) {
     let tab = lab.open(&format!("{a}/"));
     set_webkit_page_url(&tab, Some(&format!("{a}/")));
     let state = lab.state();
-    let profile = state.engine_profile(&state.tab(tab.as_str()).expect("tab").profile_id);
+    let profile = state.engine_profile_of(state.tab(tab.as_str()).expect("tab"));
     lab.engine
         .set_service_handler("ac_site_settings_get", |_, _| Ok(json!({})));
     lab.engine.gate().hold_services(&["ac_site_settings_get"]);

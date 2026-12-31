@@ -38,7 +38,7 @@ impl AppCoordinator {
         let state = self.store.snapshot();
         let page = state.tab(tab.as_str())?;
         if Self::SUPPORTS_APP_SHIMS && !page.profile_id.is_incognito() {
-            self.refresh_shims(&state, &page.profile_id);
+            self.refresh_shims(&state, page.page_profile());
         }
         self.shown_installed_app(tab)
     }
@@ -51,7 +51,7 @@ impl AppCoordinator {
         if !Self::SUPPORTS_APP_SHIMS || self.runs_in_webkit(tab) {
             return None;
         }
-        self.match_app_shim(&state, &page.profile_id, &page.url)
+        self.match_app_shim(&state, page.page_profile(), &page.url)
     }
 
     pub(crate) fn open_installed_app(
@@ -217,9 +217,10 @@ impl AppCoordinator {
         {
             return false;
         }
-        let Some(profile) = captured_profile(pending, &listed.profile_id) else {
+        if captured_profile(pending, &listed.profile_id).is_none() {
             return false;
-        };
+        }
+        let profile = listed.page_profile().clone();
         let webkit = self.runs_in_webkit(&pending.opener);
         let app = self.installed_app_for_profile(&profile, &info.url);
         if !captures_link_for_app(

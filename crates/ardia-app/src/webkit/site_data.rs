@@ -805,7 +805,7 @@ impl AppCoordinator {
             .filter_map(|(tab, engine_tab)| {
                 let listed = state.tab(tab.as_str())?;
                 (!listed.is_incognito()
-                    && state.engine_profile(&listed.profile_id) == profile
+                    && state.engine_profile(listed.page_profile()) == profile
                     && tab_engine(&state, tab.as_str()) == PageEngine::Chromium)
                     .then(|| (engine_tab, web_origin(&listed.url)))
             })
@@ -816,7 +816,7 @@ impl AppCoordinator {
         let state = self.store().snapshot();
         state.tabs.values().any(|tab| {
             !tab.is_incognito()
-                && state.engine_profile(&tab.profile_id) == profile
+                && state.engine_profile(tab.page_profile()) == profile
                 && web_origin(&tab.url).is_some_and(|o| site_of_host(&host_of_origin(&o)) == site)
                 && tab_engine(&state, tab.id.as_str()) == engine
                 && self.has_loaded_page(&tab.id)
@@ -1884,7 +1884,7 @@ impl AppCoordinator {
         let Some(origin) = web_origin(url).filter(|_| !listed.is_incognito()) else {
             return futures::future::ready(0).boxed_local();
         };
-        let owner = listed.profile_id.clone();
+        let owner = listed.page_profile().clone();
         let profile_generation = listed.profile_generation;
         let profile = state.engine_profile(&owner);
         let binding = WebKitStoreBinding::new(self, profile, Some(owner.clone()));
@@ -1894,7 +1894,7 @@ impl AppCoordinator {
             weak.upgrade().is_some_and(|app| {
                 app.store().read(|state| {
                     state.tab(tab.as_str()).is_some_and(|tab| {
-                        tab.profile_id == owner && tab.profile_generation == profile_generation
+                        tab.page_profile() == &owner && tab.profile_generation == profile_generation
                     })
                 })
             }) && still.as_ref().is_none_or(|still| still())

@@ -917,7 +917,7 @@ impl AppCoordinator {
         let state = self.store().snapshot();
         let listed = state.tab(tab.as_str())?;
         Some((
-            state.engine_profile(&listed.profile_id),
+            state.engine_profile(listed.page_profile()),
             listed.is_incognito(),
         ))
     }
@@ -935,7 +935,7 @@ impl AppCoordinator {
                 state
                     .window(tab.window_id.as_str())
                     .is_some_and(|w| w.kind != WindowKind::Incognito)
-                    && state.engine_profile(&tab.profile_id) == profile
+                    && state.engine_profile(tab.page_profile()) == profile
                     && url_origin(&tab.url).as_deref() == Some(origin)
             })
             .collect();
@@ -1236,7 +1236,7 @@ impl AppCoordinator {
             &note.body,
         );
         let mac = mac_id(
-            listed.profile_id.as_str(),
+            listed.page_profile().as_str(),
             &note.origin,
             &note.tag,
             &note.wire,
@@ -1276,7 +1276,7 @@ impl AppCoordinator {
         let fetched_rich = rich.clone();
         let fetched_me = me.clone();
         let fetch = if is_remote_icon(&icon) {
-            match (self.engine(), self.engine_profile(&listed.profile_id)) {
+            match (self.engine(), self.engine_profile(listed.page_profile())) {
                 (Some(engine), Some(profile)) => {
                     Some(engine.fetch_icon(profile, &icon, MAX_FETCHED_ICON_BYTES))
                 }

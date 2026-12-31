@@ -1008,7 +1008,7 @@ impl AppCoordinator {
         let tab = tab_of(&state, params.get("tab"))?;
         let profile = state
             .tab(tab.as_str())
-            .map(|t| state.engine_profile(&t.profile_id))
+            .map(|t| state.engine_profile(t.page_profile()))
             .unwrap_or_default();
         Ok((tab, profile))
     }

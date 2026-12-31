@@ -327,7 +327,7 @@ impl AppCoordinator {
         let Some(reported) = tab.favicon.as_deref().filter(|_| tab.favicon_reported()) else {
             return false;
         };
-        let key = page_icon_key(&tab.profile_id, &tab.url);
+        let key = page_icon_key(tab.page_profile(), &tab.url);
         let mut bridge = self.bridge.lock();
         let other =
             matches!(bridge.page_icons.get(&key), Some(Some(icon)) if !icon.may_be_at(reported));
@@ -400,7 +400,7 @@ impl AppCoordinator {
             .map(str::to_owned)
             .collect();
         let replaced = self.forget_other_page_icon(listed);
-        let unanswered = self.forget_unanswered_page_icons(&listed.profile_id, &pages, None);
+        let unanswered = self.forget_unanswered_page_icons(listed.page_profile(), &pages, None);
         if replaced {
             self.refresh_favicon_windows();
         } else if unanswered {

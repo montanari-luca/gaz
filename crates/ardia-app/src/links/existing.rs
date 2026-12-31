@@ -13,6 +13,7 @@ pub(crate) struct LinkOptions {
 #[derive(Clone)]
 pub(crate) struct LinkTab {
     profile: ProfileId,
+    owner: ProfileId,
     container: Option<ardia_state::ContainerId>,
     rewritten: bool,
     pub activation: ardia_engine::LinkActivation,
@@ -36,6 +37,7 @@ impl LinkTab {
             && self.destination == other.destination
             && self.window == other.window
             && self.profile == other.profile
+            && self.owner == other.owner
             && self.container == other.container
             && self.group == other.group
             && self.opener == other.opener
@@ -43,6 +45,7 @@ impl LinkTab {
 
     pub fn eligible(&self, tab: &ardia_state::tabs::Tab) -> bool {
         tab.profile_id == self.profile
+            && tab.page_profile() == &self.owner
             && tab.container_id == self.container
             && !tab.live.peek
             && !ardia_state::pin_share::is_top_app(tab)
@@ -79,11 +82,16 @@ pub(crate) fn existing_tab(
         .get(window)
         .filter(|w| w.kind.shows_sidebar())?;
     let url = url::Url::parse(url).ok()?;
+    let owner = opener
+        .and_then(|id| state.tab(id.as_str()))
+        .filter(|tab| &tab.profile_id == profile)
+        .map_or(profile, |tab| tab.page_profile());
     let (tab, page) = state
         .tabs
         .values()
         .filter(|tab| {
             &tab.profile_id == profile
+                && state.same_data(tab.page_profile(), owner)
                 && tab.container_id.as_ref() == container
                 && Some(&tab.id) != opener
                 && !tab.live.peek
@@ -132,6 +140,7 @@ pub(crate) fn existing_tab(
         })?;
     Some(LinkTab {
         profile: profile.clone(),
+        owner: tab.page_profile().clone(),
         container: container.cloned(),
         activation: Default::default(),
         opened: None,

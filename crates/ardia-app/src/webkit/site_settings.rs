@@ -41,7 +41,7 @@ impl crate::coordinator::AppCoordinator {
             return None;
         }
         let origin = origin_of(&listed.url)?;
-        Some((state.engine_profile(&listed.profile_id), origin))
+        Some((state.engine_profile(listed.page_profile()), origin))
     }
 
     pub(crate) fn remember_webkit_policy(&self, tab: &ardia_state::TabId, rules: &Value) {
@@ -52,7 +52,7 @@ impl crate::coordinator::AppCoordinator {
         let Some(origin) = origin_of(&listed.url) else {
             return;
         };
-        let profile = state.engine_profile(&listed.profile_id);
+        let profile = state.engine_profile(listed.page_profile());
         if !is_private(&profile) {
             remember_policy(&profile, &origin, rules);
         }

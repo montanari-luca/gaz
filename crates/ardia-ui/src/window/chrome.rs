@@ -211,7 +211,7 @@ impl<'a> Chrome<'a> {
             &face.page,
             true,
             self.host.as_ref(),
-            &tab.profile_id,
+            tab.page_profile(),
         );
         self.classic_dark(resolved)
     }
@@ -345,6 +345,7 @@ pub struct TabHoverCard {
     away: Option<crate::sidebar::away_title::AwayTitle>,
     address: String,
     pinned_line: Option<String>,
+    owner_line: Option<String>,
     full_url: bool,
     sleeping: bool,
     favicon: Favicon,
@@ -380,6 +381,7 @@ impl TabHoverCard {
                 .then_some(tab.pinned_url.as_deref())
                 .flatten()
                 .map(pinned_line),
+            owner_line: crate::sidebar::hover_card::owner_line(state, tab),
             full_url,
             sleeping: tab.page.is_asleep()
                 && ardia_state::pin_share::is_page_unloaded(state, &tab.id),
@@ -407,6 +409,7 @@ impl TabHoverCard {
             }),
             address: crate::sidebar::hover_card::card_address(page.url, full_url),
             pinned_line: home.map(pinned_line),
+            owner_line: None,
             title: page.title,
             full_url,
             sleeping: page.sleeping,
@@ -484,16 +487,21 @@ impl TabHoverCard {
                         .child(self.address.clone()),
                 )
             })
-            .when_some(self.pinned_line.clone(), |this, line| {
-                this.child(
-                    div()
-                        .mt(px(crate::sidebar::row_look::SPACE_XXS))
-                        .text_size(px(crate::primitives::tokens::type_size::caption()))
-                        .text_color(detail)
-                        .truncate()
-                        .child(line),
-                )
-            })
+            .children(
+                [&self.pinned_line, &self.owner_line]
+                    .map(|line| {
+                        line.clone().map(|line| {
+                            div()
+                                .mt(px(crate::sidebar::row_look::SPACE_XXS))
+                                .text_size(px(crate::primitives::tokens::type_size::caption()))
+                                .text_color(detail)
+                                .truncate()
+                                .child(line)
+                        })
+                    })
+                    .into_iter()
+                    .flatten(),
+            )
             .when(self.sleeping, |this| {
                 this.child(
                     div()

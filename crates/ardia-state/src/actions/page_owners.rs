@@ -121,14 +121,7 @@ impl Tx<'_> {
             if settled.same_page {
                 continue;
             }
-            tab.page = if tab.page.has_page() && !tab.url.is_empty() {
-                TabPage::loaded_at(&tab.url)
-            } else {
-                TabPage {
-                    wake: None,
-                    ..tab.page.clone()
-                }
-            };
+            tab.leave_account();
         }
     }
 

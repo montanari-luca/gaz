@@ -287,7 +287,7 @@ impl AppCoordinator {
                 destructive: true,
             },
         );
-        let profile = listed.profile_id.clone();
+        let profile = listed.page_profile().clone();
         let container = listed.container_id.as_ref().map(ToString::to_string);
         let me = self.me.clone();
         self.spawn(async move {
@@ -322,7 +322,7 @@ impl AppCoordinator {
             let now = me.store.snapshot();
             let same = now.tab(tab.as_str()).is_some_and(|t| {
                 let current_container = t.container_id.as_ref().map(ToString::to_string);
-                t.profile_id == profile
+                t.page_profile() == &profile
                     && current_container.as_deref() == container.as_deref()
                     && ardia_ui::content::toolbar_menus::site_origin(&t.url)
                         .is_some_and(|current_origin| current_origin == origin)

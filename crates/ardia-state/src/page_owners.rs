@@ -1,6 +1,8 @@
 use crate::ids::{ContainerId, ProfileId};
+use crate::model::TabPage;
 use crate::state::BrowserState;
 use crate::tabs::{Tab, TabSnapshot};
+use crate::windows::BrowserWindow;
 
 fn other_than(owner: &ProfileId, listed: &ProfileId) -> Option<ProfileId> {
     (owner != listed).then(|| owner.clone())
@@ -29,6 +31,17 @@ impl Tab {
 
     pub(crate) fn is_at(&self, place: &PagePlace) -> bool {
         self.data_profile_id == place.owner && self.container_id == place.container
+    }
+
+    pub(crate) fn leave_account(&mut self) {
+        self.page = if self.page.has_page() && !self.url.is_empty() {
+            TabPage::loaded_at(&self.url)
+        } else {
+            TabPage {
+                wake: None,
+                ..self.page.clone()
+            }
+        };
     }
 }
 
@@ -65,6 +78,12 @@ impl BrowserState {
 
     pub fn engine_profile_of(&self, tab: &Tab) -> String {
         self.engine_profile(tab.page_profile())
+    }
+
+    pub fn front_profile<'a>(&'a self, window: &'a BrowserWindow) -> &'a ProfileId {
+        self.active_tab(window.id.as_str())
+            .filter(|tab| tab.profile_id == window.profile_id && self.borrows_data(tab))
+            .map_or(&window.profile_id, |tab| tab.page_profile())
     }
 
     pub fn borrows_data(&self, tab: &Tab) -> bool {

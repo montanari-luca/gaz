@@ -66,7 +66,7 @@ pub fn container_entries(state: &BrowserState, tab: &Tab) -> Vec<MenuEntry> {
     if tab.profile_id.is_incognito() {
         return Vec::new();
     }
-    let Some(profile) = state.profile(tab.profile_id.as_str()) else {
+    let Some(profile) = state.profile(tab.page_profile().as_str()) else {
         return Vec::new();
     };
     if profile.containers.is_empty() {

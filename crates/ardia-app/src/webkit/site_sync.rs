@@ -567,10 +567,12 @@ impl AppCoordinator {
             return;
         };
         let owner_profile = if let Some(owner) = &owner {
-            let Some(profile) = self
-                .store()
-                .read(|state| state.tabs.get(&owner.tab).map(|tab| tab.profile_id.clone()))
-            else {
+            let Some(profile) = self.store().read(|state| {
+                state
+                    .tabs
+                    .get(&owner.tab)
+                    .map(|tab| tab.page_profile().clone())
+            }) else {
                 site_gate::release(&id);
                 return;
             };

@@ -265,7 +265,7 @@ impl EventJournal {
                                     "tabId": tab_id,
                                     "windowId": tab.window_id.to_string(),
                                     "profileId": tab.profile_id.to_string(),
-                                    "engineProfile": state.engine_profile(&tab.profile_id),
+                                    "engineProfile": state.engine_profile(tab.page_profile()),
                                     "url": clip_utf8(&tab.url, MAX_NAV_URL_BYTES),
                                     "title": clip_utf8(
                                         tab.custom_title.as_deref().unwrap_or(tab.title.as_str()),

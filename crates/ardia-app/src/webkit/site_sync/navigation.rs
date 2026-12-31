@@ -60,9 +60,9 @@ impl AppCoordinator {
         };
         let host = host_of_origin(&origin);
         let learn = self.learn_domains(vec![host.clone()]);
-        let profile = state.engine_profile(&listed.profile_id);
+        let profile = state.engine_profile(listed.page_profile());
         let binding =
-            WebKitStoreBinding::new(self, profile.clone(), Some(listed.profile_id.clone()));
+            WebKitStoreBinding::new(self, profile.clone(), Some(listed.page_profile().clone()));
         let tab = tab.clone();
         let me = self.weak();
         self.spawn_under(token(), async move {
@@ -123,9 +123,9 @@ impl AppCoordinator {
         let Some(origin) = web_origin(url) else {
             return;
         };
-        let profile = state.engine_profile(&listed.profile_id);
+        let profile = state.engine_profile(listed.page_profile());
         let binding =
-            WebKitStoreBinding::new(self, profile.clone(), Some(listed.profile_id.clone()));
+            WebKitStoreBinding::new(self, profile.clone(), Some(listed.page_profile().clone()));
         let needs_restore = !self
             .bridge
             .lock()
@@ -187,10 +187,10 @@ impl AppCoordinator {
         let Some(origin) = web_origin(url) else {
             return;
         };
-        let profile = state.engine_profile(&listed.profile_id);
+        let profile = state.engine_profile(listed.page_profile());
         let data_dir = self.config().data_dir.clone();
         let binding =
-            WebKitStoreBinding::new(self, profile.clone(), Some(listed.profile_id.clone()));
+            WebKitStoreBinding::new(self, profile.clone(), Some(listed.page_profile().clone()));
         let host = host_of_origin(&origin);
         let learn = self.learn_domains(vec![host.clone()]);
         let me = self.weak();

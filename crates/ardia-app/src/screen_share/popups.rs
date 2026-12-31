@@ -148,7 +148,7 @@ impl AppCoordinator {
         let chromium = self.page_engine_of(&state, &active.id) == PageEngine::Chromium
             && shown_in_its_window(&state, &active.id);
         let same_profile = origin.profile.is_none_or(|profile| {
-            self.bridge.lock().profiles.engine_of(&active.profile_id) == Some(profile)
+            self.bridge.lock().profiles.engine_of(active.page_profile()) == Some(profile)
         });
         (chromium && same_profile).then(|| active.id.clone())
     }

@@ -29,7 +29,7 @@ impl AppCoordinator {
             bridge.tab_home(tab) == Some(window)
                 && state
                     .tab(tab.as_str())
-                    .is_some_and(|listed| &listed.profile_id == profile)
+                    .is_some_and(|listed| listed.page_profile() == profile)
         })
     }
 }

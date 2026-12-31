@@ -1172,6 +1172,11 @@ pub fn card_address(url: &str, full_url: bool) -> String {
     }
 }
 
+pub fn owner_line(state: &ardia_state::BrowserState, tab: &Tab) -> Option<String> {
+    let owner = state.borrows_data(tab).then(|| tab.page_profile())?;
+    Some(format!("Profile: {}", state.profile(owner.as_str())?.name))
+}
+
 pub fn away_from_pin(tab: &Tab) -> bool {
     crate::sidebar::away_title::away_from_pin(tab)
 }

@@ -321,7 +321,7 @@ impl AppCoordinator {
         let generation = page::next_generation();
         Some(PageSpec {
             tab: tab.clone(),
-            profile: state.engine_profile(&listed.profile_id),
+            profile: state.engine_profile(listed.page_profile()),
             private: listed.is_incognito(),
             muted: webkit_silenced(state, listed),
             url,
@@ -552,7 +552,7 @@ impl AppCoordinator {
 
     fn webkit_store_changed(&self, state: &BrowserState, listed: &ardia_state::tabs::Tab) -> bool {
         let wanted = (
-            state.engine_profile(&listed.profile_id),
+            state.engine_profile(listed.page_profile()),
             listed.is_incognito(),
         );
         self.bridge
@@ -772,7 +772,7 @@ impl AppCoordinator {
                 if !listed.is_incognito() {
                     self.note_webkit_commit(
                         &tab,
-                        &state.engine_profile(&listed.profile_id),
+                        &state.engine_profile(listed.page_profile()),
                         &nav.committed_url,
                     );
                 }
@@ -804,7 +804,11 @@ impl AppCoordinator {
             } => {
                 self.apply_webkit_commit(&listed, &url);
                 if !listed.is_incognito() {
-                    self.note_webkit_commit(&tab, &state.engine_profile(&listed.profile_id), &url);
+                    self.note_webkit_commit(
+                        &tab,
+                        &state.engine_profile(listed.page_profile()),
+                        &url,
+                    );
                 }
                 if finished_pending {
                     self.finish_webkit_load(&tab);
@@ -2042,12 +2046,12 @@ impl AppCoordinator {
                 continue;
             };
             groups
-                .entry((tab.profile_id.clone(), origin, *to))
+                .entry((tab.page_profile().clone(), origin, *to))
                 .or_insert_with(|| ModeCarry {
                     binding: WebKitStoreBinding::new(
                         self,
-                        state.engine_profile(&tab.profile_id),
-                        Some(tab.profile_id.clone()),
+                        state.engine_profile(tab.page_profile()),
+                        Some(tab.page_profile().clone()),
                     ),
                     pages: Vec::new(),
                 })
@@ -2077,7 +2081,7 @@ impl AppCoordinator {
                         let state = app.store().snapshot();
                         pages.iter().any(|page| {
                             state.tabs.get(&page.tab).is_some_and(|tab| {
-                                tab.profile_id == profile
+                                tab.page_profile() == &profile
                                     && tab.profile_generation == page.profile_generation
                                     && site_of(engines::current_url(tab)).as_ref()
                                         == Some(&expected_origin)

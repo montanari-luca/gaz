@@ -316,9 +316,7 @@ impl AppCoordinator {
                             .iter()
                             .filter(|(tab, _)| {
                                 state.tab(tab.as_str()).is_some_and(|listed| {
-                                    listed.profile_id == profile
-                                        || (listed.profile_id.is_incognito()
-                                            && listed.profile_id.incognito_original() == profile)
+                                    crate::page_owner::uses_data_of(listed, &profile)
                                 })
                             })
                             .map(|(tab, engine_tab)| (tab.clone(), *engine_tab))
@@ -403,7 +401,7 @@ impl AppCoordinator {
                 .store
                 .snapshot()
                 .tab(tab.as_str())
-                .map(|listed| listed.profile_id.clone()),
+                .map(|listed| listed.page_profile().clone()),
             _ => None,
         }
     }
@@ -415,7 +413,7 @@ impl AppCoordinator {
     ) -> Option<ProfileId> {
         let state = self.store.snapshot();
         if let Some(tab) = outcome.tab.as_ref().and_then(|id| state.tab(id.as_str())) {
-            return Some(tab.profile_id.clone());
+            return Some(tab.page_profile().clone());
         }
         if let Some(window) = outcome
             .window

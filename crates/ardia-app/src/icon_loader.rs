@@ -139,12 +139,12 @@ impl AppCoordinator {
                 if live && let Some(theme) = downloaded() {
                     return Some(theme);
                 }
-                self.page_icon_theme_at(&tab.profile_id, page, &url)
+                self.page_icon_theme_at(tab.page_profile(), page, &url)
                     .or_else(downloaded)
-                    .or_else(|| self.page_icon_theme(&tab.profile_id, page))
+                    .or_else(|| self.page_icon_theme(tab.page_profile(), page))
             }
             Favicon::Site(_) | Favicon::Letter(_) | Favicon::Glyph(_) => {
-                self.page_icon_theme(&tab.profile_id, page)
+                self.page_icon_theme(tab.page_profile(), page)
             }
         }
     }
@@ -297,7 +297,7 @@ impl AppCoordinator {
             self.store
                 .snapshot()
                 .tab(tab.as_str())
-                .and_then(|listed| self.page_icon_theme(&listed.profile_id, &listed.url))
+                .and_then(|listed| self.page_icon_theme(listed.page_profile(), &listed.url))
                 .unwrap_or(IconTheme::Default)
         });
         self.set_icon_theme(tab, Some(theme));
@@ -586,7 +586,7 @@ pub(crate) mod tests {
                 &listed.url,
                 listed.live.engine_tab_id.is_some(),
                 app.as_ref(),
-                &listed.profile_id,
+                listed.page_profile(),
             )
         };
         let badge = png(16, 16, |_, _| [220, 20, 20, 255]);

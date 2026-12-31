@@ -880,7 +880,7 @@ impl AppCoordinator {
         let state = self.store.snapshot();
         state
             .tab(tab.as_str())
-            .is_some_and(|t| never_translated(&state.settings, &t.profile_id, &t.url))
+            .is_some_and(|t| never_translated(&state.settings, t.page_profile(), &t.url))
     }
 
     pub(crate) fn translate_view_for(&self, tab: &TabId) -> TranslateView {
@@ -1256,7 +1256,7 @@ impl AppCoordinator {
             return;
         }
         let mut all = state.settings.never_translate_sites.clone();
-        let list = all.entry(current.profile_id.to_string()).or_default();
+        let list = all.entry(current.page_profile().to_string()).or_default();
         list.retain(|known| *known != host);
         if never {
             list.push(host.clone());

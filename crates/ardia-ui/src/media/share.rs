@@ -217,7 +217,7 @@ pub fn shareable_tabs(c: &Chrome, tab: &TabId) -> Vec<Arc<Tab>> {
     if on_webkit(tab) {
         return Vec::new();
     }
-    let engine = |t: &Tab| c.state.engine_profile(&t.profile_id);
+    let engine = |t: &Tab| c.state.engine_profile_of(t);
     let profile = engine(asking);
     let mut tabs: Vec<Arc<Tab>> = c
         .state

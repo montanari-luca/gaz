@@ -129,7 +129,7 @@ impl AppCoordinator {
             && active.shows_new_tab()
             && state.shown_peek(origin.window_id.as_str()).is_none()
         {
-            if active.profile_id == origin.profile_id {
+            if active.page_profile() == origin.page_profile() {
                 self.run_extension_action(&active.id, extension_id, None);
             }
             return;

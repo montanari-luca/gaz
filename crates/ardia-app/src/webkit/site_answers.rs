@@ -177,7 +177,7 @@ impl AppCoordinator {
         state
             .tabs
             .values()
-            .filter(|tab| state.engine_profile(&tab.profile_id) == profile)
+            .filter(|tab| state.engine_profile(tab.page_profile()) == profile)
             .map(|tab| tab.id.clone())
             .filter(|tab| self.webkit_page_site(tab).as_deref() == Some(origin))
             .collect()

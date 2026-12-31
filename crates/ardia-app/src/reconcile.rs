@@ -414,7 +414,7 @@ impl AppCoordinator {
         ran_out
     }
 
-    fn profile_unreachable(&self, state: &BrowserState, profile: &ProfileId) -> bool {
+    pub(crate) fn profile_unreachable(&self, state: &BrowserState, profile: &ProfileId) -> bool {
         let original = if profile.is_incognito() {
             profile.incognito_original()
         } else {
@@ -1239,30 +1239,30 @@ impl AppCoordinator {
         let Some(engine_window) = self.engine_window(&window.id) else {
             return WindowTabs::Waiting;
         };
-        let Some(profile) = self.resolve_profile(&window.profile_id) else {
-            return if self.profile_unreachable(state, &window.profile_id) {
+        let front = self.profile_to_front(state, window);
+        let Some(profile) = self.resolve_profile(front) else {
+            return if self.profile_unreachable(state, front) {
                 WindowTabs::Unreachable
             } else {
                 WindowTabs::Waiting
             };
         };
         let shown_profile = self.bridge.lock().window_profiles.get(&window.id).cloned();
-        let set = shown_profile.as_ref() != Some(&window.profile_id);
+        let set = shown_profile.as_ref() != Some(front);
         if set {
             match engine.set_active_profile(engine_window, Some(profile)) {
                 Ok(()) => {
                     let mut bridge = self.bridge.lock();
                     bridge
                         .window_profiles
-                        .insert(window.id.clone(), window.profile_id.clone());
+                        .insert(window.id.clone(), front.clone());
                     let switched =
                         shown_profile.is_some() && window.kind != WindowKind::LittleArdia;
                     match window.active_tab().filter(|_| switched) {
                         Some(tab) => {
-                            bridge.profile_switch_refocus.insert(
-                                window.id.clone(),
-                                (window.profile_id.clone(), tab.clone()),
-                            );
+                            bridge
+                                .profile_switch_refocus
+                                .insert(window.id.clone(), (front.clone(), tab.clone()));
                         }
                         None => {
                             bridge.profile_switch_refocus.remove(&window.id);
@@ -1271,12 +1271,7 @@ impl AppCoordinator {
                 }
                 Err(problem) => {
                     log::warn!("{} couldn't show its profile: {problem}", window.id);
-                    if self.handle_stale_profile(
-                        engine.as_ref(),
-                        profile,
-                        &window.profile_id,
-                        &problem,
-                    ) {
+                    if self.handle_stale_profile(engine.as_ref(), profile, front, &problem) {
                         return WindowTabs::Waiting;
                     }
                 }
@@ -1425,9 +1420,9 @@ impl AppCoordinator {
                 self.park_hidden_page(engine_window, engine_tab, false);
                 continue;
             }
-            let first = state
-                .tab(tab.as_str())
-                .is_some_and(|listed| self.strip_is_empty(state, &window.id, &listed.profile_id));
+            let first = state.tab(tab.as_str()).is_some_and(|listed| {
+                self.strip_is_empty(state, &window.id, listed.page_profile())
+            });
             if let Some(engine_tab) =
                 self.materialize(state, &tab, &window.id, engine_window, engine)
             {
@@ -1608,13 +1603,12 @@ impl AppCoordinator {
     }
 
     fn take_profile_switch_refocus(&self, window: &BrowserWindow) -> bool {
-        self.bridge
-            .lock()
-            .profile_switch_refocus
-            .remove(&window.id)
-            .is_some_and(|(profile, tab)| {
-                profile == window.profile_id && window.active_tab() == Some(&tab)
-            })
+        let mut bridge = self.bridge.lock();
+        let asked = bridge.profile_switch_refocus.remove(&window.id);
+        asked.is_some_and(|(profile, tab)| {
+            bridge.window_profiles.get(&window.id) == Some(&profile)
+                && window.active_tab() == Some(&tab)
+        })
     }
 
     pub(crate) fn flush_deferred_activate(&self, window_id: &WindowId, expected_seq: Option<u64>) {
@@ -2277,8 +2271,8 @@ impl AppCoordinator {
             }
         }
         let listed = state.tab(tab.as_str())?;
-        let profile = self.resolve_profile(&listed.profile_id)?;
-        if !self.blocker_ready_for_page(&listed.profile_id) {
+        let profile = self.resolve_profile(listed.page_profile())?;
+        if !self.blocker_ready_for_page(listed.page_profile()) {
             return None;
         }
         let restore = listed
@@ -2287,14 +2281,14 @@ impl AppCoordinator {
             .filter(|_| !listed.is_incognito())
             .map(str::to_owned);
         if let Some(key) = restore {
-            self.restore_through_engine(tab, &key, &listed.profile_id, engine);
+            self.restore_through_engine(tab, &key, listed.page_profile(), engine);
             return None;
         }
         if self.restore_saved_history(listed, &listed.id, engine) {
             return None;
         }
-        if self.engine_profile(&listed.profile_id) != Some(profile) {
-            let _ = self.resolve_profile(&listed.profile_id);
+        if self.engine_profile(listed.page_profile()) != Some(profile) {
+            let _ = self.resolve_profile(listed.page_profile());
             return None;
         }
         let url = listed
@@ -2328,7 +2322,12 @@ impl AppCoordinator {
             }
             Err(problem) => {
                 log::warn!("{tab} couldn't open its page: {problem}");
-                self.handle_stale_profile(engine.as_ref(), profile, &listed.profile_id, &problem);
+                self.handle_stale_profile(
+                    engine.as_ref(),
+                    profile,
+                    listed.page_profile(),
+                    &problem,
+                );
                 None
             }
         }
@@ -2409,12 +2408,12 @@ impl AppCoordinator {
         }
         let (Some(engine_window), Some(profile)) = (
             self.engine_window(&listed.window_id),
-            self.engine_profile(&listed.profile_id),
+            self.engine_profile(listed.page_profile()),
         ) else {
             self.mark_dirty();
             return false;
         };
-        if !self.blocker_ready_for_page(&listed.profile_id) {
+        if !self.blocker_ready_for_page(listed.page_profile()) {
             return false;
         }
         let state_text = saved
@@ -2422,7 +2421,8 @@ impl AppCoordinator {
             .and_then(|value| value.get("state"))
             .and_then(Value::as_str)
             .filter(|text| !text.is_empty());
-        let into_empty_strip = self.strip_is_empty(&state, &listed.window_id, &listed.profile_id);
+        let into_empty_strip =
+            self.strip_is_empty(&state, &listed.window_id, listed.page_profile());
         let reopening = listed.page.pending_restore().is_some();
         let restored = match state_text {
             Some(text) => match engine.restore_tab(
@@ -2438,7 +2438,7 @@ impl AppCoordinator {
                     if self.handle_stale_profile(
                         engine.as_ref(),
                         profile,
-                        &listed.profile_id,
+                        listed.page_profile(),
                         &problem,
                     ) {
                         return false;
@@ -2493,7 +2493,7 @@ impl AppCoordinator {
                     self.handle_stale_profile(
                         engine.as_ref(),
                         profile,
-                        &listed.profile_id,
+                        listed.page_profile(),
                         &problem,
                     );
                     None
@@ -2617,7 +2617,12 @@ impl AppCoordinator {
         };
         let profile = known_profile
             .or_else(|| native.as_ref().and_then(|info| info.profile))
-            .or_else(|| self.bridge.lock().profiles.engine_of(&listed?.profile_id));
+            .or_else(|| {
+                self.bridge
+                    .lock()
+                    .profiles
+                    .engine_of(listed?.page_profile())
+            });
         let (replaced, woke) = {
             let mut bridge = self.bridge.lock();
             let prev = bridge.tabs.by_left(tab).copied();
@@ -2669,12 +2674,14 @@ impl AppCoordinator {
             if confirmed_open
                 && let Some(listed) = listed
                 && profile.is_some()
-                && bridge.profiles.engine_of(&listed.profile_id) == profile
+                && bridge.profiles.engine_of(listed.page_profile()) == profile
                 && state
                     .window(listed.window_id.as_str())
                     .is_some_and(|w| shown_tabs(&state, w).contains(tab))
             {
-                bridge.stale_profile_recoveries.remove(&listed.profile_id);
+                bridge
+                    .stale_profile_recoveries
+                    .remove(listed.page_profile());
             }
             if replaced || woke {
                 bridge.media.waiting_for_wake.remove(tab);
@@ -2863,7 +2870,7 @@ impl AppCoordinator {
                 crate::webkit::page::copy_history(
                     copy,
                     source,
-                    &state.engine_profile(&listed.profile_id),
+                    &state.engine_profile(listed.page_profile()),
                 );
             }
             return;
@@ -2875,7 +2882,7 @@ impl AppCoordinator {
         let (Some(source_tab), Some(engine_window), Some(profile)) = (
             self.engine_tab(&live),
             self.engine_window(&listed.window_id),
-            self.engine_profile(&listed.profile_id),
+            self.engine_profile(listed.page_profile()),
         ) else {
             return;
         };
@@ -2963,9 +2970,7 @@ impl AppCoordinator {
             if pinned != applied.pinned
                 && let Some(engine_window) = self.engine_window(&listed.window_id)
             {
-                let index = state
-                    .profile_index(&listed.window_id, &listed.profile_id, &tab)
-                    .unwrap_or(0);
+                let index = crate::page_owner::strip_index(state, listed);
                 if engine
                     .place_tab(engine_window, engine_tab, index as i32, pinned)
                     .is_ok()
@@ -3117,7 +3122,7 @@ impl crate::coordinator::Bridge {
             if runtime.engine.pending_restore.is_some()
                 && state
                     .tab(tab.as_str())
-                    .is_some_and(|listed| &listed.profile_id == profile)
+                    .is_some_and(|listed| listed.page_profile() == profile)
             {
                 runtime.engine.pending_restore = None;
             }
@@ -3188,10 +3193,10 @@ fn changed_profile(
 ) -> bool {
     bound.is_some_and(|bound| {
         state.tab(tab.as_str()).is_some_and(|listed| {
-            if let Some(target) = profiles.engine_of(&listed.profile_id) {
+            if let Some(target) = profiles.engine_of(listed.page_profile()) {
                 target != bound
             } else {
-                let wanted = canonical_profile_folder(state, &listed.profile_id);
+                let wanted = canonical_profile_folder(state, listed.page_profile());
                 !profile_keys.iter().any(|(other, key)| {
                     !other.is_incognito()
                         && chromium_profile_folder(key) == wanted

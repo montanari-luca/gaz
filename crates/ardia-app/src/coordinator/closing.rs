@@ -50,11 +50,7 @@ impl AppCoordinator {
                 let mut unloaded: Vec<TabId> = state
                     .tabs
                     .values()
-                    .filter(|tab| {
-                        &tab.profile_id == profile
-                            || (tab.profile_id.is_incognito()
-                                && &tab.profile_id.incognito_original() == profile)
-                    })
+                    .filter(|tab| crate::page_owner::uses_data_of(tab, profile))
                     .map(|tab| tab.id.clone())
                     .collect();
                 unloaded.sort();
@@ -73,7 +69,7 @@ impl AppCoordinator {
                 s.tabs
                     .values()
                     .filter(|listed| {
-                        listed.profile_id == moving.profile_id
+                        listed.page_profile() == moving.page_profile()
                             && listed.pin_key() == moving.pin_key()
                             && listed.container_id != *container
                     })
@@ -84,7 +80,7 @@ impl AppCoordinator {
                 s.tabs
                     .values()
                     .filter(|listed| {
-                        listed.profile_id == *profile
+                        listed.page_profile() == profile
                             && listed.container_id.as_ref() == Some(container)
                     })
                     .map(|listed| listed.id.clone())

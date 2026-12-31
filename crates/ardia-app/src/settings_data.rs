@@ -141,7 +141,7 @@ impl AppCoordinator {
             ardia_ui::settings::extras::ardia_offers_password_saving(
                 self,
                 &state,
-                &listed.profile_id,
+                listed.page_profile(),
             )
         })
     }

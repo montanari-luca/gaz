@@ -1421,10 +1421,10 @@ impl AppCoordinator {
             .bridge
             .lock()
             .blocker
-            .session_filters(&current.profile_id)
+            .session_filters(current.page_profile())
             .to_vec();
         let read = self
-            .saved_engine_profile(&current.profile_id)
+            .saved_engine_profile(current.page_profile())
             .map(|profile| {
                 self.blocker_call(
                     profile,
@@ -1464,7 +1464,7 @@ impl AppCoordinator {
             let Some(host) = hiding_host(&tab.url) else {
                 continue;
             };
-            if self.saved_engine_profile(&tab.profile_id) != saved {
+            if self.saved_engine_profile(tab.page_profile()) != saved {
                 continue;
             }
             let selectors: Vec<Value> = elements
@@ -1492,7 +1492,7 @@ impl AppCoordinator {
             .bridge
             .lock()
             .blocker
-            .session_filters(&current.profile_id)
+            .session_filters(current.page_profile())
             .iter()
             .filter(|filter| filters.contains(filter))
             .cloned()
@@ -1507,18 +1507,18 @@ impl AppCoordinator {
                 .lock()
                 .blocker
                 .session
-                .get_mut(&current.profile_id)
+                .get_mut(current.page_profile())
         {
             kept.retain(|filter| !session.contains(filter));
         }
-        self.unhide_in_open_tabs(&current.profile_id, &elements);
+        self.unhide_in_open_tabs(current.page_profile(), &elements);
         let kept: Vec<String> = filters
             .iter()
             .filter(|filter| !session.contains(*filter))
             .cloned()
             .collect();
         let call = (!kept.is_empty())
-            .then(|| self.saved_engine_profile(&current.profile_id))
+            .then(|| self.saved_engine_profile(current.page_profile()))
             .flatten()
             .map(|profile| {
                 self.blocker_call(
@@ -1547,7 +1547,7 @@ impl AppCoordinator {
                 return;
             };
             if !restored.is_empty() {
-                me.reload_covered_tabs(&current.profile_id, &restored);
+                me.reload_covered_tabs(current.page_profile(), &restored);
             }
             me.hidden_elements_changed_for_settings();
             me.refresh_hidden_elements(&tab);
@@ -1634,7 +1634,7 @@ impl AppCoordinator {
                 .iter()
                 .any(|element| covers_host(&element.host, &host));
             if covered
-                && self.saved_engine_profile(&tab.profile_id) == saved
+                && self.saved_engine_profile(tab.page_profile()) == saved
                 && self.engine_tab(&tab.id).is_some()
             {
                 self.send(HostCommand::Reload(tab.id.clone(), false));
@@ -1811,7 +1811,7 @@ impl AppCoordinator {
                 let kept = bridge
                     .blocker
                     .session
-                    .entry(before.profile_id.clone())
+                    .entry(before.page_profile().clone())
                     .or_default();
                 if !kept.contains(&filter) {
                     kept.push(filter);
@@ -1820,7 +1820,7 @@ impl AppCoordinator {
             self.refresh_hidden_elements(tab);
             return;
         }
-        let Some(profile) = self.saved_engine_profile(&before.profile_id) else {
+        let Some(profile) = self.saved_engine_profile(before.page_profile()) else {
             return;
         };
         let call = self.blocker_call(
@@ -1870,7 +1870,7 @@ impl AppCoordinator {
             .bridge
             .lock()
             .blocker
-            .session_filters(&current.profile_id)
+            .session_filters(current.page_profile())
             .to_vec();
         let selectors: Vec<Value> = session
             .iter()

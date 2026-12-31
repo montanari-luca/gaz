@@ -80,7 +80,7 @@ mod tests {
         let snap = app.store().snapshot();
         let win = snap.window_order.last().cloned().unwrap();
         let listed = snap.active_tab(win.as_str()).unwrap();
-        let engine_profile = snap.engine_profile(&listed.profile_id);
+        let engine_profile = snap.engine_profile(listed.page_profile());
         (app, listed.id.clone(), engine_profile)
     }
 
