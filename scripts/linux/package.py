@@ -238,6 +238,11 @@ def carries_hand_off(engine):
     return False
 
 
+def rename_engine_texts(runtime):
+    script = pathlib.Path(__file__).resolve().parents[1] / 'gaz/rebrand-engine.mjs'
+    subprocess.run(['node', str(script), str(runtime)], check=True)
+
+
 def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli=None, update_verify=None, cpu=runtime_files.TARGET_CPU, allow_host_glibc=False, ubo_seed=False, seed=seed_content_blocker):
     cpu = runtime_files.check_cpu(cpu)
     if version is not None:
@@ -274,6 +279,7 @@ def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli
     runtime = root / 'lib/ardia'
     runtime.mkdir(parents=True)
     runtime_files.copy(output, runtime)
+    rename_engine_texts(runtime)
     if (runtime / 'chrome_sandbox').is_file():
         (runtime / 'chrome_sandbox').rename(runtime / 'chrome-sandbox')
     (runtime / ENGINE_BROWSER_NAME).rename(runtime / BROWSER_NAME)

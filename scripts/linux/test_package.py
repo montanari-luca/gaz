@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import pathlib
+import struct
 import subprocess
 import sys
 import tarfile
@@ -17,14 +18,19 @@ import linux_formats
 import package
 
 
+def data_pack(text, encoding):
+    return struct.pack('<IB3xHHHIHI', 5, encoding, 1, 0, 1, 24, 0, 24 + len(text)) + text
+
+
 def make_fake_engine(directory):
     directory.mkdir(parents=True, exist_ok=True)
     for name in package.REQUIRED:
         if name == 'locales':
             (directory / name).mkdir(exist_ok=True)
-            (directory / name / 'en-US.pak').write_bytes(b'locale')
+            (directory / name / 'en-US.pak').write_bytes(data_pack(b'Add to Ardia', 1))
         else:
             (directory / name).write_bytes(b'runtime')
+    (directory / 'resources.pak').write_bytes(data_pack(b"replace(CHROME_NAME_REGEX, 'Ardia')", 0))
     (directory / 'chrome').write_bytes(b'runtime ' + package.HAND_OFF_MARKER)
     (directory / 'chrome').chmod(0o755)
     return directory
@@ -57,6 +63,8 @@ class LinuxGpuiPackageTests(unittest.TestCase):
                 self.assertIn('ardia/lib/ardia/Resources/Extensions/ublock/manifest.json', names)
                 self.assertIn('ardia/lib/ardia/Resources/Extensions/ublock.fingerprint', names)
                 self.assertIn('ardia/lib/ardia/VERSION', names)
+                for name, said in (('locales/en-US.pak', b'Add to Gaz'), ('resources.pak', b"CHROME_NAME_REGEX, 'Gaz'")):
+                    self.assertIn(said, packed.extractfile(f'ardia/lib/ardia/{name}').read())
                 self.assertFalse(any('ardia-ui' in name for name in names))
                 self.assertFalse(any('_metadata' in name for name in names))
                 self.assertFalse(any('extensions/ublock' in name for name in names))

@@ -119,6 +119,10 @@ if (Test-Path -LiteralPath $Out) {
 $outRoot = (Resolve-Path -LiteralPath $Out).Path
 
 Copy-TreeFast $engineRoot $outRoot
+if ($Shippable) {
+  node (Join-Path $repository "scripts\gaz\rebrand-engine.mjs") $outRoot
+  if ($LASTEXITCODE -ne 0) { throw "the engine's texts couldn't be renamed" }
+}
 foreach ($skip in @($engineNotes, $testMarker)) {
   $skipPath = Join-Path $outRoot $skip
   if (Test-Path -LiteralPath $skipPath) { Remove-Item -LiteralPath $skipPath -Recurse -Force }

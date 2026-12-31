@@ -27,6 +27,7 @@ on:
       - "scripts/linux/apt-install.sh"
       - "scripts/linux/install.sh"
       - "scripts/linux/package.py"
+      - "scripts/gaz/rebrand*"
       - "scripts/linux/linux_formats.py"
       - "scripts/linux/ardia-launch"
       - "scripts/linux/rpm/*.repo"
@@ -808,6 +809,7 @@ jobs:
             /scripts/linux/apt-install.sh
             /scripts/linux/install.sh
             /scripts/linux/package.py
+            /scripts/gaz/
             /scripts/linux/linux_formats.py
             /scripts/security/hostile-inputs.mjs
             /crates/*/Cargo.toml
@@ -1816,6 +1818,7 @@ jobs:
             /scripts/linux/ardia-launch
             /scripts/linux/install.sh
             /scripts/linux/package.py
+            /scripts/gaz/
             /scripts/linux/linux_formats.py
             /scripts/linux/rpm/*.repo
             /scripts/release/windows-feeds.sh
@@ -2026,6 +2029,7 @@ jobs:
             packages/core-rs
             scripts/lib
             scripts/linux
+            scripts/gaz
             scripts/windows
             third_party/gpui
       - name: Restore main's Linux engine

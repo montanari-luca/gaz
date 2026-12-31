@@ -36,6 +36,7 @@ GPUI_INPUTS = (
     "scripts/build-gpui-macos.sh", "scripts/release/gpui-premain-dylibs.mjs",
     "scripts/ci/gpui-cache-times.py", "scripts/ci/gpui-linux-*", "scripts/ci/linux-node24.sh",
     "scripts/linux/apt-install.sh", "scripts/linux/install.sh", "scripts/linux/package.py",
+    "scripts/gaz/rebrand*",
     "scripts/linux/ardia-launch", "scripts/linux/linux_formats.py", "scripts/linux/rpm/*.repo",
     "scripts/windows/sign-update.mjs", "scripts/release/windows-feeds.sh",
     "scripts/ci/gpui-plan.py", "scripts/ci/gpui-plan.test.py",

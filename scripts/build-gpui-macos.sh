@@ -971,6 +971,7 @@ if [[ $bundle_framework -eq 1 ]]; then
         plutil -replace CFBundleName -string "$app_name" "$helper/Contents/Info.plist"
         plutil -replace CFBundleDisplayName -string "$app_name" "$helper/Contents/Info.plist"
       done
+      node "$repo/scripts/gaz/rebrand-engine.mjs" "$contents/Frameworks/$framework_name/Versions/Current/Resources"
     fi
   fi
 fi

@@ -54,6 +54,7 @@ on:
       - ".github/actions/ubo/**"
       - ".github/actions/ubo-seed/**"
       - "scripts/ubo/**"
+      - "scripts/gaz/rebrand*"
   push:
     branches: [main]
     paths: *windows
@@ -868,6 +869,7 @@ jobs:
             /crates/ardia-app/resources/ubo.sh
             /crates/ardia-app/resources/extensions/ublock-lite-settings/
             /scripts/ubo/
+            /scripts/gaz/
         run: |
           for attempt in 1 2 3; do
             if GIT_TERMINAL_PROMPT=0 git -c core.sparseCheckoutCone=false sparse-checkout add --stdin <<< "$PACKAGE_SOURCES"; then exit 0; fi

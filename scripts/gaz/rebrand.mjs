@@ -26,7 +26,7 @@ export const modeOf = (path) => {
   return any(STRINGS) ? "strings" : null;
 };
 
-const ARTICLE = new RegExp(`\\b([Aa])n (\\*\\*|\`)?(?=${TO}\\b)`, "g");
+export const ARTICLE = new RegExp(`\\b([Aa])n (\\*\\*|\`)?(?=${TO}\\b)`, "g");
 
 const rename = (text) => text.replace(WORD, TO).replace(ARTICLE, "$1 $2");
 

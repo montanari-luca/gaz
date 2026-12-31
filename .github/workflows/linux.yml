@@ -54,6 +54,7 @@ on:
       - ".github/actions/ubo/**"
       - ".github/actions/ubo-seed/**"
       - "scripts/ubo/**"
+      - "scripts/gaz/rebrand*"
       - "scripts/ci/free-disk.sh"
       - "scripts/ci/tune-runner.sh"
   push:
@@ -392,6 +393,7 @@ jobs:
             scripts/ci
             scripts/lib
             scripts/linux
+            scripts/gaz
             third_party
         run: |
           rm -f "$RUNNER_TEMP/sources.status" "$RUNNER_TEMP/sticky-ready"
@@ -1379,6 +1381,7 @@ jobs:
             /scripts/ci/tune-runner.sh
             /scripts/linux/
             /scripts/ubo/
+            /scripts/gaz/
             /scripts/lib/control-start.mjs
             /scripts/lib/instance.mjs
             /scripts/lib/launchEnv.mjs
@@ -2302,6 +2305,7 @@ jobs:
           sparse-checkout: |
             scripts/lib
             scripts/linux
+            scripts/gaz
       - &flatpak_consumer_tools
         name: Install Flatpak tools during the repository download
         run: |
