@@ -313,9 +313,11 @@ impl Tx<'_> {
     }
 
     fn keep_ungrouped_tabs(&mut self, home: &WindowId, members: &[TabId]) {
+        let before = self.s.tabs.clone();
         self.keep_splits_home(home, members);
         self.keep_own_addresses(home, members);
         self.keep_same_tab_rows(members);
+        self.record_unpinned_pages(&before);
     }
 
     pub(super) fn with_own_keys(&mut self, ids: &[TabId]) {

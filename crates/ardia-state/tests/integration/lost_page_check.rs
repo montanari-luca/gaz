@@ -892,7 +892,7 @@ fn a_shared_tab_in_a_split_still_loses_its_page_with_its_window() {
 }
 
 #[test]
-fn a_folder_moved_out_of_the_pins_where_its_tab_is_blank_still_loses_the_page() {
+fn a_folder_moved_out_of_the_pins_where_its_tab_is_blank_lists_the_page_it_had_elsewhere() {
     let mut w = World::new();
     w.set_setting("shareTabsAcrossWindows", true);
     let one = w.open();
@@ -931,7 +931,8 @@ fn a_folder_moved_out_of_the_pins_where_its_tab_is_blank_still_loses_the_page() 
             parent: None,
         },
     );
-    is_known(&step, PAGE, "#16043", "moved out in window two");
+    assert_eq!(listed(&step.w.state), [PAGE]);
+    assert_eq!(step.explained(), []);
 }
 
 fn split_in_window_two(p: &mut Pins, url: &str) -> (TabId, Action) {

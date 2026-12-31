@@ -246,20 +246,6 @@ fn known_fault(before: &BrowserState, after: &BrowserState, tab: &Tab) -> Option
     None
 }
 
-fn blank_copy_left_the_pins(before: &BrowserState, action: &Action, tab: &Tab) -> bool {
-    let Action::MoveGroup {
-        group,
-        pinned: false,
-        ..
-    } = action
-    else {
-        return false;
-    };
-    let moved = &before.groups[group].tab_ids;
-    before.settings.share_tabs_across_windows
-        && other_copies(before, tab).any(|t| is_blank_address(&t.url) && moved.contains(&t.id))
-}
-
 fn replaced_by_opening(action: &Action, was: &Tab) -> bool {
     match action {
         Action::SplitBeside { tab, .. } => *tab == was.id,
@@ -290,9 +276,6 @@ fn known_replacement(
 ) -> Option<&'static str> {
     if !before.in_pinned_container(was.id.as_str()) || was.page.has_page() {
         return None;
-    }
-    if is_blank_address(&now.url) && blank_copy_left_the_pins(before, action, was) {
-        return Some("#16043");
     }
     if replaced_by_opening(action, was) || matches!(now.page.kind, PageKind::Frozen { .. }) {
         return None;

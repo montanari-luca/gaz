@@ -3125,3 +3125,23 @@ fn a_folder_with_a_split_moved_back_to_its_profile_keeps_every_tab() {
     ])
     .unwrap();
 }
+
+#[test]
+fn unpinning_a_folder_with_a_split_loses_no_page_of_its_unloaded_half() {
+    keeps_the_state_consistent(&[
+        Op::DropPinnedRows(vec![0], None),
+        Op::PinnedUrl(0, true),
+        Op::Commit(0, false),
+        Op::NewTab(0, false, None, false),
+        Op::SplitBeside(158, 0),
+        Op::NewTab(0, false, None, false),
+        Op::OpenWindow(0, true),
+        Op::Settings(144),
+        Op::DropPinnedRows(vec![76, 6], None),
+        Op::Group(vec![157]),
+        Op::SplitPane(0, 0),
+        Op::SplitBeside(167, 0),
+        Op::PinGroup(0, false),
+    ])
+    .unwrap();
+}

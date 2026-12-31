@@ -218,6 +218,21 @@ impl Tx<'_> {
         left.retain(|was| gives_up_page(was, self.s.tabs.get(&was.id)));
     }
 
+    pub(in crate::actions) fn record_unpinned_pages(&mut self, before: &crate::state::TabMap) {
+        let changed = crate::state::changed_tab_ids(&self.s.tabs, before);
+        let gave_way = |was: &&Arc<Tab>| {
+            let now = self.s.tabs.get(&was.id);
+            now.is_none_or(|now| now.url != was.url)
+        };
+        let left = changed
+            .iter()
+            .filter_map(|id| before.get(id))
+            .filter(gave_way)
+            .filter(|was| holds_address(was) && !is_untouched(was))
+            .filter(|was| crate::pin_share::holder_of_page(Some(was)).is_none());
+        self.record_left_pages(left.cloned().collect());
+    }
+
     pub(in crate::actions) fn record_left_pages(&mut self, mut left: Vec<Arc<Tab>>) {
         if left.is_empty() {
             return;

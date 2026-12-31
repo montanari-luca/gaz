@@ -836,3 +836,60 @@ fn across_200_generated_layouts_shared_ungroup_and_unpin_keep_every_owner() {
         }
     }
 }
+
+fn falls_asleep_at(w: &mut World, id: &TabId, url: &str, opened: bool) {
+    let tab = tab_mut(w, id);
+    tab.url = url.to_owned();
+    tab.page = TabPage::ASLEEP;
+    tab.last_active_at = tab.created_at + i64::from(opened);
+}
+
+fn goes_live_at(w: &mut World, id: &TabId, url: &str) {
+    let tab = tab_mut(w, id);
+    tab.url = url.to_owned();
+    tab.page = TabPage::loaded_at(url);
+}
+
+fn recently_closed(w: &World) -> Vec<&str> {
+    let closed = w.state.closed.tabs.iter();
+    closed.map(|c| c.tab.url.as_str()).collect()
+}
+
+#[test]
+fn a_sleeping_page_that_gives_way_when_a_folder_is_unpinned_is_in_recently_closed() {
+    let (home, inbox, letter) = (site("one"), site("one") + "inbox", site("one") + "letter");
+    for (split, unpinning, releases_the_live_one) in [
+        (true, true, false),
+        (true, true, true),
+        (true, false, false),
+        (true, false, true),
+        (false, true, false),
+        (false, true, true),
+        (false, false, false),
+        (false, false, true),
+    ] {
+        for (asleep_at, opened, listed) in [
+            (&letter, true, true),
+            (&home, true, true),
+            (&home, false, false),
+            (&inbox, true, false),
+        ] {
+            let (mut w, f) = folder(2, true);
+            if split {
+                split_group(&mut w, &f.all[1], &f.group);
+            }
+            let row = |w: &World, win| rows_of(w, win, f.one.as_str())[0].clone();
+            let (sleeping, live) = (row(&w, &f.all[1]), row(&w, &f.all[0]));
+            goes_live_at(&mut w, &live, &inbox);
+            falls_asleep_at(&mut w, &sleeping, asleep_at, opened);
+            let from = &f.all[usize::from(!releases_the_live_one)];
+            release_in(&mut w, from, &f.key, unpinning);
+            check_invariants(&w.state);
+            let case = (split, unpinning, releases_the_live_one, asleep_at, opened);
+            let expected: &[&str] = if listed { &[asleep_at] } else { &[] };
+            assert_eq!(recently_closed(&w), expected, "{case:?}");
+            assert!(w.state.tabs[&live].page.has_page(), "{case:?}");
+            assert_eq!(w.state.tabs[&live].url, inbox, "{case:?}");
+        }
+    }
+}
