@@ -1,5 +1,11 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use crate::actions::is_parked_tile;
 use crate::ids::{ContainerId, ProfileId};
 use crate::model::TabPage;
+use crate::pin_share::is_top_app;
+use crate::profile_circles::top_app_siblings;
 use crate::profiles::Profile;
 use crate::state::BrowserState;
 use crate::tabs::{Tab, TabSnapshot};
@@ -159,6 +165,79 @@ impl BrowserState {
         listed
     }
 
+    pub fn tile_owners(&self, profile: &ProfileId) -> HashMap<String, ProfileId> {
+        let open = self.tabs.values();
+        let open = open
+            .filter(|tab| tab.profile_id == *profile && is_top_app(tab))
+            .map(|tab| (tab.pin_key().to_owned(), tab.page_profile().clone()));
+        let parked = self.persisted.parked_pins.get(profile);
+        parked
+            .into_iter()
+            .flat_map(|park| &park.tabs)
+            .filter(|pin| is_parked_tile(pin))
+            .map(|pin| (pin.id.clone(), pin.snapshot.page_profile().clone()))
+            .chain(open)
+            .collect()
+    }
+
+    pub fn with_tile_owner(
+        &self,
+        listed: &ProfileId,
+        key: &str,
+        owner: &ProfileId,
+    ) -> Option<BrowserState> {
+        let mut listing = top_app_siblings(self, listed);
+        listing.push(listed.clone());
+        let same_page = |was: &ProfileId, container: &Option<ContainerId>, place: &PagePlace| {
+            self.same_data(was, owner) && *container == place.container
+        };
+        let mut next = self.clone();
+        let mut moved = false;
+        for tab in self.tabs.values() {
+            if !is_top_app(tab) || tab.pin_key() != key || !listing.contains(&tab.profile_id) {
+                continue;
+            }
+            let place = self.page_place(&tab.profile_id, owner, tab.container_id.clone());
+            if tab.is_at(&place) {
+                continue;
+            }
+            let Some(changed) = Arc::make_mut(&mut next.tabs).get_mut(&tab.id) else {
+                continue;
+            };
+            let changed = Arc::make_mut(changed);
+            if !same_page(tab.page_profile(), &tab.container_id, &place) {
+                changed.leave_account();
+            }
+            changed.set_page_place(place);
+            moved = true;
+        }
+        for profile in &listing {
+            let Some(park) = self.persisted.parked_pins.get(profile) else {
+                continue;
+            };
+            let mut park = park.clone();
+            let mut parked = false;
+            for pin in &mut park.tabs {
+                let snapshot = &pin.snapshot;
+                let place = self.page_place(profile, owner, snapshot.container_id.clone());
+                if pin.id != key || !is_parked_tile(pin) || snapshot.is_at(&place) {
+                    continue;
+                }
+                if !same_page(snapshot.page_profile(), &snapshot.container_id, &place) {
+                    pin.restore_from = None;
+                }
+                pin.snapshot.set_page_place(place);
+                parked = true;
+            }
+            if parked {
+                let persisted = Arc::make_mut(&mut next.persisted);
+                persisted.parked_pins.insert(profile.clone(), park);
+                moved = true;
+            }
+        }
+        moved.then_some(next)
+    }
+
     pub(crate) fn heir_of_data(
         &self,
         leaving: &ProfileId,
@@ -174,7 +253,6 @@ impl BrowserState {
 mod tests {
     use super::*;
     use crate::ids::{TabId, WindowId};
-    use std::sync::Arc;
 
     fn profiles() -> BrowserState {
         let mut state = BrowserState::default();

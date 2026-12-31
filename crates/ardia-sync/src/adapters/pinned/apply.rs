@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 
 use super::homes::{member_home, row_home};
 use super::ids::{Ids, gid, tid};
+use super::owners::{NamedOwners, named_owners};
 use super::small::arrange_window;
 use super::{
     GROUP_LOOK, PIN_GROUP, PIN_NEST_GROUP, PIN_NEST_TAB, PIN_ORDER, PIN_ROW, PIN_TAB, ROW,
@@ -257,9 +258,10 @@ pub fn apply_pinned(
     if changed.iter().all(|k| k.starts_with(PIN_ROW)) {
         return true;
     }
+    let owners = |orig: &BrowserState| named_owners(cx, orig, records.state());
     cx.host
-        .update_state(
-            |orig| match pinned_state(orig, profile, visible, changed, records) {
+        .update_state(|orig| {
+            match pinned_state(orig, profile, visible, changed, records, &owners(orig)) {
                 Some(next) => {
                     let folds =
                         super::folds_of(&next.state, profile, true, PIN_NEST_GROUP, visible);
@@ -267,8 +269,8 @@ pub fn apply_pinned(
                     (next.changed.then_some(next.state), (true, folds, wrote))
                 }
                 None => (None, (false, Vec::new(), None)),
-            },
-        )
+            }
+        })
         .is_some_and(|(applied, folds, wrote)| {
             super::told_pages::forget_pages_sync_wrote(cx, profile, PIN_TAB, wrote);
             super::note_folds(cx, profile, folds);
@@ -287,6 +289,7 @@ pub fn pinned_state(
     visible: &IndexMap<String, Value>,
     changed: &IndexSet<String>,
     records: &ApplyRecords,
+    owners: &NamedOwners,
 ) -> Option<Applied> {
     let now = records.now;
     let base = |k: &str| records.base(k);
@@ -314,7 +317,7 @@ pub fn pinned_state(
         }
     }
     let visible: &IndexMap<String, Value> =
-        &super::claims::claim_unsynced(&mut s, profile, visible, records);
+        &super::claims::claim_unsynced(&mut s, profile, visible, records, owners);
     let new_pin_window = if shown { home.clone() } else { park.clone() };
     let scope: HashSet<WindowId> = [home.clone(), park.clone()].into_iter().collect();
     let mut ids = Ids::new(visible, records);

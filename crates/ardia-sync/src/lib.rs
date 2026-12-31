@@ -69,6 +69,8 @@ mod settings_commit_tests;
 #[cfg(test)]
 mod skipped_profile_tests;
 #[cfg(test)]
+mod test_hooks;
+#[cfg(test)]
 mod tests;
 mod turn_on;
 
@@ -77,6 +79,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+#[cfg(test)]
+use test_hooks::{ScopeHook, TestHooks};
 
 use ardia_state::sync::SyncDoc;
 use ardia_state::sync_api::{
@@ -180,32 +184,6 @@ pub struct SyncEngine {
     edit_clock: Mutex<Clock>,
     #[cfg(test)]
     hooks: Mutex<TestHooks>,
-}
-
-#[cfg(test)]
-type TestHook = Arc<dyn Fn() + Send + Sync>;
-
-#[cfg(test)]
-type ScopeHook = Box<dyn Fn(&str) + Send>;
-
-#[cfg(test)]
-type DocHook = Arc<dyn Fn(&SyncDoc) + Send + Sync>;
-
-#[cfg(test)]
-#[derive(Default)]
-struct TestHooks {
-    edit_clock_held: Option<TestHook>,
-    retired: Option<TestHook>,
-    stop_saved: Option<TestHook>,
-    setting_edit_held: Option<TestHook>,
-    setting_staged: Option<TestHook>,
-    publication_built: Option<TestHook>,
-    cycle_began: Option<DocHook>,
-    snapshot_taken: Option<TestHook>,
-    vault_taken: Option<TestHook>,
-    launch: Option<String>,
-    monotonic: Option<fn() -> f64>,
-    settings_thread_refused: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1855,6 +1833,7 @@ impl SyncEngine {
                 return Err(TransportError::Failed(problem.to_string()));
             }
         }
+        adapters::pinned::owners::settle_awaited(&cx, &inner.scopes, &view);
         let mut pending = inner.scopes.get(APP_SCOPE).map_or(0, |s| s.pending);
         let links_now: Vec<(String, ardia_state::sync::ProfileLink)> = inner
             .doc
@@ -1887,6 +1866,8 @@ impl SyncEngine {
                 inner.writer.owe(&scope, touched);
             }
             let mut list = adapters::profile_adapters(&cx, &profile, retire, force_passwords);
+            #[cfg(test)]
+            self.hooks.lock().leave_out_records(&mut list);
             self.sync_one(inner, &scope, vault, device, &mut list, Some(&view))?;
             drop(list);
             pending += inner.scopes.get(&scope).map_or(0, |s| s.pending);

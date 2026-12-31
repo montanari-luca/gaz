@@ -18,7 +18,7 @@ pub(super) struct SettingEdits {
     pub(super) looping: bool,
     pub(super) saved: u64,
     #[cfg(test)]
-    pub(super) once_awaited: Option<super::TestHook>,
+    pub(super) once_awaited: Option<crate::test_hooks::TestHook>,
 }
 
 const SETTING_EDITS_WAIT: Duration = Duration::from_secs(10);

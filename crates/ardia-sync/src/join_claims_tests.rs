@@ -191,6 +191,7 @@ fn a_computer_joining_one_that_syncs_open_tabs_keeps_one_of_each_tab_both_had() 
 #[test]
 fn every_profile_adapter_keyed_by_this_computers_ids_waits_until_the_scope_joins() {
     use super::adapters::pinned::open_tabs::OPEN_TABS;
+    use super::adapters::pinned::owners::PIN_OWNER;
     use super::adapters::pinned::{
         GROUP_LOOK, PIN_HOME, PIN_LETTERS, PIN_ORDER, PIN_ROW, TILE_FOLDER,
     };
@@ -204,6 +205,7 @@ fn every_profile_adapter_keyed_by_this_computers_ids_waits_until_the_scope_joins
         GROUP_LOOK,
         PIN_HOME,
         PIN_LETTERS,
+        PIN_OWNER,
         OPEN_TABS,
     ];
     let shared_ids = [

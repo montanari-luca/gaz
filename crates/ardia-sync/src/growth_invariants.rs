@@ -1748,6 +1748,7 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
         "pgh:",
         "pin",
         "plet:",
+        "pown:",
         "otab:",
         "bm:",
         "h:",
@@ -1891,6 +1892,7 @@ fn all_registered_sync_engine_adapters_are_enumerated_and_stay_o1() {
             json!({ "u": "https://pin.example.com/", "t": "Pin", "pos": "V" }),
         ),
         ("plet:t1".into(), json!({ "l": "P" })),
+        ("pown:t1".into(), json!({ "p": "" })),
         (
             "otab:t:o1".into(),
             json!({ "u": "https://otab.example.com/", "t": "Open", "pos": "V", "a": now_ts }),

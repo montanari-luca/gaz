@@ -53,7 +53,7 @@ fn shared_sig(s: &BrowserState, items: &[Item]) -> String {
         .join("\n")
 }
 
-pub(super) fn is_parked_tile(p: &ParkedTab) -> bool {
+pub(crate) fn is_parked_tile(p: &ParkedTab) -> bool {
     p.group_id.is_none() && p.snapshot.pin != Some(TabPin::Row)
 }
 

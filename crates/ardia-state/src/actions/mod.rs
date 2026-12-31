@@ -83,7 +83,7 @@ pub use pin_homes::{
 };
 use shown_counts::shown_change_counts;
 use top_app_mirror::WindowRestore;
-pub(crate) use top_app_mirror::circles_key;
+pub(crate) use top_app_mirror::{circles_key, is_parked_tile};
 pub(crate) use window_ops::{HistoryPageLookup, parked_tab_snapshot_with};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

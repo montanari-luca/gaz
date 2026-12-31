@@ -9,6 +9,7 @@ use ardia_state::sync_engine::scope::{ApplyRecords, ScopeState};
 use ardia_state::{BrowserState, ProfileId};
 use serde_json::{Value, json};
 
+use super::owners::{NamedOwners, named_owners};
 use super::{
     PIN_GROUP, PIN_NEST_GROUP, PIN_NEST_TAB, PIN_ROW, PIN_TAB, choice_still_out, choices,
     place_choice_key,
@@ -39,6 +40,7 @@ struct LocalPin {
     key: String,
     home: String,
     url: String,
+    owner: ProfileId,
     group: Option<String>,
 }
 
@@ -62,6 +64,7 @@ fn claim_keys(
     profile: &ProfileId,
     visible: &IndexMap<String, Value>,
     records: &ApplyRecords,
+    owners: &NamedOwners,
 ) -> bool {
     let unsynced = |prefix: &str, key: &str| unsynced(records, prefix, key);
     let mut claimed = false;
@@ -75,7 +78,7 @@ fn claim_keys(
             claimed = true;
         }
     }
-    let pins = claim_pins(s, profile, visible, &unsynced);
+    let pins = claim_pins(s, profile, visible, &unsynced, owners);
     rename_tabs(s, profile, &pins);
     claimed || !pins.is_empty()
 }
@@ -87,7 +90,8 @@ pub fn claim_in_host(cx: &CycleContext, profile: &ProfileId, records: &ApplyReco
     let visible = records.state().visible("pin");
     cx.host.update_state(|orig| {
         let mut s = orig.clone();
-        let claimed = claim_keys(&mut s, profile, &visible, records);
+        let owners = named_owners(cx, orig, records.state());
+        let claimed = claim_keys(&mut s, profile, &visible, records, &owners);
         (claimed.then_some(s), ())
     });
 }
@@ -97,11 +101,12 @@ pub fn claim_unsynced<'v>(
     profile: &ProfileId,
     visible: &'v IndexMap<String, Value>,
     records: &ApplyRecords,
+    owners: &NamedOwners,
 ) -> Cow<'v, IndexMap<String, Value>> {
     if !joining(records.state()) {
         return Cow::Borrowed(visible);
     }
-    claim_keys(s, profile, visible, records);
+    claim_keys(s, profile, visible, records, owners);
     let mut view = with_unsent_moves(s, profile, visible, records);
     let kept = local_members_of_synced_groups(s, profile, &view, records);
     if !kept.is_empty() {
@@ -351,6 +356,7 @@ fn claim_pins(
     profile: &ProfileId,
     visible: &IndexMap<String, Value>,
     unsynced: &dyn Fn(&str, &str) -> bool,
+    owners: &NamedOwners,
 ) -> HashMap<String, String> {
     let mut member_of: HashMap<&str, (usize, String)> = HashMap::new();
     for g in s
@@ -387,6 +393,7 @@ fn claim_pins(
             key: t.pin_key().to_owned(),
             home: t.pin_home().to_owned(),
             url: t.url.clone(),
+            owner: t.page_profile().clone(),
             group: member_of.get(t.id.as_str()).map(|(_, g)| g.clone()),
         })
         .collect();
@@ -398,6 +405,7 @@ fn claim_pins(
             Some(_) => &[&local.home, &local.url],
         };
         local.group.as_deref() == remote.group
+            && owners.is_same_account(s, profile, remote.key, &local.owner)
             && pages
                 .iter()
                 .any(|u| !u.is_empty() && same_address(u, remote.url))

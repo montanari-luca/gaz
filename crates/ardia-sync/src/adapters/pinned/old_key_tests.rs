@@ -284,7 +284,14 @@ fn synced(s: &BrowserState, records: &[(String, Value)], changed: &[String]) -> 
     let records = ApplyRecords::new(&scope, 2, 0, true, &held);
     let visible = scope.visible("pin");
     let changed: IndexSet<String> = changed.iter().cloned().collect();
-    let applied = pinned_state(s, &default_profile(), &visible, &changed, &records);
+    let applied = pinned_state(
+        s,
+        &default_profile(),
+        &visible,
+        &changed,
+        &records,
+        &Default::default(),
+    );
     applied.expect("a window to put pins in").state
 }
 

@@ -8,6 +8,9 @@ mod ids;
 mod old_key_tests;
 pub mod open_tabs;
 #[cfg(test)]
+mod owner_tests;
+pub mod owners;
+#[cfg(test)]
 mod shared_key_tests;
 pub mod small;
 mod told_pages;
@@ -481,7 +484,7 @@ pub fn adapters(
 ) -> Vec<Box<dyn Adapter>> {
     let mut list: Vec<Box<dyn Adapter>> = Vec::new();
     if synced_pinned {
-        let area: [Box<dyn Adapter>; 7] = [
+        let area: [Box<dyn Adapter>; 8] = [
             Box::new(small::TileFoldersAdapter::new(cx, profile)),
             Box::new(small::RowsAdapter::new(cx, profile)),
             Box::new(small::OrderAdapter::new(cx, profile)),
@@ -492,6 +495,7 @@ pub fn adapters(
                 profile: profile.clone(),
             })),
             Box::new(small::LettersAdapter::new(cx, profile)),
+            Box::new(owners::OwnersAdapter::new(cx, profile)),
         ];
         list.extend(
             area.into_iter()

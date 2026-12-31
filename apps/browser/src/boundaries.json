@@ -2515,6 +2515,15 @@
       ]
     },
     {
+      "id": "rust-sync-adapter:ardia-sync/src/adapters/pinned/owners.rs#OwnersAdapter",
+      "source": "sync",
+      "guard": "A pown: record names, by sync ID, the profile whose account a shared Top App uses. Only a sync ID linked to a profile on this computer is used; any other name leaves the tile on its own profile's account, and a record never makes a tile or opens a page",
+      "checks": [
+        "crates/ardia-sync/src/adapters/pinned/owners.rs#impl Adapter for OwnersAdapter",
+        "crates/ardia-sync/src/adapters/pinned/owner_tests.rs#a_tile_waits_for_its_profile_and_never_gives_its_account_away_meanwhile"
+      ]
+    },
+    {
       "id": "rust-sync-adapter:ardia-sync/src/adapters/settings.rs#SettingsAdapter",
       "source": "sync",
       "guard": "Port of sync-adapter:settingsAdapter.ts#settingsAdapter: only synced settings keys, each validated against its spec before the settings writer, which checks again",

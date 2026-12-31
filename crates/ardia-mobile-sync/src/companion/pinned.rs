@@ -428,3 +428,7 @@ pub fn pinned_area(scope: Option<&ScopeState>) -> ViewPinned {
         .collect();
     ViewPinned { tiles, sections }
 }
+
+#[cfg(test)]
+#[path = "pinned_tests.rs"]
+mod tests;
