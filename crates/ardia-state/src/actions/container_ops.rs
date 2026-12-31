@@ -20,32 +20,27 @@ impl Tx<'_> {
         profile: &ProfileId,
         container: Option<ContainerId>,
     ) -> Option<ContainerId> {
-        container.filter(|container| {
-            self.s
-                .profiles
-                .get(profile)
-                .is_some_and(|owner| owner.container(container).is_some())
-        })
+        container.filter(|container| self.s.owns_container(profile, container))
     }
 
     pub(super) fn settle_containers(&mut self, prev: &BrowserState) {
         if Arc::ptr_eq(&self.s.tabs, &prev.tabs) {
             return;
         }
-        let stray: Vec<TabId> = crate::state::changed_tab_ids(&self.s.tabs, &prev.tabs)
+        let stray: Vec<_> = crate::state::changed_tab_ids(&self.s.tabs, &prev.tabs)
             .into_iter()
-            .filter(|id| {
-                self.s.tabs.get(id).is_some_and(|tab| {
-                    tab.container_id.is_some()
-                        && self
-                            .owned_container(&tab.profile_id, tab.container_id.clone())
-                            .is_none()
-                })
+            .filter_map(|id| {
+                let tab = self.s.tabs.get(&id)?;
+                if tab.container_id.is_none() && tab.data_profile_id.is_none() {
+                    return None;
+                }
+                let place = self.s.page_place_in(&tab.profile_id, tab);
+                (!tab.is_at(&place)).then_some((id, place))
             })
             .collect();
-        for id in &stray {
-            if let Some(tab) = self.tab_mut(id) {
-                tab.container_id = None;
+        for (id, place) in stray {
+            if let Some(tab) = self.tab_mut(&id) {
+                tab.set_page_place(place);
                 tab.live.new_tab_home = None;
             }
         }
@@ -120,7 +115,7 @@ impl Tx<'_> {
             .s
             .tabs
             .values()
-            .filter(|t| t.profile_id == *profile && t.container_id.as_ref() == Some(container))
+            .filter(|t| t.page_profile() == profile && t.container_id.as_ref() == Some(container))
             .map(|t| t.id.clone())
             .collect();
         for id in &stranded {
@@ -130,7 +125,7 @@ impl Tx<'_> {
             }
         }
         let left_in = |snapshot: &TabSnapshot| {
-            snapshot.profile_id == *profile && snapshot.container_id.as_ref() == Some(container)
+            snapshot.page_profile() == profile && snapshot.container_id.as_ref() == Some(container)
         };
         if self.s.closed.snapshots().any(left_in) {
             for snapshot in self.closed_mut().snapshots_mut() {
@@ -218,25 +213,36 @@ impl Tx<'_> {
         container: Option<ContainerId>,
     ) -> Result<(), ActionError> {
         let current = self.require_tab(tab)?;
-        let owner = self.s.profiles.get(&current.profile_id);
+        let owner = self.s.profiles.get(current.page_profile());
         if let Some(missing) = container
             .as_ref()
             .filter(|c| owner.is_none_or(|p| p.container(c).is_none()))
         {
             return Err(ActionError::NoContainer(missing.to_string()));
         }
-        let copies: Vec<TabId> = self
+        let owner_id = current.page_profile();
+        let copies: Vec<_> = self
             .s
             .tabs
             .values()
-            .filter(|t| t.profile_id == current.profile_id && t.pin_key() == current.pin_key())
-            .map(|t| t.id.clone())
+            .filter(|t| t.pin_key() == current.pin_key())
+            .filter(|t| {
+                t.profile_id == current.profile_id
+                    || crate::pin_share::same_top_app(self.s, &current, t)
+            })
+            .map(|t| {
+                (
+                    t.id.clone(),
+                    self.s
+                        .page_place(&t.profile_id, owner_id, container.clone()),
+                )
+            })
             .collect();
-        for copy in &copies {
-            if let Some(t) = self.tab_mut(copy)
-                && t.container_id != container
+        for (copy, place) in copies {
+            if let Some(t) = self.tab_mut(&copy)
+                && !t.is_at(&place)
             {
-                t.container_id = container.clone();
+                t.set_page_place(place);
                 t.live.new_tab_home = None;
             }
         }

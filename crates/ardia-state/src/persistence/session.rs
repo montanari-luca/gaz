@@ -298,19 +298,30 @@ pub fn session_from_doc(mut doc: Map<String, Value>, options: LoadOptions) -> (S
             None => dropped += 1,
         }
     }
-    let owned_container = |profile: &ProfileId, container: &mut Option<ContainerId>| {
-        let listed = container.as_ref().is_none_or(|container| {
-            profiles
-                .get(profile)
-                .is_some_and(|owner| owner.container(container).is_some())
-        });
-        if !listed {
+    let heir = Some(ProfileId::new(&settings.default_profile_id))
+        .filter(|id| profiles.contains_key(id))
+        .or_else(|| profiles.keys().next().cloned());
+    let settle_account = |profile: &ProfileId,
+                          owner: &mut Option<ProfileId>,
+                          container: &mut Option<ContainerId>| {
+        if owner.as_ref().is_some_and(|o| !profiles.contains_key(o)) {
+            *owner = heir.clone();
             *container = None;
         }
+        owner.take_if(|o| o == profile || profile.is_incognito());
+        let owns = |c: &mut ContainerId| {
+            let owner = profiles.get(owner.as_ref().unwrap_or(profile));
+            owner.is_some_and(|p| p.container(c).is_some())
+        };
+        container.take_if(|c| !owns(c));
     };
     let mut tabs: Vec<Tab> = rows(&mut doc, "tabs", Tab::row_is_valid, &mut dropped);
     for tab in &mut tabs {
-        owned_container(&tab.profile_id, &mut tab.container_id);
+        settle_account(
+            &tab.profile_id,
+            &mut tab.data_profile_id,
+            &mut tab.container_id,
+        );
     }
     let groups: Vec<TabGroup> = rows(&mut doc, "groups", TabGroup::row_is_valid, &mut dropped);
     let splits: Vec<SplitView> = rows(&mut doc, "splits", SplitView::row_is_valid, &mut dropped);
@@ -361,7 +372,8 @@ pub fn session_from_doc(mut doc: Map<String, Value>, options: LoadOptions) -> (S
             .values_mut()
             .flat_map(|park| park.tabs.iter_mut().map(|parked| &mut parked.snapshot)),
     ) {
-        owned_container(&snapshot.profile_id, &mut snapshot.container_id);
+        let (owner, container) = (&mut snapshot.data_profile_id, &mut snapshot.container_id);
+        settle_account(&snapshot.profile_id, owner, container);
     }
     dropped += parked_listed - parked_pins.len();
     let keyed = |listed: usize, kept: usize, dropped: &mut usize| *dropped += listed - kept;

@@ -90,7 +90,7 @@ fn editable(t: &Tab) -> [String; EDITABLE] {
         t.tile_letters.clone().unwrap_or_default(),
         format!("{:?}", t.pin),
         format!("{:?}", t.reopen_at_pinned_url),
-        format!("{:?}", t.container_id),
+        format!("{:?} {:?}", t.container_id, t.data_profile_id),
     ]
 }
 
@@ -121,7 +121,7 @@ fn with_edits(target: &Tab, was: &Tab, now: &Tab) -> Option<Tab> {
         out.reopen_at_pinned_url = now.reopen_at_pinned_url;
     }
     if before[6] != after[6] {
-        out.container_id = now.container_id.clone();
+        out.take_account(now);
     }
     Some(out)
 }
@@ -231,6 +231,7 @@ pub(super) fn with_tile_changes(
                 }
                 let mut tab = (*i.tab).clone();
                 tab.pin = now.tab.pin.clone();
+                tab.take_account(&now.tab);
                 return Item {
                     tab: Arc::new(tab),
                     group: i.group.clone(),
@@ -457,6 +458,15 @@ pub(crate) fn chain_of(x: &Section, key: Option<&str>) -> Vec<String> {
 }
 
 pub(super) fn tile_sig(t: &Tab) -> String {
+    let container = t.container_id.as_ref().filter(|_| is_tile(t));
+    let owner = t.data_profile_id.as_ref().filter(|_| is_tile(t));
+    if container.is_none() && owner.is_none() {
+        return look_sig(t);
+    }
+    format!("{}\u{1}{container:?}\u{1}{owner:?}", look_sig(t))
+}
+
+pub(super) fn look_sig(t: &Tab) -> String {
     let folder = t.pin.as_ref().and_then(TabPin::folder);
     format!(
         "{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}",
@@ -602,20 +612,24 @@ fn edited_sidebar_keys(
     edited
 }
 
+pub(super) fn same_home(s: &BrowserState, a: &Tab, b: &Tab) -> bool {
+    same_page(pin_home(a), pin_home(b)) && s.same_account(a, b)
+}
+
 pub(super) fn has_duplicates(x: &Section) -> bool {
     let keys: HashSet<&str> = x.items.iter().map(|i| i.tab.pin_key()).collect();
     x.duplicate || keys.len() < x.items.len()
 }
 
-pub(crate) fn union(sections: &[Section], same_pages: bool) -> Section {
+pub(crate) fn union(sections: &[Section], same_pages: Option<&BrowserState>) -> Section {
     let mut spec = Section::default();
     let mut keys: HashSet<String> = HashSet::new();
     for x in sections {
-        let earlier: Vec<String> = spec
+        let earlier: Vec<Arc<Tab>> = spec
             .items
             .iter()
             .filter(|i| i.group.is_none())
-            .map(|i| pin_home(&i.tab).to_owned())
+            .map(|i| Arc::clone(&i.tab))
             .collect();
         let paired: HashSet<TabId> = x
             .splits
@@ -635,12 +649,10 @@ pub(crate) fn union(sections: &[Section], same_pages: bool) -> Section {
                 anchor = spec.items.iter().position(|i| i.tab.pin_key() == key);
                 continue;
             }
-            if same_pages
+            if let Some(s) = same_pages
                 && item.group.is_none()
                 && !paired.contains(key.as_str())
-                && earlier
-                    .iter()
-                    .any(|home| same_page(home, pin_home(&item.tab)))
+                && earlier.iter().any(|t| same_home(s, t, &item.tab))
             {
                 continue;
             }
@@ -795,6 +807,7 @@ pub(crate) fn pins_may_differ(s: &BrowserState, prev: &BrowserState) -> bool {
                     || a.window_id != b.window_id
                     || a.pin_key != b.pin_key
                     || a.container_id != b.container_id
+                    || a.data_profile_id != b.data_profile_id
                 {
                     return true;
                 }
@@ -826,9 +839,9 @@ impl Tx<'_> {
         };
         let at_source = same_page(&src.url, &url);
         let id = self.ids.tab();
-        let container = self.owned_container(profile, src.container_id.clone());
+        let place = self.s.page_place_in(profile, src);
         let mut t = Tab::new(id.clone(), window.clone(), profile.clone(), url, self.now);
-        t.container_id = container;
+        t.set_page_place(place);
         t.zoom = self.s.settings.page_zoom();
         t.title = if at_source {
             src.title.clone()
@@ -900,7 +913,7 @@ impl Tx<'_> {
                         m.pin.is_some()
                             && !used.contains(&m.id)
                             && !wanted.contains(m.pin_key())
-                            && same_page(pin_home(m), pin_home(src))
+                            && same_home(self.s, m, src)
                     })
                     .cloned();
             }
@@ -940,9 +953,9 @@ impl Tx<'_> {
                             && !super::pin_homes::keeps_last_page(&self.s.settings, &choosing)
                     });
                     let home = target.unwrap_or_default();
-                    let container = self.owned_container(&t.profile_id, src.container_id.clone());
+                    let place = self.s.page_place_in(&t.profile_id, src);
                     let _ = self.edit_tab(&t.id, Topics::TABS, false, |e| {
-                        e.container_id = container;
+                        e.set_page_place(place);
                         e.pin_key = key_field(e.id.as_str(), &key);
                         e.pin = if tile {
                             Some(src.pin.clone().unwrap_or(TabPin::TILE))
@@ -1229,7 +1242,7 @@ impl Tx<'_> {
                 };
                 let x = pinned_section(self.s, &w, profile);
                 if has_duplicates(&x) {
-                    let spec = union(std::slice::from_ref(&x), true);
+                    let spec = union(std::slice::from_ref(&x), Some(self.s));
                     let origins = self.conform(id, profile, &spec);
                     restores.extend(origins.into_iter().map(|(t, o)| (id.clone(), t, o)));
                 }
@@ -1281,7 +1294,7 @@ impl Tx<'_> {
                 .map(|(i, _)| sidebars[*i].clone())
                 .unwrap_or_else(|| {
                     let parts: Vec<_> = ordered.iter().map(|i| sidebars[*i].clone()).collect();
-                    union(&parts, true)
+                    union(&parts, Some(self.s))
                 });
             let blocked = source
                 .map(|(i, was)| edited_sidebar_keys(&sidebar(was.clone()), &sections[*i].1, moved))

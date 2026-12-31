@@ -48,11 +48,10 @@ impl BrowserState {
             && !self.persisted.parked_pins.contains_key(&tab.profile_id)
             && !tab.live.peek
             && tab.live_item.is_none()
-            && tab.container_id.as_ref().is_none_or(|container| {
-                self.profiles
-                    .get(&tab.profile_id)
-                    .is_some_and(|profile| profile.container(container).is_some())
-            })
+            && tab
+                .container_id
+                .as_ref()
+                .is_none_or(|container| self.owns_container(tab.page_profile(), container))
             && (self.windows.len() == 1
                 || (self.plain_tab(tab) && self.split_of(id.as_str()).is_none()))
             && self.group_of(id.as_str()).is_none_or(|group| {

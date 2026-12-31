@@ -80,7 +80,7 @@ pub fn forget_removed_pages(
                     |page| (since..=until).contains(&page.last_visit),
                 ),
         };
-        named && state.engine_profile(&tab.profile_id) == engine
+        named && state.engine_profile(tab.page_profile()) == engine
     };
     let affected = {
         let parked = state.persisted.parked_pins.values();

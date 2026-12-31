@@ -53,7 +53,7 @@ fn next_holder<'a>(s: &'a BrowserState, t: &'a Tab) -> Option<&'a Arc<Tab>> {
     let pinned = |x: &Tab| s.in_pinned_container(x.id.as_str());
     let same_pin = |x: &Tab| {
         x.pin_key() == t.pin_key()
-            && x.container_id == t.container_id
+            && s.same_account(x, t)
             && family_of(s, x, t)
             && pinned(x) == pinned(t)
     };

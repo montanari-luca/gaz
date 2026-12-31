@@ -54,10 +54,17 @@ pub fn top_app_siblings(state: &BrowserState, id: &ProfileId) -> Vec<ProfileId> 
     if !shares(id) {
         return Vec::new();
     }
-    sharing_profiles(state, id)
-        .into_iter()
-        .filter(|other| shares(other))
-        .collect()
+    let others = state.profile_order.iter().filter(|other| *other != id);
+    others.filter(|other| shares(other)).cloned().collect()
+}
+
+pub fn top_app_profiles(state: &BrowserState) -> Vec<ProfileId> {
+    let order = state.profile_order.iter();
+    let known: Vec<_> = order
+        .filter(|id| state.profiles.contains_key(*id))
+        .cloned()
+        .collect();
+    if known.len() > 1 { known } else { Vec::new() }
 }
 
 pub fn list_of(names: &[String], joiner: &str) -> String {
@@ -91,11 +98,14 @@ pub fn top_apps_description(state: &BrowserState, id: &ProfileId) -> String {
             list_of(&siblings, "and")
         );
     }
-    let others: Vec<String> = shared_with(state, id)
+    let others: Vec<String> = top_app_profiles(state)
         .iter()
         .filter(|other| *other != id)
         .map(name_of)
         .collect();
+    if others.is_empty() {
+        return "Shares with every profile you add.".to_owned();
+    }
     format!("Shares once {} does.", list_of(&others, "or"))
 }
 
@@ -148,8 +158,12 @@ mod tests {
     }
 
     #[test]
-    fn top_apps_descriptions_match_the_old_copy() {
-        let (state, work, side, _) = three_profiles();
+    fn top_apps_descriptions_name_every_profile_that_shares_them() {
+        let (state, work, side, home) = three_profiles();
+        assert_eq!(
+            top_app_profiles(&state),
+            [work.clone(), side.clone(), home.clone()]
+        );
         assert_eq!(
             top_apps_description(&state, &work),
             "Keeps its own Top Apps."
@@ -167,11 +181,11 @@ mod tests {
         let state = store.snapshot();
         assert_eq!(
             top_apps_description(&state, &work),
-            "Shares once Side does."
+            "Shares once Side or Home does."
         );
         store
             .dispatch(Action::UpdateProfile {
-                profile: side.clone(),
+                profile: home.clone(),
                 patch: ProfilePatch {
                     share_top_apps: Some(true),
                     ..ProfilePatch::default()
@@ -181,8 +195,9 @@ mod tests {
         let state = store.snapshot();
         assert_eq!(
             top_apps_description(&state, &work),
-            "Same Top Apps as Side, one live page each."
+            "Same Top Apps as Home, one live page each."
         );
-        assert_eq!(top_app_siblings(&state, &side), vec![work]);
+        assert_eq!(top_app_siblings(&state, &home), vec![work]);
+        assert!(top_app_siblings(&state, &side).is_empty());
     }
 }

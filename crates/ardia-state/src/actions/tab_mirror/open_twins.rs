@@ -76,7 +76,7 @@ impl Tx<'_> {
             return;
         };
         let _ = self.edit_tab(tab, Topics::TABS, false, |t| {
-            t.container_id = from.container_id.clone();
+            t.take_account(&from);
             t.custom_title = from.custom_title.clone();
             t.custom_icon = from.custom_icon.clone();
             t.tile_letters = from.tile_letters.clone();

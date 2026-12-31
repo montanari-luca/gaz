@@ -1,6 +1,7 @@
 use super::*;
 use crate::model::TileFolder;
-use crate::saved_layout::{self, LayoutPin, LayoutSlot, RestoredLayout, SavedLayout};
+use crate::page_owners::PagePlace;
+use crate::saved_layout::{self, LayoutPin, LayoutSlot, LayoutTab, RestoredLayout, SavedLayout};
 use crate::splits::SplitSlot;
 
 struct Checked {
@@ -30,6 +31,15 @@ fn root_of(layout: &SavedLayout, group: usize) -> Result<usize, ActionError> {
 }
 
 impl Tx<'_> {
+    fn layout_account(&self, listed: &ProfileId, spec: &LayoutTab) -> Option<PagePlace> {
+        if spec.page_profile.is_none() && spec.container.is_none() {
+            return None;
+        }
+        let owner = spec.page_profile.as_ref().unwrap_or(listed);
+        let container = spec.container.clone();
+        Some(self.s.page_place(listed, owner, container))
+    }
+
     pub(super) fn restore_layout(
         &mut self,
         window: &WindowId,
@@ -113,17 +123,17 @@ impl Tx<'_> {
                 .custom_title
                 .clone()
                 .filter(|title| !title.trim().is_empty());
-            let container = self.owned_container(&checked.profiles[i], spec.container.clone());
+            let named = self.layout_account(&checked.profiles[i], spec);
             let id = match &reused[i] {
                 Some(id) => {
                     let current = self.s.tabs.get(id).cloned();
-                    let container = match (&spec.container, &current) {
-                        (None, Some(t)) => t.container_id.clone(),
-                        _ => container,
+                    let place = match (named, &current) {
+                        (None, Some(t)) => self.s.page_place_in(&t.profile_id, t),
+                        (named, _) => named.unwrap_or_default(),
                     };
                     if current.as_ref().is_some_and(|t| {
                         !matches!(t.page.kind, PageKind::Idle | PageKind::Asleep)
-                            && t.container_id != container
+                            && !t.is_at(&place)
                     }) {
                         return Err(ActionError::LayoutEntry {
                             at: format!("tabs[{i}].container"),
@@ -136,13 +146,13 @@ impl Tx<'_> {
                         t.muted = spec.muted;
                         t.custom_title = custom_title;
                         if matches!(t.page.kind, PageKind::Idle | PageKind::Asleep) {
-                            if t.url != url || t.container_id != container {
+                            if t.url != url || !t.is_at(&place) {
                                 t.page.wake = None;
                             }
                             t.url = url;
                             t.title = spec.title.clone();
                             t.favicon = spec.favicon.clone();
-                            t.container_id = container;
+                            t.set_page_place(place);
                         }
                     }
                     id.clone()
@@ -161,7 +171,7 @@ impl Tx<'_> {
                     tab.muted = spec.muted;
                     tab.custom_title = custom_title;
                     tab.page = TabPage::IDLE;
-                    tab.container_id = container;
+                    tab.set_page_place(named.unwrap_or_default());
                     tab.pin_key = self.kept_pin_key(&id, &profile, spec, pinned_entry);
                     Arc::make_mut(&mut self.s.tabs).insert(id.clone(), Arc::new(tab));
                     self.note_tab(&id, Topics::TABS, false);
@@ -371,9 +381,14 @@ impl Tx<'_> {
             }
         }
         for (i, spec) in layout.tabs.iter().enumerate() {
-            if spec.container.is_some()
+            let known = |p: &&ProfileId| self.s.profiles.contains_key(*p);
+            let named = spec.page_profile.as_ref();
+            let owner = named.filter(known).unwrap_or(&profiles[i]);
+            let owner_is_gone = named.is_some_and(|p| !known(&p));
+            if !owner_is_gone
+                && spec.container.is_some()
                 && self
-                    .owned_container(&profiles[i], spec.container.clone())
+                    .owned_container(owner, spec.container.clone())
                     .is_none()
             {
                 return Err(entry_at(

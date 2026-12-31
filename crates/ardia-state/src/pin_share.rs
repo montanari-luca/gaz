@@ -63,51 +63,13 @@ pub fn is_top_app(tab: &Tab) -> bool {
     tab.pin.as_ref().is_some_and(TabPin::is_tile)
 }
 
-fn sharing_data_of<'a>(s: &'a BrowserState, profile: &ProfileId) -> Option<&'a str> {
-    let p = s.profiles.get(profile)?;
-    p.share_top_apps
-        .then(|| p.data_id.as_deref().unwrap_or(p.id.as_str()))
-}
-
 pub fn top_apps_shared(s: &BrowserState, a: &ProfileId, b: &ProfileId) -> bool {
-    if a == b {
-        return false;
-    }
-    sharing_data_of(s, a).is_some_and(|data| Some(data) == sharing_data_of(s, b))
+    let shares = |id: &ProfileId| s.profiles.get(id).is_some_and(|p| p.share_top_apps);
+    a != b && shares(a) && shares(b)
 }
 
 pub fn same_top_app(s: &BrowserState, a: &Tab, b: &Tab) -> bool {
     is_top_app(a) && is_top_app(b) && top_apps_shared(s, &a.profile_id, &b.profile_id)
-}
-
-fn circles_key(s: &BrowserState) -> String {
-    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
-    for id in s.profile_order.iter() {
-        let Some(p) = s.profiles.get(id) else {
-            continue;
-        };
-        let data = p.data_id.clone().unwrap_or_else(|| p.id.to_string());
-        let at = match groups.iter().position(|(d, _)| *d == data) {
-            Some(at) => at,
-            None => {
-                groups.push((data, Vec::new()));
-                groups.len() - 1
-            }
-        };
-        if p.share_top_apps {
-            groups[at].1.push(p.id.to_string());
-        }
-    }
-    let mut circles: Vec<String> = groups
-        .into_iter()
-        .filter(|(_, ids)| ids.len() > 1)
-        .map(|(_, mut ids)| {
-            ids.sort();
-            ids.join(",")
-        })
-        .collect();
-    circles.sort();
-    circles.join("|")
 }
 
 pub fn sharing_changed(s: &BrowserState, prev: &BrowserState) -> bool {
@@ -116,7 +78,7 @@ pub fn sharing_changed(s: &BrowserState, prev: &BrowserState) -> bool {
     {
         return false;
     }
-    circles_key(s) != circles_key(prev)
+    crate::actions::circles_key(s) != crate::actions::circles_key(prev)
 }
 
 pub(crate) fn shared_list_tab(s: &BrowserState, tab: &Tab) -> bool {
@@ -153,7 +115,7 @@ fn holds(s: &BrowserState, holder: Option<&Tab>, copy: &Tab) -> bool {
     };
     shares(s, Some(h))
         && h.id != copy.id
-        && h.container_id == copy.container_id
+        && s.same_account(h, copy)
         && family_of(s, h, copy)
         && h.pin_key() == copy.pin_key()
         && has_page(h)
@@ -370,6 +332,8 @@ fn swap_pin_page_in(next: &mut BrowserState, id: &TabId) -> Option<TabId> {
     let a = holder.id.clone();
     let b = copy.id.clone();
     let one_window = from == to;
+    let account = next.page_place_in(&copy.profile_id, &holder);
+    let copy_account = next.page_place_in(&holder.profile_id, &copy);
     let holder_side = |window: &WindowId, profile: &ProfileId| {
         *window == from && (!one_window || *profile == holder.profile_id)
     };
@@ -390,12 +354,14 @@ fn swap_pin_page_in(next: &mut BrowserState, id: &TabId) -> Option<TabId> {
         let mut moved = (*holder).clone();
         moved.move_to_window(&to);
         moved.move_to_profile(copy.profile_id.clone());
+        moved.set_page_place(account);
         take_pinned_place(&mut moved, &copy);
         tabs.insert(a.clone(), Arc::new(moved));
         let mut frozen = (*copy).clone();
         take_shown_fields(&mut frozen, &holder);
         frozen.move_to_window(&from);
         frozen.move_to_profile(holder.profile_id.clone());
+        frozen.set_page_place(copy_account);
         take_pinned_place(&mut frozen, &holder);
         next.frozen_count += usize::from(!is_frozen(&copy));
         frozen.page = frozen_on(&copy, &a);
@@ -1149,18 +1115,33 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn top_apps_share_only_between_profiles_on_the_same_data() {
+    fn top_apps_are_shared_by_every_profile_that_shares_them_whatever_its_data() {
         let mut s = two_windows();
         let work = ProfileId::new("work");
         let mut p = Profile::new(work.clone(), "Work", ardia_theme::ProfileColor::Plum, 0);
         p.share_top_apps = true;
-        p.data_id = Some("default".into());
         Arc::make_mut(&mut s.profiles).insert(work.clone(), Arc::new(p));
+        let mut alone = Profile::new(
+            ProfileId::new("alone"),
+            "Alone",
+            ardia_theme::ProfileColor::Plum,
+            0,
+        );
+        alone.share_top_apps = false;
+        alone.data_id = Some("default".into());
+        let alone = Arc::new(alone);
+        Arc::make_mut(&mut s.profiles).insert(alone.id.clone(), Arc::clone(&alone));
         let mut me = (*s.profiles[&ProfileId::default_profile()]).clone();
         me.share_top_apps = true;
         Arc::make_mut(&mut s.profiles).insert(me.id.clone(), Arc::new(me));
         Arc::make_mut(&mut s.profile_order).push(work.clone());
         assert!(top_apps_shared(&s, &ProfileId::default_profile(), &work));
+        assert!(!top_apps_shared(
+            &s,
+            &ProfileId::default_profile(),
+            &alone.id
+        ));
+        assert!(!top_apps_shared(&s, &work, &work));
         let prev = two_windows();
         assert!(sharing_changed(&s, &prev));
     }

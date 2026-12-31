@@ -93,7 +93,8 @@ impl Tx<'_> {
     fn is_as_remembered(&self, pin: &Tab, pane: &Tab, origin: &PaneOrigin) -> bool {
         let looks = |t: &Tab| {
             let name = (t.custom_title.clone(), t.custom_icon.clone());
-            let choices = (t.reopen_at_pinned_url, t.container_id.clone());
+            let account = (t.data_profile_id.clone(), t.container_id.clone());
+            let choices = (t.reopen_at_pinned_url, account);
             (name, t.tile_letters.clone(), choices)
         };
         let place = |o: &PaneOrigin| {

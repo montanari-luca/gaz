@@ -65,6 +65,12 @@ pub struct TabSnapshot {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
+        deserialize_with = "json::lenient_option"
+    )]
+    pub data_profile_id: Option<ProfileId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "json::option_millis"
     )]
     pub last_active_at: Option<Millis>,
@@ -109,6 +115,7 @@ impl Tab {
             reopen_at_pinned_url: self.reopen_at_pinned_url,
             profile_id: self.profile_id.clone(),
             container_id: self.container_id.clone(),
+            data_profile_id: self.data_profile_id.clone(),
             last_active_at: Some(self.last_active_at),
             extra: Fields::new(),
         }
@@ -132,6 +139,7 @@ impl Tab {
         self.reopen_at_pinned_url = snapshot.reopen_at_pinned_url;
         self.profile_id = snapshot.profile_id;
         self.container_id = snapshot.container_id;
+        self.data_profile_id = snapshot.data_profile_id;
         if let Some(last) = snapshot.last_active_at {
             self.last_active_at = last;
             self.restored_at = Some(now);

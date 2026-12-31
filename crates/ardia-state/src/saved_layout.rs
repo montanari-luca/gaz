@@ -24,6 +24,7 @@ pub struct LayoutTab {
     pub custom_title: Option<String>,
     pub favicon: Option<String>,
     pub profile: Option<ProfileId>,
+    pub page_profile: Option<ProfileId>,
     pub container: Option<ContainerId>,
     pub pin: Option<LayoutPin>,
     pub pinned_url: Option<String>,
@@ -179,6 +180,7 @@ impl SavedLayout {
                     custom_title: t.custom_title.clone(),
                     favicon: t.favicon.clone(),
                     profile: Some(t.profile_id.clone()),
+                    page_profile: t.data_profile_id.clone(),
                     container: t.container_id.clone(),
                     pin: t.pin.as_ref().map(|pin| match pin {
                         TabPin::Tile { .. } => LayoutPin::Tile,

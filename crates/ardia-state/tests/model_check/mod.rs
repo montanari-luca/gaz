@@ -9,6 +9,7 @@ mod lifecycle;
 mod panes;
 mod profiles;
 mod roundtrip;
+mod shared_accounts;
 mod split_panes;
 
 use super::common;
@@ -79,7 +80,7 @@ fn canonical(s: &BrowserState) -> String {
                 &t.url,
                 &t.pin,
                 &t.pin_key,
-                &t.container_id,
+                (&t.container_id, &t.data_profile_id),
                 &t.page,
                 t.live.peek,
                 &t.opener_id,
@@ -273,6 +274,7 @@ impl Search {
         };
         closed_pins::check(&n.s, &step, &s);
         split_panes::check(&n.s, &step, &s);
+        shared_accounts::check(&n.s, &step, &s);
         drop(guard);
         let key: Arc<str> = canonical(&s).into();
         let mut trace = n.trace.clone();

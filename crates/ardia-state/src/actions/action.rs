@@ -27,6 +27,7 @@ pub struct NewTab {
     pub require_profile: Option<ProfileId>,
     pub opens_split: bool,
     pub container: Option<ContainerId>,
+    pub data_profile: Option<ProfileId>,
     pub by_page: bool,
     pub source: NewTabSource,
 }

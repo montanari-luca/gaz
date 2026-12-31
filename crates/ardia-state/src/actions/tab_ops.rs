@@ -52,12 +52,20 @@ impl Tx<'_> {
             .opener
             .clone()
             .filter(|_| w.kind != WindowKind::LittleArdia);
-        let inherited_container = spec.container.clone().or_else(|| {
-            spec.opener
-                .as_ref()
-                .and_then(|opener| self.s.tabs.get(opener))
-                .filter(|opener| opener.profile_id == profile)
-                .and_then(|opener| opener.container_id.clone())
+        let from = spec
+            .opener
+            .as_ref()
+            .and_then(|opener| self.s.tabs.get(opener))
+            .filter(|opener| opener.profile_id == profile);
+        let own_container = self.owned_container(&profile, spec.container.clone());
+        let inherited_container = spec
+            .container
+            .clone()
+            .or_else(|| from.and_then(|opener| opener.container_id.clone()));
+        let opens_page = spec.url.is_some() || spec.by_page;
+        let inherited_owner = spec.data_profile.clone().or_else(|| {
+            from.filter(|_| opens_page && own_container.is_none())
+                .and_then(|opener| opener.data_profile_id.clone())
         });
         let mut tab = Tab::new(id.clone(), window.clone(), profile.clone(), "", self.now);
         tab.zoom = self.s.settings.page_zoom();
@@ -78,7 +86,9 @@ impl Tx<'_> {
             }
         }
         let container = inherited_container.or_else(|| tab.container_id.take());
-        tab.container_id = self.owned_container(&profile, container);
+        let owner = inherited_owner.or_else(|| tab.data_profile_id.take());
+        let owner = owner.as_ref().unwrap_or(&profile);
+        tab.set_page_place(self.s.page_place(&profile, owner, container));
         if spec.pin.is_some() {
             tab.pin = spec.pin;
         }

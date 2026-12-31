@@ -97,10 +97,10 @@ impl Tx<'_> {
         let opener = source.as_ref().and_then(|s| self.s.tabs.get(s));
         let profile = opener.map_or_else(|| w.profile_id.clone(), |t| t.profile_id.clone());
         let url = self.resolve_url(url, &profile);
-        let container = self.owned_container(&profile, opener.and_then(|t| t.container_id.clone()));
+        let place = opener.map(|t| self.s.page_place_in(&profile, t));
         let id = self.ids.tab();
         let mut tab = Tab::new(id.clone(), window.clone(), profile, url, self.now);
-        tab.container_id = container;
+        tab.set_page_place(place.unwrap_or_default());
         tab.zoom = self.s.settings.page_zoom();
         tab.live.peek = true;
         tab.opener_id = source.clone();

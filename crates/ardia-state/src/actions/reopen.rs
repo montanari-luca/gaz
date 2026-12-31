@@ -320,10 +320,14 @@ impl Tx<'_> {
                 .cloned()
                 .ok_or(ActionError::Invalid("Little Gaz has no page"))?;
             let snapshot = entry.tab.clone();
-            let container =
-                self.owned_container(&snapshot.profile_id, snapshot.container_id.clone());
+            let listed = self.s.tabs[&first].profile_id.clone();
+            let place = self.s.page_place(
+                &listed,
+                snapshot.page_profile(),
+                snapshot.container_id.clone(),
+            );
             if let Some(t) = self.tab_mut(&first) {
-                t.container_id = container;
+                t.set_page_place(place);
                 t.url = snapshot.url;
                 t.title = snapshot.title;
                 t.favicon = snapshot.favicon;

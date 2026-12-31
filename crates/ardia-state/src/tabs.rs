@@ -203,6 +203,12 @@ pub struct Tab {
         skip_serializing_if = "Option::is_none",
         deserialize_with = "json::lenient_option"
     )]
+    pub data_profile_id: Option<ProfileId>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "json::lenient_option"
+    )]
     pub engine: Option<PageEngine>,
     #[serde(
         default,
@@ -318,6 +324,7 @@ impl Tab {
             profile_id,
             profile_generation,
             container_id,
+            data_profile_id,
             url,
             title: _,
             favicon: _,
@@ -356,6 +363,7 @@ impl Tab {
             && *profile_id == other.profile_id
             && *profile_generation == other.profile_generation
             && *container_id == other.container_id
+            && *data_profile_id == other.data_profile_id
             && *pin == other.pin
             && zoom.to_bits() == other.zoom.to_bits()
             && *custom_title == other.custom_title
@@ -415,6 +423,7 @@ impl Tab {
             live_item: None,
             pin_key: None,
             container_id: None,
+            data_profile_id: None,
             engine: None,
             chrome_opened: false,
             opening_link: Default::default(),
@@ -440,6 +449,7 @@ impl Tab {
         if self.profile_id != profile {
             self.profile_id = profile;
             self.container_id = None;
+            self.data_profile_id = None;
             self.live.new_tab_home = None;
             self.profile_generation += 1;
         }

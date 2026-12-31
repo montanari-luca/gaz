@@ -31,6 +31,7 @@ impl Tab {
             live_item,
             pin_key,
             container_id,
+            data_profile_id,
             engine,
             chrome_opened,
             created_at,
@@ -65,6 +66,7 @@ impl Tab {
             && *live_item == other.live_item
             && *pin_key == other.pin_key
             && *container_id == other.container_id
+            && *data_profile_id == other.data_profile_id
             && *engine == other.engine
             && *chrome_opened == other.chrome_opened
             && *created_at == other.created_at
@@ -108,6 +110,7 @@ fn perturb(tab: &mut Tab, field: u8, value: i64) {
         25 => tab.live.unread_count = value as u32,
         26 => tab.opening_link = crate::duplicate_tabs::OpeningLink::QueryAdded([0; 16]),
         27 => tab.went_home_at = Some(value),
+        28 => tab.data_profile_id = Some(ProfileId::new("q")),
         _ => {}
     }
 }
@@ -158,7 +161,7 @@ mod tests {
             0x7ff8_0000_0000_0000,
             0x7fc0_0000,
         ];
-        for field in 0..=27 {
+        for field in 0..=28 {
             for value in values {
                 for stamp in [0, 1, i64::MAX] {
                     check_eq_ignoring_last_active(field, value, stamp);

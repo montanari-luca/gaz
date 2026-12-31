@@ -21,13 +21,13 @@ const ORIENTATION: &str = "\"horizontal\" | \"vertical\"";
 
 pub fn layout_type() -> String {
     format!(
-        "{{ windowId: string; profile: string; tabs: Array<{{ id: string; url: string; title: string; customTitle: string | null; container: string | null; favicon: string | null; pinKind: \"tile\" | \"row\" | null; homeUrl: string | null; pinKey: string | null; profile: string; active: boolean; muted: boolean; groupId: string | null; folderId: string | null }}>; groups: Array<{{ id: string; title: string; color: {COLOR} | null; icon: string | null; collapsed: boolean; pinned: boolean; parentId: string | null }}>; folders: Array<{{ id: string; name: string }}>; splits: Array<{{ id: string; orientation: {ORIENTATION}; slots: Array<{{ tabId: string; size: number }} | {{ stack: [string, string]; size: number; stackSizes: [number, number] }}> }}> }}"
+        "{{ windowId: string; profile: string; tabs: Array<{{ id: string; url: string; title: string; customTitle: string | null; container: string | null; favicon: string | null; pinKind: \"tile\" | \"row\" | null; homeUrl: string | null; pinKey: string | null; profile: string; pageProfile: string | null; active: boolean; muted: boolean; groupId: string | null; folderId: string | null }}>; groups: Array<{{ id: string; title: string; color: {COLOR} | null; icon: string | null; collapsed: boolean; pinned: boolean; parentId: string | null }}>; folders: Array<{{ id: string; name: string }}>; splits: Array<{{ id: string; orientation: {ORIENTATION}; slots: Array<{{ tabId: string; size: number }} | {{ stack: [string, string]; size: number; stackSizes: [number, number] }}> }}> }}"
     )
 }
 
 pub fn restore_type() -> String {
     format!(
-        "{{ windowId?: string; profile?: string; closeOthers?: boolean; tabs: Array<{{ id?: string; url: string; title?: string; customTitle?: string | null; container?: string | null; favicon?: string | null; pin?: \"tile\" | \"row\" | boolean; pinKind?: \"tile\" | \"row\" | null; homeUrl?: string | null; pinKey?: string | null; profile?: string; active?: boolean; muted?: boolean; groupId?: string | null; folderId?: string | null }}>; groups?: Array<{{ id: string; title?: string; color?: {COLOR} | null; icon?: string | null; collapsed?: boolean; pinned?: boolean; parentId?: string | null }}>; folders?: Array<{{ id: string; name?: string }}>; splits?: Array<{{ id?: string; orientation?: {ORIENTATION}; slots: Array<{{ tabId: string; size?: number }} | {{ stack: [string, string]; size?: number; stackSizes?: [number, number] }}> }}> }}"
+        "{{ windowId?: string; profile?: string; closeOthers?: boolean; tabs: Array<{{ id?: string; url: string; title?: string; customTitle?: string | null; container?: string | null; favicon?: string | null; pin?: \"tile\" | \"row\" | boolean; pinKind?: \"tile\" | \"row\" | null; homeUrl?: string | null; pinKey?: string | null; profile?: string; pageProfile?: string | null; active?: boolean; muted?: boolean; groupId?: string | null; folderId?: string | null }}>; groups?: Array<{{ id: string; title?: string; color?: {COLOR} | null; icon?: string | null; collapsed?: boolean; pinned?: boolean; parentId?: string | null }}>; folders?: Array<{{ id: string; name?: string }}>; splits?: Array<{{ id?: string; orientation?: {ORIENTATION}; slots: Array<{{ tabId: string; size?: number }} | {{ stack: [string, string]; size?: number; stackSizes?: [number, number] }}> }}> }}"
     )
 }
 
@@ -69,6 +69,7 @@ pub fn layout_json(layout: &SavedLayout) -> Value {
             "homeUrl": t.pinned_url,
             "pinKey": t.pin_key,
             "profile": t.profile.as_ref().map(ToString::to_string),
+            "pageProfile": t.page_profile.as_ref().map(ToString::to_string),
             "active": layout.active == Some(i),
             "muted": t.muted,
             "groupId": t.group.map(group_id),
@@ -324,6 +325,9 @@ pub fn parse_restore(
             ),
             favicon: text(fields, "favicon").and_then(safe_favicon),
             profile: checked_profile(text(fields, "profile")).map_err(|e| format!("{at}: {e}"))?,
+            page_profile: text(fields, "pageProfile")
+                .filter(|id| id.len() <= MAX_LAYOUT_ID_BYTES)
+                .map(ProfileId::new),
             pin: pin_of(fields),
             pinned_url,
             muted: flag(fields, "muted"),

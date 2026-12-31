@@ -1,6 +1,6 @@
 use super::pin_mirror::{
-    GroupSpec, Item, Section, TileReentry, is_top_app_item, section_of, tiles_sig, top_app_items,
-    union, with_tile_changes,
+    GroupSpec, Item, Section, TileReentry, is_top_app_item, look_sig, section_of, tiles_sig,
+    top_app_items, union, with_tile_changes,
 };
 use super::*;
 use crate::closed::{ParkedPins, ParkedTab};
@@ -21,27 +21,11 @@ struct Member {
 }
 
 pub(crate) fn top_app_circles(s: &BrowserState) -> Vec<Vec<ProfileId>> {
-    let mut groups: Vec<(String, Vec<ProfileId>)> = Vec::new();
-    for id in s.profile_order.iter() {
-        let Some(p) = s.profiles.get(id) else {
-            continue;
-        };
-        let data = p.data_id.clone().unwrap_or_else(|| p.id.to_string());
-        let at = match groups.iter().position(|(d, _)| *d == data) {
-            Some(at) => at,
-            None => {
-                groups.push((data, Vec::new()));
-                groups.len() - 1
-            }
-        };
-        if p.share_top_apps {
-            groups[at].1.push(p.id.clone());
-        }
-    }
-    groups
-        .into_iter()
-        .map(|(_, ids)| ids)
+    let shares = |id: &&ProfileId| s.profiles.get(*id).is_some_and(|p| p.share_top_apps);
+    let circle: Vec<ProfileId> = s.profile_order.iter().filter(shares).cloned().collect();
+    Some(circle)
         .filter(|ids| ids.len() > 1)
+        .into_iter()
         .collect()
 }
 
@@ -57,8 +41,16 @@ pub(crate) fn circles_key(s: &BrowserState) -> String {
     keys.join("|")
 }
 
-fn top_app_sig(x: &Section) -> String {
-    tiles_sig(&top_app_items(x))
+fn shared_sig(s: &BrowserState, items: &[Item]) -> String {
+    let account = |t: &Tab| {
+        let container = t.container_id.as_ref().map_or("", |c| c.as_str());
+        format!("{}\u{1}{container}", s.data_key(t.page_profile()))
+    };
+    items
+        .iter()
+        .map(|i| format!("{}\u{1}{}", look_sig(&i.tab), account(&i.tab)))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub(super) fn is_parked_tile(p: &ParkedTab) -> bool {
@@ -84,6 +76,8 @@ fn parked_tile_tab(p: &ParkedTab, profile: &ProfileId) -> Tab {
     tab.reopen_at_pinned_url = snap.reopen_at_pinned_url;
     tab.pinned_url = crate::tabs::pins::pin_home_address(snap.pinned_url.as_deref(), &snap.url);
     tab.pin_key = Some(p.id.clone());
+    tab.data_profile_id = snap.data_profile_id.clone();
+    tab.container_id = snap.container_id.clone();
     tab
 }
 
@@ -128,7 +122,12 @@ fn shown_anywhere(s: &BrowserState, profile: &ProfileId) -> bool {
         .any(|w| w.kind == WindowKind::Main && profiles_of(s, w).contains(profile))
 }
 
-fn parked_entries(old: &[ParkedTab], tiles: &[Item], profile: &ProfileId) -> Vec<ParkedTab> {
+fn parked_entries(
+    s: &BrowserState,
+    old: &[ParkedTab],
+    tiles: &[Item],
+    profile: &ProfileId,
+) -> Vec<ParkedTab> {
     tiles
         .iter()
         .map(|item| {
@@ -136,6 +135,7 @@ fn parked_entries(old: &[ParkedTab], tiles: &[Item], profile: &ProfileId) -> Vec
             let id = tab.pin_key().to_owned();
             let home = super::pin_mirror::pin_home(tab).to_owned();
             let was = old.iter().find(|p| p.id == id && is_parked_tile(p));
+            let place = s.page_place_in(profile, tab);
             match was {
                 Some(was)
                     if crate::tabs::pins::pin_home_address(
@@ -153,12 +153,17 @@ fn parked_entries(old: &[ParkedTab], tiles: &[Item], profile: &ProfileId) -> Vec
                     kept.snapshot.reopen_at_pinned_url = tab.reopen_at_pinned_url;
                     kept.snapshot.pinned_url = tab.pinned_url.clone();
                     kept.snapshot.pinned_favicon = tab.pinned_favicon.clone();
+                    if !kept.snapshot.is_at(&place) {
+                        kept.snapshot.set_page_place(place);
+                        kept.restore_from = None;
+                    }
                     kept
                 }
                 _ => {
                     let mut snapshot = tab.snapshot();
                     snapshot.url = home;
                     snapshot.profile_id = profile.clone();
+                    snapshot.set_page_place(place);
                     ParkedTab {
                         snapshot,
                         id,
@@ -249,7 +254,7 @@ impl Tx<'_> {
                 groups: Vec::new(),
                 splits: None,
             });
-        let entries = parked_entries(&park.tabs, tiles, profile);
+        let entries = parked_entries(self.s, &park.tabs, tiles, profile);
         let ids: HashSet<String> = entries.iter().map(|p| p.id.clone()).collect();
         let rest: Vec<ParkedTab> = park
             .tabs
@@ -366,7 +371,8 @@ impl Tx<'_> {
                 None => parked_section(s, &m.profile),
             };
             let sections: Vec<Section> = members.iter().map(|m| section_now(self.s, m)).collect();
-            let sigs: Vec<String> = sections.iter().map(top_app_sig).collect();
+            let sig = |tiles: &[Item]| shared_sig(self.s, tiles);
+            let sigs: Vec<String> = sections.iter().map(|x| sig(&top_app_items(x))).collect();
             if sigs.iter().all(|s| *s == sigs[0]) {
                 continue;
             }
@@ -451,7 +457,7 @@ impl Tx<'_> {
                         splits: None,
                     })
                     .collect();
-                top_app_items(&union(&parts, true))
+                top_app_items(&union(&parts, Some(self.s)))
             };
             for (i, member) in members.iter().enumerate() {
                 if Some(i) == source || !receives(i) {
@@ -480,7 +486,7 @@ impl Tx<'_> {
                         .cloned()
                         .collect()
                 };
-                if tiles_sig(&tiles) == sigs[i] {
+                if shared_sig(self.s, &tiles) == sigs[i] {
                     continue;
                 }
                 let Some(window) = member.window.clone() else {
@@ -499,10 +505,7 @@ impl Tx<'_> {
                     .filter(|x| !is_top_app_item(x))
                     .cloned()
                     .chain(tiles.into_iter().map(|t| Item {
-                        tab: Arc::new(Tab {
-                            profile_id: member.profile.clone(),
-                            ..(*t.tab).clone()
-                        }),
+                        tab: Arc::new(self.s.listed_in(&member.profile, &t.tab)),
                         group: None,
                     }))
                     .collect();

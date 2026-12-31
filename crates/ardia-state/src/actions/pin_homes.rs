@@ -120,6 +120,7 @@ impl BrowserState {
                     p.id == holder.pin_key()
                         && super::top_app_mirror::is_parked_tile(p)
                         && p.snapshot.container_id == holder.container_id
+                        && self.same_data(p.snapshot.page_profile(), holder.page_profile())
                         && p.snapshot.pinned_url == holder.pinned_url
                         && needs_icon(&p.snapshot.pinned_favicon)
                 })?;
@@ -133,7 +134,7 @@ impl BrowserState {
                 copy.page.is_asleep()
                     && crate::pin_share::is_top_app(copy)
                     && copy.pin_key() == holder.pin_key()
-                    && copy.container_id == holder.container_id
+                    && self.same_account(copy, holder)
                     && copy.pinned_url == holder.pinned_url
                     && needs_icon(&copy.pinned_favicon)
                     && !copy.profile_id.is_incognito()
@@ -265,6 +266,7 @@ impl Tx<'_> {
                 url: Some(home.to_owned()),
                 profile: Some(source.profile_id.clone()),
                 container: source.container_id.clone(),
+                data_profile: source.data_profile_id.clone(),
                 background: true,
                 index: Some(self.arrival_index(&window, &source.profile_id)),
                 ..Default::default()

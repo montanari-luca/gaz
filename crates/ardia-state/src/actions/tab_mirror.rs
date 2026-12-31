@@ -134,6 +134,7 @@ fn list_may_differ(s: &BrowserState, prev: &BrowserState) -> bool {
                 || a.custom_icon != b.custom_icon
                 || a.tile_letters != b.tile_letters
                 || a.container_id != b.container_id
+                || a.data_profile_id != b.data_profile_id
                 || a.live_item != b.live_item
                 || crate::pin_share::holder_of_page(Some(a))
                     != crate::pin_share::holder_of_page(Some(b))
@@ -172,7 +173,7 @@ fn by_profile(s: &BrowserState) -> IndexMap<ProfileId, Vec<WindowId>> {
 impl Tx<'_> {
     fn list_copy(&mut self, src: &Tab, window: &WindowId, profile: &ProfileId) -> TabId {
         let id = self.ids.tab();
-        let container = self.owned_container(profile, src.container_id.clone());
+        let place = self.s.page_place_in(profile, src);
         let mut t = Tab::new(
             id.clone(),
             window.clone(),
@@ -180,7 +181,7 @@ impl Tx<'_> {
             src.url.clone(),
             self.now,
         );
-        t.container_id = container;
+        t.set_page_place(place);
         t.zoom = self.s.settings.page_zoom();
         t.title = src.title.clone();
         t.favicon = src.favicon.clone();
@@ -512,9 +513,9 @@ impl Tx<'_> {
                 None => self.list_copy(src, window, profile),
                 Some(t) => {
                     let follows = !has_own_or_shared_page(&t);
-                    let container = self.owned_container(&t.profile_id, src.container_id.clone());
+                    let place = self.s.page_place_in(&t.profile_id, src);
                     let differs = key_field(t.id.as_str(), &key) != t.pin_key
-                        || t.container_id != container
+                        || !t.is_at(&place)
                         || t.custom_title != src.custom_title
                         || t.custom_icon != src.custom_icon
                         || t.tile_letters != src.tile_letters
@@ -524,7 +525,7 @@ impl Tx<'_> {
                                 || t.favicon != src.favicon));
                     if differs {
                         let _ = self.edit_tab(&t.id, Topics::TABS, false, |e| {
-                            e.container_id = container;
+                            e.set_page_place(place);
                             e.pin_key = key_field(e.id.as_str(), &key);
                             e.custom_title = src.custom_title.clone();
                             e.custom_icon = src.custom_icon.clone();
@@ -793,7 +794,7 @@ impl Tx<'_> {
                     }
                     let parts: Vec<Section> =
                         ordered.iter().map(|i| sections[*i].1.clone()).collect();
-                    union(&parts, false)
+                    union(&parts, None)
                 }
             };
             let want = source.map(|i| sigs[i].clone());

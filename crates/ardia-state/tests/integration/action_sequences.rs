@@ -1,3 +1,4 @@
+use crate::common::accounts::pages_with_another_account;
 use crate::common::{
     T0, World, check_invariants, lost_for_good, pages_taken_from_the_front, reloaded,
 };
@@ -1467,16 +1468,18 @@ fn only_two_loose_panes_can_border_a_whole_group_in_separate_splits() {
     assert!(!impossible(&unsplit));
 }
 
-fn sharing_top_apps(profiles: usize) -> World {
+fn sharing_top_apps(profiles: usize, same_data: bool) -> World {
     let mut w = World::new();
     let home = w.default_profile();
     let mut all = vec![home.clone()];
     for n in 1..profiles {
         let profile = w.create_profile(&format!("Shared {n}"));
-        w.act(Action::ShareProfileData {
-            profile: profile.clone(),
-            with: home.clone(),
-        });
+        if same_data {
+            w.act(Action::ShareProfileData {
+                profile: profile.clone(),
+                with: home.clone(),
+            });
+        }
         all.push(profile);
     }
     for profile in all {
@@ -1559,17 +1562,30 @@ fn missing_top_apps(s: &BrowserState) -> BTreeSet<(ProfileId, String)> {
 
 #[test]
 fn shared_top_apps_stay_when_a_tab_arrives_or_one_moves_to_another_profile() {
+    keeps_shared_top_apps(true);
+}
+
+#[test]
+fn top_apps_shared_between_accounts_stay_and_keep_their_account() {
+    keeps_shared_top_apps(false);
+}
+
+fn keeps_shared_top_apps(same_data: bool) {
     let mut runner = TestRunner::deterministic();
     let step = (op(), any::<u8>(), any::<u8>(), 0u8..10);
     let sequences = proptest::collection::vec(step, 1..60);
     let mut checked = 0;
     for n in 0..600 {
         let steps = sequences.new_tree(&mut runner).expect("steps").current();
-        let mut w = sharing_top_apps(2 + n % 2);
+        let mut w = sharing_top_apps(2 + n % 2, same_data);
         let away = w.create_profile("Away");
         for (op, window, profile, kind) in &steps {
             if let Some(action) = action(&w.state, op) {
-                let _ = w.try_act(action);
+                let before = w.state.clone();
+                if w.try_act(action.clone()).is_ok() {
+                    let changed = pages_with_another_account(&before, &action, &w.state);
+                    assert!(changed.is_empty(), "sequence {n}: {action:?} {changed:?}");
+                }
             }
             let p = pools(&w.state);
             let mut main = p.windows;
@@ -1654,6 +1670,8 @@ fn shared_top_apps_stay_when_a_tab_arrives_or_one_moves_to_another_profile() {
                 continue;
             }
             check_invariants(&w.state);
+            let changed = pages_with_another_account(&before, &action, &w.state);
+            assert!(changed.is_empty(), "sequence {n}: {action:?} {changed:?}");
             checked += 1;
             if drops {
                 continue;

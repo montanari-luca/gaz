@@ -1,5 +1,5 @@
 use super::*;
-use crate::omnibox::url::same_page;
+use crate::actions::pin_mirror::same_home;
 
 pub(super) fn top_app(
     prev: &BrowserState,
@@ -29,7 +29,6 @@ fn had_top_app(prev: &BrowserState, profile: &ProfileId, tile: &Tab) -> bool {
     let aside = aside.items.iter().map(|item| &item.tab);
     let shown = prev.tabs.values().filter(|t| t.profile_id == *profile);
     let shown = shown.filter(|t| crate::pin_share::is_top_app(t));
-    let same =
-        |t: &Arc<Tab>| t.pin_key() == tile.pin_key() || same_page(t.pin_home(), tile.pin_home());
+    let same = |t: &Arc<Tab>| t.pin_key() == tile.pin_key() || same_home(prev, t, tile);
     shown.chain(aside).any(same)
 }

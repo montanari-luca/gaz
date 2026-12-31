@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod accounts;
+
 use ardia_state::actions::{Action, ActionError, NewTab, Outcome, same_address};
 use ardia_state::ids::{IdGen, ProfileId, TabId, WindowId};
 use ardia_state::model::{Millis, PageKind, TabPin};
@@ -555,6 +557,7 @@ fn check_keys(state: &BrowserState) {
 
 pub fn check_invariants(state: &BrowserState) {
     check_keys(state);
+    accounts::check_accounts(state);
     let mut placed: HashSet<&TabId> = HashSet::new();
     for (id, w) in state.windows.iter() {
         assert_eq!(&w.id, id);

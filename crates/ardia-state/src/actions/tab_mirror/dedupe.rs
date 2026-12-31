@@ -136,7 +136,7 @@ impl Tx<'_> {
                     out.received.insert(list.clone());
                 }
                 out.changed.insert(list);
-                let spec = union(std::slice::from_ref(&x), false);
+                let spec = union(std::slice::from_ref(&x), None);
                 self.conform_list(id, profile, &spec, Leaving::KeepPages, None);
             }
         }

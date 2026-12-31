@@ -40,6 +40,7 @@ mod left_histories;
 mod library;
 mod move_tabs;
 mod new_tab_command;
+mod page_owners;
 mod peek;
 mod pin_homes;
 mod pin_keys;
@@ -82,6 +83,7 @@ pub use pin_homes::{
 };
 use shown_counts::shown_change_counts;
 use top_app_mirror::WindowRestore;
+pub(crate) use top_app_mirror::circles_key;
 pub(crate) use window_ops::{HistoryPageLookup, parked_tab_snapshot_with};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -1124,6 +1126,7 @@ impl BrowserState {
         tx.settle_groups();
         tx.settle_windows();
         tx.window_restore = restore;
+        tx.settle_page_owners(prev);
         tx.settle_pins(prev, moved);
         tx.pages_into_splits(prev);
         tx.mirror_tabs(prev);
