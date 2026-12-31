@@ -88,3 +88,25 @@ fn a_tab_undo_brings_back_leaves_little_ardias_pin_its_key() {
     assert_eq!(w.state.tabs[&page].url, MAIL, "undo brings the tab back");
     assert_eq!(copies(&w, &little, &home, &mail).len(), 1);
 }
+
+#[test]
+fn a_top_app_moved_to_a_sharing_profile_in_little_ardia_keeps_its_account() {
+    let mut w = World::new();
+    let home = w.default_profile();
+    let work = w.create_profile("Work");
+    let main = w.open();
+    let mail = pinned(&mut w, &main, MAIL, TabPin::TILE);
+    let little = open_as(&mut w, WindowKind::LittleArdia, None);
+    let tile = copies(&w, &main, &home, &mail)[0].clone();
+    move_behind(&mut w, &tile, &little);
+    let tile = copies(&w, &little, &home, &mail)[0].clone();
+    w.act(Action::MoveTabsToProfile {
+        tabs: vec![tile],
+        profile: work.clone(),
+        before: None,
+        background: false,
+    });
+    check_invariants(&w.state);
+    let moved = copies(&w, &little, &work, &mail)[0].clone();
+    assert_eq!(w.state.tabs[&moved].page_profile(), &home);
+}

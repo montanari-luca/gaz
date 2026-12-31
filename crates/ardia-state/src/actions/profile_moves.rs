@@ -97,7 +97,12 @@ impl Tx<'_> {
             .unwrap_or_else(|| self.arrival_index(&w, profile));
         let mut moved = (*tab).clone();
         moved.move_to_profile(profile.clone());
-        let same_data = self.s.engine_profile_of(&tab) == self.s.engine_profile(profile);
+        if crate::pin_share::is_top_app(&tab)
+            && crate::pin_share::top_apps_shared(self.s, &tab.profile_id, profile)
+        {
+            moved.set_page_place(self.s.page_place_in(profile, &tab));
+        }
+        let same_data = self.s.engine_profile_of(&tab) == self.s.engine_profile_of(&moved);
         let keeps = same_data && tab.page.pending_restore().is_some();
         let saved = tab.page.wake.clone().filter(|_| keeps);
         moved.page = if tab.page.has_page() && !tab.url.is_empty() {

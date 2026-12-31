@@ -204,3 +204,26 @@ fn a_tab_undo_brings_back_shares_no_key_with_a_pin() {
         keeps_the_state_consistent(&ops).unwrap();
     }
 }
+
+#[test]
+fn a_top_app_moved_out_of_little_ardia_to_a_sharing_profile_keeps_its_account() {
+    use Op::*;
+    for ops in [
+        vec![
+            CreateProfile,
+            DropTabsInProfile(vec![0], 72, None, Lane::Tile),
+            OpenWindow(2, false),
+            MoveBehind(30, 49, None),
+            MoveTabsToProfile(vec![72], 1, None, false),
+        ],
+        vec![
+            CreateProfile,
+            OpenWindow(2, false),
+            Pin(110, 1),
+            Move(104, 61, 0),
+            MoveTabsToProfile(vec![216], 103, None, false),
+        ],
+    ] {
+        keeps_the_state_consistent(&ops).unwrap();
+    }
+}
