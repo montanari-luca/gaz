@@ -6,7 +6,11 @@ use super::*;
 use crate::closed::{ParkedPins, ParkedTab};
 
 mod brought;
+mod edits;
+mod freed;
 mod set_aside;
+
+use edits::Edit;
 
 #[derive(Clone, Copy)]
 pub(super) enum WindowRestore {
@@ -397,29 +401,19 @@ impl Tx<'_> {
                 .enumerate()
                 .filter_map(|(i, section)| section.as_ref().map(|_| i))
                 .collect();
-            let mut edits = old.iter().copied().filter_map(|i| {
+            let edits = old.iter().filter_map(|&i| {
                 let before = top_app_items(previous[i].as_ref()?);
-                let after = top_app_items(&section_now(authored, &members[i]));
-                (tiles_sig(&before) != tiles_sig(&after)).then_some((i, before, after))
+                Edit::of(
+                    i,
+                    before,
+                    top_app_items(&section_now(authored, &members[i])),
+                )
             });
             let restoring = self.window_restore.is_some();
-            let brought = || brought::top_app(prev, &sections, &members, &previous);
-            let edit = if turned_on {
-                None
-            } else {
-                edits
-                    .clone()
-                    .find(|(_, before, after)| {
-                        let present: HashSet<_> =
-                            after.iter().map(|item| item.tab.pin_key()).collect();
-                        before
-                            .iter()
-                            .any(|item| !present.contains(item.tab.pin_key()))
-                    })
-                    .or_else(|| edits.next())
-                    .or_else(|| brought().filter(|_| !restoring))
-            };
-            let source = edit.as_ref().map(|(i, _, _)| *i);
+            let brought = brought::top_app(prev, &sections, &members, &previous);
+            let brought = brought.filter(|_| !restoring);
+            let edit = Edit::join(edits.chain(brought).filter(|_| !turned_on).collect());
+            let source = edit.as_ref().and_then(|edit| edit.from);
             let in_restored_window = |m: &Member| {
                 m.window
                     .as_ref()
@@ -431,7 +425,7 @@ impl Tx<'_> {
                         && members.iter().any(in_restored_window))
             });
             let receives = |i: usize| {
-                source.is_some()
+                edit.is_some()
                     || turned_on
                     || match restore {
                         Some(WindowRestore::Session) => {
@@ -441,7 +435,7 @@ impl Tx<'_> {
                         None => !old.is_empty() && !old.contains(&i),
                     }
             };
-            let merged_items: Vec<Item> = if source.is_some() {
+            let merged_items: Vec<Item> = if edit.is_some() {
                 Vec::new()
             } else {
                 let picked: Vec<usize> = if old.is_empty() {
@@ -461,10 +455,14 @@ impl Tx<'_> {
                     .collect();
                 top_app_items(&union(&parts, Some(self.s)))
             };
+            let kept: Vec<Vec<Item>> = sections
+                .iter()
+                .map(|x| top_app_items(x).into_iter())
+                .map(|tiles| tiles.filter(|t| !edit.as_ref().is_some_and(|e| e.drops(t))))
+                .map(Iterator::collect)
+                .collect();
             for (i, member) in members.iter().enumerate() {
-                if Some(i) == source || !receives(i) {
-                    continue;
-                }
+                let takes_part = Some(i) != source && receives(i);
                 let mut blocked: HashSet<String> = sections[i]
                     .items
                     .iter()
@@ -478,8 +476,14 @@ impl Tx<'_> {
                         blocked.insert(e.id.clone());
                     }
                 }
+                let freed = freed::keys(prev, member, previous[i].as_ref(), &blocked);
+                if !takes_part && freed.is_empty() {
+                    continue;
+                }
                 let own = top_app_items(&sections[i]);
-                let tiles: Vec<Item> = if let Some((_, before, after)) = &edit {
+                let tiles: Vec<Item> = if !takes_part {
+                    own.clone()
+                } else if let Some(Edit { before, after, .. }) = &edit {
                     with_tile_changes(&own, before, after, &blocked, TileReentry::KeepDetails)
                 } else {
                     merged_items
@@ -488,6 +492,7 @@ impl Tx<'_> {
                         .cloned()
                         .collect()
                 };
+                let tiles = freed::filled(tiles, &freed, &kept);
                 if shared_sig(self.s, &tiles) == sigs[i] {
                     continue;
                 }

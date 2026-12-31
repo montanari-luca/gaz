@@ -6,11 +6,13 @@ pub(super) fn top_app(
     sections: &[Section],
     members: &[Member],
     previous: &[Option<Section>],
-) -> Option<(usize, Vec<Item>, Vec<Item>)> {
+) -> Option<Edit> {
     let had = |item: &&Item| {
+        let was = prev.tabs.get(&item.tab.id);
+        let is_pinned_now = was.is_some_and(|was| !crate::pin_share::is_top_app(was));
         members
             .iter()
-            .any(|m| had_top_app(prev, &m.profile, &item.tab))
+            .any(|m| had_top_app(prev, &m.profile, &item.tab, is_pinned_now))
     };
     let mut newcomers = members
         .iter()
@@ -20,15 +22,20 @@ pub(super) fn top_app(
         member.window.as_ref()?;
         let after = top_app_items(&sections[i]);
         let known: Vec<Item> = after.iter().filter(had).cloned().collect();
-        (known.len() < after.len()).then_some((i, known, after))
+        (known.len() < after.len()).then_some(Edit {
+            from: Some(i),
+            before: known,
+            after,
+        })
     })
 }
 
-fn had_top_app(prev: &BrowserState, profile: &ProfileId, tile: &Tab) -> bool {
+fn had_top_app(prev: &BrowserState, profile: &ProfileId, tile: &Tab, by_key: bool) -> bool {
     let aside = parked_section(prev, profile);
     let aside = aside.items.iter().map(|item| &item.tab);
     let shown = prev.tabs.values().filter(|t| t.profile_id == *profile);
     let shown = shown.filter(|t| crate::pin_share::is_top_app(t));
-    let same = |t: &Arc<Tab>| t.pin_key() == tile.pin_key() || same_home(prev, t, tile);
+    let same =
+        |t: &Arc<Tab>| t.pin_key() == tile.pin_key() || (!by_key && same_home(prev, t, tile));
     shown.chain(aside).any(same)
 }
