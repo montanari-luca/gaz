@@ -10,6 +10,7 @@ struct OnboardingStage: View {
   @GestureState private var drag: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.screenSpace) private var screenSpace
 
   init(model: AppModel, settings: any OnboardingSettings, haptics: Haptics?) {
     self.model = model
@@ -22,6 +23,7 @@ struct OnboardingStage: View {
     ZStack {
       ForEach(layers) { layer in
         OnboardingStepView(step: layer.step, isLive: !layer.isLeaving)
+          .frame(maxWidth: screenSpace.isTablet ? OnboardingLayout.tabletPage.width : .infinity, maxHeight: screenSpace.isTablet ? OnboardingLayout.tabletPage.height : .infinity)
           .offset(x: layer.exitOffset)
           .opacity(layer.isLeaving ? 0 : 1)
           .allowsHitTesting(!layer.isLeaving)

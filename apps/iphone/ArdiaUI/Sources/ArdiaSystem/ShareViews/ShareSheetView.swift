@@ -154,13 +154,13 @@
               Button(space.name) { model.addToPhone(space) }
             }
           } label: {
-            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: "iphone") }
+            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: ThisDevice.symbol) }
           }
         } else {
           Button {
             model.addToPhone(model.phoneSpaces.first)
           } label: {
-            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: "iphone") }
+            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: ThisDevice.symbol) }
           }
         }
         Button {

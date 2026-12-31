@@ -7,7 +7,7 @@ struct AllSetStep: View {
   @Environment(OnboardingController.self) private var controller
 
   var body: some View {
-    let tips = AllSetTips.tips(archive: controller.settings.archiveInterval)
+    let tips = AllSetTips.tips(archive: controller.settings.archiveInterval, onPad: ThisDevice.isPad)
     OnboardingPage(title: Text("You’re all set!"), subtitle: "Happy browsing.", isLive: isLive) {
       OnboardingCard {
         ForEach(tips, id: \.self) { tip in

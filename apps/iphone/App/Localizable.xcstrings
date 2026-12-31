@@ -1,0 +1,1370 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ changed on this iPhone. Type your password to turn it back on." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ changed on this iPad. Type your password to turn it back on."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ changed on this iPhone. Type your password to turn it back on."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add to iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add to iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add to iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Another App on This iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Another App on This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Another App on This iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Answers are written on this iPhone by Apple Intelligence. Without it, Browse for Me quotes key lines from the pages, or uses your ChatGPT Plus or Pro plan." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Answers are written on this iPad by Apple Intelligence. Without it, Browse for Me quotes key lines from the pages, or uses your ChatGPT Plus or Pro plan."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Answers are written on this iPhone by Apple Intelligence. Without it, Browse for Me quotes key lines from the pages, or uses your ChatGPT Plus or Pro plan."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Answers come from your ChatGPT plan. When it can’t answer, Apple Intelligence writes them on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Answers come from your ChatGPT plan. When it can’t answer, Apple Intelligence writes them on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Answers come from your ChatGPT plan. When it can’t answer, Apple Intelligence writes them on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Apple Intelligence is still downloading to this iPhone. Browse again when it’s ready." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence is still downloading to this iPad. Browse again when it’s ready."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence is still downloading to this iPhone. Browse again when it’s ready."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Apple Intelligence stopped before it finished, so this summary is incomplete. Nothing left the phone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence stopped before it finished, so this summary is incomplete. Nothing left the iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence stopped before it finished, so this summary is incomplete. Nothing left the phone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Browse for Me goes back to answering with Apple Intelligence on this iPhone, where it’s available." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Browse for Me goes back to answering with Apple Intelligence on this iPad, where it’s available."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Browse for Me goes back to answering with Apple Intelligence on this iPhone, where it’s available."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Can’t Scan on This iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can’t Scan on This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can’t Scan on This iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ChatGPT couldn’t answer, so Apple Intelligence wrote this on your iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ChatGPT couldn’t answer, so Apple Intelligence wrote this on your iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ChatGPT couldn’t answer, so Apple Intelligence wrote this on your iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Check that your computer shows this number next to this iPhone’s name, then choose Approve there." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check that your computer shows this number next to this iPad’s name, then choose Approve there."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check that your computer shows this number next to this iPhone’s name, then choose Approve there."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Continue with ChatGPT to use Browse for Me on this iPhone. It takes ChatGPT Plus or Pro." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continue with ChatGPT to use Browse for Me on this iPad. It takes ChatGPT Plus or Pro."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Continue with ChatGPT to use Browse for Me on this iPhone. It takes ChatGPT Plus or Pro."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Gaz in ChatGPT’s settings." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Disconnected on this iPad, but OpenAI didn’t confirm it. You can also remove Gaz in ChatGPT’s settings."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Gaz in ChatGPT’s settings."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Each device uses its own clock. If Gaz isn’t open on this iPhone then, a notification opens the page. A computer that’s asleep opens it when you’re back, up to 24 hours later." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Each device uses its own clock. If Gaz isn’t open on this iPad then, a notification opens the page. A computer that’s asleep opens it when you’re back, up to 24 hours later."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Each device uses its own clock. If Gaz isn’t open on this iPhone then, a notification opens the page. A computer that’s asleep opens it when you’re back, up to 24 hours later."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "For a written answer, continue with ChatGPT Plus or Pro. Your search and the text of the pages go straight from this iPhone to OpenAI." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For a written answer, continue with ChatGPT Plus or Pro. Your search and the text of the pages go straight from this iPad to OpenAI."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For a written answer, continue with ChatGPT Plus or Pro. Your search and the text of the pages go straight from this iPhone to OpenAI."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Gaz couldn’t remove your Mac’s passwords from this iPhone. Try again." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gaz couldn’t remove your Mac’s passwords from this iPad. Try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gaz couldn’t remove your Mac’s passwords from this iPhone. Try again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "History clears from this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "History clears from this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "History clears from this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "History clears from this iPhone. Your Mac’s history stays on your Mac." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "History clears from this iPad. Your Mac’s history stays on your Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "History clears from this iPhone. Your Mac’s history stays on your Mac."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hold your iPhone to your ear to listen" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Press play to listen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hold your iPhone to your ear to listen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this iPhone to OpenAI, never through a server of ours." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this iPad to OpenAI, never through a server of ours."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this iPhone to OpenAI, never through a server of ours."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not Available on This iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not Available on This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not Available on This iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Notifications are off, so pages for this iPhone open when you open Gaz." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Notifications are off, so pages for this iPad open when you open Gaz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Notifications are off, so pages for this iPhone open when you open Gaz."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "On your iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On your iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On your iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Only for your codes. It isn’t your iPhone’s passcode." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only for your codes. It isn’t your iPad’s passcode."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only for your codes. It isn’t your iPhone’s passcode."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Passwords Are Still on This iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Passwords Are Still on This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Passwords Are Still on This iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Passwords are still on this iPhone. Remove them in Sync settings." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Passwords are still on this iPad. Remove them in Sync settings."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Passwords are still on this iPhone. Remove them in Sync settings."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Pinch in to summarize a page on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinch in to summarize a page on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinch in to summarize a page on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Reads Browse for Me answers aloud on this iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reads Browse for Me answers aloud on this iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reads Browse for Me answers aloud on this iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Set a passcode on this iPhone to fill passwords." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Set a passcode on this iPad to fill passwords."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Set a passcode on this iPhone to fill passwords."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Share tabs between your computer and iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share tabs between your computer and iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share tabs between your computer and iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Show the code on your computer again, then scan it. Your tabs stay on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show the code on your computer again, then scan it. Your tabs stay on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show the code on your computer again, then scan it. Your tabs stay on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Summaries need an iPhone that supports Apple Intelligence." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Summaries need an iPad that supports Apple Intelligence."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Summaries need an iPhone that supports Apple Intelligence."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sync data on this iPhone is damaged." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sync data on this iPad is damaged."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sync data on this iPhone is damaged."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "That Space isn’t on this iPhone anymore." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "That Space isn’t on this iPad anymore."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "That Space isn’t on this iPhone anymore."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The file that holds them is damaged. Put it back from a backup of your iPhone, or start over." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The file that holds them is damaged. Put it back from a backup of your iPad, or start over."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The file that holds them is damaged. Put it back from a backup of your iPhone, or start over."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The files are removed from this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The files are removed from this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The files are removed from this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "There isn’t enough free space on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There isn’t enough free space on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There isn’t enough free space on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This deletes every code, the password and the recovery key from this iPhone and stops syncing codes here. Your other devices keep theirs. It can’t be undone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This deletes every code, the password and the recovery key from this iPad and stops syncing codes here. Your other devices keep theirs. It can’t be undone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This deletes every code, the password and the recovery key from this iPhone and stops syncing codes here. Your other devices keep theirs. It can’t be undone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone already syncs with other devices. Stop syncing here first, then connect again." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad already syncs with other devices. Stop syncing here first, then connect again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone already syncs with other devices. Stop syncing here first, then connect again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone can’t run Apple Intelligence, so here are the page’s key lines." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad can’t run Apple Intelligence, so here are the page’s key lines."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone can’t run Apple Intelligence, so here are the page’s key lines."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone can’t run Apple Intelligence." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad can’t run Apple Intelligence."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone can’t run Apple Intelligence."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone stops syncing. Its tabs stay here." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad stops syncing. Its tabs stay here."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone stops syncing. Its tabs stay here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This iPhone wasn’t approved in time. Try again." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad wasn’t approved in time. Try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone wasn’t approved in time. Try again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in Settings to have this iPhone write answers." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turn on Apple Intelligence in Settings to have this iPad write answers."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turn on Apple Intelligence in Settings to have this iPhone write answers."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Unlock your iPhone to continue." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPad to continue."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPhone to continue."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Unlock your iPhone to load your tabs." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPad to load your tabs."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPhone to load your tabs."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Unlock your iPhone to sync." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPad to sync."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock your iPhone to sync."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "When an answer is done, the bar at its end plays it out loud, or hold your iPhone to your ear to listen. Phonon, an on-device voice, speaks it on this iPhone, and nothing you hear leaves it." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When an answer is done, the bar at its end plays it out loud. Phonon, an on-device voice, speaks it on this iPad, and nothing you hear leaves it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When an answer is done, the bar at its end plays it out loud, or hold your iPhone to your ear to listen. Phonon, an on-device voice, speaks it on this iPhone, and nothing you hear leaves it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Without the password or the recovery key, nobody can open your codes. You can delete them from this iPhone and set up a new authenticator. Codes stop syncing here, and your other devices keep theirs." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Without the password or the recovery key, nobody can open your codes. You can delete them from this iPad and set up a new authenticator. Codes stop syncing here, and your other devices keep theirs."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Without the password or the recovery key, nobody can open your codes. You can delete them from this iPhone and set up a new authenticator. Codes stop syncing here, and your other devices keep theirs."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Written on this iPhone by Apple Intelligence." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Written on this iPad by Apple Intelligence."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Written on this iPhone by Apple Intelligence."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Written on this iPhone by Apple Intelligence. Nothing left the phone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Written on this iPad by Apple Intelligence. Nothing left the iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Written on this iPhone by Apple Intelligence. Nothing left the phone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your Mac and iPhone disagree about some changes." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your Mac and iPad disagree about some changes."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your Mac and iPhone disagree about some changes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your devices sync through your own Cloudflare relay. Everything is encrypted before it leaves this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your devices sync through your own Cloudflare relay. Everything is encrypted before it leaves this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your devices sync through your own Cloudflare relay. Everything is encrypted before it leaves this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your iPhone is out of storage." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPad is out of storage."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone is out of storage."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your iPhone isn’t connected to the internet." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPad isn’t connected to the internet."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone isn’t connected to the internet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your phone is out of space." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPad is out of space."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your phone is out of space."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your recovery phrase stays in this iPhone’s Keychain." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your recovery phrase stays in this iPad’s Keychain."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your recovery phrase stays in this iPhone’s Keychain."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your search and the text of the pages go straight from this iPhone to OpenAI, never through a server of ours." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your search and the text of the pages go straight from this iPad to OpenAI, never through a server of ours."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your search and the text of the pages go straight from this iPhone to OpenAI, never through a server of ours."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your search and the text of the pages it read go straight from this iPhone to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your search and the text of the pages it read go straight from this iPad to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your search and the text of the pages it read go straight from this iPhone to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your tabs stay on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your tabs stay on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your tabs stay on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "“%@” will be removed from your history on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@” will be removed from your history on this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@” will be removed from your history on this iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

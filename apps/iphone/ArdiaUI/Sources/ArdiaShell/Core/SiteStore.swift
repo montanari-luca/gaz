@@ -31,6 +31,12 @@ nonisolated public struct SiteEntry: Codable, Hashable, Sendable {
   }
 }
 
+nonisolated extension SiteEntry {
+  public func showsDesktopSite(byDefault: Bool) -> Bool { desktopSite ?? byDefault }
+
+  public static func desktopChoice(_ on: Bool, byDefault: Bool) -> Bool? { on == byDefault ? nil : on }
+}
+
 nonisolated public struct SiteGrant: Codable, Hashable, Sendable, Identifiable {
   public var origin: String
   public var host: String

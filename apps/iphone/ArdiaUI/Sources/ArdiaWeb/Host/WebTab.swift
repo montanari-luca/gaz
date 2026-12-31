@@ -27,7 +27,7 @@ public final class WebTab: NSObject {
   private var snapshotTicket = 0
   private var screenProbe: Task<Void, Never>?
   private var findWatch: Task<Void, Never>?
-  var desktopSiteHost: String?
+  var switchedSiteHost: String?
   var retry: DownloadRetry?
   var openedFrom: String?
   private var processEnds = 0

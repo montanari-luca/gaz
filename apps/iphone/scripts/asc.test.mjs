@@ -580,6 +580,21 @@ test("preflight --app native reads the SwiftUI app's own Info.plist, privacy man
   const own = preflight(fakeNativeDir({ appFamily: '"1,2"' }));
   assert.equal(own.status, 0, own.stderr);
   assert.match(own.stdout, /for iPhone and iPad\n/, "the app target's own family wins over the project's");
+  const perIdentity = fakeNativeDir({ projectFamily: '"$(ARDIA_DEVICE_FAMILY_$(ARDIA_IDENTITY))"' });
+  const projectFile = join(perIdentity, "Ardia.xcodeproj", "project.pbxproj");
+  const unset = preflight(perIdentity);
+  assert.equal(unset.status, 1, "a family named after an identity the project doesn't list is unknown");
+  assert.match(unset.stderr, /TARGETED_DEVICE_FAMILY/);
+  writeFileSync(
+    projectFile,
+    readFileSync(projectFile, "utf8").replaceAll(
+      '\t\t\t\tTARGETED_DEVICE_FAMILY = "$(',
+      '\t\t\t\tARDIA_DEVICE_FAMILY_isolated = "1,2";\n\t\t\t\tARDIA_DEVICE_FAMILY_replacement = 1;\n\t\t\t\tTARGETED_DEVICE_FAMILY = "$(',
+    ),
+  );
+  const shipping = preflight(perIdentity);
+  assert.equal(shipping.status, 0, shipping.stderr);
+  assert.match(shipping.stdout, /for iPhone\n/, "the App Store listing covers the shipping identity, not Gaz's own");
   const none = preflight(fakeNativeDir({ projectFamily: null }));
   assert.equal(none.status, 1);
   assert.match(none.stderr, /TARGETED_DEVICE_FAMILY/);

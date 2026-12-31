@@ -126,6 +126,18 @@ const expo = () => projectOf(EXPO, {});
 const CREDENTIAL_PROVIDER = "com.apple.developer.authentication-services.autofill-credential-provider";
 const allTargets = [contract.app, ...contract.extensions];
 
+test("Gaz's own identity runs full screen on iPad in every orientation, and the shipping one stays iPhone only", () => {
+  const gaz = projectOf(IPHONE, { ARDIA_IDENTITY: "isolated" });
+  for (const entry of allTargets) assert.equal(gaz[entry.target].read("TARGETED_DEVICE_FAMILY"), "1,2", `${entry.target} runs on iPad`);
+  assert.equal(contract.deviceFamily, "1");
+  assert.deepEqual([...gaz.Ardia.plist("UISupportedInterfaceOrientations~ipad")].sort(), [
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight",
+    "UIInterfaceOrientationPortrait",
+    "UIInterfaceOrientationPortraitUpsideDown",
+  ]);
+});
+
 function checkIdentity(project, label) {
   for (const entry of allTargets) {
     const target = project[entry.target];

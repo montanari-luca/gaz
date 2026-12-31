@@ -75,6 +75,7 @@ const TOKEN_LIFETIME_S = 900;
 const TOKEN_MARGIN_S = 60;
 const IPHONE_DIR = fileURLToPath(new URL("..", import.meta.url));
 const SHIPPING_APP = "native";
+const SHIPPING_IDENTITY = "replacement";
 const APP_LAYOUTS = {
   expo: { dir: fileURLToPath(new URL("../../phone/ios", import.meta.url)), info: join("Ardia", "Info.plist"), privacy: "PrivacyInfo.xcprivacy" },
   native: { dir: IPHONE_DIR, info: join("Config", "Ardia-Info.plist"), privacy: join("App", "PrivacyInfo.xcprivacy") },
@@ -869,7 +870,10 @@ function nativeReleaseFamily(project) {
   const projectObject = bodies.find((body) => field(body, "isa") === "PBXProject");
   const apps = bodies.filter((body) => field(body, "isa") === "PBXNativeTarget" && field(body, "productType") === "com.apple.product-type.application");
   if (!projectObject || apps.length !== 1) return undefined;
-  return setting(release(apps[0]), "TARGETED_DEVICE_FAMILY") ?? setting(release(projectObject), "TARGETED_DEVICE_FAMILY");
+  const read = (name) => setting(release(apps[0]), name) ?? setting(release(projectObject), name);
+  const family = read("TARGETED_DEVICE_FAMILY");
+  const perIdentity = family?.match(/^\$\((\w+)\$\(ARDIA_IDENTITY\)\)$/)?.[1];
+  return perIdentity ? read(`${perIdentity}${SHIPPING_IDENTITY}`) : family;
 }
 
 function targetedFamilies(app) {

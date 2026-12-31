@@ -76,7 +76,9 @@ struct PageMenuSheet: View {
 
   static func windowBottomInset() -> CGFloat {
     let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-    return scene?.keyWindow?.safeAreaInsets.bottom ?? 0
+    guard let window = scene?.keyWindow else { return 0 }
+    let floats = ThisDevice.isPad && window.traitCollection.horizontalSizeClass == .regular
+    return floats ? 0 : window.safeAreaInsets.bottom
   }
 
   private func tile(_ tile: PageMenuTile) {

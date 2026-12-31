@@ -23,6 +23,7 @@ struct OnboardingCopyTests {
 
   @Test func `tips keep their order`() {
     #expect(AllSetTips.tips(archive: .never).prefix(3) == ["Tap + to search.", "Flick a tab up to close it.", "Swipe a page to go back."])
+    #expect(AllSetTips.tips(archive: .never, onPad: true).prefix(3) == ["Tap + to search.", "Open the sidebar to see your tabs.", "Swipe a page to go back."])
   }
 
   @Test func `sync subtitle follows the connection`() {

@@ -1,8 +1,8 @@
 nonisolated public enum AllSetTips {
-  public static func tips(archive: ArchiveInterval) -> [String] {
+  public static func tips(archive: ArchiveInterval, onPad: Bool = false) -> [String] {
     [
       "Tap + to search.",
-      "Flick a tab up to close it.",
+      onPad ? "Open the sidebar to see your tabs." : "Flick a tab up to close it.",
       "Swipe a page to go back.",
       archive.tip,
     ]

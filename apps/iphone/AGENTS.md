@@ -11,7 +11,7 @@ This SwiftUI app is the one `ios-release.yml` ships, in place of the older Expo 
 Logic shared with the Mac lives in Rust and reaches Swift through UniFFI. UniFFI is pinned to `=0.33.0` and uses proc
 macros. The app links a single Rust static library: `ardia-mobile`, which also re-exports the `packages/core-rs` C
 functions. Toolchain: Swift 6 language mode, strict concurrency complete, MainActor default isolation, warnings as
-errors, iOS 26 minimum, iPhone only.
+errors, iOS 26 minimum. Gaz's own identity also runs full screen on iPad; the shipping identity is iPhone only.
 
 ## Layout
 
@@ -71,6 +71,17 @@ errors, iOS 26 minimum, iPhone only.
   `ArdiaCoreKit`. `ArdiaEnclave` holds the authenticator's Face ID key, so the AutoFill extension can link it without the
   rest. It is a package of its own because a second product here would take the tests out of the `ArdiaRuntime` scheme.
 - `Ardia.xctestplan`: the app's test plan (ArdiaUI test targets, random order).
+
+iPad
+- An iPad window of at least 600 by 600 points gets `ArdiaDuo`'s wide layout, and a narrower one the iPhone's. Read
+  `ScreenSpace.isTablet` for sizes that should differ (`DuoMetrics.tabletColumn`), and `ThisDevice.isPad` for what
+  depends on the device and not on its window.
+- Websites open in their desktop version, as in Safari on iPad. A site's saved choice is stored only when it differs
+  from `DesktopSites.byDefault`.
+- A sentence that says "iPhone" gets its iPad words in `App/Localizable.xcstrings`, and in `Extensions/Share` too when
+  the share sheet shows it. `scripts/ipad-copy.test.mjs` (Conventions CI) fails for one without them.
+- iPadOS draws a window's close and resize buttons over its top left corner. `DuoMetrics.belowWindowControls` starts
+  the page card under them.
 
 Rust and packaging
 - `packages/mobile-core`: the Swift package `ArdiaMobileCore`. It contains `ArdiaMobileFFI.xcframework` (built, not
@@ -165,11 +176,11 @@ App identity
   (app group, scheme, keychain services, background task ids, control kinds, quick action types, Darwin
   notifications, log subsystems). A missing or unknown name means `isolated`.
 
-  | `ARDIA_IDENTITY` | Bundle root | App group | Scheme | Name |
-  | --- | --- | --- | --- | --- |
-  | `isolated` (default) | `dev.gaz.browser.ios` | `group.dev.gaz.browser.ios` | `ardiarust` | Gaz |
-  | `replacement` | `com.ardia.browser.ios` | `group.com.ardia.browser.ios` | `ardia` | Ardia |
-  | `fixture` | `com.shivamhwp.ardiaupgrade` | `group.com.shivamhwp.ardiaupgrade` | `ardiaupgrade` | Ardia Upgrade |
+  | `ARDIA_IDENTITY` | Bundle root | App group | Scheme | Name | Runs on |
+  | --- | --- | --- | --- | --- | --- |
+  | `isolated` (default) | `dev.gaz.browser.ios` | `group.dev.gaz.browser.ios` | `ardiarust` | Gaz | iPhone and iPad |
+  | `replacement` | `com.ardia.browser.ios` | `group.com.ardia.browser.ios` | `ardia` | Ardia | iPhone |
+  | `fixture` | `com.shivamhwp.ardiaupgrade` | `group.com.shivamhwp.ardiaupgrade` | `ardiaupgrade` | Ardia Upgrade | iPhone |
 
 - Isolated is the default for Xcode, CI and every command in this file. It installs beside Expo and cannot see the
   Expo container.

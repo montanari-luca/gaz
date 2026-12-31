@@ -105,6 +105,17 @@ struct SiteStoreTests {
     #expect(store.entry(for: "private.test", isPrivate: true).desktopSite == nil)
   }
 
+  @Test func `a site shows the version the device starts with until someone picks the other one`() {
+    for byDefault in [true, false] {
+      #expect(SiteEntry().showsDesktopSite(byDefault: byDefault) == byDefault)
+      for on in [true, false] {
+        let choice = SiteEntry.desktopChoice(on, byDefault: byDefault)
+        #expect((choice == nil) == (on == byDefault))
+        #expect(SiteEntry(desktopSite: choice).showsDesktopSite(byDefault: byDefault) == on)
+      }
+    }
+  }
+
   @Test func privateOverridesStayInMemory() {
     let store = SiteStore(defaults: defaults)
     store.setNightShade(.always, for: "example.com", isPrivate: true)

@@ -57,6 +57,8 @@ nonisolated public enum DuoMetrics {
   public static let commandMaxHeight: CGFloat = 484
   public static let commandAboveKeyboard: CGFloat = 24
   public static let commandRestScale: CGFloat = 0.96
+  public static let commandTabletRoom: CGFloat = 360
+  public static let tabletColumn: CGFloat = 640
   public static let pageDim: Double = 0.12
   public static let canvasRadius: CGFloat = 40
   public static let pageCornerRange: ClosedRange<CGFloat> = 0...24
@@ -80,6 +82,10 @@ nonisolated public enum DuoMetrics {
 
   public static func wideCardEdge(pageBorder: Bool, cornerRadius: Double) -> CardEdge {
     pageBorder ? CardEdge(bordered: true, radius: clampPageCornerRadius(cornerRadius)) : CardEdge(bordered: false, radius: 0)
+  }
+
+  public static func belowWindowControls(_ insets: EdgeInsets, corner: CGFloat) -> EdgeInsets {
+    EdgeInsets(top: max(insets.top, corner), leading: insets.leading, bottom: insets.bottom, trailing: insets.trailing)
   }
 
   public static func cardTop(safeTop: CGFloat) -> CGFloat {
@@ -136,12 +142,13 @@ nonisolated public enum DuoMetrics {
     )
   }
 
-  public static func sidebarFrame(screen: CGSize, insets: EdgeInsets) -> CGRect {
-    CGRect(
+  public static func sidebarFrame(screen: CGSize, insets: EdgeInsets, belowStatus: Bool = false) -> CGRect {
+    let y = belowStatus ? cardTop(safeTop: insets.top) : cardInset
+    return CGRect(
       x: cardInset + insets.leading,
-      y: cardInset,
+      y: y,
       width: min(sidebarWidth, screen.width),
-      height: screen.height - cardInset - cardBottom(safeBottom: insets.bottom)
+      height: screen.height - y - cardBottom(safeBottom: insets.bottom)
     )
   }
 
@@ -171,12 +178,17 @@ nonisolated public enum DuoMetrics {
     return .top
   }
 
-  public static func commandBarPlacement(availableWidth: CGFloat, safeTop: CGFloat, keyboardTop: CGFloat, stageTop: CGFloat = 0) -> CommandBarPlacement {
-    let top = cardTop(safeTop: safeTop) + commandTop - stageTop
+  public static func commandBarPlacement(
+    availableWidth: CGFloat, safeTop: CGFloat, keyboardTop: CGFloat, stageTop: CGFloat = 0, tablet: Bool = false
+  ) -> CommandBarPlacement {
+    let low = cardTop(safeTop: safeTop) + commandTop - stageTop
+    let lift = tablet ? min(max(commandTabletRoom - (keyboardTop - low - commandAboveKeyboard), 0), commandTop - toolbarTop) : 0
+    let top = low - lift
+    let width = min(max(availableWidth - Spacing.page * 2, 0), tablet ? tabletColumn : .infinity)
     return CommandBarPlacement(
       top: top,
-      left: Spacing.page,
-      width: max(availableWidth - Spacing.page * 2, 0),
+      left: tablet ? (availableWidth - width) / 2 : Spacing.page,
+      width: width,
       maxHeight: max(min(commandMaxHeight, keyboardTop - top - commandAboveKeyboard), 0)
     )
   }

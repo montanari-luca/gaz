@@ -48,4 +48,10 @@ nonisolated public struct BarInsets: Hashable, Sendable {
   public func sideInsets(safeLeading: CGFloat, safeTrailing: CGFloat) -> (leading: CGFloat, trailing: CGFloat) {
     (sideInset(safeSide: safeLeading), sideInset(safeSide: safeTrailing))
   }
+
+  public func columnInsets(width: CGFloat, safeLeading: CGFloat, safeTrailing: CGFloat, column: CGFloat) -> (leading: CGFloat, trailing: CGFloat) {
+    let sides = sideInsets(safeLeading: safeLeading, safeTrailing: safeTrailing)
+    let spare = max((width - sides.leading - sides.trailing - column) / 2, 0)
+    return (sides.leading + spare, sides.trailing + spare)
+  }
 }

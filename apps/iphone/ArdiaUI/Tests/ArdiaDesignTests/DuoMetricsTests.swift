@@ -127,6 +127,65 @@ struct DuoMetricsTests {
     #expect(DuoMetrics.sidebarFrame(screen: screen, insets: insets) == CGRect(x: 11, y: 11, width: 260, height: 814))
   }
 
+  @Test func `on an iPad the sidebar starts level with the card, so it never covers the clock`() {
+    let (screen, insets) = Self.iPadPro11
+    let card = DuoMetrics.wideCardFrame(screen: screen, insets: insets)
+    let sidebar = DuoMetrics.sidebarFrame(screen: screen, insets: insets, belowStatus: true)
+    #expect(sidebar == CGRect(x: 11, y: 33, width: 260, height: 792))
+    #expect(sidebar.minY == card.minY && sidebar.maxY == card.maxY)
+    #expect(sidebar.minY >= insets.top)
+  }
+
+  @Test func `in an iPad window the card starts under the close and resize buttons`() {
+    let safe = EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0)
+    let windowed = DuoMetrics.belowWindowControls(safe, corner: 44)
+    #expect(DuoMetrics.wideCardFrame(screen: CGSize(width: 603, height: 651), insets: windowed).minY == 48)
+    #expect(DuoMetrics.belowWindowControls(safe, corner: 0).top == safe.top)
+    #expect(windowed.bottom == safe.bottom && windowed.leading == safe.leading && windowed.trailing == safe.trailing)
+  }
+
+  @Test func `only a screen without a hinge and at least 600 points each way counts as a tablet`() {
+    #expect(ScreenSpace(size: CGSize(width: 1180, height: 776)).isTablet)
+    #expect(ScreenSpace(size: CGSize(width: 600, height: 600)).isTablet)
+    #expect(!ScreenSpace(size: CGSize(width: 599, height: 1136)).isTablet)
+    #expect(!ScreenSpace(size: CGSize(width: 874, height: 381)).isTablet)
+    #expect(!ScreenSpace(size: CGSize(width: 951, height: 669), hinge: .fullyOpen).isTablet)
+    #expect(!ScreenSpace().isTablet)
+  }
+
+  @Test func `on an iPad the command bar is a centred column that rises only when the keyboard leaves too little room`() {
+    let upright = DuoMetrics.commandBarPlacement(availableWidth: 820, safeTop: 24, keyboardTop: 840, tablet: true)
+    #expect(upright == .init(top: 160, left: 90, width: 640, maxHeight: 484))
+    let side = DuoMetrics.commandBarPlacement(availableWidth: 1180, safeTop: 24, keyboardTop: 398, tablet: true)
+    #expect(side == .init(top: 42, left: 270, width: 640, maxHeight: 332))
+    let narrow = DuoMetrics.commandBarPlacement(availableWidth: 600, safeTop: 24, keyboardTop: 840, tablet: true)
+    #expect(narrow == .init(top: 160, left: 16, width: 568, maxHeight: 484))
+  }
+
+  @Test func `for every keyboard height the iPad command bar stays under the status bar and over the keyboard`() {
+    var last = CGFloat.zero
+    for keyboardTop in stride(from: CGFloat(100), through: 1200, by: 1) {
+      let bar = DuoMetrics.commandBarPlacement(availableWidth: 1180, safeTop: 24, keyboardTop: keyboardTop, tablet: true)
+      let resting = DuoMetrics.commandBarPlacement(availableWidth: 1180, safeTop: 24, keyboardTop: keyboardTop)
+      #expect(bar.top >= DuoMetrics.cardTop(safeTop: 24) + DuoMetrics.toolbarTop && bar.top <= resting.top)
+      #expect(bar.top >= last && bar.maxHeight >= resting.maxHeight)
+      #expect(bar.maxHeight == 0 || bar.top + bar.maxHeight <= keyboardTop - DuoMetrics.commandAboveKeyboard)
+      let lifted = DuoMetrics.commandBarPlacement(availableWidth: 1180, safeTop: 24, keyboardTop: keyboardTop + 302, stageTop: -302, tablet: true)
+      #expect(lifted.top - 302 == bar.top && lifted.maxHeight == bar.maxHeight)
+      last = bar.top
+    }
+  }
+
+  @Test func `the start bar keeps to a centred column on an iPad and spans an iPhone`() {
+    let insets = BarInsets(displayCorner: nil)
+    let wide = insets.columnInsets(width: 1180, safeLeading: 0, safeTrailing: 0, column: DuoMetrics.tabletColumn)
+    #expect(wide.leading == 270 && wide.trailing == 270)
+    let phone = insets.columnInsets(width: 402, safeLeading: 0, safeTrailing: 0, column: .infinity)
+    #expect(phone == insets.sideInsets(safeLeading: 0, safeTrailing: 0))
+    let tight = insets.columnInsets(width: 600, safeLeading: 0, safeTrailing: 0, column: DuoMetrics.tabletColumn)
+    #expect(tight == insets.sideInsets(safeLeading: 0, safeTrailing: 0))
+  }
+
   @Test func `with Page Border off, the card fills the safe width from the status bar to the bottom edge`() {
     let ipad = Self.iPadPro11
     let card = DuoMetrics.wideCardFrame(screen: ipad.screen, insets: ipad.insets, bordered: false)

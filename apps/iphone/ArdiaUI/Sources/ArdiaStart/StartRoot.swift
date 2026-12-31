@@ -34,7 +34,9 @@ public struct StartRoot: View {
       let insets = BarInsets(screen: screen, safeBottom: proxy.safeAreaInsets.bottom)
       let safe = proxy.safeAreaInsets
       let strip = BarStrip(hinge: screenSpace.hinge, safeLeading: safe.leading, safeTrailing: safe.trailing, control: BarInsets.control)
-      let rowSides = insets.sideInsets(safeLeading: safe.leading, safeTrailing: safe.trailing)
+      let rowSides = insets.columnInsets(
+        width: screen.width, safeLeading: safe.leading, safeTrailing: safe.trailing, column: screenSpace.isTablet ? DuoMetrics.tabletColumn : .infinity
+      )
       let sides = strip?.sides(edge: insets.edge) ?? EdgeInsets(top: 0, leading: rowSides.leading, bottom: 0, trailing: rowSides.trailing)
       ZStack(alignment: .bottom) {
         backdrop

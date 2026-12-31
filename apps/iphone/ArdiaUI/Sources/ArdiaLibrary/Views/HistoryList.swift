@@ -80,7 +80,7 @@ struct HistoryRow: View {
     Button(action: onOpen) {
       LinkRow(title: visit.displayTitle, url: visit.url) {
         HStack(spacing: Spacing.hairline) {
-          Image(systemName: visit.fromThisDevice ? "iphone" : "laptopcomputer")
+          Image(systemName: visit.fromThisDevice ? ThisDevice.symbol : "laptopcomputer")
             .imageScale(.small)
           Text(detail)
         }

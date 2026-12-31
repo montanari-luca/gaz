@@ -153,7 +153,8 @@ struct SearchStage: View {
       availableWidth: proxy.size.width,
       safeTop: screenSpace.safeInsets.top,
       keyboardTop: proxy.size.height,
-      stageTop: proxy.frame(in: .global).minY
+      stageTop: proxy.frame(in: .global).minY,
+      tablet: screenSpace.isTablet
     )
   }
 

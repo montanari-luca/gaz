@@ -233,8 +233,8 @@ nonisolated public enum SyncAttention: Hashable, Sendable {
     switch self {
     case .folderMissing: "Gaz can’t find the sync folder."
     case .relayMissing: "Gaz can’t find your sync on the relay."
-    case .locked: "Unlock your iPhone to sync."
-    case .conflict: "Your Mac and iPhone disagree about some changes."
+    case .locked: String(localized: "Unlock your iPhone to sync.")
+    case .conflict: String(localized: "Your Mac and iPhone disagree about some changes.")
     case .storageFull: "Your iCloud storage is full."
     case .offline: "You’re offline. Changes sync when you’re back online."
     }

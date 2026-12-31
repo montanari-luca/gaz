@@ -11,9 +11,9 @@ const DEPLOYMENT = "26.0";
 const TOOLS = "2720";
 const FEATURES = ["ArdiaBrowsing", "ArdiaDuo", "ArdiaWeb", "ArdiaSearch", "ArdiaStart", "ArdiaDeck", "ArdiaLibrary", "ArdiaPageMenu", "ArdiaSettings", "ArdiaOnboarding", "ArdiaAuthenticator"];
 const IDENTITIES = {
-  isolated: { bundleRoot: "dev.gaz.browser.ios", appGroup: "group.dev.gaz.browser.ios", urlScheme: "ardiarust", displayName: "Gaz" },
-  replacement: { bundleRoot: "com.ardia.browser.ios", appGroup: "group.com.ardia.browser.ios", urlScheme: "ardia", displayName: "Gaz" },
-  fixture: { bundleRoot: "com.shivamhwp.ardiaupgrade", appGroup: "group.com.shivamhwp.ardiaupgrade", urlScheme: "ardiaupgrade", displayName: "Gaz Upgrade" },
+  isolated: { bundleRoot: "dev.gaz.browser.ios", appGroup: "group.dev.gaz.browser.ios", urlScheme: "ardiarust", displayName: "Gaz", deviceFamily: "1,2" },
+  replacement: { bundleRoot: "com.ardia.browser.ios", appGroup: "group.com.ardia.browser.ios", urlScheme: "ardia", displayName: "Gaz", deviceFamily: "1" },
+  fixture: { bundleRoot: "com.shivamhwp.ardiaupgrade", appGroup: "group.com.shivamhwp.ardiaupgrade", urlScheme: "ardiaupgrade", displayName: "Gaz Upgrade", deviceFamily: "1" },
 };
 const DEFAULT_IDENTITY = "isolated";
 const TEST_TARGETS = ["ArdiaDesignTests", "ArdiaShellTests", "ArdiaWebTests", "ArdiaPageMenuTests", "ArdiaSettingsTests", "ArdiaOnboardingTests", "ArdiaAuthenticatorTests", "ArdiaSystemTests"];
@@ -123,6 +123,7 @@ const identitySettings = Object.fromEntries(
   Object.entries(IDENTITIES).flatMap(([name, identity]) => [
     [`ARDIA_APP_GROUP_${name}`, identity.appGroup],
     [`ARDIA_BUNDLE_ROOT_${name}`, identity.bundleRoot],
+    [`ARDIA_DEVICE_FAMILY_${name}`, identity.deviceFamily],
     [`ARDIA_DISPLAY_NAME_${name}`, identity.displayName],
     [`ARDIA_URL_SCHEME_${name}`, identity.urlScheme],
   ]),
@@ -170,7 +171,7 @@ const projectSettings = {
   SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: "YES",
   SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: "YES",
   SWIFT_VERSION: "6.0",
-  TARGETED_DEVICE_FAMILY: "1",
+  TARGETED_DEVICE_FAMILY: "$(ARDIA_DEVICE_FAMILY_$(ARDIA_IDENTITY))",
 };
 
 const configurationSettings = {

@@ -35,6 +35,8 @@ nonisolated public struct ScreenSpace: Hashable, Sendable {
 
   public var isDuo: Bool { hinge != .none }
 
+  public var isTablet: Bool { !isDuo && ScreenLayout.resolve(self) == .wide }
+
   public static func == (lhs: ScreenSpace, rhs: ScreenSpace) -> Bool {
     lhs.size == rhs.size && lhs.divisions == rhs.divisions && lhs.occlusions == rhs.occlusions && lhs.hinge == rhs.hinge
       && lhs.safeInsets.top == rhs.safeInsets.top && lhs.safeInsets.leading == rhs.safeInsets.leading

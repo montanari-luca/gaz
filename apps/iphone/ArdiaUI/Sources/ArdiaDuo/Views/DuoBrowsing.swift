@@ -9,6 +9,7 @@ struct DuoBrowsing: View {
   let entry: DuoEntry
   @Environment(AppModel.self) private var model
   @Environment(\.screenLayout) private var layout
+  @Environment(\.screenSpace) private var space
   @Environment(\.duoPageEdge) private var pageEdge
   @Environment(\.colorScheme) private var scheme
   @Environment(\.scenePhase) private var scenePhase
@@ -19,8 +20,9 @@ struct DuoBrowsing: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let insets = proxy.safeAreaInsets
-      let screen = CGSize(width: proxy.size.width + insets.leading + insets.trailing, height: proxy.size.height + insets.top + insets.bottom)
+      let safe = proxy.safeAreaInsets
+      let screen = CGSize(width: proxy.size.width + safe.leading + safe.trailing, height: proxy.size.height + safe.top + safe.bottom)
+      let insets = DuoMetrics.belowWindowControls(safe, corner: space.isTablet ? proxy.containerCornerInsets.topLeading.height : 0)
       let fold = layout.fold
       let edge = fold == nil ? pageEdge : DuoMetrics.splitCardEdge
       let card = fold.map { DuoMetrics.splitCardFrame(width: screen.width, insets: insets, fold: $0) }
@@ -51,7 +53,7 @@ struct DuoBrowsing: View {
             .padding(.bottom, insets.bottom)
             .placed(DuoMetrics.splitPanelFrame(screen: screen, fold: fold))
         } else {
-          overlay(frame: DuoMetrics.sidebarFrame(screen: screen, insets: insets), screen: screen)
+          overlay(frame: DuoMetrics.sidebarFrame(screen: screen, insets: insets, belowStatus: space.isTablet), screen: screen)
         }
         summary(screen: screen, insets: insets)
         if let shownTab {
