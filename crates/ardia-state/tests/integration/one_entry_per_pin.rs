@@ -5,6 +5,7 @@ use ardia_state::model::TabPin;
 use ardia_state::windows::WindowKind;
 
 const MAIL: &str = "https://mail.example/";
+const NEWS: &str = "https://news.example/";
 
 fn open_as(w: &mut World, kind: WindowKind, profile: Option<&ProfileId>) -> WindowId {
     let window = Action::OpenWindow {
@@ -14,6 +15,12 @@ fn open_as(w: &mut World, kind: WindowKind, profile: Option<&ProfileId>) -> Wind
         frame: None,
     };
     w.act(window).window.expect("a window")
+}
+
+fn pinned(w: &mut World, window: &WindowId, url: &str, pin: TabPin) -> String {
+    let tab = w.open_tab(window, url);
+    w.set_pin(&tab, Some(pin));
+    w.state.tabs[&tab].pin_key().to_owned()
 }
 
 fn window_with_one_pin(w: &mut World, url: &str, pin: TabPin) -> (WindowId, TabId) {
@@ -57,4 +64,27 @@ fn a_pin_moved_into_little_ardia_twice_is_listed_there_once() {
         check_invariants(&w.state);
         assert_eq!(copies(&w, &little, &home, &mail).len(), 1);
     }
+}
+
+#[test]
+fn a_tab_undo_brings_back_leaves_little_ardias_pin_its_key() {
+    let mut w = World::new();
+    let home = w.default_profile();
+    let main = w.open();
+    let mail = pinned(&mut w, &main, MAIL, TabPin::Row);
+    let other = w.open();
+    let little = open_as(&mut w, WindowKind::LittleArdia, None);
+    let copy = copies(&w, &other, &home, &mail)[0].clone();
+    move_behind(&mut w, &copy, &little);
+    let page = TabId::new(&mail);
+    assert!(!w.state.tabs[&page].is_pinned(), "the page stays open");
+    w.open_tab(&main, NEWS);
+    w.act(Action::ClearUnpinned {
+        window: main.clone(),
+    });
+    assert!(!w.state.tabs.contains_key(&page), "it is cleared");
+    w.act(Action::UndoClear { window: main });
+    check_invariants(&w.state);
+    assert_eq!(w.state.tabs[&page].url, MAIL, "undo brings the tab back");
+    assert_eq!(copies(&w, &little, &home, &mail).len(), 1);
 }

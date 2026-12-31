@@ -137,3 +137,70 @@ fn a_pin_moved_beside_its_copy_in_little_ardia_is_listed_once() {
         restores_each_window_unchanged(&ops).unwrap();
     }
 }
+
+#[test]
+fn a_tab_undo_brings_back_shares_no_key_with_a_pin() {
+    use Op::*;
+    for ops in [
+        vec![
+            OpenWindow(0, false),
+            SplitPane(0, 0),
+            Close(vec![3, 7], true),
+            SplitPane(0, 0),
+            OpenWindow(0, false),
+            OpenWindow(2, false),
+            NewTab(0, false, None, false),
+            RemovePane(0),
+            Pin(15, 1),
+            Reopen(None),
+            MoveBehind(77, 113, None),
+            Undo(0),
+            ForgetTabs(vec![4]),
+            NewTab(1, false, None, false),
+            OpenWindow(0, false),
+            Close(vec![8], false),
+            Clear(44),
+        ],
+        vec![
+            SplitBeside(0, 0),
+            DropTabsInProfile(vec![224, 125], 0, None, Lane::Row),
+            OpenWindow(0, false),
+            ForgetTabs(vec![105]),
+            SplitPane(32, 0),
+            GroupTabs(vec![19, 8], false),
+            OpenWindow(1, false),
+            SplitPane(55, 0),
+            SplitBeside(23, 0),
+            ForgetTabs(vec![48]),
+            OpenWindow(2, false),
+            OpenWindow(1, false),
+            CloseElsewhere(vec![58, 191], true),
+            CloseGroup(138),
+            Close(vec![188], false),
+            NewTab(131, false, None, true),
+            SplitPane(0, 0),
+            NewTab(17, false, None, false),
+            PinTabs(vec![199, 80, 9], 2),
+            ForgetTabs(vec![35]),
+            NewTab(7, false, None, false),
+            GroupTabs(vec![232, 128], false),
+            Navigate(200),
+            MoveGroupToWindow(103, 48),
+            Clear(66),
+        ],
+        vec![
+            OpenWindow(2, false),
+            OpenWindow(1, false),
+            SplitPane(0, 0),
+            NewTab(0, false, None, false),
+            OpenWindow(0, true),
+            RemovePane(0),
+            NewTab(0, false, None, false),
+            DropTabsInProfile(vec![152], 0, None, Lane::Row),
+            MoveBehind(119, 57, None),
+            Clear(27),
+        ],
+    ] {
+        keeps_the_state_consistent(&ops).unwrap();
+    }
+}

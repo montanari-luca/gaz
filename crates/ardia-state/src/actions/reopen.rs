@@ -157,7 +157,7 @@ impl Tx<'_> {
                 t.unseen = false;
             }
             let id = match original {
-                Some(original) => self.rename_tab_id(&new, original),
+                Some(original) => self.take_id_back(&new, original, entry),
                 None => new,
             };
             restored.push(id);
@@ -271,6 +271,21 @@ impl Tx<'_> {
             && tab.custom_title.is_none()
             && !peeked_from
             && w.active_tab_ids.get(profile).is_some_and(|a| a != id)
+    }
+
+    fn take_id_back(&mut self, new: &TabId, original: TabId, entry: &ClosedTab) -> TabId {
+        let profile = self.s.tabs[new].profile_id.clone();
+        let is_taken = self.is_key_held(&profile, original.as_str(), |t| {
+            !crate::tab_share::shares_tabs(self.s) || self.s.in_pinned_container(t.id.as_str())
+        });
+        let id = self.rename_tab_id(new, original);
+        if is_taken {
+            let own = entry.pin_key.clone();
+            let own = own.filter(|key| !self.is_key_held(&profile, key, |_| true));
+            let key = own.unwrap_or_else(|| self.ids.tab().to_string());
+            let _ = self.edit_tab(&id, Topics::TABS, false, |t| t.pin_key = Some(key));
+        }
+        id
     }
 
     pub(super) fn rename_tab_id(&mut self, from: &TabId, to: TabId) -> TabId {
@@ -498,6 +513,13 @@ impl Tx<'_> {
         }
     }
 
+    fn is_key_held(&self, profile: &ProfileId, key: &str, counts: impl Fn(&Tab) -> bool) -> bool {
+        let mut tabs = self.s.tabs.values();
+        let park = self.s.persisted.parked_pins.get(profile);
+        tabs.any(|t| t.profile_id == *profile && t.pin_key() == key && counts(t))
+            || park.is_some_and(|park| park.tabs.iter().any(|p| p.id == key))
+    }
+
     fn free_sync_key_of_cleaned(&self, entry: &ClosedTab) -> Option<String> {
         if entry.tab.profile_id.is_incognito()
             || !self.s.closed.cleaned_tabs.iter().any(|c| c.id == entry.id)
@@ -508,18 +530,7 @@ impl Tx<'_> {
             .pin_key
             .clone()
             .or_else(|| entry.tab_id.as_ref().map(|id| id.as_str().to_owned()))?;
-        let profile = &entry.tab.profile_id;
-        let held = self
-            .s
-            .tabs
-            .values()
-            .any(|t| t.profile_id == *profile && t.pin_key() == key)
-            || self
-                .s
-                .persisted
-                .parked_pins
-                .get(profile)
-                .is_some_and(|park| park.tabs.iter().any(|p| p.id == key));
+        let held = self.is_key_held(&entry.tab.profile_id, &key, |_| true);
         (!held).then_some(key)
     }
 
