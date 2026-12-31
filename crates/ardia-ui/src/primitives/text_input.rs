@@ -6,9 +6,9 @@ use std::time::{Duration, Instant};
 use crate::look::{Look, Palette};
 use crate::primitives::controls::multiline_field_box;
 use crate::primitives::text_editing::{
-    self as editing, CaseChange, EditKind, FieldEditState, KillBuffer, LookUp, SecureInputClaim,
-    SmartPasteMemory, Substitutions, TextMenuContext, TextServices, TextState, UndoHistory,
-    menu_ids, word_pieces,
+    self as editing, CaseChange, EditKind, FieldAccess, FieldEditState, KillBuffer, LookUp,
+    SecureInputClaim, SmartPasteMemory, Substitutions, TextMenuContext, TextServices, TextState,
+    UndoHistory, menu_ids, word_pieces,
 };
 use crate::primitives::tokens::type_size;
 use crate::scale::px;
@@ -115,6 +115,8 @@ actions!(
 );
 
 pub const CONTEXT: &str = "TextInput";
+pub const READING_CONTEXT: &str = "ReadingText";
+const READABLE: &str = "TextInput || ReadingText";
 
 #[derive(Clone, Debug, PartialEq, Eq, gpui::Action)]
 #[action(namespace = ardia_input, no_json)]
@@ -207,6 +209,9 @@ pub fn selector_enabled(
     speaking: bool,
 ) -> bool {
     let readable = !field.secure;
+    if field.access == FieldAccess::Read && !matches!(selector, "copy:" | "selectAll:") {
+        return false;
+    }
     match selector {
         "undo:" => field.can_undo,
         "redo:" => field.can_redo,
@@ -245,7 +250,7 @@ pub fn bindings() -> Vec<KeyBinding> {
 }
 
 pub fn bindings_for(platform: ardia_state::platform::Platform) -> Vec<KeyBinding> {
-    let context = Some(CONTEXT);
+    let (context, readable) = (Some(CONTEXT), Some(READABLE));
     let mut list = vec![
         KeyBinding::new("backspace", Backspace, context),
         KeyBinding::new("shift-backspace", Backspace, context),
@@ -275,8 +280,8 @@ pub fn bindings_for(platform: ardia_state::platform::Platform) -> Vec<KeyBinding
             KeyBinding::new("cmd-right", End, context),
             KeyBinding::new("cmd-shift-left", SelectHome, context),
             KeyBinding::new("cmd-shift-right", SelectEnd, context),
-            KeyBinding::new("cmd-a", SelectAll, context),
-            KeyBinding::new("cmd-c", Copy, context),
+            KeyBinding::new("cmd-a", SelectAll, readable),
+            KeyBinding::new("cmd-c", Copy, readable),
             KeyBinding::new("cmd-x", Cut, context),
             KeyBinding::new("cmd-v", Paste, context),
             KeyBinding::new("cmd-enter", SubmitAlternate, context),
@@ -324,8 +329,8 @@ pub fn bindings_for(platform: ardia_state::platform::Platform) -> Vec<KeyBinding
             KeyBinding::new("ctrl-right", WordRight, context),
             KeyBinding::new("ctrl-shift-left", SelectWordLeft, context),
             KeyBinding::new("ctrl-shift-right", SelectWordRight, context),
-            KeyBinding::new("ctrl-a", SelectAll, context),
-            KeyBinding::new("ctrl-c", Copy, context),
+            KeyBinding::new("ctrl-a", SelectAll, readable),
+            KeyBinding::new("ctrl-c", Copy, readable),
             KeyBinding::new("ctrl-x", Cut, context),
             KeyBinding::new("ctrl-v", Paste, context),
             KeyBinding::new("ctrl-enter", SubmitAlternate, context),
@@ -1387,6 +1392,7 @@ impl TextInput {
             can_redo: self.history.can_redo(),
             has_selection: !self.selection.is_empty(),
             has_text: !self.text.is_empty(),
+            access: FieldAccess::Edit,
             secure: self.options.secure,
             checks_spelling: self.spelling.enabled,
             selected_text: selected,
@@ -6541,6 +6547,17 @@ mod tests {
         assert!(!selector_enabled("cut:", &state, true, false));
         assert!(selector_enabled("paste:", &state, true, false));
         assert!(!selector_enabled("redo:", &state, true, false));
+        let reading = FieldEditState {
+            has_text: true,
+            has_selection: true,
+            access: FieldAccess::Read,
+            ..FieldEditState::default()
+        };
+        let enabled: Vec<_> = FIELD_SELECTORS
+            .iter()
+            .filter(|selector| selector_enabled(selector, &reading, true, true))
+            .collect();
+        assert_eq!(enabled, [&"copy:", &"selectAll:"]);
     }
 
     #[test]

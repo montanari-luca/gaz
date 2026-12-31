@@ -7,6 +7,7 @@ import type { Item } from "./synced";
 import { titleFrom } from "./transcript";
 
 export type Kind = "note" | "chat";
+export type PageKind = Kind | "reader";
 export type Entry = {
   id: string;
   kind: Kind;
@@ -28,13 +29,15 @@ export type Tab = {
   active: boolean;
   private: boolean;
   asleep: boolean;
+  loading?: boolean;
 };
 type Index = { next: number; entries: Entry[] };
 
 export const PAGES = "ardia://plugin/notes-chat/";
 const INDEX = "index";
 const FALLBACK: Record<Kind, string> = { note: "Untitled Note", chat: "New Chat" };
-const ICON: Record<Kind, string> = { note: "symbol:note.text", chat: "symbol:bubble.left" };
+const ICON: Record<PageKind, string> = { note: "symbol:note.text", chat: "symbol:bubble.left", reader: "symbol:text.justify" };
+const VIEW: Record<PageKind, string> = { note: "src/note.tsx", chat: "src/chat.tsx", reader: "src/reader.tsx" };
 const SAVE_AFTER = 250;
 const MAX_VIEWERS = 32;
 
@@ -47,6 +50,7 @@ const named = new Map<string, string>();
 const born = new Set<string>();
 const listing = new Set<string>();
 const leaving = new Set<string>();
+const opening = new Set<string>();
 const pages = new Map<string, string>();
 const replaced = new Map<string, { text: string; version: string }>();
 const viewers = new Map<string, Map<number, ViewContext<any>>>();
@@ -268,7 +272,8 @@ export const ready: Promise<void> = loadUntilRead();
 export const entries = (kind: Kind): Entry[] =>
   index.entries.filter((entry) => entry.kind === kind && !leaving.has(entry.id)).sort((a, b) => b.updated - a.updated);
 export const entryOf = (id: string): Entry | undefined => index.entries.find((entry) => entry.id === id);
-export function kindOf(id: string): Kind | null {
+export function kindOf(id: string): PageKind | null {
+  if (/^reader-\d{1,9}$/.test(id)) return "reader";
   if (/^chat-\d{1,9}$/.test(id)) return "chat";
   return isKey(id) ? "note" : null;
 }
@@ -383,7 +388,7 @@ export const opensListed = (id: string): boolean => listing.delete(id);
 export function tidy(): void {
   const shown = new Set(openTabs().map(pageOf));
   for (const [id, handle] of mounted) {
-    if (entryOf(id) || shown.has(id)) continue;
+    if (entryOf(id) || shown.has(id) || opening.has(id)) continue;
     mounted.delete(id);
     handle.then((known) => unregister(known)).catch(() => {});
   }
@@ -399,14 +404,14 @@ export function tabShowing(id: string): Tab | undefined {
 
 export const tabsOf = (entry: Entry): Tab[] => openTabs().filter((tab) => pageOf(tab) === entry.id);
 
-export function mount(entry: Pick<Entry, "id" | "kind">): Promise<number> {
+export function mount(entry: { id: string; kind: PageKind }): Promise<number> {
   const known = mounted.get(entry.id);
   if (known) return known;
   const started = registerSlot({
     slot: "page.root",
     key: `notes-chat/${entry.id}`,
     mode: "replace",
-    view: entry.kind === "note" ? "src/note.tsx" : "src/chat.tsx",
+    view: VIEW[entry.kind],
     props: { id: entry.id },
   });
   mounted.set(entry.id, started);
@@ -435,13 +440,32 @@ export async function show(
     await activate(already.id);
     return;
   }
-  const url = `${PAGES}${entry.id}`;
-  const windowId = where.windowId;
-  const tab = await open(url, where.beside ? { windowId, split: "right" } : { windowId }).catch((error: unknown) => {
-    if (!where.beside) throw error;
+  const tab = await openPage(entry.id, where);
+  if (tab) await dress(entry, tab);
+}
+
+function openPage(id: string, { windowId, beside }: { windowId?: string; beside?: boolean }): Promise<string | null> {
+  const url = `${PAGES}${id}`;
+  return open(url, beside ? { windowId, split: "right" } : { windowId }).catch((error: unknown) => {
+    if (!beside) throw error;
     return open(url, { windowId });
   });
-  if (tab) await dress(entry, tab);
+}
+
+export async function showReader(id: string, title: string, windowId?: string): Promise<void> {
+  opening.add(id);
+  try {
+    await mount({ id, kind: "reader" });
+    const tab = await openPage(id, { windowId, beside: true });
+    if (tab) await nameTab(tab, title, "reader");
+  } finally {
+    opening.delete(id);
+  }
+}
+
+export async function nameTab(tab: string, title: string, kind: PageKind): Promise<void> {
+  named.set(tab, title);
+  await label(tab, { title, icon: ICON[kind] }).catch((error: unknown) => console.warn(`a tab wasn't named: ${String(error)}`));
 }
 
 export async function showQuietly(entry: Entry, near: Tab | undefined): Promise<void> {
@@ -458,11 +482,7 @@ export async function showQuietly(entry: Entry, near: Tab | undefined): Promise<
   if (tab) await dress(entry, tab);
 }
 
-async function dress(entry: Entry, tab: string): Promise<void> {
-  const title = shownTitle(entry);
-  named.set(tab, title);
-  await label(tab, { title, icon: ICON[entry.kind] }).catch((error: unknown) => console.warn(`a tab wasn't named: ${String(error)}`));
-}
+const dress = (entry: Entry, tab: string): Promise<void> => nameTab(tab, shownTitle(entry), entry.kind);
 
 const naming = new Set<string>();
 

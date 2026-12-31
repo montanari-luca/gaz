@@ -29,6 +29,10 @@ use gpui::{
 };
 use serde_json::json;
 
+#[path = "chrome_extensibility/pane_bar.rs"]
+mod pane_bar;
+#[path = "chrome_extensibility/reading.rs"]
+mod reading;
 #[path = "chrome_extensibility/sidebar.rs"]
 mod sidebar_slots;
 #[path = "chrome_extensibility/surfaces.rs"]

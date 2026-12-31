@@ -60,7 +60,7 @@ export const GUIDE = [
 ].join("\n");
 
 export const quoted = (text: string): string => text.replace(/[\r\n"<>]+/g, " ").trim().slice(0, 300);
-const inert = (text: string): string => text.replace(/<(\/?)(page|note|tabs)\b/gi, "<$1 $2");
+export const inert = (text: string): string => text.replace(/<(\/?)(page|note|tabs|highlight)\b/gi, "<$1 $2");
 
 export function clipped(text: string): { text: string; cut: boolean } {
   if (text.length <= MAX_SOURCE) return { text, cut: false };

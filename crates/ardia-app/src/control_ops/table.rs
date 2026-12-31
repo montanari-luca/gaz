@@ -100,6 +100,7 @@ const AREAS: &[&[SocketMethod]] = &[
     super::windows::METHODS,
     super::tab_engine::METHODS,
     super::tab_fork::METHODS,
+    super::article::METHODS,
     super::interceptors::METHODS,
     super::devtools::METHODS,
     super::prompts::METHODS,
@@ -191,7 +192,7 @@ mod tests {
                         .replace("gaz://", "ardia://")
                 )
             ),
-            "de8ab79efd400458112e4c1c93b4e54df06374ea8d66ab7f6c3f969dda2da141",
+            "383422e10af67bc4587f6f49d4ab36e1b3ff1b84998444f66cd567f6487f3eeb",
             "review changes to the ordered socket catalog and its schemas before updating the digest"
         );
     }

@@ -356,7 +356,11 @@ sidebar drops. OS menus and system gestures remain under platform control.
 - An event from one of a view's last 16 drawings still reaches the handler it was drawn with, so a quick press counts
   when the view redraws under it. Older ones, and those from before a reload, are dropped.
 - `Markdown` draws bold, italic, code and links; links are pressable when the view listens for `link`, which carries
-  the address.
+  the address. With `selectable`, its text can be selected across blocks (drag, double and triple click, Shift-click,
+  ⌘A), copied with ⌘C or Edit › Copy, and is let go with a click elsewhere. `select` then carries the selected text, or
+  an empty string, once the button is up, and the widget's children float beside the selection. `images` draws a line
+  that is only `![alt](address =WxH)` as a picture (the size is optional), `size` is the text size in points, and `font`
+  is `serif` or `sans`.
 - `PinnedTile`, `TabRow`, and `StripTab` draw a tab exactly as the sidebar's pinned grid, the
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the

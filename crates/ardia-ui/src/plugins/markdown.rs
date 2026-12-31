@@ -1,4 +1,9 @@
+mod link;
 pub mod live;
+mod picture;
+
+pub use link::markdown_link;
+pub use picture::{Picture, parse_article};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Span {
@@ -33,6 +38,7 @@ pub enum Block {
     },
     Quote(Vec<Block>),
     Rule,
+    Picture(Picture),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -46,56 +52,6 @@ struct Style {
 const ESCAPABLE: &str = "\\`*_[]()#>!+.-";
 const MAX_DEPTH: usize = 4;
 const MAX_INLINE_DEPTH: usize = 16;
-
-pub fn markdown_link(raw: &str) -> Option<String> {
-    web_url(raw)
-}
-
-fn web_url(raw: &str) -> Option<String> {
-    if raw.encode_utf16().count() > 2048
-        || raw
-            .chars()
-            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
-    {
-        return None;
-    }
-    let lower = raw.to_ascii_lowercase();
-    let rest = lower
-        .strip_prefix("http://")
-        .or_else(|| lower.strip_prefix("https://"))?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    if authority.is_empty() || authority.contains('@') || !authority.is_ascii() {
-        return None;
-    }
-    let host = authority
-        .rsplit_once(':')
-        .map_or(authority, |(host, port)| {
-            if !host.starts_with('[') || host.ends_with(']') {
-                if port.parse::<u16>().is_ok_and(|p| p > 0) {
-                    host
-                } else {
-                    ""
-                }
-            } else {
-                authority
-            }
-        });
-    if host.is_empty() {
-        return None;
-    }
-    let mut out = String::new();
-    for c in raw.chars() {
-        if c.is_ascii() {
-            out.push(c);
-        } else {
-            let mut buffer = [0u8; 4];
-            for byte in c.encode_utf8(&mut buffer).bytes() {
-                out.push_str(&format!("%{byte:02X}"));
-            }
-        }
-    }
-    Some(out)
-}
 
 struct Token {
     end: usize,
@@ -596,10 +552,10 @@ fn starts_block(line: &str, quotes: bool) -> bool {
 }
 
 pub fn parse_markdown(source: &str) -> Vec<Block> {
-    parse_blocks(source, 0)
+    parse_blocks(source, 0, false)
 }
 
-fn parse_blocks(source: &str, depth: usize) -> Vec<Block> {
+fn parse_blocks(source: &str, depth: usize, pictures: bool) -> Vec<Block> {
     let quotes = depth < MAX_DEPTH;
     let normalized = source.replace("\r\n", "\n").replace('\r', "\n");
     let lines: Vec<&str> = normalized.split('\n').collect();
@@ -625,6 +581,11 @@ fn parse_blocks(source: &str, depth: usize) -> Vec<Block> {
             });
             continue;
         }
+        if let Some(found) = pictures.then(|| picture::picture(line)).flatten() {
+            blocks.push(Block::Picture(found));
+            at += 1;
+            continue;
+        }
         if let Some((level, text)) = heading(line) {
             blocks.push(Block::Heading {
                 level,
@@ -647,7 +608,11 @@ fn parse_blocks(source: &str, depth: usize) -> Vec<Block> {
                 inner.push(text);
                 at += 1;
             }
-            blocks.push(Block::Quote(parse_blocks(&inner.join("\n"), depth + 1)));
+            blocks.push(Block::Quote(parse_blocks(
+                &inner.join("\n"),
+                depth + 1,
+                pictures,
+            )));
             continue;
         }
         if let Some(first) = list_match(line) {

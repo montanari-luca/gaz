@@ -1,4 +1,5 @@
 pub mod air_traffic;
+pub mod article;
 pub mod bookmarks;
 pub mod cascade;
 pub mod challenge;

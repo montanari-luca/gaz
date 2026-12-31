@@ -4,7 +4,7 @@ import { activate, close, open } from "ardia/tabs";
 import { said } from "./ask";
 import { chatTab, isWeb, pageText, tabTitle } from "./context";
 import { labelFor } from "./labels";
-import { changes, counts, flat, heldKeys, isControl, lineFor, listed, markable, pieces, placeFor, pointsIn, pressesIn, says, seenIn } from "./rows";
+import { changes, counts, flat, heldKeys, isControl, lineFor, listed, markable, pieces, placeFor, pointsIn, pressesIn, says, searchFor, seenIn } from "./rows";
 import type { Row, Seen } from "./rows";
 import { FIND, FILLED, HALT, LOOK_INSIDE, MARKS, PICK, stoppable } from "./scripts";
 import { openTabs } from "./store";
@@ -359,11 +359,7 @@ export class Hands {
     const place = placeFor(to, page);
     if ("problem" in place) throw new Error(place.problem);
     if ("url" in place) return place.url;
-    const engines: any = await this.#call("search.engines", {}).catch(() => []);
-    const engine = Array.isArray(engines) ? (engines.find((each) => each?.default) ?? engines[0]) : null;
-    const pattern = String(engine?.url ?? "");
-    const template = /^https:\/\/\S*%s/.test(pattern) ? pattern : "https://www.google.com/search?q=%s";
-    return template.replace("%s", () => encodeURIComponent(place.words));
+    return searchFor(await this.#call("search.engines", {}).catch(() => []), place.words);
   }
 
   async #open(args: Args): Promise<Outcome> {

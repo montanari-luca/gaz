@@ -16,6 +16,7 @@ use crate::page_world::{PageWorld, evaluate_in_world};
 pub const INSTALL: &str = include_str!("../assets/reader/install.js");
 pub const READABILITY: &str = include_str!("../assets/reader/readability.js");
 pub const READERABLE: &str = include_str!("../assets/reader/readerable.js");
+pub const ARTICLE: &str = include_str!("../assets/reader/article.js");
 
 const READER: PageWorld = PageWorld {
     name: "ardia-reader",
@@ -26,6 +27,7 @@ pub const RECHECK_AFTER: Duration = Duration::from_millis(1500);
 pub const SYNC_EVERY: Duration = Duration::from_millis(1000);
 pub const CALL_DEADLINE: Duration = Duration::from_millis(4000);
 pub const MAX_REPORT_BYTES: usize = 4096;
+pub const MAX_ARTICLE_BYTES: usize = 240 * 1024;
 pub const NO_ARTICLE: &str = "No article found on this page";
 pub const NO_ARTICLE_ICON: &str = "doc.plaintext";
 
@@ -120,6 +122,12 @@ pub fn check_call() -> String {
 pub fn toggle_call(look: &ReaderLook) -> String {
     let look = serde_json::to_string(look).unwrap_or_else(|_| "{}".into());
     wrap(&format!("{READER_OBJECT}.toggle({READABILITY}, {look})"))
+}
+
+pub fn article_call() -> String {
+    wrap(&format!(
+        "({ARTICLE})({READER_OBJECT}, {READABILITY}, {MAX_ARTICLE_BYTES})"
+    ))
 }
 
 pub fn state_call() -> String {

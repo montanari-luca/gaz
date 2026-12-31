@@ -31,6 +31,9 @@ pub use thumbnail::TabViewportWidget;
 mod card_faces;
 mod group_faces;
 mod markdown;
+mod markdown_place;
+mod markdown_reading;
+mod markdown_select;
 mod tab_faces;
 mod thumbnail;
 

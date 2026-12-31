@@ -7,6 +7,8 @@ use super::{MAX_MARKDOWN_BYTES, clip, color, styled};
 use crate::plugins::markdown::{Block, Span, parse_markdown};
 use crate::primitives::tokens::space;
 
+pub(super) const MAX_QUOTES: usize = 4;
+
 pub struct MarkdownWidget;
 
 #[derive(Clone)]
@@ -123,7 +125,7 @@ fn block(id: &str, block: &Block, ink: &MarkdownInk, depth: usize) -> AnyElement
                     )))
             }))
             .into_any_element(),
-        Block::Quote(blocks) if depth < 4 => {
+        Block::Quote(blocks) if depth < MAX_QUOTES => {
             div()
                 .pl(px(space::ML))
                 .border_l_2()
@@ -136,27 +138,34 @@ fn block(id: &str, block: &Block, ink: &MarkdownInk, depth: usize) -> AnyElement
                 }))
                 .into_any_element()
         }
-        Block::Quote(_) => div().into_any_element(),
+        Block::Quote(_) | Block::Picture(_) => div().into_any_element(),
         Block::Rule => div().h(px(1.0)).bg(muted).into_any_element(),
     }
 }
 
 impl NativeWidget for MarkdownWidget {
     fn props_type(&self) -> &str {
-        "{ source: string }"
+        "{ source: string; selectable?: boolean; images?: boolean; size?: number; font?: \"sans\" | \"serif\" }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
-        &[("link", "string")]
+        &[("link", "string"), ("select", "string")]
     }
 
     fn doc(&self) -> Option<&str> {
         Some(
-            "Renders markdown with Gaz's markdown parser. Links are pressable when it listens for link.",
+            "Renders markdown with Gaz's markdown parser. Links are pressable when it listens for link. With selectable, its text can be selected and copied, and its children float next to the selected text.",
         )
     }
 
-    fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
+    fn accepts_children(&self) -> bool {
+        true
+    }
+
+    fn render(&self, cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
+        if cx.prop_bool("selectable") == Some(true) {
+            return super::markdown_reading::render(cx, window, app);
+        }
         let source = clip(cx.prop_str("source").unwrap_or(""), MAX_MARKDOWN_BYTES);
         let ink = MarkdownInk {
             text: color(&cx, "foreground"),

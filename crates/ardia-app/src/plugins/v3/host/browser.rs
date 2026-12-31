@@ -985,6 +985,7 @@ mod tests {
     use ardia_state::windows::WindowKind;
 
     const PAGE_METHODS: &[&str] = &[
+        "tabs.article",
         "tabs.snapshot",
         "tabs.pageDelta",
         "tabs.networkDelta",

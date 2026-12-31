@@ -13,6 +13,7 @@ use gpui::{
 use crate::content::split_empty::{SUGGESTED_TABS, split_suggestions};
 use crate::host::{CompanionPage, HostCommand};
 use crate::msg::Msg;
+use crate::pages::reader::has_origin;
 use crate::popovers::panel::surface;
 use crate::primitives::controls::{IconButton, MenuRow, section_label, separator, tooltip};
 use crate::primitives::favicon::render_favicon;
@@ -284,6 +285,19 @@ pub fn has_room(c: &Chrome, owner: &TabId) -> bool {
     SplitView::can_insert(split.map(|split| &**split), last.as_str(), SplitSide::Right)
 }
 
+fn page_to_read(c: &Chrome, owner: &TabId) -> Option<TabId> {
+    let readable = |tab: &TabId| {
+        c.state
+            .tab(tab.as_str())
+            .is_some_and(|tab| has_origin(&tab.url))
+    };
+    if readable(owner) {
+        return Some(owner.clone());
+    }
+    let split = c.state.split_of(owner.as_str())?;
+    split.tab_ids().iter().find(|tab| readable(tab)).cloned()
+}
+
 #[derive(Clone)]
 enum Pick {
     Webpage,
@@ -323,8 +337,8 @@ fn picked(
         for action in actions {
             emit.send(Msg::Store(action), window, cx);
         }
-        if let Pick::Companion(page) = pick {
-            host.send(HostCommand::OpenCompanion(window_id.clone(), page));
+        if let Pick::Companion(page) = &pick {
+            host.send(HostCommand::OpenCompanion(window_id.clone(), page.clone()));
         }
     }
 }
@@ -364,7 +378,20 @@ fn menu(c: &Chrome, owner: &TabId) -> AnyElement {
             Pick::Webpage,
         ))
         .when(c.window.kind != WindowKind::Incognito, |this| {
-            this.child(row(
+            let page = page_to_read(c, owner);
+            this.child(
+                MenuRow::new("add-pane-reader", "Reader", p)
+                    .icon(Icon::Reader)
+                    .disabled(!room || page.is_none())
+                    .on_click(picked(
+                        c,
+                        owner,
+                        Pick::Companion(CompanionPage::Reader(
+                            page.unwrap_or_else(|| owner.clone()),
+                        )),
+                    )),
+            )
+            .child(row(
                 "add-pane-chat",
                 "Chat",
                 Icon::BubbleLeft,

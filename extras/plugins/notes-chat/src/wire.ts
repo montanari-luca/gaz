@@ -3,8 +3,9 @@ import type { Listed, Provider, Request } from "./providers";
 import { TOOLS, schemaOf } from "./tools";
 import { withoutThinking } from "./transcript";
 import type { Call, Picture, Turn } from "./transcript";
+import { Found, marked, searchTool } from "./web";
 
-export type Shape = { tools: boolean; pictures: boolean; thinking: boolean; past: boolean };
+export type Shape = { tools: boolean; pictures: boolean; thinking: boolean; past: boolean; web?: boolean };
 export type Asked = { id: string; name: string; input: string };
 export type Phase = "waiting" | "thinking" | "writing" | "acting";
 type Sent = { id: string; name: string; input: string; result: string; failed: boolean; picture?: Picture };
@@ -221,6 +222,7 @@ export function chatRequest(
       cache_control: { type: "ephemeral" },
       system,
       ...(shape.tools ? { tools, context_management: { edits: [clearing] } } : {}),
+      ...(shape.web ? searchTool(provider) : {}),
       messages: anthropicMessages(said),
     });
   }
@@ -231,6 +233,7 @@ export function chatRequest(
       instructions: system,
       input: responsesInput(said),
       ...(shape.tools ? { tools: functions.map((each) => ({ type: "function", ...each, strict: false })) } : {}),
+      ...(shape.web ? searchTool(provider) : {}),
       stream: true,
       store: false,
     });
@@ -240,6 +243,7 @@ export function chatRequest(
     stream: true,
     messages: [{ role: "system", content: system }, ...chatMessages(provider, said)],
     ...(shape.tools ? { tools: functions.map((each) => ({ type: "function", function: each })) } : {}),
+    ...(shape.web ? searchTool(provider) : {}),
   });
 }
 
@@ -292,6 +296,7 @@ export abstract class Reader {
   stop = "";
   problem = "";
   over = false;
+  found = new Found();
 
   take(data: string): void {
     if (data.trim() === "[DONE]") {
@@ -336,10 +341,16 @@ class AnthropicReader extends Reader {
       case "content_block_start": {
         const started = { ...(event.content_block as Listed) };
         this.#blocks[at] = started;
-        if (started.type === "text") this.say(words(started.text));
-        else this.phase = started.type === "tool_use" ? "acting" : "thinking";
+        if (started.type === "text") {
+          if (this.#blocks[at - 1]?.type === "web_search_tool_result" && this.text && !/\s$/.test(this.text)) this.text += "\n\n";
+          this.say(words(started.text));
+        } else this.phase = words(started.type).endsWith("tool_use") ? "acting" : "thinking";
+        if (started.type === "web_search_tool_result" && Array.isArray(started.content)) this.found.searched = true;
         return;
       }
+      case "content_block_stop":
+        this.#cite(this.#blocks[at]);
+        return;
       case "content_block_delta":
         this.#grow(at, delta);
         return;
@@ -354,12 +365,20 @@ class AnthropicReader extends Reader {
     }
   }
 
+  #cite(ended: Listed | undefined): void {
+    if (ended?.type !== "text" || !Array.isArray(ended.citations)) return;
+    const cited = (ended.citations as Listed[]).map((each) => ({ url: words(each?.url), title: words(each?.title) }));
+    this.text = this.found.mark(this.text, cited);
+  }
+
   #grow(at: number, delta: Listed): void {
     const grown = this.#blocks[at];
     if (!grown) return;
     if (delta.type === "text_delta") {
       grown.text = words(grown.text) + words(delta.text);
       this.say(words(delta.text));
+    } else if (delta.type === "citations_delta") {
+      grown.citations = [...(Array.isArray(grown.citations) ? grown.citations : []), delta.citation];
     } else if (delta.type === "input_json_delta") {
       this.#inputs.set(at, (this.#inputs.get(at) ?? "") + words(delta.partial_json));
     } else if (delta.type === "thinking_delta") grown.thinking = words(grown.thinking) + words(delta.thinking);
@@ -383,7 +402,7 @@ class AnthropicReader extends Reader {
   raw(): unknown {
     const blocks = this.#blocks.flatMap((made, at) => {
       if (!made || (made.type === "text" && !words(made.text))) return [];
-      return [made.type === "tool_use" ? { ...made, input: object(this.#input(at)) } : made];
+      return [words(made.type).endsWith("tool_use") ? { ...made, input: object(this.#input(at)) } : made];
     });
     return blocks.length > 0 ? blocks : null;
   }
@@ -399,7 +418,7 @@ class ResponsesReader extends Reader {
     else if (type === "response.output_item.added") {
       const item = event.item as Listed | undefined;
       if (item?.type === "reasoning") this.phase = "thinking";
-      if (item?.type === "function_call") this.phase = "acting";
+      if (item?.type === "function_call" || item?.type === "web_search_call") this.phase = "acting";
     } else if (type === "response.output_item.done") {
       const at = Number(event.output_index);
       if (event.item) this.#items[Number.isInteger(at) && at >= 0 ? at : this.#items.length] = event.item as Listed;
@@ -414,6 +433,13 @@ class ResponsesReader extends Reader {
     this.stop = stop;
     this.over = true;
     if (this.#items.length === 0 && Array.isArray(response.output)) this.#items = response.output as Listed[];
+    this.found.searched ||= this.#items.some((item) => item?.type === "web_search_call" && item.status !== "failed");
+    this.#say();
+    const parts = this.#items.flatMap((item) => (item?.type === "message" && Array.isArray(item.content) ? (item.content as Listed[]) : []));
+    this.text = marked(this.text, parts, this.found);
+  }
+
+  #say(): void {
     if (this.text) return;
     for (const item of this.#items) {
       if (item?.type !== "message" || !Array.isArray(item.content)) continue;
@@ -452,12 +478,15 @@ class ChatReader extends Reader {
       this.fail(event);
       return;
     }
+    const used = ((event.usage ?? {}) as Listed).server_tool_use_details as Listed | undefined;
+    if (Number(used?.web_search_requests) > 0) this.found.searched = true;
     const choice = (Array.isArray(event.choices) ? event.choices[0] : null) as Listed | null;
     if (!choice) return;
     const delta = (choice.delta ?? choice.message ?? {}) as Listed;
     this.#think(delta);
     this.#write(delta.content);
     this.say(words(delta.refusal));
+    this.found.hear(delta.annotations);
     if (Array.isArray(delta.tool_calls)) for (const call of delta.tool_calls as Listed[]) this.#ask(call);
     this.stop = words(choice.finish_reason) || this.stop;
   }

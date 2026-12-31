@@ -603,6 +603,42 @@ fn tab_engine_methods_forward_to_the_engine_with_the_old_arguments() {
 }
 
 #[test]
+fn an_article_is_read_only_from_a_web_page_that_stays_put() {
+    let r = running();
+    let window = r.main_window();
+    let story = r.open(&window, "https://reads.example/story");
+    let own = r.open(&window, "ardia://history");
+    let page = json!({
+        "article": true, "title": "Story", "byline": "Ann", "minutes": 3, "lang": "en",
+        "dir": "ltr", "markdown": "Hello **you**", "truncated": false,
+    });
+    r.engine
+        .set_evaluator(move |_, _| Ok(Some(Value::String(page.to_string()))));
+    let (story_id, own_id) = (story.to_string(), own.to_string());
+    let replies = r.talk(move |c| {
+        vec![
+            c.call("tabs.article", json!({ "tab": story_id })),
+            c.call("tabs.article", json!({ "tab": own_id })),
+            c.call("tabs.article", json!({ "tab": "missing" })),
+            c.call("tabs.article", json!({ "tab": story_id, "script": "1" })),
+        ]
+    });
+    assert_eq!(
+        replies[0]["result"],
+        json!({
+            "tab": story.as_str(), "url": "https://reads.example/story", "article": true,
+            "title": "Story", "byline": "Ann", "minutes": 3, "lang": "en", "dir": "ltr",
+            "markdown": "Hello **you**", "truncated": false,
+        }),
+        "{}",
+        replies[0]
+    );
+    assert_eq!(error(&replies[1]).0, "refused", "{}", replies[1]);
+    assert_eq!(error(&replies[2]).0, "no_window", "{}", replies[2]);
+    assert_eq!(error(&replies[3]).0, "bad_request", "{}", replies[3]);
+}
+
+#[test]
 fn devtools_sessions_belong_to_their_connection_and_carry_events() {
     let r = running();
     let window = r.main_window();
@@ -1835,6 +1871,7 @@ fn hostile_params_never_reach_a_handler_unchecked() {
         "windows.setFrame",
         "windows.setMaximized",
         "windows.setFullScreen",
+        "tabs.article",
         "tabs.snapshot",
         "tabs.waitSettled",
         "tabs.hitTest",

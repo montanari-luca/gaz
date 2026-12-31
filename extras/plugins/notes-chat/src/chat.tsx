@@ -1,12 +1,12 @@
 import type { ViewContext } from "ardia/ui";
 import { writeText } from "ardia/clipboard";
 import { open } from "ardia/tabs";
-import { Animated, Favicon, Icon, Markdown, ScrollView, TextInput } from "ardia/widgets";
+import { Favicon, Icon, Markdown, ScrollView, TextInput } from "ardia/widgets";
 import { Actions, Asking, blocksOf } from "./actions";
 import type { Shown } from "./actions";
 import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Bar, Enter, EntryList, Gone, Loading, Press, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
+import { Arrivals, Bar, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
 import type { Model, Provider } from "./providers";
 import { sessionOf } from "./session";
 import type { Session } from "./session";
@@ -143,19 +143,7 @@ function Answered(props: { session: Session; state: State; message: Message; at:
       })}
       {last && session.card ? <Asking card={session.card} /> : null}
       {running && !message.text && !session.card && !acting ? (
-        <Animated
-          key="waiting"
-          class="relative text-sm text-muted"
-          opacity={state.bright ? 1 : 0.45}
-          durationMs={650}
-          easing="ease-in-out"
-          onSettle={() => {
-            state.bright = !state.bright;
-            cx.notify();
-          }}
-        >
-          {waiting}
-        </Animated>
+        <Pulse text={waiting} state={state} cx={cx} />
       ) : null}
       {message.problem ? <div class="px-3 py-2 rounded-lg bg-surface text-sm text-danger">{message.problem}</div> : null}
       {message.note ? <div class="text-xs text-muted">{message.note}</div> : null}

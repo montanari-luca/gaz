@@ -404,6 +404,13 @@ impl SmartPasteMemory {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FieldAccess {
+    #[default]
+    Edit,
+    Read,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FieldEditState {
     pub owner: u64,
@@ -413,6 +420,7 @@ pub struct FieldEditState {
     pub has_selection: bool,
     pub has_text: bool,
     pub secure: bool,
+    pub access: FieldAccess,
     pub checks_spelling: bool,
     pub substitutions: Substitutions,
     pub selected_text: String,

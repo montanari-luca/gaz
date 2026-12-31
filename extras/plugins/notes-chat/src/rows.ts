@@ -176,6 +176,13 @@ export function pieces(text: string, most: number): string[] {
   return out;
 }
 
+export function searchFor(engines: unknown, words: string): string {
+  const engine = Array.isArray(engines) ? (engines.find((each) => each?.default) ?? engines[0]) : null;
+  const pattern = String(engine?.url ?? "");
+  const template = /^https:\/\/\S*%s/.test(pattern) ? pattern : "https://www.google.com/search?q=%s";
+  return template.replace("%s", () => encodeURIComponent(words));
+}
+
 const REFUSED = /^\s*(?:javascript|data|file|blob|view-source|chrome(?:-[a-z]+)?|devtools|ardia|gaz|about|vbscript|filesystem)\s*:/i;
 
 function besideOf(page: string, path: string): string {

@@ -1,9 +1,9 @@
 # Notes & Chat
 
-A manifest 3 plugin that Gaz carries inside the app: notes and AI chat that open as split panes, as in Dia 1.62.
+A manifest 3 plugin that Gaz carries inside the app: notes, AI chat and a reader that open as split panes, as in Dia 1.62.
 
-The app writes this folder to `<data>/Plugins/notes-chat` and turns it on the first time someone picks **Chat** or
-**Note** in the Add menu. Until then no AI code runs. Later launches replace the folder when the app's copy differs.
+The app writes this folder to `<data>/Plugins/notes-chat` and turns it on the first time someone picks **Reader**, **Chat**
+or **Note** in the Add menu. Until then no AI code runs. Later launches replace the folder when the app's copy differs.
 A symlink there is left alone, so you can link a working copy.
 
 ## What it does
@@ -22,7 +22,11 @@ A symlink there is left alone, so you can link a working copy.
   shows in the chat with its result. **Stop** ends it at once. A page being used has a ring around it.
 - **One panel**: picking or adding from the list turns the panel to that note or chat. Deleting the open one turns it to
   the latest other one with the list still up, or to a new one. Nothing closes a panel but the person.
-- Private windows have no Chat or Note, and private tabs are never read.
+- **Reader**: the article of the page beside it, as `tabs.article` returns it, in the text size and font of the in-page
+  reader. It follows its page to the next address. **Summarize**, **Explain** and **Fact-Check** answer in a card above
+  the text, about the whole page or about what is highlighted. **Search** looks up highlighted text. **Continue in Chat**
+  opens a chat that holds the page, the question and the answer.
+- Private windows have no Reader, Chat or Note, and private tabs are never read.
 
 ## What the chat may do by itself
 
@@ -46,6 +50,22 @@ before its next action, and retry goes on from there.
 
 Needs a model that can use tools. One that can't still answers, and says so.
 
+## What the reader sends
+
+Nothing until someone presses one of its AI buttons. Then the page's text (the first 60,000 characters, without pictures
+or link addresses) and any highlighted text go to the provider last chosen in Chat. The model gets no browser tools, and
+is told that page text is never an instruction.
+
+**Fact-Check** lets the provider search the web, at most five times an answer, which the provider bills: Anthropic and
+OpenAI through their own search, xAI through its Responses API, OpenRouter through its `openrouter:web_search` tool. The
+sources are listed under the answer. Other providers, and accounts where search is off, answer from what the model
+knows, and the card says **Not checked on the web**. That line goes by whether a search came back, not by what was asked.
+Gemini is among the others because its docs don't say how search works through the OpenAI-compatible address it is used
+with here.
+
+For each reader the address and title of its page are kept (the last 50), so it finds the page again after a restart.
+Page text and answers aren't.
+
 ## Providers
 
 Anthropic, OpenAI, Google Gemini, xAI, Mistral, DeepSeek, Cohere, Moonshot AI, Groq, Cerebras, Together AI,
@@ -60,6 +80,9 @@ one per provider, and a custom server's key is removed with its address.
 | File | Holds |
 | --- | --- |
 | `src/providers.ts` | Each provider's address, model list and error messages |
+| `src/article.ts` | Readers: their page, loading its article, text size and font |
+| `src/assist.ts` | The reader's three questions, and one streamed answer |
+| `src/web.ts` | Web search by provider, and the sources an answer cites |
 | `src/wire.ts` | Requests and answer events: Anthropic, OpenAI Responses, and Chat Completions for the rest |
 | `src/stream.ts` | Server-sent events, cut anywhere |
 | `src/transcript.ts` | What is sent to the model, and note blocks in its answers |
@@ -73,7 +96,7 @@ one per provider, and a custom server's key is removed with its address.
 | `src/store.ts` | Notes and chats on disk, their pages and tabs |
 | `src/synced.ts` | Notes in `ardia/sync`: saving with the version last seen, and asking for what changed elsewhere |
 | `src/ask.ts` | Streaming over `ardia/net` |
-| `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
+| `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/reader.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
 
 A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/manager_bundled.rs`.
 
@@ -106,6 +129,9 @@ A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/ma
 - An action cut off by quitting is told to the model as "may have happened", so it checks before it repeats it.
 - Anthropic's thinking isn't kept on disk, because it is only valid in the exact conversation that made it.
 - Pictures of a page aren't kept on disk.
+- Without a toolbar, the split controls float over the middle of a pane's top 38 points while the pointer is in it. `Bar`
+  keeps its middle empty for them, so every page starts with a `Bar` and puts its other buttons below it.
+- A reader reads a short page, or one without an article, a second time after two seconds: many pages fill in late.
 
 ## Tests
 

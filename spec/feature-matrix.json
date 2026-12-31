@@ -268,6 +268,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "reader-panel": {
+      "title": "Reader beside a page, with AI answers",
+      "core": "ardia-ui",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-windowing-and-splits",
+      "android": "desktop-only:desktop-windowing-and-splits"
+    },
     "reading-list": {
       "title": "Reading List",
       "core": "ardia-mobile-store",

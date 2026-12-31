@@ -556,6 +556,17 @@ and fall back to CDP. An ambiguous failure after sending input must keep its own
   `cli_tab_input_<action>`, `cli_tab_input_unacked`, `cli_tab_input_refusals` and `cli_tab_tools_engine_missing`; counts
   only.
 
+### Reading a tab as an article
+
+- `tabs.article {tab}` → `{tab, url, article, title, byline, minutes, lang, dir, markdown, truncated}`. The page as
+  text to read, without changing it: the article the in-page Reader finds (`assets/reader/article.js` runs in Reader's
+  own isolated world), as Markdown with its headings, lists, quotes, code, links and pictures. When there is no article,
+  `article` is `false` and `markdown` is the page's plain text. Page text is escaped, so it can't turn into Markdown;
+  only http and https links and pictures are kept, without user names or passwords in them, and a picture with a known
+  size ends in ` =WIDTHxHEIGHT`. The text stops between blocks at 240 KB (`truncated: true`). Only http, https and
+  file pages; others are `refused`, private tabs are `no_window`, and a tab that goes to another page meanwhile answers
+  `failed`. Reader in the bundled `notes-chat` plugin uses it.
+
 ### Handing a tab to the person
 
 `tabs.handoff {tab, reason, doneHint?, seconds?, focus?}` → `{tab, outcome, waitedMs, url, title}` is for the step a

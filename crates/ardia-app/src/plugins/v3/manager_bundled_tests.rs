@@ -244,6 +244,46 @@ fn picking_note_or_chat_sets_the_plugin_up_and_opens_the_page_beside_the_tab() {
 }
 
 #[test]
+fn picking_reader_opens_one_beside_the_page_it_was_picked_for() {
+    let bench = bench();
+    let page = {
+        let state = bench.store.snapshot();
+        let mut tabs = state.tabs.values();
+        let page = tabs.find(|tab| tab.url.as_str() == "https://tea.example/");
+        page.expect("the page").id.clone()
+    };
+    let reader = CompanionPage::Reader(page);
+    bench
+        .manager
+        .bring_companion(&bench.window, reader.clone())
+        .unwrap();
+    bench.wait_for("a reader opens", || beside(&bench, "reader-1").is_some());
+    bench.wait_for("it is named", || {
+        let state = bench.store.snapshot();
+        state
+            .tabs
+            .values()
+            .any(|tab| tab.url.as_str().ends_with("/reader-1") && tab.custom_icon.is_some())
+    });
+    bench
+        .manager
+        .bring_companion(&bench.window, reader)
+        .unwrap();
+    bench
+        .manager
+        .bring_companion(&bench.window, CompanionPage::Note)
+        .unwrap();
+    bench.wait_for("a note opens", || {
+        bench.urls().iter().any(|url| url.contains("/note-"))
+    });
+    let readers = bench.urls();
+    let readers = readers.iter().filter(|url| url.contains("/reader-"));
+    assert_eq!(readers.count(), 1, "one reader a page");
+    assert!(bench.toasts.lock().is_empty(), "{:?}", bench.toasts.lock());
+    bench.manager.shutdown();
+}
+
+#[test]
 fn a_later_launch_updates_the_plugin_and_keeps_it_on() {
     let bench = bench();
     bench

@@ -99,12 +99,33 @@ export function Press(props: { label: string; onClick: () => void; strong?: bool
   );
 }
 
-export function Bar(props: { title: string } & Children) {
+export function Bar(props: { title: string; quiet?: boolean } & Children) {
   return (
-    <div class="flex flex-row items-center gap-1 h-11 px-3 shrink-0 w-full min-w-0">
-      <div class="flex-1 min-w-0 text-sm font-medium truncate">{props.title}</div>
-      {props.children}
+    <div class="flex flex-row items-center h-11 px-3 shrink-0 w-full min-w-0">
+      <div class="flex-1 min-w-0 pr-9">
+        <div class={`w-full truncate ${props.quiet ? "text-xs text-muted" : "text-sm font-medium"}`}>{props.title}</div>
+      </div>
+      <div class="flex flex-row flex-1 min-w-0 items-center justify-end gap-1 pl-9">{props.children}</div>
     </div>
+  );
+}
+
+export function Pulse(props: { text: string; state: { bright: boolean }; cx: Cx }) {
+  const { state, cx } = props;
+  return (
+    <Animated
+      key="waiting"
+      class="relative text-sm text-muted"
+      opacity={state.bright ? 1 : 0.45}
+      durationMs={650}
+      easing="ease-in-out"
+      onSettle={() => {
+        state.bright = !state.bright;
+        cx.notify();
+      }}
+    >
+      {props.text}
+    </Animated>
   );
 }
 

@@ -12,7 +12,12 @@ use crate::host::CompanionPage;
 use crate::mock::HostCall;
 
 const BUTTON: &str = "add-pane";
-const ROWS: [&str; 3] = ["add-pane-webpage", "add-pane-chat", "add-pane-note"];
+const ROWS: [&str; 4] = [
+    "add-pane-webpage",
+    "add-pane-reader",
+    "add-pane-chat",
+    "add-pane-note",
+];
 const ADDRESS_BARS: [&str; 2] = ["toolbar", "sidebar"];
 
 fn address(browser: &Browser, cx: &mut TestAppContext, place: &str) {
@@ -68,14 +73,15 @@ fn each_choice_opens_what_it_says_beside_the_page(cx: &mut TestAppContext) {
         let browser = Browser::open(cx);
         let page = browser.active();
         address(&browser, cx, place);
-        for (row, page) in [
+        for (row, companion) in [
             ("add-pane-chat", CompanionPage::Chat),
             ("add-pane-note", CompanionPage::Note),
+            ("add-pane-reader", CompanionPage::Reader(page.clone())),
         ] {
             browser.click(cx, BUTTON);
             browser.click(cx, row);
             browser.redraw(cx);
-            assert_eq!(companions(&browser).pop(), Some(page), "{place}");
+            assert_eq!(companions(&browser).pop(), Some(companion), "{place}");
             let state = browser.state();
             let shown = state.window(browser.window.as_str()).expect("a window");
             assert_eq!(shown.chrome.popover, None, "{place}: {row}");
@@ -85,6 +91,41 @@ fn each_choice_opens_what_it_says_beside_the_page(cx: &mut TestAppContext) {
         browser.click(cx, "add-pane-webpage");
         browser.redraw(cx);
         assert_eq!(panes(&browser, &page), 2, "{place}");
+    }
+}
+
+#[gpui::test]
+fn reader_reads_the_web_page_in_view_even_from_the_pane_beside_it(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let browser = Browser::open(cx);
+    let page = browser.active();
+    let panel = browser.new_tab(cx, "ardia://plugin/notes-chat/chat-1");
+    let reads = |cx: &mut TestAppContext| {
+        let before = companions(&browser).len();
+        browser.click(cx, BUTTON);
+        browser.click(cx, "add-pane-reader");
+        browser.redraw(cx);
+        let state = browser.state();
+        let shown = state.window(browser.window.as_str()).expect("a window");
+        if shown.chrome.popover.is_some() {
+            browser.keys(cx, "escape");
+            browser.redraw(cx);
+        }
+        companions(&browser).split_off(before)
+    };
+    browser.activate_tab(cx, &panel);
+    address(&browser, cx, "sidebar");
+    assert_eq!(reads(cx), [], "nothing to read");
+    browser.split_tabs(
+        cx,
+        vec![page.clone(), panel.clone()],
+        Orientation::Horizontal,
+    );
+    browser.settle_split_motion(cx);
+    for active in [&panel, &page] {
+        browser.activate_tab(cx, active);
+        browser.redraw(cx);
+        assert_eq!(reads(cx), [CompanionPage::Reader(page.clone())]);
     }
 }
 
@@ -129,7 +170,7 @@ fn private_windows_offer_only_webpages(cx: &mut TestAppContext) {
         address(&browser, cx, place);
         browser.click(cx, BUTTON);
         let shown = ROWS.map(|row| browser.bounds(cx, row).is_some());
-        assert_eq!(shown, [true, false, false], "{place}");
+        assert_eq!(shown, [true, false, false, false], "{place}");
         browser.keys(cx, "escape");
         browser.redraw(cx);
     }
