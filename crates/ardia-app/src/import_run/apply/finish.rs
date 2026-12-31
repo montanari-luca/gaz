@@ -179,6 +179,9 @@ impl AppCoordinator {
         ardia_telemetry::counts::counting_under(consent, || {
             count_finished_import(&tallies, listing.as_ref())
         });
+        if let Some(dir) = self.config.data_dir.as_deref() {
+            crate::ntp_extras::change(dir, ardia_state::ntp_extras::NtpExtrasChange::ImportRowDone);
+        }
         self.update_import(run, |progress| {
             progress.search_engine = notice.clone();
             for stage in &mut progress.stages {

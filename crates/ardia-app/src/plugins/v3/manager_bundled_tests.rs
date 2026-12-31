@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use ardia_state::windows::WindowKind;
 use ardia_state::{BrowserStore, ProfileId, WindowId};
 use ardia_sync::adapters::items::shelf::Items;
-use ardia_ui::host::CompanionPage;
+use ardia_ui::host::{CompanionPage, Filling};
 use parking_lot::Mutex;
 use serde_json::json;
 
@@ -241,6 +241,38 @@ fn picking_note_or_chat_sets_the_plugin_up_and_opens_the_page_beside_the_tab() {
         })
     });
     assert!(bench.manager.is_running(ID));
+    assert!(bench.toasts.lock().is_empty(), "{:?}", bench.toasts.lock());
+    bench.manager.shutdown();
+}
+
+#[test]
+fn a_suggestion_fills_the_empty_pane_it_was_picked_in() {
+    let bench = bench();
+    let open_empty = || {
+        let opened = bench.store.dispatch(ardia_state::Action::OpenSplitPane {
+            window: bench.window.clone(),
+            side: ardia_state::splits::SplitSide::Right,
+            url: None,
+        });
+        opened.expect("a split");
+        let state = bench.store.snapshot();
+        let active = state.active_tab(bench.window.as_str()).expect("the pane");
+        active.id.clone()
+    };
+    let shown = |pane: &ardia_state::TabId, kind: &str| {
+        let state = bench.store.snapshot();
+        let tab = state.tab(pane.as_str()).expect("the pane stays");
+        tab.url.contains(kind) && state.split_of(pane.as_str()).is_some()
+    };
+    let pane = open_empty();
+    let chat = CompanionPage::Fill(pane.clone(), Filling::Summary);
+    bench.manager.bring_companion(&bench.window, chat).unwrap();
+    bench.wait_for("the chat fills it", || shown(&pane, "/chat-1"));
+    assert!(bench.manager.companion_started());
+    let next = open_empty();
+    let note = CompanionPage::Fill(next.clone(), Filling::LatestNote);
+    bench.manager.bring_companion(&bench.window, note).unwrap();
+    bench.wait_for("a note fills the next one", || shown(&next, "/note-"));
     assert!(bench.toasts.lock().is_empty(), "{:?}", bench.toasts.lock());
     bench.manager.shutdown();
 }

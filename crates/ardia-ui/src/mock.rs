@@ -331,6 +331,8 @@ pub struct SuggestionAsk {
 pub struct Staged {
     pub video_tour: bool,
     pub ntp_extras: Option<ardia_state::ntp_extras::NtpExtras>,
+    pub default_browser: Option<bool>,
+    pub companion_started: bool,
     pub navigation: HashMap<TabId, Vec<crate::window::page_overlays::NavigationStep>>,
     pub program_control: Option<crate::window::page_overlays::ProgramControl>,
     pub program_control_note: Option<String>,
@@ -1325,6 +1327,22 @@ impl UiHost for MockUiHost {
 
     fn ntp_extras(&self) -> ardia_state::ntp_extras::NtpExtras {
         self.staged().ntp_extras.unwrap_or_default()
+    }
+
+    fn change_ntp_extras(&self, change: ardia_state::ntp_extras::NtpExtrasChange) {
+        self.stage(|staged| {
+            let mut extras = staged.ntp_extras.unwrap_or_default();
+            extras.apply(change);
+            staged.ntp_extras = Some(extras);
+        });
+    }
+
+    fn companion_started(&self) -> bool {
+        self.staged().companion_started
+    }
+
+    fn default_browser(&self) -> Option<bool> {
+        self.staged().default_browser
     }
 
     fn navigation_steps(

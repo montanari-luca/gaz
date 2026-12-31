@@ -53,6 +53,11 @@ pub fn suggestion_labels(s: &Suggestion) -> (String, Option<String>) {
         Suggestion::Calc {
             expression, value, ..
         } => (clip_row_text(value), Some(clip_row_text(expression))),
+        Suggestion::Action { title, hint, .. }
+            if crate::ntp::suggested::Suggested::of(s).is_some() =>
+        {
+            (clip_row_text(crate::i18n::tr(title)), hint.clone())
+        }
         Suggestion::Action { title, .. } => (clip_row_text(crate::i18n::tr(title)), None),
         Suggestion::Extension { title, open, .. } => (
             clip_row_text(title),
@@ -116,6 +121,7 @@ pub fn preview_text(s: Option<&Suggestion>) -> Option<String> {
 
 pub fn row_hint(s: &Suggestion) -> Option<String> {
     match s {
+        Suggestion::Action { .. } if crate::ntp::suggested::Suggested::of(s).is_some() => None,
         Suggestion::Action { hint, .. } => hint.clone(),
         Suggestion::Provider { provider, .. } => Some(provider.clone()),
         _ => None,

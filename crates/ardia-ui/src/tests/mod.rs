@@ -232,6 +232,7 @@ mod strip_peek_split;
 mod strip_reflow;
 mod strip_reveal;
 mod strip_telemetry;
+mod suggested_rows;
 pub(crate) mod support;
 mod swipe_back_closes;
 mod swipe_list_dismiss;

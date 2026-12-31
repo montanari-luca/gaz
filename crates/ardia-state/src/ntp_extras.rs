@@ -21,6 +21,9 @@ pub const TELEMETRY_DOC: &str = "telemetry.json";
 pub const TELEMETRY_VERSION: u64 = 2;
 pub const TRIAL_FIELD: &str = "defaultBrowserTrialStartedAt";
 pub const CHECK_IN_DONE_FIELD: &str = "defaultBrowserCheckInDoneAt";
+pub const IMPORT_ROW_DONE_FIELD: &str = "importRowDoneAt";
+pub const DEFAULT_BROWSER_ROW_DONE_FIELD: &str = "defaultBrowserRowDoneAt";
+pub const IMPORTED_BOOKMARKS_DOC: &str = "imported-bookmarks.json";
 
 pub const CHECK_IN_TITLE: &str = "How are you liking Gaz?";
 pub const CHECK_IN_ACTION: &str = "Leave us feedback";
@@ -309,10 +312,7 @@ pub fn load_check_in(dir: &DataDir) -> CheckIn {
 }
 
 pub fn record_check_in_done(dir: &DataDir, now: Millis) -> bool {
-    update_onboarding(dir, |doc| {
-        doc.extra.insert(CHECK_IN_DONE_FIELD.to_owned(), json!(now));
-    })
-    .unwrap_or(false)
+    record_done(dir, CHECK_IN_DONE_FIELD, now)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -415,8 +415,36 @@ pub fn set_sharing(
     apply_telemetry_patch(dir, patch)
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SetupRows {
+    pub import: bool,
+    pub default_browser: bool,
+}
+
+pub fn load_setup_rows(dir: &DataDir) -> SetupRows {
+    let Some(doc) = load_onboarding(dir).filter(|doc| doc.completed()) else {
+        return SetupRows::default();
+    };
+    let done = |field: &str| millis(doc.extra.get(field)).is_some();
+    let imported = dir
+        .path(IMPORTED_BOOKMARKS_DOC)
+        .is_ok_and(|path| path.exists());
+    SetupRows {
+        import: !imported && !done(IMPORT_ROW_DONE_FIELD),
+        default_browser: !done(DEFAULT_BROWSER_ROW_DONE_FIELD),
+    }
+}
+
+fn record_done(dir: &DataDir, field: &str, now: Millis) -> bool {
+    update_onboarding(dir, |doc| {
+        doc.extra.insert(field.to_owned(), json!(now));
+    })
+    .unwrap_or(false)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NtpExtras {
+    pub setup: SetupRows,
     pub check_in: bool,
     pub telemetry: TelemetryChoice,
     pub existing_user: bool,
@@ -426,6 +454,7 @@ pub struct NtpExtras {
 impl Default for NtpExtras {
     fn default() -> Self {
         NtpExtras {
+            setup: SetupRows::default(),
             check_in: false,
             telemetry: TelemetryChoice {
                 sharing: false,
@@ -443,6 +472,8 @@ pub enum NtpExtrasChange {
     CheckInFeedback,
     CheckInDismissed,
     ReleaseNotesRetired,
+    ImportRowDone,
+    DefaultBrowserRowDone,
 }
 
 impl NtpExtras {
@@ -452,6 +483,8 @@ impl NtpExtras {
                 self.check_in = false
             }
             NtpExtrasChange::ReleaseNotesRetired => self.release_notes = None,
+            NtpExtrasChange::ImportRowDone => self.setup.import = false,
+            NtpExtrasChange::DefaultBrowserRowDone => self.setup.default_browser = false,
         }
     }
 }
@@ -498,6 +531,7 @@ pub fn ntp_extras_with_release_notes(
 ) -> NtpExtras {
     let check_in = load_check_in(dir);
     NtpExtras {
+        setup: load_setup_rows(dir),
         check_in: crate::commands::offers_problem_reports()
             && check_in_due(check_in.trial_started, check_in.done, now),
         telemetry: load_telemetry(dir),
@@ -541,6 +575,12 @@ pub fn persist_change(dir: &DataDir, change: NtpExtrasChange, now: Millis) {
                 write_release_notes(dir, &doc);
             }
         }
+        NtpExtrasChange::ImportRowDone => {
+            record_done(dir, IMPORT_ROW_DONE_FIELD, now);
+        }
+        NtpExtrasChange::DefaultBrowserRowDone => {
+            record_done(dir, DEFAULT_BROWSER_ROW_DONE_FIELD, now);
+        }
     }
 }
 
@@ -566,6 +606,33 @@ mod tests {
         assert!(!check_in_due(Some(0), None, CHECK_IN_AFTER_MS - 1));
         assert!(check_in_due(Some(0), None, CHECK_IN_AFTER_MS));
         assert!(!check_in_due(Some(0), Some(5), CHECK_IN_AFTER_MS * 2));
+    }
+
+    #[test]
+    fn setup_rows_wait_for_onboarding_and_go_for_good_once_done() {
+        let offered = |import, default_browser| SetupRows {
+            import,
+            default_browser,
+        };
+        let finished = |dir: &DataDir| {
+            update_onboarding(dir, |doc| doc.completed_at = Some(1)).expect("onboarding")
+        };
+        let (_, dir) = temp();
+        assert_eq!(load_setup_rows(&dir), offered(false, false));
+        update_onboarding(&dir, |doc| doc.started_at = Some(1)).expect("onboarding");
+        assert_eq!(load_setup_rows(&dir), offered(false, false));
+        finished(&dir);
+        assert_eq!(load_setup_rows(&dir), offered(true, true));
+        persist_change(&dir, NtpExtrasChange::DefaultBrowserRowDone, 5);
+        assert_eq!(load_setup_rows(&dir), offered(true, false));
+        persist_change(&dir, NtpExtrasChange::ImportRowDone, 6);
+        assert_eq!(load_setup_rows(&dir), offered(false, false));
+        assert!(load_onboarding(&dir).is_some_and(|doc| doc.completed()));
+
+        let (root, dir) = temp();
+        finished(&dir);
+        std::fs::write(root.join(IMPORTED_BOOKMARKS_DOC), "{}").expect("an earlier import");
+        assert_eq!(load_setup_rows(&dir), offered(false, true));
     }
 
     #[test]

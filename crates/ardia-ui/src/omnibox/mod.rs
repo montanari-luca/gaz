@@ -241,6 +241,7 @@ pub struct CommandPanel {
     pub offered: Option<SearchScope>,
     pub add_menu: Option<Point<Pixels>>,
     pub hero_tab: Option<TabId>,
+    pub suggested: Vec<Suggestion>,
     pub came_from: Option<CommandTOrigin>,
     pub incognito: bool,
     pub extensions: Vec<ExtensionCandidate>,
@@ -515,6 +516,7 @@ impl CommandPanel {
             offered: None,
             add_menu: None,
             hero_tab: None,
+            suggested: Vec::new(),
             came_from: None,
             incognito: false,
             extensions: Vec::new(),
@@ -586,7 +588,7 @@ impl CommandPanel {
     }
 
     pub fn previewing(&self) -> bool {
-        self.selected_index() > 0 && !self.idle()
+        self.selected_index() > 0 && !self.idle() && !self.suggesting()
     }
 
     pub fn is_clean(&self, cx: &gpui::App) -> bool {
@@ -632,7 +634,10 @@ impl CommandPanel {
     }
 
     pub fn go_enabled(&self) -> bool {
-        !self.variant.hero() || !self.typed.trim().is_empty() || self.previewing()
+        !self.variant.hero()
+            || !self.typed.trim().is_empty()
+            || self.previewing()
+            || self.chosen().is_some()
     }
 
     pub fn list_shown(&self) -> bool {
@@ -920,6 +925,7 @@ impl CommandPanel {
         };
         let result = self.with_later_row(result);
         let result = self.with_pick_up_row(result, &state.settings);
+        let result = self.with_suggested_rows(result);
         let completion = if prevent_inline || self.scope.is_some() {
             String::new()
         } else {

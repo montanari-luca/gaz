@@ -8,7 +8,7 @@ import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
 import { Arrivals, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, inner, listed, outer } from "./parts";
 import type { Model, Provider } from "./providers";
-import { sessionOf } from "./session";
+import { SUMMARIZE, sessionOf } from "./session";
 import type { Session } from "./session";
 import { listing, refresh, settingsReady, turnedOn } from "./settings";
 import type { Choice } from "./settings";
@@ -176,7 +176,7 @@ function Welcome(props: { session: Session; tabs: Tab[]; onKeys: () => void }) {
   const page = tabs.some((tab) => !isNote(tab));
   const about = tabs.length > 1 ? "these pages" : tabs.length === 1 ? tabTitle(tabs[0]) : "";
   const ideas = tabs.length > 0
-    ? [page ? "Summarize this page" : "Summarize this note", page ? "Summarize this in a note" : "Tidy up this note", "What are the key points?"]
+    ? [page ? SUMMARIZE : "Summarize this note", page ? "Summarize this in a note" : "Tidy up this note", "What are the key points?"]
     : [];
   const line = !session.model
     ? "Add an API key from OpenAI, Anthropic, Google and others, or use a model that runs on this computer."

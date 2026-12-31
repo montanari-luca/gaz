@@ -507,6 +507,11 @@ impl Emit {
         }))
     }
 
+    pub fn mapped(&self, map: impl Fn(Msg) -> Msg + 'static) -> Self {
+        let sink = Rc::clone(&self.0);
+        Emit(Rc::new(move |msg, window, cx| sink(map(msg), window, cx)))
+    }
+
     #[cfg(test)]
     pub fn inert() -> Self {
         Emit(Rc::new(|_, _, _| {}))

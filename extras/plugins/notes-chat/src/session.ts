@@ -58,6 +58,8 @@ const AFTER_NO = "Not done, because the person said no earlier in this turn.";
 const PLAIN = "This model can't use the browser, so it only answers in the chat.";
 const shapes = new Map<string, Shape>();
 
+export const SUMMARIZE = "Summarize this page";
+
 export class Session {
   messages: Message[] = [];
   choice: Choice | null = null;
@@ -74,6 +76,7 @@ export class Session {
   #flushing = false;
   #savedAt = 0;
   #note = "";
+  #opening = "";
   #plain = false;
   #past = new Set<string>();
   #hands: Hands;
@@ -156,6 +159,19 @@ export class Session {
     if (around) message.around = around;
     this.save();
     await this.#answer(run);
+  }
+
+  askOnceShared(question: string): void {
+    this.draft = question;
+    this.#opening = question;
+    this.sendOpening();
+  }
+
+  sendOpening(): void {
+    const question = this.#opening;
+    if (!question || this.shared().length === 0) return;
+    this.#opening = "";
+    if (this.draft === question) void this.send(question);
   }
 
   async retry(): Promise<void> {
@@ -469,6 +485,10 @@ export class Session {
 }
 
 const sessions = new Map<string, Session>();
+
+export function sendOpenings(): void {
+  for (const session of [...sessions.values()]) session.sendOpening();
+}
 
 export function sessionOf(entry: Entry): Session | null {
   const known = sessions.get(entry.id);

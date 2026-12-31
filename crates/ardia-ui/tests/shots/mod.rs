@@ -328,6 +328,7 @@ pub fn main() {
     }
     let films: &[(&str, fn())] = &[
         ("design-review", design_review::shoot),
+        ("split-new-tabs", splits::shoot_new_tabs_in_split_panes),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

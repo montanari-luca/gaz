@@ -124,6 +124,7 @@ impl BrowserWindowView {
         let state = std::sync::Arc::clone(&self.state);
         self.panel.warm_index(&state, &self.window_id, cx);
         self.panel.open_hero(&state, &tab, style, window, cx);
+        self.refresh_suggested();
         let opened = ardia_telemetry::ids::now_ms();
         ardia_telemetry::journeys::bar_committed(tab.as_str(), opened);
         ardia_telemetry::journeys::bar_focused(tab.as_str(), opened);
@@ -260,7 +261,14 @@ impl BrowserWindowView {
                     .backspace_out_of_scope(&state, &self.window_id, Self::now(), cx);
                 Outcome::Stay
             }
-            PanelMsg::Key(PanelKey::RemoveSelected) => self.panel.remove_selected(),
+            PanelMsg::Key(PanelKey::RemoveSelected) => {
+                let row = self.panel.chosen().cloned();
+                if self.retire_suggested(row.as_ref()) {
+                    Outcome::Stay
+                } else {
+                    self.panel.remove_selected()
+                }
+            }
             PanelMsg::Key(PanelKey::Enter {
                 meta,
                 alt,
@@ -271,7 +279,14 @@ impl BrowserWindowView {
                 self.panel
                     .choose(Some(index), Disposition::Current, &engine, cx)
             }
-            PanelMsg::Remove(index) => self.panel.remove_at(index),
+            PanelMsg::Remove(index) => {
+                let row = self.panel.result.items.get(index).cloned();
+                if self.retire_suggested(row.as_ref()) {
+                    Outcome::Stay
+                } else {
+                    self.panel.remove_at(index)
+                }
+            }
             PanelMsg::RowsHovered(over) => {
                 self.panel.rows_hovered(over, cx);
                 Outcome::Stay
@@ -437,7 +452,9 @@ impl BrowserWindowView {
                         .send(HostCommand::RunBookmarklet(tab.id.clone(), url));
                 }
             }
-            Outcome::Command(id) if self.run_pick_up(&id, window, cx) => {}
+            Outcome::Command(id)
+                if self.run_pick_up(&id, window, cx)
+                    || self.run_suggested(&id, None, window, cx) => {}
             Outcome::Command(id) => {
                 self.dismiss_bar(window, cx);
                 super::organize::run_command(self, &id, window, cx);

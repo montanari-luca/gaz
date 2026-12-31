@@ -12,7 +12,7 @@ use gpui::{AnyWindowHandle, App, ExternalWindowHandle, Image, Window};
 
 pub use crate::onboarding::OnboardingRecord;
 use crate::pages::reader::ReaderStatus;
-pub use companion::CompanionPage;
+pub use companion::{CompanionPage, Filling};
 pub use dispatched_new_tab::DispatchedNewTab;
 pub use extension_command::ExtensionCommand;
 pub use onboarding_choice::OnboardingSystemChoice;
@@ -674,6 +674,10 @@ pub trait UiHost:
     }
 
     fn change_ntp_extras(&self, _change: ardia_state::ntp_extras::NtpExtrasChange) {}
+
+    fn companion_started(&self) -> bool {
+        false
+    }
 
     fn export_bookmarks(&self, window_id: WindowId, profile_id: ProfileId) {
         let _ = (window_id, profile_id);

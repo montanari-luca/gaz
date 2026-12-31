@@ -25,6 +25,7 @@ use gpui::{
 
 use crate::look::Look;
 use crate::msg::Msg;
+use crate::ntp::suggested::Suggested;
 use crate::omnibox::frame::{
     Frame, UrlAnchor, Variant, centred_frame, dropdown_frame, field_frame_for,
 };
@@ -433,7 +434,9 @@ fn suggestion_row(
     live: bool,
 ) -> AnyElement {
     let hint = trailing.or_else(|| row_hint(s));
-    let removable = live && removable_url(Some(s)).is_some();
+    let suggested = Suggested::of(s);
+    let retires = suggested.is_some_and(|row| row.retires().is_some());
+    let removable = live && (retires || removable_url(Some(s)).is_some());
     let group = SharedString::from(format!("suggestion-row-{index}"));
     let pick = c.emit.clone();
     let remove = c.emit.clone();
@@ -472,8 +475,18 @@ fn suggestion_row(
             .child(suggestion_icon(c, s, c.p.text_secondary)),
     )
     .child(
-        suggestion::title(c.p, title, detail, None)
-            .debug_selector(move || format!("suggestion-title-{index}")),
+        suggestion::title_in(
+            c.p,
+            if suggested.is_some() {
+                c.p.bar_link
+            } else {
+                c.p.text
+            },
+            title,
+            detail,
+            None,
+        )
+        .debug_selector(move || format!("suggestion-title-{index}")),
     )
     .child(div().flex_1())
     .when_some(parsed_hint, |this, (label, has_tab)| {
@@ -494,7 +507,14 @@ fn suggestion_row(
                 .child(
                     IconButton::new(("suggestion-remove", index), Icon::XMark, c.p)
                         .size(icon_button::S)
-                        .tooltip("Remove from History", c.p)
+                        .tooltip(
+                            if retires {
+                                "Dismiss"
+                            } else {
+                                "Remove from History"
+                            },
+                            c.p,
+                        )
                         .on_click(move |_, window, cx| {
                             remove.send(Msg::Panel(PanelMsg::Remove(index)), window, cx);
                         }),
@@ -607,6 +627,98 @@ fn site_controls_button(c: &Chrome) -> AnyElement {
         .into_any_element()
 }
 
+fn field_row(c: &Chrome, variant: Variant, left: f32, right: f32) -> gpui::Div {
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(px(layout::fitted_field_row(c, variant)))
+        .ml(px(left))
+        .pl(px(ROW_PAD_X))
+        .pr(px(right))
+        .gap(px(ROW_GAP))
+}
+
+pub struct PaneBar<'a> {
+    pub input: Option<AnyElement>,
+    pub rows: &'a [Suggestion],
+    pub selected: Option<usize>,
+    pub enabled: bool,
+    pub menu: Option<gpui::Point<gpui::Pixels>>,
+}
+
+pub fn pane_bar(
+    c: &Chrome,
+    width: f32,
+    bar: PaneBar<'_>,
+    hovered: impl Fn(String) -> Msg,
+) -> gpui::Stateful<gpui::Div> {
+    let variant = Variant::Hero;
+    let field = match bar.input {
+        Some(input) => div()
+            .flex_1()
+            .min_w_0()
+            .mt(px(field_lift(variant)))
+            .child(input)
+            .into_any_element(),
+        None => static_field(c, variant),
+    };
+    let rows = bar.rows.iter().enumerate().map(|(index, row)| {
+        let over = hovered(row.key());
+        let emit = c.emit.clone();
+        suggestion::row_slot(suggestion_row(
+            c,
+            index,
+            row,
+            Some(index) == bar.selected,
+            None,
+            true,
+        ))
+        .id(("split-empty-item", index))
+        .debug_selector(move || format!("split-empty-item-{index}"))
+        .on_hover(move |inside, window, cx| {
+            if *inside {
+                emit.send(over.clone(), window, cx);
+            }
+        })
+    });
+    resting_bar(c)
+        .id("split-empty-bar")
+        .cursor_text()
+        .flex()
+        .flex_col()
+        .child(
+            field_row(c, variant, LIST_X, FIELD_RIGHT)
+                .child(leading_icon(c, variant, None))
+                .child(
+                    div()
+                        .debug_selector(|| "split-empty-input".into())
+                        .flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(field),
+                ),
+        )
+        .when(!bar.rows.is_empty(), |this| {
+            this.child(
+                div()
+                    .id("split-empty-rows")
+                    .flex()
+                    .flex_col()
+                    .px(px(LIST_X))
+                    .pb(px(list_below(variant)))
+                    .children(rows),
+            )
+        })
+        .child(layout::pane_footer(
+            c,
+            width,
+            bar.selected.and_then(|at| bar.rows.get(at)),
+            bar.enabled,
+        ))
+        .children(bar.menu.map(|at| add_menu(c, at)))
+}
+
 fn body(
     c: &Chrome,
     variant: Variant,
@@ -633,15 +745,7 @@ fn body(
         Variant::Dropdown => (DROPDOWN_LIST_X, DROPDOWN_RIGHT),
         _ => (LIST_X, FIELD_RIGHT),
     };
-    let field_row = div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .h(px(layout::fitted_field_row(c, variant)))
-        .ml(px(list_inset))
-        .pl(px(ROW_PAD_X))
-        .pr(px(right))
-        .gap(px(ROW_GAP))
+    let field_row = field_row(c, variant, list_inset, right)
         .child(leading_icon(c, variant, panel))
         .when_some(scope, |this, scope| this.child(scope_chip(c, scope, hero)))
         .child(field)
@@ -665,6 +769,9 @@ fn body(
             panel.and_then(|p| suggestion_list(c, p, variant)),
             |this, list| this.child(list),
         )
+        .when(hero && panel.is_none(), |this| {
+            this.children(resting_rows(c))
+        })
         .when(show_footer, |this| {
             this.child(layout::footer(c, hero, width, panel))
         });
@@ -692,13 +799,35 @@ fn surface(c: &Chrome, variant: Variant, radius: f32) -> gpui::Div {
         .when(variant.hero(), |this| this.p(px(HERO_INSET)))
 }
 
+fn resting_bar(c: &Chrome) -> gpui::Div {
+    let radius = panel_radius(Variant::Hero);
+    if c.p.glass {
+        c.p.resting_command_bar(radius, layout::panel_inset(c, true))
+    } else {
+        surface(c, Variant::Hero, radius)
+    }
+}
+
+fn resting_rows(c: &Chrome) -> Option<AnyElement> {
+    let rows = crate::ntp::suggested::rows(c.host.as_ref(), c.state, &c.window.id, None);
+    (!rows.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .px(px(LIST_X))
+            .pb(px(list_below(Variant::Hero)))
+            .children(rows.iter().enumerate().map(|(index, row)| {
+                suggestion::row_slot(suggestion_row(c, index, row, false, None, false))
+            }))
+            .into_any_element()
+    })
+}
+
 pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
     let shell = if covered {
         div().h(px(bar.h))
-    } else if c.p.glass {
-        c.p.resting_command_bar(panel_radius(Variant::Hero), layout::panel_inset(c, true))
     } else {
-        surface(c, Variant::Hero, panel_radius(Variant::Hero))
+        resting_bar(c)
     };
     shell
         .id("ntp-bar")

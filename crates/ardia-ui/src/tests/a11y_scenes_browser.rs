@@ -128,6 +128,7 @@ pub fn release_notes_open(cx: &mut TestAppContext) -> Vec<Node> {
     let browser = ntp_with(
         cx,
         NtpExtras {
+            setup: ardia_state::ntp_extras::SetupRows::default(),
             check_in: false,
             telemetry: TelemetryChoice {
                 sharing: false,

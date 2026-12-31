@@ -3,15 +3,12 @@ use super::favicon::{favicon_of, render_favicon, resolve_page_favicon};
 use super::icons::{Icon, icon};
 use super::list::ListRow;
 use super::theme_bridge::hsla;
-use super::tokens::{line_height, radius, space, type_size};
+use super::tokens::{line_height, space, type_size};
 use crate::host::UiHost;
 use crate::look::{Look, Palette};
 use crate::scale::px;
 use ardia_state::{ProfileId, WindowId, omnibox::suggest::Suggestion};
-use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, Hsla, SharedString, Stateful, Window, div,
-    prelude::*,
-};
+use gpui::{AnyElement, Div, ElementId, Hsla, SharedString, Stateful, div, prelude::*};
 
 pub const ROW_HEIGHT: f32 = 36.0;
 pub const ROW_GAP_Y: f32 = space::XXS;
@@ -46,23 +43,6 @@ pub fn option(
         .my(px(ROW_GAP_Y))
 }
 
-pub fn button(
-    id: SharedString,
-    label: String,
-    selected: bool,
-    look: &Look,
-    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let style = style(look);
-    ListRow::surface(id, label, radius::control(), click)
-        .h(px(ROW_HEIGHT))
-        .px(px(style.inset))
-        .gap(px(style.gap))
-        .cursor_pointer()
-        .when(selected, |row| row.bg(style.fill))
-        .active(move |row| row.bg(style.fill))
-}
-
 pub fn spoken(title: &str, detail: Option<&str>) -> String {
     match detail {
         Some(detail) => format!("{title} — {detail}"),
@@ -72,6 +52,16 @@ pub fn spoken(title: &str, detail: Option<&str>) -> String {
 
 pub fn title(
     p: &Palette,
+    title: String,
+    accessory: Option<String>,
+    title_limit: Option<f32>,
+) -> Div {
+    title_in(p, p.text, title, accessory, title_limit)
+}
+
+pub fn title_in(
+    p: &Palette,
+    ink: Hsla,
     title: String,
     accessory: Option<String>,
     title_limit: Option<f32>,
@@ -91,7 +81,7 @@ pub fn title(
                 .max_w_full()
                 .when_some(title_limit, |this, width| this.max_w(px(width)))
                 .truncate()
-                .text_color(p.text)
+                .text_color(ink)
                 .child(SharedString::from(title)),
         )
         .when_some(accessory, |this, accessory| {

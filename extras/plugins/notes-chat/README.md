@@ -3,7 +3,7 @@
 A manifest 3 plugin that Gaz carries inside the app: notes, AI chat and a reader that open as split panes, as in Dia 1.62.
 
 The app writes this folder to `<data>/Plugins/notes-chat` and turns it on the first time someone picks **Reader**, **Chat**
-or **Note** in the Add menu. Until then no AI code runs. Later launches replace the folder when the app's copy differs.
+or **Note** in the Add menu, or **Summarize page** or **Chat about page** in an empty pane. Until then no AI code runs. Later launches replace the folder when the app's copy differs.
 A symlink there is left alone, so you can link a working copy.
 
 ## What it does
@@ -13,6 +13,8 @@ A symlink there is left alone, so you can link a working copy.
 - **Notes on every computer**: while Sync is on, notes are the same on all of them (`ardia/sync`, Settings › General ›
   Sync › Notes and Plugin Data). Edited on two at once, both versions are kept, and the copy says where it is from. Chats
   and keys never leave the computer.
+- **From an empty pane**: a new pane beside a page suggests **Summarize page**, **Chat about page** and **Open latest
+  note**, and the pick fills that pane.
 - **Chat**: streams answers from the provider you pick, with your own key. The page and notes beside the chat are its
   context: each shows as a chip above the message and is read only when you send.
 - **Chat writes notes**: "summarize this in a note" adds to the note beside the chat, or opens a new one. Each write has
@@ -96,6 +98,7 @@ one per provider, and a custom server's key is removed with its address.
 | `src/store.ts` | Notes and chats on disk, their pages and tabs |
 | `src/synced.ts` | Notes in `ardia/sync`: saving with the version last seen, and asking for what changed elsewhere |
 | `src/ask.ts` | Streaming over `ardia/net` |
+| `src/header.tsx`, `src/backdrop.tsx` | The page's part of its pane's header, and the dotted paper behind a note |
 | `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/reader.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
 
 A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/manager_bundled.rs`.
@@ -129,8 +132,12 @@ A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/ma
 - An action cut off by quitting is told to the model as "may have happened", so it checks before it repeats it.
 - Anthropic's thinking isn't kept on disk, because it is only valid in the exact conversation that made it.
 - Pictures of a page aren't kept on disk.
-- Without a toolbar, the split controls float over the middle of a pane's top 38 points while the pointer is in it. `Bar`
-  keeps its middle empty for them, so every page starts with a `Bar` and puts its other buttons below it.
+- The pages have no background: a pane paints its own, and a second coat made them darker than web pages. Notes bring
+  theirs through `page.backdrop`, so that the dots run under the header.
+- Title and buttons are in `page.header`, which is a view of its own. What it shares with its page (Read view, the open
+  list) is in `panelOf` in `src/store.ts`.
+- **Summarize page** sends once the chat's tab is in the split, because the page beside it is only known then. Without a
+  model it stays in the field as a draft.
 - A reader reads a short page, or one without an article, a second time after two seconds: many pages fill in late.
 
 ## Tests

@@ -222,7 +222,7 @@ is the shape `restoreLayout` takes, and it needs only `tabs`.
 
 ## Customizing browser chrome
 
-A desktop plugin can compose any of the 53 slots below. Call `slots()` from `ardia/chrome` to
+A desktop plugin can compose any of the 55 slots below. Call `slots()` from `ardia/chrome` to
 discover the slot names, whether each accepts a `key`, and how siblings are laid out (`row`,
 `column`, or `layers`). Check for the function before using it on older builds. Older hosts
 accepted some slot names without drawing them.
@@ -278,6 +278,7 @@ contribution, muting the slot or entering Safe Mode restores the underlying view
 | `sidebar.layout` | — | Native sidebar contents inside the existing drag and scroll container. |
 | `component.button` | Kind and element ID | Shared buttons inside the sidebar, tab strip, toolbar, bookmarks bar and Find. |
 | `page.root` | Required owner and page name | A plugin-owned internal address. |
+| `page.header`, `page.backdrop` | The same key as its `page.root` | The page's title and buttons in its header, and what is drawn behind header and page. See [plugin pages](plugin-pages.md). |
 | `history.root`, `bookmarks.root`, `downloads.root` | Tab ID | Manager pages. |
 | `settings.root`, `settings.section` | Pane name | Eligible pane body or an extra section. |
 | `onboarding.root` | — | Question area on customization steps. |
@@ -347,7 +348,10 @@ sidebar drops. OS menus and system gestures remain under platform control.
   under byte pressure.
 - Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
   `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Modal`, `Animated`,
-  `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
+  `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, `TabHoverCard`, and `DotGrid`.
+- `DotGrid` fills its box with small dots in the text color. `pitch` is the space between them (28 pt) and `fade` how far
+  they take to come in from the top (240 pt, 0 for none).
+- The class `font-serif` uses the reader's serif face.
 - `TextInput` takes `value`, `placeholder`, `label`, `multiline` (wraps, grows and scrolls), `markdown` (with `multiline`:
   formats Markdown while it is typed; the value stays Markdown, and marks show only where the caret is), `maxHeight`, `returnSubmits`
   (with `multiline`: Return sends, Shift-Return breaks the line), `secure`, `plain` (no border), `size`, `weight`
@@ -484,7 +488,7 @@ Safe Mode restores stock chrome and pauses every manifest 3 plugin. It turns on 
   while plugin chrome is showing;
 - the Plugin Inspector.
 
-Safe Mode is a sticky latch: all 53 slots and every dock are muted, plugin shortcuts pass through,
+Safe Mode is a sticky latch: all 55 slots and every dock are muted, plugin shortcuts pass through,
 running plugins are stopped, and enable and reload refuse, so no timer, callback or event can bring
 plugin chrome or `window.root` back. Extensions the plugins installed are turned off in every loaded
 profile (and in a profile that loads later) but never uninstalled, so their storage survives; Ardia

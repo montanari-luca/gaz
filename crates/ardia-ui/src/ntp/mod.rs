@@ -3,6 +3,7 @@ pub mod motion;
 pub mod personalize;
 mod pick_up_card;
 pub mod power_up;
+pub mod suggested;
 
 use crate::primitives::tokens::typography::TextRole;
 use std::sync::{Arc, OnceLock};
@@ -283,6 +284,16 @@ fn mark(tab: &Tab, at: Rect, page: Rect) -> AnyElement {
         at: Rect::new(at.x - page.x, at.y - page.y, at.w, at.h),
     }
     .into_any_element()
+}
+
+pub(crate) fn pane_mark(tab: &Tab, width: f32, bar_top: f32) -> AnyElement {
+    let at = Rect::new(
+        (width - MARK_SIZE) / 2.0,
+        bar_top - MARK_ABOVE_BAR,
+        MARK_SIZE,
+        MARK_ABOVE_BAR,
+    );
+    mark(tab, at, Rect::default())
 }
 
 fn incognito_heading(c: &Chrome, bar: Rect) -> AnyElement {

@@ -1095,7 +1095,7 @@ fn little_ardia_history_actions_and_pinch_work_end_to_end(cx: &mut TestAppContex
 }
 
 #[gpui::test]
-fn empty_split_panes_suggest_tabs_measure_rows_and_close_on_escape(cx: &mut TestAppContext) {
+fn empty_split_panes_take_tabs_measure_rows_and_close_on_escape(cx: &mut TestAppContext) {
     let mut h = Harness::open(cx);
     let first = h.active();
     let other = h.new_tab("https://other.example");
@@ -1179,9 +1179,7 @@ fn empty_split_panes_suggest_tabs_measure_rows_and_close_on_escape(cx: &mut Test
         fits,
         crate::content::split_empty::rows_that_fit(pane.h - bar)
     );
-    if bar >= crate::content::split_empty::SPLIT_ROW_HEIGHT && fits > 0 {
-        assert!(fits < crate::content::split_empty::rows_that_fit(pane.h));
-    }
+    assert!(fits <= crate::content::split_empty::rows_that_fit(pane.h));
 }
 
 #[gpui::test]

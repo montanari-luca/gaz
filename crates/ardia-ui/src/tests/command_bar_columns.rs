@@ -60,11 +60,6 @@ fn the_command_bar_query_heads_the_icon_and_text_columns_of_its_results(cx: &mut
                 crate::little_search::ROW_HEIGHT,
                 "{case}"
             );
-            assert_eq!(
-                f32::from(result.size.height),
-                crate::content::split_empty::SPLIT_ROW_HEIGHT,
-                "{case}"
-            );
             let field_icon = browser.drawn(cx, "command-leading-icon");
             let row_icon = browser.drawn(cx, "suggestion-icon-0");
             let field_text = browser.drawn(cx, "command-field");
@@ -129,10 +124,7 @@ fn fractional_scale_keeps_page_action_and_calculator_rows_in_the_query_columns(
 }
 
 #[test]
-fn suggestion_margins_fit_the_search_window_and_split_rows_fit_without_margins() {
-    use crate::content::split_empty::{
-        LIST_GAP, PANE_PADDING, PANEL_PADDING_Y, header_height, rows_that_fit,
-    };
+fn suggestion_margins_fit_the_search_window() {
     use crate::little_search::{FIELD_HEIGHT, LIST_PADDING, SHADOW_ROOM, window_size};
     use crate::omnibox::{
         SUGGESTION_LIMIT,
@@ -151,13 +143,6 @@ fn suggestion_margins_fit_the_search_window_and_split_rows_fit_without_margins()
             assert!((-0.01..=6.).contains(&spare), "{scale} {backing} {spare}");
         }
     });
-    let header = 2.0 * (PANE_PADDING + PANEL_PADDING_Y) + header_height() + LIST_GAP;
-    for rows in 1..=SUGGESTION_LIMIT {
-        let boundary = header + rows as f32 * ROW_HEIGHT;
-        assert_eq!(rows_that_fit(boundary.next_down()), rows - 1);
-        assert_eq!(rows_that_fit(boundary), rows);
-        assert_eq!(rows_that_fit(boundary.next_up()), rows);
-    }
 }
 
 #[gpui::test]
@@ -226,7 +211,9 @@ fn little_search_keeps_shadow_room_under_eight_rows(cx: &mut TestAppContext) {
 #[gpui::test]
 fn split_query_and_prompt_align_with_suggestion_titles(cx: &mut TestAppContext) {
     let _clock = super::support::SteppedClock::start();
-    let browser = Browser::open(cx);
+    let browser = Browser::open_with(cx, |host| {
+        host.stage(|staged| staged.companion_started = true)
+    });
     let candidate = browser.new_tab(cx, "https://match.example/");
     browser.new_tab(cx, "https://active.example/");
     browser.act(
@@ -239,26 +226,16 @@ fn split_query_and_prompt_align_with_suggestion_titles(cx: &mut TestAppContext) 
     );
     browser.settle_split_motion(cx);
     let prompt = browser.drawn(cx, "split-empty-input");
-    let empty_title = browser.update(cx, |_, window, _| {
-        window
-            .debug_bounds(&format!("split-empty-tab-{candidate}-title"))
-            .unwrap()
-    });
-    assert_eq!(prompt.left(), empty_title.left());
+    let suggested = browser.drawn(cx, "suggestion-title-0");
+    assert_eq!(prompt.left(), suggested.left());
     let state = browser.state();
     let pane = browser.active();
     let tabs = crate::content::split_empty::split_suggestions(&state, &pane);
     assert!(tabs.contains(&candidate));
-    for fits in 0..=crate::content::split_empty::SUGGESTED_TABS {
-        assert_eq!(
-            crate::content::split_empty::visible_tabs(&state, &pane, fits),
-            tabs[..fits.min(tabs.len())]
-        );
-    }
     browser.typed(cx, "match");
     browser.redraw(cx);
     let query = browser.drawn(cx, "split-empty-input");
-    let title = browser.drawn(cx, "split-empty-item-0-title");
+    let title = browser.drawn(cx, "suggestion-title-0");
     assert_eq!(prompt.left(), query.left());
     assert_eq!(query.left(), title.left());
 }

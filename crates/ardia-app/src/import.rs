@@ -567,7 +567,7 @@ fn save_imported_folders(dir: PathBuf, value: Value) {
     }
 }
 
-pub const IMPORTED_FOLDERS_DOCUMENT: &str = "imported-bookmarks.json";
+pub const IMPORTED_FOLDERS_DOCUMENT: &str = ardia_state::ntp_extras::IMPORTED_BOOKMARKS_DOC;
 pub const IMPORTED_FOLDERS_VERSION: u64 = 1;
 
 pub fn read_imported_folders(dir: &DataDir) -> ImportedFolders {

@@ -85,6 +85,20 @@ pub(super) fn footer(c: &Chrome, hero: bool, width: f32, panel: Option<&CommandP
     }
 }
 
+pub(super) fn pane_footer(
+    c: &Chrome,
+    width: f32,
+    chosen: Option<&Suggestion>,
+    enabled: bool,
+) -> Footer {
+    Footer {
+        label: destination_label(chosen).into(),
+        enabled,
+        live: true,
+        ..footer(c, true, width, None)
+    }
+}
+
 impl gpui::RenderOnce for Footer {
     fn render(self, window: &mut gpui::Window, _: &mut gpui::App) -> impl IntoElement {
         let measure = |text: SharedString, size, weight| {

@@ -152,6 +152,15 @@ impl<'a> Chrome<'a> {
             .contains(tab)
     }
 
+    pub fn sending<'b>(&'b self, emit: &'b Emit) -> Chrome<'b> {
+        Chrome {
+            drag_source: self.drag_source.clone(),
+            memo: self.memo.clone(),
+            emit,
+            ..*self
+        }
+    }
+
     pub fn ink(&self) -> Chrome<'a> {
         let look = self.look.ink();
         Chrome {

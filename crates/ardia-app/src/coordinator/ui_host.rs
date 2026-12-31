@@ -552,6 +552,11 @@ impl UiHost for AppCoordinator {
             .unwrap_or_default()
     }
 
+    fn companion_started(&self) -> bool {
+        self.plugins_v3()
+            .is_some_and(|manager| manager.companion_started())
+    }
+
     fn sharing(&self) -> bool {
         self.config
             .data_dir

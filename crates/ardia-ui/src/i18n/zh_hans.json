@@ -196,7 +196,6 @@
  "Add Tab to Split View…": "将标签页添加到分屏视图…",
  "Add Vertical Split View": "添加垂直分屏视图",
  "Add a site with a URL where %s stands for the search terms.": "添加一个网站，其网址中用 %s 代表搜索字词。",
- "Add a tab to this Split View": "向此分屏视图添加标签页",
  "Add a title to send": "添加标题后即可发送",
  "Add accounts in the Calendar app.": "在“日历”App 中添加账户。",
  "Add bookmarks from another browser": "从其他浏览器添加书签",
@@ -1908,7 +1907,6 @@
  "Search engine": "搜索引擎",
  "Search history": "搜索历史记录",
  "Search menu commands": "搜索菜单命令",
- "Search or Ask a Question": "搜索或提问",
  "Search or enter address": "搜索或输入网址",
  "Search or go anywhere": "搜索或前往任何地方",
  "Search privately or enter address": "无痕搜索或输入网址",
@@ -2976,5 +2974,12 @@
  "Find them in Recently Closed": "可在“最近关闭”中找到",
  "Continue from {device}": "从 {device} 继续",
  "Continue from your other devices": "从其他设备继续",
- "Offers the page you just used on another device, and tells your devices when you last used this one.": "提供你刚在其他设备上使用的页面，并告知你的设备你上次使用此设备的时间。"
+ "Offers the page you just used on another device, and tells your devices when you last used this one.": "提供你刚在其他设备上使用的页面，并告知你的设备你上次使用此设备的时间。",
+ "Summarize page": "总结页面",
+ "Chat about page": "就此页面聊天",
+ "Open latest note": "打开最近的笔记",
+ "Set Gaz as default": "将 Gaz 设为默认浏览器",
+ "Pick up where you left off": "从上次停下的地方继续",
+ "Bring over your passwords, history and more": "导入你的密码、历史记录等内容",
+ "Links from other apps open here": "其他 App 中的链接会在此打开"
 }

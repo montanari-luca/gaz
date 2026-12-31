@@ -184,6 +184,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "new-tab-suggestions": {
+      "title": "Suggestions in an empty New Tab bar",
+      "core": "ardia-ui",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-windowing-and-splits",
+      "android": "desktop-only:desktop-windowing-and-splits"
+    },
     "notes-and-chat": {
       "title": "Notes and AI chat beside a page (opt-in plugin, your own API keys)",
       "core": "ardia-app",
@@ -315,6 +324,15 @@
       "needs": [
         "op:profile.unloadIdleProfile"
       ]
+    },
+    "split-pane-headers": {
+      "title": "The same header, surface and edge on every split pane",
+      "core": "ardia-ui",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:desktop-windowing-and-splits",
+      "android": "desktop-only:desktop-windowing-and-splits"
     },
     "tab-groups-and-tidy": {
       "title": "Tab groups and Tidy Tabs",

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ardia_state::WindowId;
-use ardia_ui::host::CompanionPage;
+use ardia_ui::host::{CompanionPage, Filling};
 use serde_json::json;
 
 use crate::plugins::folders::read_regular_capped;
@@ -16,6 +16,8 @@ pub const ID: &str = "notes-chat";
 const NEW_NOTE: &str = "notes-chat.new-note";
 const NEW_CHAT: &str = "notes-chat.new-chat";
 const NEW_READER: &str = "notes-chat.new-reader";
+const LATEST_NOTE: &str = "notes-chat.latest-note";
+const SUMMARIZE: &str = "notes-chat.summarize";
 const NOT_READY: &str = "Try again, or turn it off and on in Settings › Plugins.";
 
 macro_rules! bundled_files {
@@ -171,6 +173,10 @@ impl Manager {
         }
     }
 
+    pub fn companion_started(&self) -> bool {
+        self.is_running(ID)
+    }
+
     pub(super) fn bring_companion(
         self: &Arc<Self>,
         window: &WindowId,
@@ -191,13 +197,18 @@ impl Manager {
             self.reconcile(ID)?;
         }
         let ctx = self.running(ID).ok_or(NOT_READY)?;
-        let payload = match &page {
-            CompanionPage::Note => json!({ "command": NEW_NOTE, "windowId": window.as_str() }),
-            CompanionPage::Chat => json!({ "command": NEW_CHAT, "windowId": window.as_str() }),
-            CompanionPage::Reader(tab) => {
-                json!({ "command": NEW_READER, "windowId": window.as_str(), "tabId": tab.as_str() })
-            }
+        let (command, tab) = match &page {
+            CompanionPage::Note => (NEW_NOTE, None),
+            CompanionPage::Chat => (NEW_CHAT, None),
+            CompanionPage::Reader(tab) => (NEW_READER, Some(tab)),
+            CompanionPage::Fill(pane, Filling::LatestNote) => (LATEST_NOTE, Some(pane)),
+            CompanionPage::Fill(pane, Filling::Chat) => (NEW_CHAT, Some(pane)),
+            CompanionPage::Fill(pane, Filling::Summary) => (SUMMARIZE, Some(pane)),
         };
+        let mut payload = json!({ "command": command, "windowId": window.as_str() });
+        if let Some(tab) = tab {
+            payload["tabId"] = json!(tab.as_str());
+        }
         let heard = ctx.emit(shortcuts::MODULE, shortcuts::FIRED, &payload)
             || ctx.emit(chrome::MODULE, chrome::COMMAND, &payload);
         heard.then_some(()).ok_or_else(|| NOT_READY.to_owned())

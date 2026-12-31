@@ -545,6 +545,7 @@ pub fn ntp_extras(cx: &mut TestAppContext, notes_open: bool) -> Vec<Node> {
     let browser = Browser::open_with(cx, |host| {
         host.stage(|staged| {
             staged.ntp_extras = Some(ardia_state::ntp_extras::NtpExtras {
+                setup: ardia_state::ntp_extras::SetupRows::default(),
                 check_in: true,
                 telemetry: ardia_state::ntp_extras::TelemetryChoice {
                     sharing: false,

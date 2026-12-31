@@ -281,3 +281,51 @@ pub(super) fn shoot_a_saved_layout_put_back() {
     shot.settle();
     shot.save("restore-layout-restored", 0, 560);
 }
+
+fn everything_to_suggest(host: &MockUiHost) {
+    host.stage(|staged| {
+        staged.companion_started = true;
+        staged.default_browser = Some(false);
+        staged.ntp_extras = Some(ardia_state::ntp_extras::NtpExtras {
+            setup: ardia_state::ntp_extras::SetupRows {
+                import: true,
+                default_browser: true,
+            },
+            ..ardia_state::ntp_extras::NtpExtras::default()
+        });
+    });
+}
+
+pub(super) fn shoot_new_tabs_in_split_panes() {
+    for look in ["dark", "light"] {
+        for address in ["toolbar", "sidebar"] {
+            let mut shot = Shot::open(|host, window| {
+                everything_to_suggest(host);
+                titled_tabs(host, window, 3);
+                host.dispatch(Action::UpdateSettings {
+                    patch: SettingsPatch::new()
+                        .set("appearance", look)
+                        .set("addressBar", address),
+                    from_sync: false,
+                });
+            });
+            let window = shot.window.clone();
+            let mut beside = |shot: &mut Shot, side, name: &str| {
+                shot.act(Action::OpenSplitPane {
+                    window: window.clone(),
+                    side,
+                    url: None,
+                });
+                shot.settle();
+                shot.save(&format!("split-new-tab-{name}-{address}-{look}"), 0, 2000);
+            };
+            beside(&mut shot, ardia_state::splits::SplitSide::Right, "two");
+            beside(&mut shot, ardia_state::splits::SplitSide::Bottom, "stacked");
+            shot.act(Action::NewTab {
+                window: window.clone(),
+                tab: NewTab::default(),
+            });
+            shot.save(&format!("split-new-tab-alone-{address}-{look}"), 0, 2000);
+        }
+    }
+}

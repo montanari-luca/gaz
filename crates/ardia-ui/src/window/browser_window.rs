@@ -5368,6 +5368,7 @@ impl BrowserWindowView {
         let now = crate::sidebar::motion_clock::now();
         crate::sidebar::motion_clock::note_still(cx.reduce_motion());
         crate::primitives::retired_images::drain_retired(cx);
+        self.refresh_suggested();
         if self.ui.menu.is_none()
             && let Some(target) = self.take_menu_focus_target(window, cx)
         {

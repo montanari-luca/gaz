@@ -2,7 +2,13 @@ use ardia_state::omnibox::suggest::SuggestionResult;
 use ardia_state::settings::Settings;
 
 use super::{CommandPanel, held_key};
+use crate::ntp::suggested::Suggested;
 use crate::pick_up::is_row;
+use ardia_state::omnibox::suggest::Suggestion;
+
+fn waits_to_be_picked(row: &Suggestion) -> bool {
+    is_row(row) || Suggested::of(row).is_some()
+}
 
 impl CommandPanel {
     pub(super) fn with_pick_up_row(
@@ -16,14 +22,39 @@ impl CommandPanel {
         result
     }
 
+    pub(crate) fn suggesting(&self) -> bool {
+        self.is_hero() && self.scope.is_none() && self.typed.trim().is_empty()
+    }
+
+    pub(super) fn with_suggested_rows(&self, mut result: SuggestionResult) -> SuggestionResult {
+        if self.suggesting() {
+            result.items.extend(self.suggested.iter().cloned());
+        }
+        result
+    }
+
+    pub(crate) fn suggest_rows(&mut self, rows: Vec<Suggestion>) {
+        if self.result.items == rows {
+            self.suggested = rows;
+            return;
+        }
+        self.suggested = rows;
+        let picked = self.chosen().map(Suggestion::key);
+        self.result = self.with_suggested_rows(SuggestionResult::default());
+        self.selected =
+            picked.and_then(|key| self.result.items.iter().position(|row| row.key() == key));
+    }
+
     pub(super) fn first_to_pick(result: &SuggestionResult) -> Option<usize> {
         let first = result.items.first();
-        first.is_some_and(|row| !is_row(row)).then_some(0)
+        first
+            .is_some_and(|row| !waits_to_be_picked(row))
+            .then_some(0)
     }
 
     pub(super) fn rows_for_keys(&self) -> usize {
         let rows = &self.result.items;
-        let others = rows.iter().filter(|row| !is_row(row)).count();
+        let others = rows.iter().filter(|row| !waits_to_be_picked(row)).count();
         if others == 0 { rows.len() } else { others }
     }
 

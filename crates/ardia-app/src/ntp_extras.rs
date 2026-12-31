@@ -23,6 +23,7 @@ struct Store {
     retired_release_notes: AtomicBool,
     telemetry_updated: AtomicBool,
     check_in_dismissed: AtomicBool,
+    setup_changed: AtomicBool,
 }
 
 impl Store {
@@ -33,6 +34,7 @@ impl Store {
             retired_release_notes: AtomicBool::new(false),
             telemetry_updated: AtomicBool::new(false),
             check_in_dismissed: AtomicBool::new(false),
+            setup_changed: AtomicBool::new(false),
         }
     }
 
@@ -41,6 +43,9 @@ impl Store {
         extras.existing_user = fresh.existing_user;
         if !self.check_in_dismissed.load(Ordering::Acquire) {
             extras.check_in = fresh.check_in;
+        }
+        if !self.setup_changed.load(Ordering::Acquire) {
+            extras.setup = fresh.setup;
         }
         if !self.telemetry_updated.load(Ordering::Acquire) {
             extras.telemetry = fresh.telemetry;
@@ -124,6 +129,9 @@ pub fn change(dir: &Path, change: NtpExtrasChange) {
         }
         NtpExtrasChange::ReleaseNotesRetired => {
             shown.retired_release_notes.store(true, Ordering::Release);
+        }
+        NtpExtrasChange::ImportRowDone | NtpExtrasChange::DefaultBrowserRowDone => {
+            shown.setup_changed.store(true, Ordering::Release);
         }
     }
     shown.extras.lock().apply(change);
@@ -337,12 +345,35 @@ mod tests {
         );
     }
 
+    const OFFERED: ntp_extras::SetupRows = ntp_extras::SetupRows {
+        import: true,
+        default_browser: true,
+    };
+
+    #[test]
+    fn a_setup_row_done_before_the_preload_stays_done() {
+        let dir = tempfile::tempdir().expect("dir");
+        let offering = NtpExtras {
+            setup: OFFERED,
+            ..NtpExtras::default()
+        };
+        let store = Store::new(dir.path().to_path_buf(), NtpExtras::default());
+        store.refresh_from_preload(offering);
+        assert_eq!(store.extras.lock().setup, OFFERED);
+        store.setup_changed.store(true, Ordering::Release);
+        store.extras.lock().apply(NtpExtrasChange::ImportRowDone);
+        store.refresh_from_preload(offering);
+        assert!(!store.extras.lock().setup.import);
+        assert!(store.extras.lock().setup.default_browser);
+    }
+
     #[test]
     fn store_preload_refreshes_existing_user_without_clobbering_retired_release_notes() {
         let dir = tempfile::tempdir().expect("dir");
         let store = Store::new(
             dir.path().to_path_buf(),
             NtpExtras {
+                setup: OFFERED,
                 check_in: false,
                 telemetry: TelemetryChoice::default(),
                 existing_user: false,
@@ -355,6 +386,7 @@ mod tests {
             .lock()
             .apply(NtpExtrasChange::ReleaseNotesRetired);
         store.refresh_from_preload(NtpExtras {
+            setup: OFFERED,
             check_in: true,
             telemetry: TelemetryChoice {
                 sharing: true,

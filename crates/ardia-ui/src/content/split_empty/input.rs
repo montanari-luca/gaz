@@ -1,6 +1,4 @@
-use super::{
-    BrowserWindowView, CommandPanel, Context, SEARCH_PLACEHOLDER, Subscription, TabId, Window,
-};
+use super::{BrowserWindowView, CommandPanel, Context, Subscription, TabId, Window};
 use crate::omnibox::{IndexReady, PanelKey};
 use crate::primitives::text_input::InputEvent;
 
@@ -66,7 +64,6 @@ impl BrowserWindowView {
                 let window_id = self.window_id.clone();
                 let host = std::sync::Arc::clone(&self.host);
                 if let Some(pane) = self.split_empty.panes.get_mut(&tab) {
-                    pane.selected = None;
                     pane.picked = None;
                     pane.text = pane.panel.input.read(cx).text().to_owned();
                     pane.panel.providers = crate::omnibox::provider_queries::discover_providers(
@@ -76,9 +73,6 @@ impl BrowserWindowView {
                     );
                     pane.panel
                         .refresh(&state, &window_id, *edit, ardia_state::store::now_ms(), cx);
-                    pane.panel.input.update(cx, |input, cx| {
-                        input.set_placeholder(SEARCH_PLACEHOLDER, cx)
-                    });
                     let profile =
                         crate::omnibox::provider_queries::window_profile(&state, &window_id);
                     let pane_tab = tab.clone();
