@@ -975,3 +975,67 @@ fn a_split_pane_moved_to_another_window_lands_where_it_was_dropped() {
         }
     }
 }
+
+fn reading_beside_another_tab() -> (World, WindowId, WindowId) {
+    let mut w = World::new();
+    let front = w.open();
+    let reading = w.open_tab(&front, "https://reading.example/");
+    w.open_tab(&front, "https://other.example/");
+    w.act(Action::ActivateTab { tab: reading });
+    w.set_setting("shareTabsAcrossWindows", true);
+    let back = w.open();
+    (w, front, back)
+}
+
+fn move_reading_behind(w: &mut World, from: &WindowId, to: &WindowId) {
+    let tab = tab_at(w, from, "https://reading.example/");
+    w.act(Action::MoveTabsBehind {
+        tabs: vec![tab],
+        window: to.clone(),
+        before: None,
+    });
+    check_invariants(&w.state);
+}
+
+#[test]
+fn moving_a_copy_behind_the_unloaded_tab_on_screen_leaves_that_tab_on_screen() {
+    let (mut w, front, back) = reading_beside_another_tab();
+    w.state = reloaded(&w.state, w.now + 1);
+    let shown = w.active(&front);
+    move_reading_behind(&mut w, &back, &front);
+    assert_eq!(w.active(&front), shown);
+    assert_eq!(w.active_url(&front), "https://reading.example/");
+}
+
+#[test]
+fn moving_a_live_page_behind_its_greyed_copy_puts_the_page_in_its_place() {
+    let (mut w, front, back) = reading_beside_another_tab();
+    let copy = tab_at(&w, &back, "https://reading.example/");
+    w.act(Action::ActivateTab { tab: copy });
+    let live = w.active(&back);
+    assert!(w.state.tabs[&live].page.has_page());
+    assert_ne!(w.active(&front), live);
+    move_reading_behind(&mut w, &back, &front);
+    assert_eq!(w.active(&front), live);
+    assert!(w.state.tabs[&live].page.has_page());
+}
+
+#[test]
+fn a_live_page_moved_behind_in_another_profile_leaves_the_window_in_its_own() {
+    let (mut w, front, back) = reading_beside_another_tab();
+    let copy = tab_at(&w, &back, "https://reading.example/");
+    w.act(Action::ActivateTab { tab: copy });
+    let live = w.active(&back);
+    assert!(w.state.tabs[&live].page.has_page());
+    let (reading, other) = (w.default_profile(), w.create_profile("Other"));
+    w.act(Action::SwitchProfile {
+        window: front.clone(),
+        profile: other.clone(),
+    });
+    let shown = w.active(&front);
+    move_reading_behind(&mut w, &back, &front);
+    let window = &w.state.windows[&front];
+    assert_eq!(window.profile_id, other);
+    assert_eq!(w.active(&front), shown);
+    assert_eq!(window.active_tab_ids[&reading], live);
+}

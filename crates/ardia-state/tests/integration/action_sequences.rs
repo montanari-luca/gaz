@@ -10,6 +10,7 @@ use ardia_state::arrangement::Arrangement;
 use ardia_state::docks::{DockEdge, DockOp};
 use ardia_state::ids::{EntryId, GroupId, IdGen, ProfileId, SplitId, TabId, WindowId};
 use ardia_state::model::{Orientation, PageEngine, PageKind, TabPin};
+use ardia_state::pin_share::holder_of;
 use ardia_state::saved_layout::{
     LayoutFolder, LayoutGroup, LayoutPin, LayoutSlot, LayoutSplit, LayoutTab, SavedLayout,
 };
@@ -1147,7 +1148,9 @@ fn keeps_the_state_consistent(ops: &[Op]) -> Result<(), TestCaseError> {
                     && let Some(reading) = was.active_tab(window.as_str())
                 {
                     let now = w.state.active_tab(window.as_str()).map(|t| &t.id);
-                    prop_assert_eq!(now, Some(&reading.id), "{} changed the page shown", shown);
+                    if !now.is_some_and(|now| brings_the_page_of(was, tabs, now, reading)) {
+                        prop_assert_eq!(now, Some(&reading.id), "{} changed the page shown", shown);
+                    }
                 }
                 let lost = lost_for_good(was, action, &w.state, w.now);
                 prop_assert!(lost.is_empty(), "{} lost {:?} for good", shown, lost);
@@ -1231,6 +1234,10 @@ fn keeps_the_state_consistent(ops: &[Op]) -> Result<(), TestCaseError> {
     let twice = reloaded(&once, w.now + 1);
     prop_assert_eq!(once.session_json(), twice.session_json());
     Ok(())
+}
+
+fn brings_the_page_of(was: &BrowserState, moved: &[TabId], now: &TabId, reading: &Tab) -> bool {
+    moved.contains(now) && holder_of(was, &reading.id).is_some_and(|holder| holder.id == *now)
 }
 
 fn layout_shape(mut layout: SavedLayout) -> SavedLayout {
@@ -3027,4 +3034,49 @@ fn a_layout_that_closes_the_rest_keeps_the_page_its_shared_tile_took_from_anothe
     ];
     let checked = keeps_the_state_consistent(&ops);
     assert!(checked.is_ok(), "{checked:?}");
+}
+
+#[test]
+fn moving_a_page_behind_in_a_profile_off_screen_keeps_the_profile_on_screen() {
+    keeps_the_state_consistent(&[
+        Op::CreateProfile,
+        Op::NewTab(0, false, None, false),
+        Op::SwitchProfile(0, 11),
+        Op::OpenWindow(0, false),
+        Op::CloseElsewhere(vec![171], false),
+        Op::Settings(130),
+        Op::Commit(126, false),
+        Op::SplitPane(71, 0),
+        Op::SplitBeside(55, 0),
+        Op::Activate(151),
+        Op::CleanUp(vec![105]),
+        Op::MoveBehind(127, 12, None),
+    ])
+    .unwrap();
+}
+
+#[test]
+fn moving_a_restored_tab_s_copy_behind_it_keeps_the_restored_one_on_screen() {
+    keeps_the_state_consistent(&[
+        Op::NewTab(0, false, None, false),
+        Op::TearOff(vec![14]),
+        Op::Navigate(74),
+        Op::Settings(53),
+        Op::RestoreLayout(55, 32, true),
+        Op::MoveBehind(13, 8, None),
+    ])
+    .unwrap();
+}
+
+#[test]
+fn moving_a_reopened_tab_s_copy_behind_it_keeps_the_reopened_one_on_screen() {
+    keeps_the_state_consistent(&[
+        Op::Navigate(0),
+        Op::Close(vec![0], true),
+        Op::Settings(151),
+        Op::Reopen(None),
+        Op::OpenWindow(0, false),
+        Op::MoveBehind(65, 72, None),
+    ])
+    .unwrap();
 }

@@ -108,8 +108,17 @@ impl Tx<'_> {
                 .iter()
                 .find(|i| i.tab.pin_key() == shown.tab.pin_key() && i.tab.page.has_page())
         });
-        if let Some(holder) = holder {
-            self.activate_in_place(&holder.tab.id);
+        let Some(holder) = holder.map(|i| i.tab.id.clone()) else {
+            return;
+        };
+        let windows = &self.s.windows;
+        if windows
+            .get(window)
+            .is_some_and(|w| w.profile_id == *profile)
+        {
+            self.activate_in_place(&holder);
+        } else if let Some(w) = self.window_mut(window) {
+            w.active_tab_ids.insert(profile.clone(), holder);
         }
     }
 

@@ -506,6 +506,10 @@ impl Tx<'_> {
             let found = same
                 .iter()
                 .find(|m| m.page.has_page())
+                .or_else(|| {
+                    same.iter()
+                        .find(|m| w.active_tab_ids.get(profile) == Some(&m.id))
+                })
                 .or_else(|| same.iter().find(|m| m.id == src.id))
                 .or_else(|| same.iter().find(|m| m.url == src.url))
                 .or_else(|| same.first())
