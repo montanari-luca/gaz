@@ -3,6 +3,9 @@ use crate::model::TileFolder;
 use crate::page_owners::PagePlace;
 use crate::saved_layout::{self, LayoutPin, LayoutSlot, LayoutTab, RestoredLayout, SavedLayout};
 use crate::splits::SplitSlot;
+use places::Place;
+
+mod places;
 
 struct Checked {
     profiles: Vec<ProfileId>,
@@ -160,8 +163,7 @@ impl Tx<'_> {
                 None => {
                     let id = self.ids.tab();
                     let profile = checked.profiles[i].clone();
-                    let mut tab =
-                        Tab::new(id.clone(), window.clone(), profile.clone(), "", self.now);
+                    let mut tab = Tab::new(id.clone(), window.clone(), profile, "", self.now);
                     tab.url = url;
                     tab.title = spec.title.clone();
                     tab.favicon = spec.favicon.clone();
@@ -172,7 +174,7 @@ impl Tx<'_> {
                     tab.custom_title = custom_title;
                     tab.page = TabPage::IDLE;
                     tab.set_page_place(named.unwrap_or_default());
-                    tab.pin_key = self.kept_pin_key(&id, &profile, spec, pinned_entry);
+                    tab.pin_key = self.kept_pin_key(&tab, spec, pinned_entry);
                     Arc::make_mut(&mut self.s.tabs).insert(id.clone(), Arc::new(tab));
                     self.note_tab(&id, Topics::TABS, false);
                     id
@@ -238,14 +240,18 @@ impl Tx<'_> {
                     .clone()
             })
         });
+        let places: Vec<Place> = placed.iter().map(|id| self.place_of(id)).collect();
         let front = front.map(|front| {
+            let place = self.place_of(&front);
             self.switch_to(&front);
-            self.held_here(window, &front)
+            self.held_here(window, &place)
         });
-        let placed: Vec<TabId> = placed.iter().map(|id| self.held_here(window, id)).collect();
+        let placed: Vec<TabId> = places.iter().map(|p| self.held_here(window, p)).collect();
         if close_others {
+            let keep: HashSet<TabId> = placed.iter().cloned().collect();
             let closing: Vec<TabId> = others
                 .into_iter()
+                .filter(|t| !keep.contains(t))
                 .filter(|t| {
                     self.s
                         .tabs
@@ -254,7 +260,6 @@ impl Tx<'_> {
                 })
                 .collect();
             if !closing.is_empty() {
-                let keep: HashSet<TabId> = placed.iter().cloned().collect();
                 self.close_tabs_keeping(&closing, false, true, &keep);
             }
         }
@@ -562,28 +567,6 @@ impl Tx<'_> {
         made
     }
 
-    fn kept_pin_key(
-        &self,
-        id: &TabId,
-        profile: &ProfileId,
-        spec: &saved_layout::LayoutTab,
-        pinned: bool,
-    ) -> Option<String> {
-        let key = spec
-            .pin_key
-            .as_deref()
-            .filter(|k| pinned && !k.is_empty())?;
-        let taken = self
-            .s
-            .tabs
-            .values()
-            .any(|t| &t.profile_id == profile && (t.pin_key() == key || t.id.as_str() == key));
-        if taken {
-            return None;
-        }
-        super::pin_mirror::key_field(id.as_str(), key)
-    }
-
     fn order_holds(&self, window: &WindowId, order: &[TabId]) -> bool {
         let members = groups::pinned_group_members(&self.s.groups);
         let rank = |id: &TabId| {
@@ -683,25 +666,6 @@ impl Tx<'_> {
             ));
         }
         Ok(())
-    }
-
-    fn held_here(&self, window: &WindowId, id: &TabId) -> TabId {
-        let Some(tab) = self.s.tabs.get(id) else {
-            return id.clone();
-        };
-        if tab.window_id == *window {
-            return id.clone();
-        }
-        self.s
-            .windows
-            .get(window)
-            .and_then(|w| {
-                w.tab_ids
-                    .iter()
-                    .filter_map(|t| self.s.tabs.get(t))
-                    .find(|t| t.profile_id == tab.profile_id && t.pin_key() == tab.pin_key())
-            })
-            .map_or_else(|| id.clone(), |t| t.id.clone())
     }
 }
 

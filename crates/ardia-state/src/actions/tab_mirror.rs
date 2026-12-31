@@ -341,6 +341,7 @@ impl Tx<'_> {
                         && !in_list.contains(&u.id)
                         && u.profile_id == t.profile_id
                         && u.pin_key() == key
+                        && s.same_account(u, t)
                         && own_pages::can_take_page_of(u, t))
                     .then(|| u.id.clone())
                 })
