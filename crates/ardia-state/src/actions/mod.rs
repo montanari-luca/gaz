@@ -71,6 +71,7 @@ mod window_ops;
 mod window_placement;
 
 use crate::omnibox::url::same_page;
+pub use action::NewProfile;
 pub use action::{Action, GroupPatch, GroupPlace, NewTab, PageUpdate, ProfileLane, ProfilePatch};
 pub(crate) use changes::settle_cast_popovers;
 pub use changes::{ChangeSet, DownloadChange, Topics};
@@ -861,16 +862,15 @@ impl<'a> Tx<'a> {
             Action::PutTabInPane { pane, tab } => self.drop_into_pane(&pane, &tab),
             Action::RemoveEmptySplitPane { tab } => self.remove_empty_split_pane(&tab),
             Action::CreateProfile { name, color, icon } => {
-                self.create_profile(&name, color, icon, None).map(|_| ())
+                self.create_profile(&name, color, icon, None, true)
             }
+            Action::CreateProfileWith(made) => self.create_profile_with(*made),
             Action::CreateProfileAs {
                 id,
                 name,
                 color,
                 icon,
-            } => self
-                .create_profile(&name, color, icon, Some(&id))
-                .map(|_| ()),
+            } => self.create_profile(&name, color, icon, Some(&id), true),
             Action::RememberFolderLooks { looks } => {
                 self.remember_folder_looks(looks);
                 Ok(())

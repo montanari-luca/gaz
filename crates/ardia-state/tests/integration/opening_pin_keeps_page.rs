@@ -227,7 +227,7 @@ fn the_page_a_pin_was_on_is_listed_when_its_window_shows_its_profile_again() {
         let mut p = App::started(kind);
         let (one, two) = (p.one.clone(), p.two.clone());
         let home = p.w.default_profile();
-        let work = p.w.create_profile("Work");
+        let work = p.w.create_profile_apart("Work");
         let show = |p: &mut App, profile: &ProfileId| {
             let (window, profile) = (p.one.clone(), profile.clone());
             p.w.act(Action::SwitchProfile { window, profile });

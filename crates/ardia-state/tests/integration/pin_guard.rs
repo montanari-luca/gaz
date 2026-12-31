@@ -427,6 +427,14 @@ fn upgrade_from_0249_profile_keeps_all_pins_and_guards_subsequent_drops() {
     assert_eq!(backups.len(), 1);
     assert_eq!(backups[0].dropped.get("work"), Some(&1));
     let saved_work = backups[0].pins.get("work").expect("work pins backed up");
-    assert_eq!(saved_work.tabs.len(), 3);
+    let mut saved: Vec<_> = saved_work.tabs.iter().map(|t| &*t.snapshot.url).collect();
+    saved.sort_unstable();
+    let shared_and_own = [
+        "https://docs.work/",
+        "https://home.example/",
+        "https://mail.work/",
+        "https://spec.work/",
+    ];
+    assert_eq!(saved, shared_and_own);
     assert_eq!(saved_work.groups.len(), 1);
 }

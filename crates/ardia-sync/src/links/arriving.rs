@@ -12,6 +12,10 @@ use crate::{APP_SCOPE, Scopes, summary};
 
 const DELETED_HERE: &str = "deletedHere";
 
+pub(super) fn shares_top_apps(details: &Value) -> Option<bool> {
+    details.get("topApps").and_then(Value::as_bool)
+}
+
 fn deleted_here(doc: &SyncDoc) -> Vec<String> {
     super::string_list(doc.extra.get(DELETED_HERE)).unwrap_or_default()
 }

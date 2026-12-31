@@ -2,7 +2,7 @@
 
 pub mod accounts;
 
-use ardia_state::actions::{Action, ActionError, NewTab, Outcome, same_address};
+use ardia_state::actions::{Action, ActionError, NewProfile, NewTab, Outcome, same_address};
 use ardia_state::ids::{IdGen, ProfileId, TabId, WindowId};
 use ardia_state::model::{Millis, PageKind, TabPin};
 use ardia_state::persistence::session::{LoadOptions, SessionData, session_from_doc};
@@ -130,6 +130,15 @@ impl World {
             color: None,
             icon: None,
         })
+        .profile
+        .expect("a profile")
+    }
+
+    pub fn create_profile_apart(&mut self, name: &str) -> ProfileId {
+        self.act(Action::CreateProfileWith(Box::new(NewProfile {
+            share_top_apps: false,
+            ..NewProfile::named(name)
+        })))
         .profile
         .expect("a profile")
     }
@@ -398,7 +407,26 @@ pub fn lost_pages(
     after: &BrowserState,
     now: Millis,
 ) -> Vec<(TabId, Option<&'static str>)> {
-    let family = |tab: &Tab| (tab.profile_id.clone(), tab.pin_key().to_owned());
+    let shares = |state: &BrowserState, id: &ProfileId| {
+        let profile = state.profiles.get(id);
+        profile.is_some_and(|p| p.share_top_apps)
+    };
+    let family = |tab: &Tab| {
+        let shared = tab.pin.as_ref().is_some_and(TabPin::is_tile)
+            && shares(before, &tab.profile_id)
+            && shares(after, &tab.profile_id);
+        let lists_it = (!shared).then(|| tab.profile_id.clone());
+        (lists_it, tab.pin_key().to_owned())
+    };
+    let joined = |tab: &Tab| match action {
+        Action::MoveTabsToProfile { tabs, profile, .. }
+        | Action::DropTabsInProfile { tabs, profile, .. }
+            if tabs.contains(&tab.id) =>
+        {
+            Some((Some(profile.clone()), tab.pin_key().to_owned()))
+        }
+        _ => None,
+    };
     let closed = &after.closed;
     let recorded = |tab: &Tab| {
         closed
@@ -440,6 +468,10 @@ pub fn lost_pages(
     let mut kept: HashMap<_, Vec<&Tab>> = HashMap::new();
     for tab in after.tabs.values() {
         kept.entry(family(tab)).or_default().push(tab);
+        if tab.pin == Some(TabPin::Row) && shares(after, &tab.profile_id) {
+            let was_a_shared_tile = (None, tab.pin_key().to_owned());
+            kept.entry(was_a_shared_tile).or_default().push(tab);
+        }
     }
     for tab in before.tabs.values() {
         if let Some(now) = after.tabs.get(tab.id.as_str()) {
@@ -480,15 +512,19 @@ pub fn lost_pages(
         still_open
             || listed_with_it
             || is_back_in_its_pin(tab)
-            || kept.get(&family(tab)).is_some_and(|copies| {
-                copies.iter().any(|copy| {
-                    let same_home = at_home
-                        && copy.pinned_url == tab.pinned_url
-                        && after.in_pinned_container(copy.id.as_str());
-                    copy.url == tab.url
-                        || ((leads_back || same_home) && !is_blank_address(&copy.url))
+            || [Some(family(tab)), joined(tab)]
+                .iter()
+                .flatten()
+                .any(|family| {
+                    let copies = kept.get(family).map_or(&[][..], Vec::as_slice);
+                    copies.iter().any(|copy| {
+                        let same_home = at_home
+                            && copy.pinned_url == tab.pinned_url
+                            && after.in_pinned_container(copy.id.as_str());
+                        copy.url == tab.url
+                            || ((leads_back || same_home) && !is_blank_address(&copy.url))
+                    })
                 })
-            })
     };
     before
         .tabs

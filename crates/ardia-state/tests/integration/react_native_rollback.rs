@@ -108,8 +108,14 @@ fn a_tab_opened_in_the_gpui_app_is_in_the_session_the_react_native_app_restores(
             .unwrap()
             .contains(&json!(opened.as_str()))
     );
-    assert_eq!(pinned(&written), pinned(&original));
-    assert_eq!(asleep(&written), asleep(&original));
+    let mut kept = pinned(&written);
+    let had = pinned(&original);
+    kept.retain(|(id, _)| had.iter().any(|(old, _)| old == id));
+    assert_eq!(kept, had);
+    let had = original["tabs"].as_array().unwrap();
+    let mut still_asleep = asleep(&written);
+    still_asleep.retain(|id| had.iter().any(|t| t["id"] == json!(id)));
+    assert_eq!(still_asleep, asleep(&original));
     assert_eq!(written["profileOrder"], original["profileOrder"]);
     assert_eq!(written["groups"], original["groups"]);
     for key in ["appearance", "sidebarWidth", "newTabPosition"] {

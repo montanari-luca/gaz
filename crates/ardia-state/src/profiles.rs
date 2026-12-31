@@ -288,10 +288,9 @@ pub struct Profile {
     )]
     pub pinned_collapsed: Option<bool>,
     #[serde(
-        default,
-        skip_serializing_if = "json::is_false",
-        serialize_with = "json::serialize_true",
-        deserialize_with = "json::true_flag"
+        default = "json::always_true",
+        skip_serializing_if = "json::is_true",
+        deserialize_with = "json::unless_false"
     )]
     pub share_top_apps: bool,
     #[serde(
@@ -335,7 +334,7 @@ impl Profile {
             seen_theme: Some(None),
             seen_color: Some(ColorChoice::Preset(color)),
             pinned_collapsed: None,
-            share_top_apps: false,
+            share_top_apps: true,
             sync_tabs: false,
             password_manager: None,
             containers,
@@ -472,6 +471,24 @@ mod tests {
         assert_eq!(out["syncTabs"], json!(true));
         assert!(out.get("shareTopApps").is_none());
         assert_eq!(out["createdAt"], json!(1795539679330u64));
+    }
+
+    #[test]
+    fn every_profile_shares_top_apps_until_it_is_turned_off() {
+        let read = |saved: Value| serde_json::from_value::<Profile>(saved).unwrap();
+        let with = |flag: Value| {
+            let mut saved = real_profile();
+            saved["shareTopApps"] = flag;
+            read(saved)
+        };
+        assert!(read(real_profile()).share_top_apps);
+        assert!(with(json!(true)).share_top_apps);
+        assert!(with(Value::Null).share_top_apps);
+        let off = with(json!(false));
+        assert!(!off.share_top_apps);
+        let saved = serde_json::to_value(&off).unwrap();
+        assert_eq!(saved["shareTopApps"], json!(false));
+        assert!(!read(saved).share_top_apps);
     }
 
     #[test]

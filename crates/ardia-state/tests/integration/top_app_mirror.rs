@@ -121,6 +121,9 @@ fn with_work_profile() -> (World, ProfileId) {
     p.data_id = Some(ProfileId::default_profile().to_string());
     Arc::make_mut(&mut s.profiles).insert(work.clone(), Arc::new(p));
     Arc::make_mut(&mut s.profile_order).push(work.clone());
+    let default = ProfileId::default_profile();
+    let profiles = Arc::make_mut(&mut s.profiles);
+    Arc::make_mut(profiles.get_mut(&default).expect("Personal")).share_top_apps = false;
     (World::from_state(s), work)
 }
 
@@ -1539,7 +1542,7 @@ fn a_top_app_moved_to_a_profile_that_does_not_share_really_moves() {
             let case = format!("{how}, the same data {shares_data}");
             let mut s = Shared::new(false, 1);
             let (window, home) = (s.window.clone(), s.home.clone());
-            let other = s.w.create_profile("Other");
+            let other = s.w.create_profile_apart("Other");
             if shares_data {
                 s.w.act(Action::ShareProfileData {
                     profile: other.clone(),
@@ -1800,7 +1803,7 @@ impl Bringing {
             };
             s.w.act(Action::UpdateProfile { profile, patch });
         }
-        let away = s.w.create_profile("Away");
+        let away = s.w.create_profile_apart("Away");
         if !personal_shown {
             let old = s.w.state.window_order.clone();
             for _ in 0..windows {

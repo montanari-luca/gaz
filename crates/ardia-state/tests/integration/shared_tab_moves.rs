@@ -718,7 +718,7 @@ fn a_pin_moved_into_a_window_showing_another_profile_stays_in_every_window() {
         for url in ["row.com", "tile.com", "kept.com"].map(|u| format!("https://{u}")) {
             for source in 0..2 {
                 let (mut w, ids) = world_sharing(2, Layout::Pinned, shared);
-                let work = w.create_profile("Work");
+                let work = w.create_profile_apart("Work");
                 let other = w
                     .act(Action::OpenWindow {
                         kind: WindowKind::Main,

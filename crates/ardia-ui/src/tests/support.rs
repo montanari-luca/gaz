@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ardia_engine::NativeViewHandle;
+use ardia_state::actions::NewProfile;
 use ardia_state::downloads::Download;
 use ardia_state::model::{Orientation, TabLayout, TabPin};
 use ardia_state::settings::SettingsPatch;
@@ -368,6 +369,16 @@ impl Browser {
                 icon: None,
             },
         );
+    }
+
+    pub fn create_profile_apart(&self, cx: &mut TestAppContext, name: &str) -> ProfileId {
+        let made = NewProfile {
+            color: Some(ProfileColor::Green),
+            share_top_apps: false,
+            ..NewProfile::named(name)
+        };
+        self.act(cx, Action::CreateProfileWith(Box::new(made)));
+        self.state().profile_order.last().expect("listed").clone()
     }
 
     pub fn update_page(&self, cx: &mut TestAppContext, tab: &TabId, update: PageUpdate) {

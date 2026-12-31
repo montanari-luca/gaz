@@ -1034,7 +1034,12 @@ fn arc_full_multi_space_import_reuses_single_main_window_and_skips_private_or_sm
         .values()
         .filter(|t| t.url.ends_with(".example/"))
         .collect();
-    assert_eq!(imported_tabs.len(), 20);
+    let is_favorite = |t: &ardia_state::tabs::Tab| t.url.starts_with("https://fav-");
+    let favorites: Vec<_> = imported_tabs.iter().filter(|t| is_favorite(t)).collect();
+    assert_eq!(imported_tabs.len() - favorites.len(), 18);
+    let shown: HashSet<_> = favorites.iter().map(|t| (&t.profile_id, &t.url)).collect();
+    assert_eq!(favorites.len(), 2 * state.profile_order.len());
+    assert_eq!(shown.len(), favorites.len(), "each profile has each once");
     assert!(
         imported_tabs
             .iter()

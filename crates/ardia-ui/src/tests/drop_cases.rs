@@ -4,7 +4,7 @@ mod harness;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use ardia_state::actions::GroupPatch;
+use ardia_state::actions::{GroupPatch, ProfilePatch};
 use ardia_state::model::TabPin;
 use ardia_state::settings::SettingsPatch;
 use ardia_state::settings::TabHold;
@@ -119,11 +119,15 @@ fn containers(entries: &[Entry], name: &str, out: &mut Vec<Container>, replay: &
 
 fn scene_replay(ops: &str) -> Replay {
     let mut replay = Replay::start(no_entries);
+    play(&mut replay, ops);
+    replay
+}
+
+fn play(replay: &mut Replay, ops: &str) {
     for (i, op) in harness::ops(ops).iter().enumerate() {
         let status = replay.step(op, i);
         assert!(status == "ok", "setup op {i} {op} gave {status}");
     }
-    replay
 }
 
 fn window_of(replay: &Replay) -> WindowId {
@@ -801,13 +805,24 @@ fn window_order(state: &BrowserState, window: &WindowId) -> Vec<TabId> {
 
 #[test]
 fn a_folder_dropped_in_another_profiles_rows_moves_its_tabs_to_that_profile() {
-    let mut replay = scene_replay(
+    let mut replay = scene_replay(r#"[{"op":"createProfile","name":"Work"}]"#);
+    let work = ProfileId::from(replay.id_of('p', "p1").expect("profile").as_str());
+    let apart = Action::UpdateProfile {
+        profile: work.clone(),
+        patch: ProfilePatch {
+            share_top_apps: Some(false),
+            ..ProfilePatch::default()
+        },
+    };
+    let now = replay.now();
+    replay.store().dispatch_at(apart, now).expect("apart");
+    play(
+        &mut replay,
         r#"[
         {"op":"newTab","w":"w0","bg":true,"opener":null,"url":"https://n1.test/"},
         {"op":"newTab","w":"w0","bg":true,"opener":null,"url":"https://n2.test/"},
         {"op":"pin","t":"t1","as":"tile"},
         {"op":"pin","t":"t2","as":"tile"},
-        {"op":"createProfile","name":"Work"},
         {"op":"switchProfile","w":"w0","p":"p1"},
         {"op":"newTab","w":"w0","bg":true,"opener":null,"url":"https://n3.test/"},
         {"op":"switchProfile","w":"w0","p":"p0"}
@@ -816,7 +831,6 @@ fn a_folder_dropped_in_another_profiles_rows_moves_its_tabs_to_that_profile() {
     let window = window_of(&replay);
     let id = |label: &str| TabId::from(replay.id_of('t', label).expect("tab").as_str());
     let (t1, t2, t3) = (id("t1"), id("t2"), id("t3"));
-    let work = ProfileId::from(replay.id_of('p', "p1").expect("profile").as_str());
     let now = replay.now() + 1000;
     for action in [
         Action::AddToTileFolder {

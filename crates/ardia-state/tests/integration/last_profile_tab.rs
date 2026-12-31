@@ -484,7 +484,7 @@ fn a_running_top_app_in_another_profile_keeps_the_window_open() {
         }
     }
     assert!(w.state.tabs[&app].page.has_page());
-    let work = w.create_profile("Work");
+    let work = w.create_profile_apart("Work");
     switch(&mut w, &win, &work);
     w.open_tab(&win, "https://work.test/");
 

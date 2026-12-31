@@ -1,10 +1,11 @@
 use crate::common;
 use crate::common::{World, assert_same_document, check_invariants, data_dir_with};
 use ardia_state::actions::{Action, NewTab};
-use ardia_state::ids::SplitId;
+use ardia_state::ids::{ProfileId, SplitId};
 use ardia_state::persistence::migrations::WRITTEN_SESSION_VERSION;
 use ardia_state::persistence::session::{LoadOptions, SESSION, SessionSource};
 use ardia_state::settings::{RETIRED_DEFAULTS, Settings, SettingsMeta};
+use ardia_state::state::BrowserState;
 use ardia_state::store::load_state;
 use serde_json::{Value, json};
 
@@ -13,7 +14,11 @@ const FIXTURE_V11: &str = include_str!("../fixtures/session-v11.json");
 const NOW: i64 = 1_795_660_000_000;
 
 fn fixture() -> Value {
-    serde_json::from_str(FIXTURE).expect("the fixture is JSON")
+    let mut doc: Value = serde_json::from_str(FIXTURE).expect("the fixture is JSON");
+    for profile in doc["profiles"].as_object_mut().unwrap().values_mut() {
+        profile["shareTopApps"] = json!(false);
+    }
+    doc
 }
 
 fn retire_unchosen_defaults(doc: &mut Value) {
@@ -86,7 +91,7 @@ fn launch_stamped(doc: &Value, state: &ardia_state::state::BrowserState) -> Valu
 fn load(
     doc: &Value,
 ) -> (
-    ardia_state::state::BrowserState,
+    BrowserState,
     ardia_state::persistence::session::LoadReport,
     tempfile::TempDir,
 ) {
@@ -118,6 +123,35 @@ fn a_real_shaped_session_loads_whole_and_saves_back_unchanged() {
     );
     check_invariants(&state);
     assert_same_document(&launch_stamped(&doc, &state), &state.to_session_value());
+}
+
+#[test]
+fn a_real_shaped_session_from_before_sharing_gets_every_top_app_in_every_profile() {
+    let doc: Value = serde_json::from_str(FIXTURE).unwrap();
+    let (apart, ..) = load(&fixture());
+    let (state, report, _dir) = load(&doc);
+    assert_eq!(report.dropped_rows, 0);
+    check_invariants(&state);
+    let tiles = |state: &BrowserState, profile: &ProfileId| {
+        let owners = state.tile_owners(profile).into_iter();
+        owners.collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let mut every = std::collections::BTreeMap::new();
+    for profile in apart.profile_order.iter() {
+        every.extend(tiles(&apart, profile));
+    }
+    assert!(every.len() > 1);
+    for profile in state.profile_order.iter() {
+        assert_eq!(tiles(&state, profile), every, "{profile}");
+    }
+    for tab in apart.tabs.values() {
+        let kept = &state.tabs[&tab.id];
+        assert_eq!((&kept.url, &kept.pin), (&tab.url, &tab.pin), "{}", tab.id);
+    }
+    assert_eq!(state.groups.len(), apart.groups.len());
+    let again = state.to_session_value();
+    let (reopened, ..) = load(&again);
+    assert_eq!(reopened.tabs.len(), state.tabs.len());
 }
 
 #[test]

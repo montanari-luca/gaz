@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use ardia_state::actions::{Action, ProfilePatch};
+use ardia_state::actions::{Action, NewProfile, ProfilePatch};
 use ardia_state::{BrowserState, ProfileId};
 use ardia_theme::ProfileColor;
 use ardia_theme::profile_theme::ProfileTheme;
@@ -94,14 +94,13 @@ fn create(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError> 
         None => None,
     };
     let before: std::collections::HashSet<ProfileId> = s.profiles.keys().cloned().collect();
-    act(
-        c,
-        Action::CreateProfile {
-            name: p["name"].as_str().unwrap_or_default().trim().to_owned(),
-            color: color_param(p),
-            icon: p.get("icon").and_then(Value::as_str).map(str::to_owned),
-        },
-    )?;
+    let made = NewProfile {
+        color: color_param(p),
+        icon: p.get("icon").and_then(Value::as_str).map(str::to_owned),
+        share_top_apps: p.get("shareTopApps") != Some(&Value::Bool(false)),
+        ..NewProfile::named(p["name"].as_str().unwrap_or_default().trim())
+    };
+    act(c, Action::CreateProfileWith(Box::new(made)))?;
     let after = now(c);
     let made = after
         .profile_order
@@ -117,18 +116,6 @@ fn create(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError> 
             Action::ShareProfileData {
                 profile: made.clone(),
                 with,
-            },
-        )?;
-    }
-    if p.get("shareTopApps").and_then(Value::as_bool) == Some(true) {
-        act(
-            c,
-            Action::UpdateProfile {
-                profile: made.clone(),
-                patch: ProfilePatch {
-                    share_top_apps: Some(true),
-                    ..ProfilePatch::default()
-                },
             },
         )?;
     }
@@ -367,7 +354,7 @@ pub const METHODS: &[SocketMethod] = &[
             "color": schema::one_of(&["plum", "blue", "purple", "pink", "red", "orange", "yellow", "green", "neutral"], "Its colour"),
             "icon": schema::text("An emoji"),
             "shareDataWith": schema::text("A profile whose cookies, history and extensions it shares"),
-            "shareTopApps": schema::bool("Share Top Apps with the default profile")
+            "shareTopApps": schema::bool("Show the Top Apps every profile shares; on unless false")
         }), &["name"])
     },
     method! {
@@ -378,7 +365,7 @@ pub const METHODS: &[SocketMethod] = &[
             "name": schema::text("Its name"),
             "icon": {"type": ["string", "null"], "description": "An emoji, or null for none"},
             "pinnedCollapsed": schema::bool("Fold its pinned area"),
-            "shareTopApps": schema::bool("Share Top Apps"),
+            "shareTopApps": schema::bool("Show the Top Apps every profile shares"),
             "syncTabs": schema::bool("Sync its open tabs")
         }), &["profile"])
     },

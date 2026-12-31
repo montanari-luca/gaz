@@ -532,7 +532,7 @@ fn a_top_app_held_on_another_profiles_tab_moves_there_without_a_split(cx: &mut T
     let top_app = browser.new_tab(cx, "https://mail.test/");
     browser.set_pin(cx, &top_app, Some(TabPin::TILE));
     browser.new_tab(cx, "https://home.test/");
-    let work = work_profile(&browser, cx);
+    let work = browser.create_profile_apart(cx, "Work");
     switch_to(&browser, cx, &work);
     let target = browser.new_tab(cx, "https://w-list.test/");
     browser.new_tab(cx, "https://w-more.test/");
@@ -569,4 +569,42 @@ fn a_top_app_held_on_another_profiles_tab_moves_there_without_a_split(cx: &mut T
         Some(work),
         "the Top App takes the normal move to the other profile"
     );
+}
+
+#[gpui::test]
+fn a_shared_top_app_dropped_among_another_profiles_tabs_opens_there_with_its_account(
+    cx: &mut TestAppContext,
+) {
+    let _clock = SteppedClock::start();
+    let browser = Browser::open(cx);
+    browser.hold_makes(cx, "split");
+    let mail = "https://mail.test/";
+    let top_app = browser.new_tab(cx, mail);
+    browser.set_pin(cx, &top_app, Some(TabPin::TILE));
+    let home = browser.profile();
+    browser.new_tab(cx, "https://home.test/");
+    let work = work_profile(&browser, cx);
+    switch_to(&browser, cx, &work);
+    let target = browser.new_tab(cx, "https://w-list.test/");
+    switch_to(&browser, cx, &home);
+    browser.redraw(cx);
+    wait_out_paging(&browser, cx);
+    let tile = browser.drawn(cx, selector("tile", top_app.as_str()));
+    let mut visual = browser.visual(cx);
+    lift_at(&mut visual, tile.center());
+    page_to(&browser, &work);
+    wait_out_paging(&browser, cx);
+    let onto = browser.drawn(cx, row(&target));
+    let right = point(onto.origin.x + onto.size.width * 0.75, onto.center().y);
+    let mut visual = browser.visual(cx);
+    rest_on(&mut visual, right);
+    visual.simulate_mouse_up(right, MouseButton::Left, Modifiers::none());
+    visual.run_until_parked();
+    let state = browser.state();
+    assert!(state.splits.is_empty(), "no split: {:?}", state.splits);
+    let left = state.tab(top_app.as_str()).expect("the open page");
+    assert!(left.page.has_page() && left.pin.is_none(), "{left:?}");
+    let shown = state.active_tab(browser.window.as_str()).expect("shown");
+    assert_eq!((&shown.profile_id, shown.url.as_str()), (&work, mail));
+    assert_eq!((shown.page_profile(), &shown.pin), (&home, &None));
 }

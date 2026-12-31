@@ -139,7 +139,7 @@ impl Harness {
 
     fn work(switch: bool) -> Self {
         let mut w = World::new();
-        let (work, win) = (w.create_profile("Work"), w.open());
+        let (work, win) = (w.create_profile_apart("Work"), w.open());
         let mut h = Self { w, win, work };
         if switch {
             h.switch_work();

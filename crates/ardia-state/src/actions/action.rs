@@ -6,6 +6,9 @@ pub use group_patch::GroupPatch;
 mod group_place;
 pub use group_place::GroupPlace;
 
+mod new_profile;
+pub use new_profile::NewProfile;
+
 mod new_tab;
 pub use new_tab::NewTab;
 
@@ -435,6 +438,7 @@ pub enum Action {
         color: Option<ProfileColor>,
         icon: Option<String>,
     },
+    CreateProfileWith(Box<NewProfile>),
     SetSyncMark {
         mark: String,
     },

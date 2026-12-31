@@ -282,14 +282,7 @@ fn sliding_profiles_keep_distinct_glass_groups_and_stationary_viewport_clips(
 ) {
     let browser = pinned_tiles(cx, 1);
     let home = browser.profile();
-    browser.create_profile(cx, "Work", Some(ardia_theme::ProfileColor::Green));
-    let work = browser
-        .state()
-        .profile_order
-        .iter()
-        .find(|p| **p != home)
-        .cloned()
-        .expect("the work profile");
+    let work = browser.create_profile_apart(cx, "Work");
     browser.switch_profile(cx, &work);
     for index in 0..2 {
         let tab = browser.new_tab(cx, &format!("https://work{index}.example/"));

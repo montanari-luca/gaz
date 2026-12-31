@@ -36,6 +36,18 @@ pub fn true_flag<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::
     Ok(Value::deserialize(deserializer)? == Value::Bool(true))
 }
 
+pub fn unless_false<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    Ok(Value::deserialize(deserializer)? != Value::Bool(false))
+}
+
+pub fn is_true(v: &bool) -> bool {
+    *v
+}
+
+pub fn always_true() -> bool {
+    true
+}
+
 pub fn is_false(v: &bool) -> bool {
     !*v
 }

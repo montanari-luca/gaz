@@ -6,7 +6,7 @@ use ardia_app::sync_engine::adapters::pinned::area::pinned_blocks;
 use ardia_app::sync_engine::adapters::pinned::extract::pinned_values;
 use ardia_app::{AppCoordinator, CoordinatorConfig};
 use ardia_engine::{BrowserEngine, MockBrowserEngine};
-use ardia_state::actions::{Action, GroupPatch, NewTab, ProfilePatch};
+use ardia_state::actions::{Action, GroupPatch, NewProfile, NewTab, ProfilePatch};
 use ardia_state::ids::IdGen;
 use ardia_state::model::{Orientation, TabPin};
 use ardia_state::settings::SettingsPatch;
@@ -783,11 +783,10 @@ fn multi_window_and_shared_data_spaces_preserve_top_apps_and_pins_without_loss()
         .unwrap();
     let isolated = h
         .app
-        .dispatch_action(Action::CreateProfile {
-            name: "Isolated".into(),
-            color: None,
-            icon: None,
-        })
+        .dispatch_action(Action::CreateProfileWith(Box::new(NewProfile {
+            share_top_apps: false,
+            ..NewProfile::named("Isolated")
+        })))
         .unwrap()
         .profile
         .unwrap();

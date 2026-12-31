@@ -52,8 +52,9 @@ impl Shared {
     }
 
     fn share_all(&mut self) {
-        for profile in self.w.state.profile_order.to_vec() {
-            share(&mut self.w, &profile, true);
+        let profiles = Arc::clone(&self.w.state.profile_order);
+        for profile in profiles.iter() {
+            share(&mut self.w, profile, true);
         }
     }
 
@@ -444,7 +445,7 @@ fn a_saved_layout_brings_a_tile_back_with_its_account() {
     let mut without = World::new();
     let window = without.open();
     without.act(Action::RestoreLayout {
-        window: window.clone(),
+        window,
         layout: Box::new(SavedLayout {
             tabs: layout
                 .tabs
@@ -461,4 +462,73 @@ fn a_saved_layout_brings_a_tile_back_with_its_account() {
         close_others: true,
     });
     check_invariants(&without.state);
+}
+
+#[test]
+fn a_session_saved_before_profiles_shared_opens_with_every_tile_in_all_of_them() {
+    let mut s = Shared::apart();
+    let (personal, work) = (s.personal.clone(), s.work.clone());
+    s.pin(&personal, MAIL);
+    s.pin(&work, MAIL);
+    s.pin(&work, NEWS);
+    let mut before = s.w.state.clone();
+    for profile in Arc::make_mut(&mut before.profiles).values_mut() {
+        Arc::make_mut(profile).share_top_apps = true;
+    }
+    assert!(before.persisted.top_apps_merged.is_empty());
+    s.w.state = reloaded(&before, s.w.now);
+    let own = |url: &str, owner: &ProfileId| (url.to_owned(), owner.clone());
+    for profile in [&personal, &work] {
+        let mut owners = s.owners(profile);
+        owners.sort();
+        let mut all = [own(MAIL, &personal), own(MAIL, &work), own(NEWS, &work)];
+        all.sort();
+        assert_eq!(owners, all, "{profile}");
+    }
+    s.check();
+}
+
+#[test]
+fn a_new_profile_shows_the_shared_tiles_unless_it_was_made_apart() {
+    let mut s = Shared::new();
+    let personal = s.personal.clone();
+    s.pin(&personal, MAIL);
+    let side = s.w.create_profile("Side");
+    let shared = [(MAIL.to_owned(), personal.clone())];
+    assert_eq!(s.owners(&side), shared);
+    let apart = s.w.create_profile_apart("Apart");
+    assert!(!s.w.state.profiles[&apart].share_top_apps);
+    s.pin(&personal, NEWS);
+    assert!(s.owners(&apart).is_empty());
+    s.show(&apart);
+    assert!(s.owners(&apart).is_empty());
+    s.check();
+}
+
+#[test]
+fn a_layout_put_back_where_its_profile_was_not_shown_keeps_one_of_each_tile() {
+    let mut s = Shared::new();
+    let (personal, work) = (s.personal.clone(), s.work.clone());
+    s.pin(&personal, MAIL);
+    s.show(&work);
+    let layout = SavedLayout::of(&s.w.state, &s.window, Some(&work)).unwrap();
+    let opened = s.w.act(Action::OpenWindow {
+        kind: WindowKind::Main,
+        profile: Some(personal.clone()),
+        url: None,
+        frame: None,
+    });
+    let other = opened.window.expect("a window");
+    assert!(s.tiles_in(&other, &work).is_empty());
+    s.w.act(Action::RestoreLayout {
+        window: other.clone(),
+        layout: Box::new(layout),
+        close_others: false,
+    });
+    for window in [&s.window, &other] {
+        let tiles = s.tiles_in(window, &work);
+        let homes: Vec<_> = tiles.iter().map(|t| t.pin_home()).collect();
+        assert_eq!(homes, [MAIL], "{window}");
+    }
+    s.check();
 }

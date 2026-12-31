@@ -159,7 +159,7 @@ fn a_page_that_comes_back_from_another_profile_leaves_the_key_to_the_page_that_s
 fn a_shared_top_app_keeps_its_key_when_it_moves_next_to_a_page_with_it() {
     let mut t = in_two_windows(false);
     let home = t.w.default_profile();
-    let work = t.w.create_profile("Work");
+    let work = t.w.create_profile_apart("Work");
     let [moves, stays] = t.pages.clone();
     let go = |w: &mut World, profile: &ProfileId| {
         w.act(Action::MoveTabsToProfile {

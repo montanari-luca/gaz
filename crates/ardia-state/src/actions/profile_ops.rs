@@ -3,13 +3,25 @@ use super::*;
 mod data_to_delete;
 
 impl Tx<'_> {
+    pub(super) fn create_profile_with(&mut self, made: NewProfile) -> Result<(), ActionError> {
+        let NewProfile {
+            id,
+            name,
+            color,
+            icon,
+            share_top_apps,
+        } = made;
+        self.create_profile(&name, color, icon, id.as_ref(), share_top_apps)
+    }
+
     pub(super) fn create_profile(
         &mut self,
         name: &str,
         color: Option<ProfileColor>,
         icon: Option<String>,
         wanted: Option<&ProfileId>,
-    ) -> Result<ProfileId, ActionError> {
+        share_top_apps: bool,
+    ) -> Result<(), ActionError> {
         let name = name.trim();
         if name.is_empty() {
             return Err(ActionError::Invalid("a profile needs a name"));
@@ -32,12 +44,13 @@ impl Tx<'_> {
         });
         let mut profile = Profile::new(id.clone(), name, color, self.now);
         profile.icon = icon;
+        profile.share_top_apps = share_top_apps;
         Arc::make_mut(&mut self.s.profiles).insert(id.clone(), Arc::new(profile));
         Arc::make_mut(&mut self.s.profile_order).push(id.clone());
         self.out.changes.note(Topics::PROFILES, false);
         push_unique(&mut self.out.changes.profiles, &id);
-        self.out.profile = Some(id.clone());
-        Ok(id)
+        self.out.profile = Some(id);
+        Ok(())
     }
 
     pub(super) fn update_profile(

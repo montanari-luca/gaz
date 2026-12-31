@@ -3,7 +3,9 @@ use crate::common::{
     T0, World, check_invariants, lost_for_good, pages_taken_from_the_front, reloaded,
 };
 use crate::forgotten_history_keys::{cleared_by, first_lost_history};
-use ardia_state::actions::{Action, GroupPatch, NewTab, PageUpdate, ProfileLane, ProfilePatch};
+use ardia_state::actions::{
+    Action, GroupPatch, NewProfile, NewTab, PageUpdate, ProfileLane, ProfilePatch,
+};
 use ardia_state::arrangement::Arrangement;
 use ardia_state::docks::{DockEdge, DockOp};
 use ardia_state::ids::{EntryId, GroupId, IdGen, ProfileId, SplitId, TabId, WindowId};
@@ -61,6 +63,7 @@ enum Op {
     Flip(u8),
     Resize(u8, u8),
     CreateProfile,
+    CreateProfileApart,
     SwitchProfile(u8, u8),
     DeleteProfile(u8),
     Settings(u8),
@@ -357,6 +360,7 @@ fn op() -> impl Strategy<Value = Op> {
         1 => n.prop_map(Op::Flip),
         1 => (n, n).prop_map(|(s, r)| Op::Resize(s, r)),
         1 => Just(Op::CreateProfile),
+        1 => Just(Op::CreateProfileApart),
         2 => (n, n).prop_map(|(w, p)| Op::SwitchProfile(w, p)),
         1 => n.prop_map(Op::DeleteProfile),
         1 => n.prop_map(Op::Settings),
@@ -743,6 +747,10 @@ fn action(s: &BrowserState, op: &Op) -> Option<Action> {
             color: None,
             icon: None,
         },
+        Op::CreateProfileApart => Action::CreateProfileWith(Box::new(NewProfile {
+            share_top_apps: false,
+            ..NewProfile::named(format!("P{}", p.profiles.len()))
+        })),
         Op::SwitchProfile(w, pr) => Action::SwitchProfile {
             window: window(w)?,
             profile: pick(&p.profiles, *pr)?,
@@ -1578,7 +1586,7 @@ fn keeps_shared_top_apps(same_data: bool) {
     for n in 0..600 {
         let steps = sequences.new_tree(&mut runner).expect("steps").current();
         let mut w = sharing_top_apps(2 + n % 2, same_data);
-        let away = w.create_profile("Away");
+        let away = w.create_profile_apart("Away");
         for (op, window, profile, kind) in &steps {
             if let Some(action) = action(&w.state, op) {
                 let before = w.state.clone();
@@ -1746,8 +1754,8 @@ classify_actions! {
         MoveGroupToWindow MoveGroupToProfile SplitTabs OpenSplitPane SplitBeside RemoveFromSplit
         Unsplit SwapPanes ResizeSplit RestackSplit FlipSplit ReverseSplit FocusPane MovePane
         DropIntoSplit SplitLinkTab MoveGroup AddToTileFolder LeaveTileFolder ReplaceSplitPane
-        PutTabInPane RemoveEmptySplitPane CreateProfile DeleteProfile UpdateSettings PromotePeek
-        PromotePeekBehind
+        PutTabInPane RemoveEmptySplitPane CreateProfile CreateProfileWith DeleteProfile UpdateSettings
+        PromotePeek PromotePeekBehind
     }
     generated_but_never_saved {
         OpenPeek ClosePeek UpsertDownload ClearDownloads
@@ -2929,6 +2937,93 @@ fn a_reopened_folder_joins_its_copy_in_a_window_that_still_has_it() {
         Op::DropPinnedRows(vec![90], None),
         Op::Reopen(None),
         Op::Reopen(None),
+    ];
+    let checked = keeps_the_state_consistent(&ops);
+    assert!(checked.is_ok(), "{checked:?}");
+}
+
+#[test]
+fn a_shared_tile_moved_into_little_ardia_keeps_its_page_there_for_every_profile() {
+    let ops = [
+        Op::Pin(0, 2),
+        Op::Close(vec![0], false),
+        Op::CreateProfile,
+        Op::OpenWindow(2, false),
+        Op::CreateProfile,
+        Op::OpenWindow(0, true),
+        Op::NewTab(3, false, None, false),
+        Op::TearOff(vec![172]),
+        Op::SplitPane(0, 0),
+        Op::Close(vec![29], false),
+        Op::Group(vec![3]),
+        Op::DuplicateGroup(0),
+        Op::TearOff(vec![131]),
+        Op::CloseWindow(133),
+        Op::OpenWindow(1, false),
+        Op::SwitchProfile(22, 4),
+        Op::CloseWindow(56),
+        Op::DropTabsInProfile(vec![9, 8], 78, None, Lane::Tile),
+        Op::NewTab(0, false, None, false),
+        Op::OpenWindow(2, false),
+        Op::SplitPane(0, 0),
+        Op::Move(57, 114, 0),
+    ];
+    let checked = keeps_the_state_consistent(&ops);
+    assert!(checked.is_ok(), "{checked:?}");
+}
+
+#[test]
+fn a_tile_restored_beside_little_ardias_own_tile_gets_another_key() {
+    let ops = [
+        Op::OpenWindow(2, false),
+        Op::Pin(71, 1),
+        Op::RestoreLayout(7, 36, true),
+        Op::Navigate(61),
+        Op::SplitPane(0, 0),
+        Op::CloseElsewhere(vec![0], false),
+        Op::OpenWindow(1, false),
+        Op::OpenWindow(0, false),
+        Op::Reopen(None),
+        Op::OpenWindow(0, false),
+        Op::Navigate(56),
+    ];
+    let checked = keeps_the_state_consistent(&ops);
+    assert!(checked.is_ok(), "{checked:?}");
+}
+
+#[test]
+fn a_tab_every_window_lists_becomes_another_profiles_tile_with_one_account() {
+    let ops = [
+        Op::OpenWindow(0, false),
+        Op::CloseWindow(0),
+        Op::CreateProfile,
+        Op::NewTab(0, true, None, false),
+        Op::Settings(53),
+        Op::NewTab(0, true, None, false),
+        Op::MoveGroupToProfile(0, 0, false),
+        Op::NewTab(0, false, None, false),
+        Op::Pin(27, 1),
+        Op::CreateProfile,
+        Op::OpenWindow(0, false),
+        Op::SplitPane(0, 0),
+        Op::CleanUp(vec![5]),
+        Op::NewTab(0, false, None, false),
+        Op::DropTabsInProfile(vec![4], 4, None, Lane::Tile),
+    ];
+    let checked = keeps_the_state_consistent(&ops);
+    assert!(checked.is_ok(), "{checked:?}");
+}
+
+#[test]
+fn a_layout_that_closes_the_rest_keeps_the_page_its_shared_tile_took_from_another_profile() {
+    let ops = [
+        Op::CreateProfile,
+        Op::MoveTabsToProfile(vec![0], 43, None, false),
+        Op::NewTab(0, false, None, false),
+        Op::DropTabsInProfile(vec![0], 84, None, Lane::Tile),
+        Op::Commit(32, false),
+        Op::PinnedUrl(80, true),
+        Op::RestoreLayout(0, 0, true),
     ];
     let checked = keeps_the_state_consistent(&ops);
     assert!(checked.is_ok(), "{checked:?}");

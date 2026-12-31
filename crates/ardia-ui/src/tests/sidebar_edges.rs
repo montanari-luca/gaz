@@ -214,8 +214,17 @@ impl Side {
         cx: &mut TestAppContext,
         populate: impl FnOnce(&Self, &mut TestAppContext) -> R,
     ) -> (ProfileId, R) {
-        let home = self.profile();
         let work = self.work_profile(cx);
+        self.fill(cx, work, populate)
+    }
+
+    fn fill<R>(
+        &self,
+        cx: &mut TestAppContext,
+        work: ProfileId,
+        populate: impl FnOnce(&Self, &mut TestAppContext) -> R,
+    ) -> (ProfileId, R) {
+        let home = self.profile();
         self.switch_to(cx, &work);
         let out = populate(self, cx);
         self.switch_to(cx, &home);
@@ -505,7 +514,8 @@ fn sidebar_edge_arming_paging_and_top_apps_drop_across_profiles(cx: &mut TestApp
         for i in 0..8 {
             b.tab(cx, &format!("home-{i}"));
         }
-        let (work, low_tile) = b.with_work(cx, |b, cx| {
+        let work = b.create_profile_apart(cx, "Work");
+        let (work, low_tile) = b.fill(cx, work, |b, cx| {
             let tiles: Vec<_> = (0..12)
                 .map(|i| b.pin_new(cx, &format!("work-tile-{i}"), TabPin::TILE))
                 .collect();

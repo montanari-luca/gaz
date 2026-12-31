@@ -133,6 +133,7 @@ mod tests {
                 0,
             );
             profile.data_id = (index == 1).then(|| "work".to_owned());
+            profile.share_top_apps = false;
             profiles.insert(id.clone(), std::sync::Arc::new(profile));
         }
         state.profile_order = std::sync::Arc::new(ids.clone());

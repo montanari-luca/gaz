@@ -561,7 +561,8 @@ impl Adapter for ProfileFlagAdapter {
                                 .base_json(&key)
                                 .map_or_else(|| "null".to_owned(), str::to_owned)
                 });
-            if (on || cx.known(&key)) && !unapplied {
+            let on_by_default = matches!(self.flag, Flag::TopApps);
+            if (on || on_by_default || cx.known(&key)) && !unapplied {
                 values.insert(key, json!({ "on": on }));
             }
         }

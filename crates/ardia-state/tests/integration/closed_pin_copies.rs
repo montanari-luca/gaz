@@ -383,7 +383,7 @@ fn a_full_batch_of_closed_tabs_keeps_the_page_of_a_copy() {
 #[test]
 fn a_tab_of_another_profile_with_the_same_key_does_not_hide_a_lost_page() {
     let mut c = Copies::holding(&[X, Y]);
-    let work = c.w.create_profile("Work");
+    let work = c.w.create_profile_apart("Work");
     let window = c.windows[0].clone();
     let other = c.w.tab_in(&window, &work, Y);
     let key = c.w.state.tabs[&c.tab(1)].pin_key().to_owned();

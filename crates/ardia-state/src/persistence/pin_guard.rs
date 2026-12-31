@@ -530,7 +530,7 @@ impl PinGuard {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actions::{Action, NewTab, PageUpdate};
+    use crate::actions::{Action, NewProfile, NewTab, PageUpdate};
     use crate::ids::IdGen;
     use crate::model::TabPin;
     use crate::persistence::documents::load_pin_backups;
@@ -593,11 +593,10 @@ mod tests {
             .unwrap();
         let (state, out) = state
             .reduce(
-                Action::CreateProfile {
-                    name: "Work".into(),
-                    color: None,
-                    icon: None,
-                },
+                Action::CreateProfileWith(Box::new(NewProfile {
+                    share_top_apps: false,
+                    ..NewProfile::named("Work")
+                })),
                 now,
                 &ids,
             )

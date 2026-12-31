@@ -32,6 +32,15 @@ fn share_top_apps(m: &Mac, with: &ProfileId) {
     }
 }
 
+fn keep_own_top_apps(m: &Mac, profile: &ProfileId) {
+    let patch = ProfilePatch {
+        share_top_apps: Some(false),
+        ..ProfilePatch::default()
+    };
+    let profile = profile.clone();
+    edit(m, Action::UpdateProfile { profile, patch });
+}
+
 fn pin_page(m: &Mac, window: WindowId, url: &str, pin: TabPin) -> TabId {
     let tab = NewTab {
         url: Some(url.into()),
@@ -363,6 +372,7 @@ fn a_top_app_survives_its_last_window_and_a_move_on_both_devices() {
             let work = create_profile(&a.store, "Work");
             share_top_apps(&a, &work);
             let away = create_profile(&a.store, "Away");
+            keep_own_top_apps(&a, &away);
             let (window, mail) = window_on_only_mail(&a, TabPin::TILE);
             let two = open_win(&a.store, &work, Some(NEWS));
             if step == "closed" {

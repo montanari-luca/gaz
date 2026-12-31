@@ -4,7 +4,7 @@ pub use sharing::shares_its_data_with;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
-use ardia_state::actions::{Action, ProfilePatch};
+use ardia_state::actions::{Action, NewProfile, ProfilePatch};
 use ardia_state::ids::DEFAULT_PROFILE_ID;
 use ardia_state::sync::{ProfileLink, SyncDoc};
 use ardia_state::sync_engine::canonical;
@@ -418,7 +418,7 @@ fn add_linked_profile(
         "color": record.c,
         "icon": record.i,
         "shareWith": share_with.map(|p| p.as_str().to_owned()),
-        "topApps": flag_record(app_value(scopes, &format!("{PROFILE_TOP_APPS}{sync_id}"))) == Some(true),
+        "topApps": flag_record(app_value(scopes, &format!("{PROFILE_TOP_APPS}{sync_id}"))),
         "openTabs": flag_record(app_value(scopes, &format!("{PROFILE_OPEN_TABS}{sync_id}"))) == Some(true),
         "theme": match app {
             Some(app) => paired_theme_value(app, sync_id),
@@ -454,13 +454,13 @@ pub fn create_linked_profile(host: &SyncHost, id: &ProfileId, details: &Value) -
     let Some(name) = text("name") else {
         return true;
     };
-    let color = text("color").and_then(|c| ProfileColor::from_key(&c));
-    let created = host.dispatch(Action::CreateProfileAs {
-        id: id.clone(),
-        name,
-        color,
+    let created = host.dispatch(Action::CreateProfileWith(Box::new(NewProfile {
+        id: Some(id.clone()),
+        color: text("color").and_then(|c| ProfileColor::from_key(&c)),
         icon: text("icon"),
-    });
+        share_top_apps: arriving::shares_top_apps(details).unwrap_or(true),
+        ..NewProfile::named(name)
+    })));
     match created {
         Ok(outcome) if outcome.profile.as_ref() == Some(id) => {}
         Ok(_) => {
@@ -499,10 +499,11 @@ pub fn finish_linked_profile(host: &SyncHost, id: &ProfileId, details: &Value) {
         });
     }
     let on = |key: &str| details.get(key) == Some(&Value::Bool(true));
-    let mut patch = ProfilePatch::default();
-    if on("topApps") && !profile.share_top_apps {
-        patch.share_top_apps = Some(true);
-    }
+    let shares = arriving::shares_top_apps(details);
+    let mut patch = ProfilePatch {
+        share_top_apps: shares.filter(|on| *on != profile.share_top_apps),
+        ..ProfilePatch::default()
+    };
     if on("openTabs") && !profile.sync_tabs {
         patch.sync_tabs = Some(true);
     }
@@ -513,11 +514,11 @@ pub fn finish_linked_profile(host: &SyncHost, id: &ProfileId, details: &Value) {
             patch,
         });
     }
-    if top_apps.is_some() {
+    if let Some(shares) = top_apps {
         crate::telemetry_events::note_top_apps_sharing_synced(
             &host.state(),
             "linked_profile_created",
-            true,
+            shares,
         );
     }
 }
