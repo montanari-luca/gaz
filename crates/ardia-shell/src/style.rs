@@ -1034,6 +1034,10 @@ fn apply_text(body: &str, palette: &ThemePalette, style: &mut StyleRefinement) -
         }
         return false;
     }
+    if body == "font-serif" {
+        style.text.font_family = Some(ardia_theme::theme_look::SERIF_FAMILY.into());
+        return true;
+    }
     if let Some(value) = body.strip_prefix("font-") {
         let weight = match value {
             "thin" => FontWeight::THIN,
@@ -1277,6 +1281,7 @@ pub const KEYWORD_TOKENS: &[&str] = &[
     "font-bold",
     "font-extrabold",
     "font-black",
+    "font-serif",
     "leading-none",
     "leading-tight",
     "leading-snug",
@@ -1583,6 +1588,17 @@ mod tests {
             }
         }
         assert_eq!(shadow("2xl").expect("a size")[0].color.a, 0.25);
+    }
+
+    #[test]
+    fn a_serif_face_keeps_its_weight_and_size() {
+        let text = style("font-serif text-base font-semibold").base.text;
+        assert_eq!(
+            text.font_family.as_deref(),
+            Some(ardia_theme::theme_look::SERIF_FAMILY)
+        );
+        assert_eq!(text.font_weight, Some(FontWeight::SEMIBOLD));
+        assert!(text.font_size.is_some());
     }
 
     #[test]

@@ -140,6 +140,7 @@ pub const FLUENT_METHODS: &[FluentMethod] = &[
     flag("font_medium", "font-medium"),
     flag("font_semibold", "font-semibold"),
     flag("font_bold", "font-bold"),
+    flag("font_serif", "font-serif"),
     flag("cursor_pointer", "cursor-pointer"),
     flag("cursor_default", "cursor-default"),
     flag("cursor_text", "cursor-text"),

@@ -6,7 +6,7 @@ import { Actions, Asking, blocksOf } from "./actions";
 import type { Shown } from "./actions";
 import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
+import { Arrivals, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, inner, listed, outer } from "./parts";
 import type { Model, Provider } from "./providers";
 import { sessionOf } from "./session";
 import type { Session } from "./session";
@@ -22,6 +22,7 @@ type Viewport = { scrollTop: number; viewportHeight: number; contentHeight: numb
 
 const PICKER = 280;
 const MOST_ROWS = 120;
+const MOST_TILES = 6;
 
 const newState = (id: string) => ({
   panel: panelOf(id),
@@ -157,29 +158,62 @@ function Answered(props: { session: Session; state: State; message: Message; at:
   );
 }
 
+function Tile(props: { tab: Tab; first: boolean }) {
+  const { url, title, favicon } = props.tab;
+  return (
+    <div class={`flex items-center justify-center size-10 rounded-[11px] shrink-0 bg-bar border border-bar-border shadow-sm ${props.first ? "" : "-ml-1"}`}>
+      {isNote(props.tab) || !favicon ? (
+        <Icon name={isNote(props.tab) ? "Pencil" : "Globe"} size={20} color="muted" />
+      ) : (
+        <Favicon url={url} title={title} favicon={favicon} size={24} />
+      )}
+    </div>
+  );
+}
+
 function Welcome(props: { session: Session; tabs: Tab[]; onKeys: () => void }) {
   const { session, tabs } = props;
-  if (!session.model) {
-    return (
-      <div class="flex flex-col items-center justify-center flex-1 gap-3 px-6 py-8 w-full">
-        <div class="text-lg font-semibold text-center">Bring your own AI</div>
-        <div class="text-sm text-muted text-center max-w-[320px]">
-          Add an API key from OpenAI, Anthropic, Google and others, or use a model that runs on this computer.
-        </div>
-        <Press label="Add a key" strong={true} onClick={props.onKeys} />
-      </div>
-    );
-  }
   const page = tabs.some((tab) => !isNote(tab));
+  const about = tabs.length > 1 ? "these pages" : tabs.length === 1 ? tabTitle(tabs[0]) : "";
   const ideas = tabs.length > 0
     ? [page ? "Summarize this page" : "Summarize this note", page ? "Summarize this in a note" : "Tidy up this note", "What are the key points?"]
     : [];
+  const line = !session.model
+    ? "Add an API key from OpenAI, Anthropic, Google and others, or use a model that runs on this computer."
+    : about
+      ? "What’s on it goes along with your question. Add more pages with +."
+      : "Ask anything, or add a page with + to ask about it.";
   return (
-    <div class="flex flex-col items-center justify-center flex-1 gap-3 px-6 py-8 w-full">
-      <div class="text-lg font-semibold text-center">What can I help with?</div>
-      {ideas.map((idea) => (
-        <Press key={idea} label={idea} onClick={() => void session.send(idea)} />
-      ))}
+    <div class="flex flex-col items-center justify-center flex-1 px-6 py-8 w-full">
+      {tabs.length > 0 ? (
+        <div class="flex flex-row items-center justify-center pb-9">
+          {tabs.slice(0, MOST_TILES).map((tab, index) => (
+            <Tile key={tab.id} tab={tab} first={index === 0} />
+          ))}
+        </div>
+      ) : null}
+      <div class="flex flex-row flex-wrap justify-center gap-x-[5px] w-full font-serif text-base font-semibold">
+        <div class="shrink-0">{!session.model ? "Bring your own AI" : about ? "Ask a question about" : "Ask a question"}</div>
+        {session.model && about ? <div class="min-w-0 max-w-full truncate text-muted">{about}</div> : null}
+      </div>
+      <div class="pt-2 max-w-[260px] text-sm leading-normal text-muted text-center">{line}</div>
+      {session.model ? (
+        <div class="flex flex-col items-center gap-px pt-5">
+          {ideas.map((idea) => (
+            <div
+              key={idea}
+              class="flex items-center h-8 px-3 rounded-lg text-sm text-muted whitespace-nowrap cursor-pointer hover:bg-surface-hover hover:text-foreground"
+              onClick={inner(() => void session.send(idea))}
+            >
+              {idea}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="pt-5">
+          <Press label="Add a key" strong={true} onClick={props.onKeys} />
+        </div>
+      )}
     </div>
   );
 }
@@ -278,7 +312,7 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
   const open = state.picker !== "";
   const can = Boolean(session.draft.trim()) && !session.busy;
   return (
-    <div class="flex flex-col mx-3 mb-3 rounded-2xl bg-surface border border-border shrink-0 overflow-hidden">
+    <div class="flex flex-col mx-[14px] mb-6 rounded-[18px] bg-bar border border-bar-border shrink-0 overflow-hidden">
       <Unfold id="picker" open={open} height={PICKER}>
         <div class="flex flex-col size-full">
           <div class="px-3 pt-3 pb-1 shrink-0">
@@ -319,19 +353,20 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
           </ScrollView>
         </div>
       </Unfold>
-      <div class="flex flex-row flex-wrap items-center gap-1 px-2 pt-2 w-full">
-        <Tap icon="Plus" size={13} on={state.picker === "tabs"} onClick={() => pick("tabs")} />
-        {tabs.map((tab) => (
-          <div key={tab.id} class="flex flex-row items-center gap-1 h-6 pl-2 pr-1 max-w-[180px] min-w-0 rounded-md bg-surface-hover">
-            <Mark tab={tab} />
-            <div class="text-xs truncate min-w-0">{tabTitle(tab)}</div>
-            <div class="flex items-center justify-center size-4 rounded shrink-0 cursor-pointer hover:bg-border" onClick={() => session.unshare(tab.id)}>
-              <Icon name="XMark" size={9} color="muted" />
+      {tabs.length > 0 ? (
+        <div class="flex flex-row flex-wrap items-center gap-1 px-[13px] pt-3 w-full">
+          {tabs.map((tab) => (
+            <div key={tab.id} class="flex flex-row items-center gap-1 h-6 pl-2 pr-1 max-w-[180px] min-w-0 rounded-md bg-surface-hover">
+              <Mark tab={tab} />
+              <div class="text-xs truncate min-w-0">{tabTitle(tab)}</div>
+              <div class="flex items-center justify-center size-4 rounded shrink-0 cursor-pointer hover:bg-border" onClick={() => session.unshare(tab.id)}>
+                <Icon name="XMark" size={9} color="muted" />
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div class="px-3 pt-2 w-full">
+          ))}
+        </div>
+      ) : null}
+      <div class={`px-[17px] w-full ${tabs.length > 0 ? "pt-[10px]" : "pt-[14px]"}`}>
         <TextInput
           key="message"
           plain={true}
@@ -352,7 +387,8 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
           onSubmit={send}
         />
       </div>
-      <div class="flex flex-row items-center gap-2 px-2 pb-2 pt-1 w-full">
+      <div class="flex flex-row items-center gap-1 pl-[9px] pr-[7px] pb-[7px] pt-2 w-full">
+        <Tap icon="Plus" size={14} on={state.picker === "tabs"} onClick={() => pick("tabs")} />
         <div
           class={`flex flex-row items-center gap-1 h-7 px-2 rounded-md min-w-0 cursor-pointer ${state.picker === "models" ? "bg-surface-hover" : "hover:bg-surface-hover"}`}
           onClick={() => (turnedOn().length > 0 ? pick("models") : props.onKeys())}
@@ -362,17 +398,17 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
         </div>
         <div class="flex-1" />
         {session.busy ? (
-          <div class="flex items-center justify-center size-7 rounded-full shrink-0 cursor-pointer bg-foreground active:opacity-80" onClick={() => session.stop()}>
+          <div class="flex items-center justify-center size-8 rounded-full shrink-0 cursor-pointer bg-foreground active:opacity-80" onClick={() => session.stop()}>
             <div class="size-2 rounded-xs bg-background" />
           </div>
         ) : (
           <div
-            class={`flex items-center justify-center size-7 rounded-full shrink-0 ${can ? "cursor-pointer bg-accent active:opacity-80" : "bg-surface-hover"}`}
+            class={`flex items-center justify-center size-8 rounded-full shrink-0 ${can ? "cursor-pointer bg-accent active:opacity-80" : "bg-surface-hover"}`}
             onClick={() => {
               if (can) send(session.draft);
             }}
           >
-            <Icon name="ArrowUp" size={13} color={can ? "accent-foreground" : "muted"} />
+            <Icon name="ArrowUp" size={15} color={can ? "accent-foreground" : "muted"} />
           </div>
         )}
       </div>

@@ -2,7 +2,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use ardia_shell::{ImageKind, ImageLoader, WidgetContext, WidgetEmitter};
-use ardia_state::platform::Platform;
 use ardia_theme::tokens::{concentric, radius};
 use gpui::{
     AnyElement, App, AvailableSpace, Bounds, Context, Entity, FocusHandle, FontWeight, Hsla,
@@ -325,14 +324,6 @@ impl Flow<'_> {
     }
 }
 
-fn serif() -> SharedString {
-    match crate::platform::PlatformProfile::current().platform {
-        Platform::Mac => ".AppleSystemUIFontSerif".into(),
-        Platform::Windows => "Georgia".into(),
-        Platform::Linux => "Noto Serif".into(),
-    }
-}
-
 pub(super) fn render(mut cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
     let source = clip(cx.prop_str("source").unwrap_or(""), MAX_MARKDOWN_BYTES);
     let pictures = cx.prop_bool("images") == Some(true);
@@ -398,7 +389,7 @@ pub(super) fn render(mut cx: WidgetContext<'_>, window: &mut Window, app: &mut A
         cx.style,
     );
     if cx.prop_str("font") == Some("serif") {
-        column = column.font_family(serif());
+        column = column.font_family(ardia_theme::theme_look::SERIF_FAMILY);
     }
     let pressed = (state.clone(), cx.emitter.clone(), Rc::clone(&seen));
     let left = (state.clone(), cx.emitter.clone());

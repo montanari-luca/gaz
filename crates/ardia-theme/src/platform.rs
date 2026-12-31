@@ -1,5 +1,17 @@
 pub(crate) const MONO_FAMILY: &str = mono_family(cfg!(target_os = "macos"), cfg!(windows));
 
+pub(crate) const SERIF_FAMILY: &str = serif_family(cfg!(target_os = "macos"), cfg!(windows));
+
+const fn serif_family(mac: bool, windows: bool) -> &'static str {
+    if mac {
+        ".AppleSystemUIFontSerif"
+    } else if windows {
+        "Georgia"
+    } else {
+        "Noto Serif"
+    }
+}
+
 const fn mono_family(mac: bool, windows: bool) -> &'static str {
     if mac {
         "Menlo"
@@ -19,5 +31,12 @@ mod tests {
         assert_eq!(mono_family(true, false), "Menlo");
         assert_eq!(mono_family(false, true), "Consolas");
         assert_eq!(mono_family(false, false), "monospace");
+    }
+
+    #[test]
+    fn each_os_keeps_its_own_serif_font() {
+        assert_eq!(serif_family(true, false), ".AppleSystemUIFontSerif");
+        assert_eq!(serif_family(false, true), "Georgia");
+        assert_eq!(serif_family(false, false), "Noto Serif");
     }
 }
