@@ -143,13 +143,12 @@ pub fn description(view: &SettingsWindowView, id: &str) -> Option<String> {
         } else {
             "Removes its tabs, history, bookmarks and site data.".to_owned()
         }),
-        "profiles.shareTopApps" => Some(
-            if profile_circles::data_sharing_profile_ids(state).is_empty() {
-                "For profiles that share data with another. None do yet.".to_owned()
-            } else {
-                "For profiles that share data: the same Top Apps, one live page each.".to_owned()
-            },
-        ),
+        "profiles.shareTopApps" => Some(if profile_circles::top_app_profiles(state).is_empty() {
+            "The same Top Apps in every profile, once you have more than one.".to_owned()
+        } else {
+            "The same Top Apps in every profile. Each keeps the account it was pinned with."
+                .to_owned()
+        }),
         _ => None,
     }
 }
@@ -398,7 +397,7 @@ pub fn sync_tab_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
 
 pub fn share_top_apps_rows(view: &SettingsWindowView) -> Vec<AnyElement> {
     let p = view.look.p;
-    profile_circles::data_sharing_profile_ids(&view.state)
+    profile_circles::top_app_profiles(&view.state)
         .into_iter()
         .filter_map(|id| {
             let found = view.state.profile(id.as_str())?;

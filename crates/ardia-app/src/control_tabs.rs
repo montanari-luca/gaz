@@ -346,6 +346,7 @@ pub fn tab_row(state: &BrowserState, id: &str) -> Value {
         "id": id,
         "window": t.window_id.as_str(),
         "profile": t.profile_id.as_str(),
+        "pageProfile": t.data_profile_id.as_ref().map(|p| p.as_str()),
         "container": t.container_id.as_ref().map(|c| c.as_str()),
         "url": url,
         "title": title,

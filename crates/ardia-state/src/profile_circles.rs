@@ -35,15 +35,6 @@ pub fn shared_with(state: &BrowserState, id: &ProfileId) -> Vec<ProfileId> {
         .collect()
 }
 
-pub fn data_sharing_profile_ids(state: &BrowserState) -> Vec<ProfileId> {
-    state
-        .profile_order
-        .iter()
-        .filter(|id| !sharing_profiles(state, id).is_empty())
-        .cloned()
-        .collect()
-}
-
 pub fn top_app_siblings(state: &BrowserState, id: &ProfileId) -> Vec<ProfileId> {
     let shares = |profile: &ProfileId| {
         state
@@ -152,9 +143,8 @@ mod tests {
     fn sharing_follows_the_data_id() {
         let (state, work, side, home) = three_profiles();
         assert_eq!(sharing_profiles(&state, &work), vec![side.clone()]);
-        assert_eq!(shared_with(&state, &side), vec![work.clone(), side.clone()]);
-        assert_eq!(shared_with(&state, &home), vec![home.clone()]);
-        assert_eq!(data_sharing_profile_ids(&state), vec![work, side]);
+        assert_eq!(shared_with(&state, &side), [work, side]);
+        assert_eq!(shared_with(&state, &home), [home]);
     }
 
     #[test]

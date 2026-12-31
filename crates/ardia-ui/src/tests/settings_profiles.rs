@@ -883,6 +883,29 @@ fn the_focused_pill_stays_in_the_tray_when_the_shown_one_is_pushed_along(cx: &mu
 }
 
 #[gpui::test]
+fn every_profile_can_keep_its_own_top_apps_once_there_are_two(cx: &mut TestAppContext) {
+    let (host, _, mut v) = settings(cx, |_| {});
+    scroll_card(&mut v, -4000.);
+    let personal = first_profile(&host);
+    let toggle_of = |id: &ProfileId| format!("toggle:shareTopApps:{id}");
+    assert!(v.debug_bounds(toggle_of(&personal).leak()).is_none());
+    add_profiles(&host, &["Work"]);
+    v.run_until_parked();
+    scroll_card(&mut v, -4000.);
+    let work = host.store().snapshot().profile_order[1].clone();
+    let shares = |id: &ProfileId| {
+        let state = host.store().snapshot();
+        state.profile(id.as_str()).map(|p| p.share_top_apps)
+    };
+    assert_eq!((shares(&personal), shares(&work)), (Some(true), Some(true)));
+    click(&mut v, &toggle_of(&work));
+    assert_eq!(
+        (shares(&personal), shares(&work)),
+        (Some(true), Some(false))
+    );
+}
+
+#[gpui::test]
 fn profile_icon_picker_shared_top_apps_and_new_tab_url(cx: &mut TestAppContext) {
     let (host, handle, mut v) = settings(cx, |h| {
         add_profiles(h, &["Side"]);
@@ -917,12 +940,14 @@ fn profile_icon_picker_shared_top_apps_and_new_tab_url(cx: &mut TestAppContext) 
 
     assert!(v.debug_bounds("profile-shared-data").is_some());
     scroll_card(&mut v, -4000.);
-    click(&mut v, &format!("toggle:shareTopApps:{id}"));
-    assert!(
-        snap()
-            .profile(id.as_str())
-            .is_some_and(|p| p.share_top_apps)
-    );
+    let shares = || {
+        let state = snap();
+        state.profile(id.as_str()).map(|p| p.share_top_apps)
+    };
+    for on in [false, true] {
+        click(&mut v, &format!("toggle:shareTopApps:{id}"));
+        assert_eq!(shares(), Some(on));
+    }
 
     let browser = Browser::open(cx);
     let patch = SettingsPatch::new().set("newTabUrl", "start.example.org");

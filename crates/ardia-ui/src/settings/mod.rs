@@ -1284,9 +1284,9 @@ impl SettingsWindowView {
             return;
         };
         let color = Some(found.color.preset());
-        let shares_top_apps =
-            (!ardia_state::profile_circles::sharing_profiles(&self.state, &profile).is_empty())
-                .then_some(found.share_top_apps);
+        let shares_top_apps = (!ardia_state::profile_circles::top_app_profiles(&self.state)
+            .is_empty())
+        .then_some(found.share_top_apps);
         let colors = ardia_theme::ProfileColor::ALL
             .into_iter()
             .map(|c| {

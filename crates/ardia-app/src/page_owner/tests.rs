@@ -153,6 +153,13 @@ fn a_shared_tile_shows_its_owners_live_page_in_every_profile() {
     assert_eq!(s.page(&tile), Some(page), "the page moved without a reload");
     assert_eq!(s.engine_of_page(page), Some(personal));
     assert_eq!(s.front(), Some(personal), "its profile is in front");
+    let told = |tab: &TabId| {
+        let row = crate::control_tabs::tab_row(&s.snap(), tab.as_str());
+        (row["profile"].clone(), row["pageProfile"].clone())
+    };
+    let names = |p: &ProfileId| serde_json::Value::from(p.as_str());
+    assert_eq!(told(&tile), (names(&s.work), names(&s.personal)));
+    assert_eq!(told(&ordinary), (names(&s.work), serde_json::Value::Null));
 
     s.activate(&ordinary);
     assert_eq!(s.front(), Some(work));
