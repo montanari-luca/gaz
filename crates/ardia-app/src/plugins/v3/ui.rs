@@ -183,6 +183,14 @@ impl UiState {
         })
     }
 
+    #[cfg(test)]
+    pub fn shown(&self, owner: &str) -> Vec<Entity<ShellView>> {
+        self.owners.get(owner).map_or_else(Vec::new, |owned| {
+            let views = owned.mounts.iter();
+            views.filter_map(|mount| mount._view.clone()).collect()
+        })
+    }
+
     fn keep(
         &mut self,
         owner: String,
@@ -281,7 +289,11 @@ impl UiState {
                     );
                     (owner, contribution, None)
                 } else {
-                    let (owner, shown) = mount_view(view, cx);
+                    let (owner, shown) = if slot == SlotId::PageBackdrop {
+                        mount_behind(view, cx)
+                    } else {
+                        mount_view(view, cx)
+                    };
                     let contribution = chrome_slots::view_contribution(
                         owner.clone(),
                         slot,
@@ -464,6 +476,17 @@ fn mount_view(mount: ViewMount, cx: &mut App) -> (String, Entity<ShellView>) {
         live: _,
     } = mount;
     (owner, cx.new(|cx| ShellView::new(runtime, spec, cx)))
+}
+
+fn mount_behind(mount: ViewMount, cx: &mut App) -> (String, Entity<ShellView>) {
+    let ViewMount {
+        owner,
+        runtime,
+        spec,
+        live: _,
+    } = mount;
+    let view = cx.new(|cx| ShellView::new(runtime, spec, cx).behind_a_page());
+    (owner, view)
 }
 
 pub fn spec_for_window(spec: &MountSpec, window: &str) -> MountSpec {

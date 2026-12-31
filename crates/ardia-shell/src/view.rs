@@ -40,6 +40,7 @@ pub struct ShellView {
     mailbox: Arc<Mailbox>,
     state: ViewState,
     reloading: bool,
+    behind: bool,
     focus: FocusHandle,
     metrics: ViewMetrics,
     _pump: Task<()>,
@@ -78,10 +79,16 @@ impl ShellView {
             mailbox,
             state: ViewState::Loading,
             reloading: false,
+            behind: false,
             focus: cx.focus_handle(),
             metrics: ViewMetrics::default(),
             _pump: pump,
         }
+    }
+
+    pub fn behind_a_page(mut self) -> Self {
+        self.behind = true;
+        self
     }
 
     pub fn view_id(&self) -> ViewId {
@@ -189,9 +196,11 @@ impl ShellView {
             .diagnostics()
             .record_render(&self.spec.specifier, self.metrics.last_materialize);
         self.metrics.last_materialize_stats = stats;
-        div()
-            .size_full()
-            .track_focus(&self.focus)
+        let root = div().size_full();
+        if self.behind {
+            return root.child(element).into_any_element();
+        }
+        root.track_focus(&self.focus)
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|this, _, window, cx| {

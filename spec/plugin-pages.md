@@ -27,7 +27,7 @@ The route key is `<plugin-id>/<page-name>`. Each component uses 1–64 lowercase
 A page can fill two more slots with the same key and the same rules:
 
 - `page.header` holds its title and buttons. In a split it sits between the grip and the close button every pane has. Alone, it is a row of the same height above the page. Without it a split pane shows the page's title.
-- `page.backdrop` is drawn behind the header and the page, clipped to the pane's corners. Use it for a fill or a pattern that has to run under both.
+- `page.backdrop` is drawn behind the header and the page, clipped to the pane's corners. Use it for a fill or a pattern that has to run under both. It never takes the keyboard, so a click on the page keeps the cursor in the page's text.
 
 A pane paints its own surface, so a `page.root` view that wants to match the other panes leaves its background out.
 

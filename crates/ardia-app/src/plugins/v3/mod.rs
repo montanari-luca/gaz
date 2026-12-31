@@ -40,6 +40,8 @@ pub use ardia_webkit::url_match;
 pub mod webkit_bridge;
 
 #[cfg(test)]
+mod backdrop_focus_tests;
+#[cfg(test)]
 mod bridge_pending;
 #[cfg(test)]
 mod bridge_tests;
