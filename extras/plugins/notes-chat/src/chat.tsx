@@ -6,26 +6,25 @@ import { Actions, Asking, blocksOf } from "./actions";
 import type { Shown } from "./actions";
 import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Bar, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
+import { Arrivals, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, listed, outer } from "./parts";
 import type { Model, Provider } from "./providers";
 import { sessionOf } from "./session";
 import type { Session } from "./session";
 import { listing, refresh, settingsReady, turnedOn } from "./settings";
 import type { Choice } from "./settings";
-import { entryOf, make, opensListed, ready, show, shownTitle, watch } from "./store";
+import { entryOf, panelOf, ready, showPanel, shownTitle, watch } from "./store";
 import type { Tab } from "./store";
 import { partsOf } from "./transcript";
 import type { Message } from "./transcript";
 
 type Cx = ViewContext<any>;
-type Panel = "chat" | "keys" | "list";
 type Viewport = { scrollTop: number; viewportHeight: number; contentHeight: number };
 
 const PICKER = 280;
 const MOST_ROWS = 120;
 
 const newState = (id: string) => ({
-  panel: (opensListed(id) ? "list" : "chat") as Panel,
+  panel: panelOf(id),
   picker: "" as "" | "models" | "tabs",
   shown: "models" as "models" | "tabs",
   filter: "",
@@ -401,15 +400,14 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
   state.opened = true;
   const tabs = session.shared();
   const windowId = chatTab(entry.id)?.windowId;
-  const go = (panel: Panel) => {
-    if (state.panel === panel) return;
-    state.arrivals.leave(`panel-${state.panel}`);
+  const panel = panelOf(entry.id);
+  if (state.panel !== panel) {
+    state.arrivals.leave(`panel-${state.panel || "chat"}`);
     state.panel = panel;
     state.picker = "";
-    if (panel === "chat") session.focus++;
-    cx.notify();
-  };
-  const turn = (panel: Panel) => go(state.panel === panel ? "chat" : panel);
+    if (!panel) session.focus++;
+  }
+  const go = (next: string) => showPanel(entry.id, next);
   const seen = (view: Viewport) => {
     const below = view.contentHeight - view.viewportHeight - view.scrollTop;
     const up = view.scrollTop < state.top - 1;
@@ -424,20 +422,15 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
   const last = session.messages.length - 1;
   return (
     <div class="flex flex-col size-full text-foreground">
-      <Bar title={state.panel === "chat" && session.messages.length > 0 ? shownTitle(entry) : ""}>
-        <Tap icon="Plus" onClick={() => void show(make("chat"), { windowId, beside: true }).catch(warn("a chat wasn't opened"))} />
-        <Tap icon="History" on={state.panel === "list"} onClick={() => turn("list")} />
-        <Tap icon="Key" on={state.panel === "keys"} onClick={() => turn("keys")} />
-      </Bar>
       <SaveProblem />
-      <Enter id={`panel-${state.panel}`} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
-        {state.panel === "keys" ? (
+      <Enter id={`panel-${panel || "chat"}`} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
+        {panel === "keys" ? (
           <ScrollView key="keys" class="flex-1 min-h-0">
-            <Keys state={state.keys} cx={cx} windowId={windowId} onReady={() => go("chat")} />
+            <Keys state={state.keys} cx={cx} windowId={windowId} onReady={() => go("")} />
           </ScrollView>
-        ) : state.panel === "list" ? (
+        ) : panel === "list" ? (
           <ScrollView key="list" class="flex-1 min-h-0">
-            <EntryList kind="chat" open={entry.id} state={state.list} cx={cx} from={chatTab(entry.id)} onPick={() => go("chat")} />
+            <EntryList kind="chat" open={entry.id} state={state.list} cx={cx} from={chatTab(entry.id)} onPick={() => go("")} />
           </ScrollView>
         ) : (
           <ScrollView key="messages" class="flex-1 min-h-0" scrollTop={10_000_000} scrollNonce={state.nonce} onViewport={seen}>
@@ -466,7 +459,7 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
           </ScrollView>
         )}
       </Enter>
-      {state.panel === "chat" ? <Composer session={session} state={state} tabs={tabs} cx={cx} onKeys={() => go("keys")} /> : null}
+      {panel === "" ? <Composer session={session} state={state} tabs={tabs} cx={cx} onKeys={() => go("keys")} /> : null}
     </div>
   );
 }

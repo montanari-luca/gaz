@@ -1,32 +1,29 @@
 import type { ViewContext } from "ardia/ui";
-import { writeText } from "ardia/clipboard";
 import { open } from "ardia/tabs";
 import { Markdown, ScrollView, TextInput } from "ardia/widgets";
-import { Arrivals, Bar, Enter, EntryList, Gone, Loading, SaveProblem, SyncNote, Tap, listed } from "./parts";
+import { Arrivals, Enter, EntryList, Gone, Loading, SaveProblem, SyncNote, listed } from "./parts";
 import {
   entryOf,
   isNew,
-  opensListed,
+  panelOf,
   putText,
   readEntry,
   ready,
   rename,
+  showPanel,
   shownTitle,
   tabShowing,
   textOf,
   watch,
 } from "./store";
 
-type Panel = "write" | "read" | "list";
-
-const newState = (id: string, onList: boolean) => ({
-  panel: (onList ? "list" : "write") as Panel,
-  quietly: onList,
+const newState = (id: string, panel: string) => ({
+  panel,
+  quietly: panel === "list",
   arrivals: new Arrivals(),
   list: listed(),
   title: isNew(id) ? 1 : 0,
   body: 0,
-  copied: false,
   problem: "",
   asked: false,
   loaded: false,
@@ -34,7 +31,7 @@ const newState = (id: string, onList: boolean) => ({
 
 export default function Note(props: { id: string }, cx: ViewContext<{}>) {
   const kept = cx.useRef<ReturnType<typeof newState> | null>(null);
-  const state = (kept.current ??= newState(props.id, opensListed(props.id)));
+  const state = (kept.current ??= newState(props.id, panelOf(props.id)));
   for (const topic of [props.id, "entries", "problems"]) watch(cx, topic);
   const entry = entryOf(props.id);
   const tab = tabShowing(props.id);
@@ -56,38 +53,23 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
     });
   }
   const windowId = tab?.windowId;
-  const go = (panel: Panel) => {
-    if (state.panel === panel) return;
-    state.arrivals.leave(state.panel);
+  const panel = panelOf(entry.id);
+  if (state.panel !== panel) {
+    state.arrivals.leave(state.panel || "write");
     state.panel = panel;
-    cx.notify();
-  };
-  const turn = (panel: Panel) => go(state.panel === panel ? "write" : panel);
-  const copy = () => {
-    const whole = [entry.title && `# ${entry.title}`, text].filter(Boolean).join("\n\n");
-    writeText(whole)
-      .then(() => {
-        state.copied = true;
-        cx.notify();
-        setTimeout(() => {
-          state.copied = false;
-          cx.notify();
-        }, 1200);
-      })
-      .catch((error: unknown) => console.warn(`the note wasn't copied: ${String(error)}`));
-  };
+  }
   const body = () => {
     if (text === undefined) {
       return <div class="px-6 py-2 text-sm text-danger">{state.problem ? `This note couldn't be read: ${state.problem}` : ""}</div>;
     }
-    if (state.panel === "list") {
+    if (panel === "list") {
       return (
         <ScrollView class="flex-1 min-h-0">
-          <EntryList kind="note" open={entry.id} state={state.list} cx={cx} from={tab} onPick={() => go("write")} />
+          <EntryList kind="note" open={entry.id} state={state.list} cx={cx} from={tab} onPick={() => showPanel(entry.id, "")} />
         </ScrollView>
       );
     }
-    if (state.panel === "read") {
+    if (panel === "read") {
       return (
         <ScrollView class="flex-1 min-h-0">
           <div class="flex flex-col gap-3 px-6 pb-8 w-full">
@@ -135,14 +117,9 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
   state.quietly = false;
   return (
     <div class="flex flex-col size-full text-foreground">
-      <Bar title="">
-        <Tap icon={state.copied ? "Check" : "Copy"} onClick={copy} />
-        <Tap icon={state.panel === "read" ? "Pencil" : "Reader"} on={state.panel === "read"} onClick={() => turn("read")} />
-        <Tap icon="ListBullet" on={state.panel === "list"} onClick={() => turn("list")} />
-      </Bar>
       <SaveProblem />
       <SyncNote entry={entry} />
-      <Enter id={state.panel} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
+      <Enter id={panel || "write"} arrivals={state.arrivals} cx={cx} quietly={quietly} class="flex flex-col flex-1 min-h-0 w-full">
         {body()}
       </Enter>
     </div>

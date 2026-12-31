@@ -52,8 +52,8 @@ pub(crate) use little_extensions::LittleExtensions;
 pub use new_tab::NewTabTrail;
 use new_tab::{new_tab_trail, update_room};
 pub use pane::{
-    PaneBadges, PaneControlLook, PaneOverflow, empty_pane_height, has_lower_row, lower_pane_bar,
-    pane_close, pane_grip, toolbar_width,
+    PaneBadges, PaneControlLook, PaneOverflow, bar_fits, empty_pane_height, has_lower_row,
+    lower_pane_bar, pane_close, pane_grip, pane_has_bar, toolbar_width,
 };
 
 pub const FIELD_TEXT_LEFT: f32 = space::M;
@@ -1613,12 +1613,19 @@ fn stock_pane_bar(
         plan
     });
     let window_id = c.window.id.as_str();
+    let page_header = tab
+        .filter(|_| pane.in_split)
+        .and_then(|tab| crate::pages::page_header(c, tab));
+    let browses = page_header.is_none();
     let mut folded = plan.navigation_left.is_some();
     sidebar_toggle &= pane.in_split || plan.navigation_left != Some(0.0);
     let mut show_field = true;
     let split = pane.in_split.then(|| {
-        let minimum = badges.field_min(row);
-        let leading = leading_width(c, tab);
+        let (minimum, leading) = if browses {
+            (badges.field_min(row), leading_width(c, tab))
+        } else {
+            (row.button, 0.0)
+        };
         let split = pane::split_row(
             row,
             pane::SplitRoom {
@@ -1627,7 +1634,7 @@ fn stock_pane_bar(
                 drift,
                 add: upper
                     && crate::popovers::add_pane::toolbar_room(c, pane.left + pane.width) > 0.0,
-                navigates: true,
+                navigates: browses,
                 leading,
                 minimum,
                 badges: badges.width(),
@@ -1709,7 +1716,15 @@ fn stock_pane_bar(
         .w(px(width));
     let mut overflow = PaneOverflow::default();
     let quiet = pane.in_split && c.layout.address_elsewhere();
-    if let Some(shown) = tab.filter(|_| quiet && show_field && !is_new_tab_page(tab)) {
+    if let Some((shown, split, header)) = tab
+        .zip(split.as_ref())
+        .zip(page_header)
+        .map(|((tab, split), header)| (tab, split, header))
+    {
+        if show_field {
+            controls = controls.child(pane::page_controls(&bar, shown, split, width, header));
+        }
+    } else if let Some(shown) = tab.filter(|_| quiet && show_field && !is_new_tab_page(tab)) {
         let (name, name_overflow) = pane::site_name(&bar, shown, &plan, edge.incognito);
         controls = controls.child(name);
         overflow = name_overflow;
@@ -1761,7 +1776,7 @@ fn stock_pane_bar(
                     ),
             );
         }
-        if let Some(shown) = pane.tab.filter(|_| !folded) {
+        if let Some(shown) = pane.tab.filter(|_| browses && !folded) {
             let history = crate::content::nav_buttons::history_of(c.state, shown, c.host.as_ref());
             let back = crate::content::nav_buttons::back_msgs(
                 c.state,
@@ -1798,7 +1813,7 @@ fn stock_pane_bar(
                 });
             }
         }
-        let reload = (!folded).then(|| crate::content::nav_buttons::ReloadButton {
+        let reload = (browses && !folded).then(|| crate::content::nav_buttons::ReloadButton {
             id: "toolbar-reload",
             tab: pane.tab.cloned(),
             loading: tab.is_some_and(|t| t.live.loading),
@@ -1914,7 +1929,7 @@ fn stock_pane_bar(
             opacity: header_opacity(pane.focused, c.look.theme.high_contrast_text),
             body: controls.into_any_element(),
         })
-        .when(tab.is_some_and(|t| !t.url.is_empty()), |this| {
+        .when(tab.is_some_and(|t| divides(t, pane.in_split)), |this| {
             this.child(
                 div()
                     .absolute()
@@ -1926,6 +1941,10 @@ fn stock_pane_bar(
             )
         })
         .into_any_element()
+}
+
+fn divides(tab: &Tab, in_split: bool) -> bool {
+    !tab.url.is_empty() && !(in_split && crate::pages::is_internal(&tab.url))
 }
 
 pub(super) fn lower_pane(

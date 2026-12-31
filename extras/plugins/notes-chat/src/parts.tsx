@@ -99,13 +99,15 @@ export function Press(props: { label: string; onClick: () => void; strong?: bool
   );
 }
 
-export function Bar(props: { title: string; quiet?: boolean } & Children) {
+export function Bar(props: { lead?: string; title?: string } & Children) {
   return (
-    <div class="flex flex-row items-center h-11 px-3 shrink-0 w-full min-w-0">
-      <div class="flex-1 min-w-0 pr-9">
-        <div class={`w-full truncate ${props.quiet ? "text-xs text-muted" : "text-sm font-medium"}`}>{props.title}</div>
+    <div class="flex flex-row items-center gap-1 size-full min-w-0 text-foreground">
+      <div class="flex flex-row items-center gap-1 flex-1 min-w-0 text-sm">
+        {props.lead ? <div class="shrink-0">{props.lead}</div> : null}
+        {props.lead && props.title ? <div class="shrink-0 text-muted">/</div> : null}
+        <div class="flex-1 min-w-0 truncate text-muted">{props.title ?? ""}</div>
       </div>
-      <div class="flex flex-row flex-1 min-w-0 items-center justify-end gap-1 pl-9">{props.children}</div>
+      {props.children}
     </div>
   );
 }

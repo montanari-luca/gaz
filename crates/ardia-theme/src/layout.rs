@@ -482,6 +482,10 @@ pub mod toolbar {
             self.button + self.item_gap
         }
 
+        pub const fn edge(&self) -> f32 {
+            ICON_CENTERS[0] - self.button / 2.0
+        }
+
         pub const fn icon_centers(&self, sidebar_toggle: bool) -> [f32; 4] {
             let pitch = self.button_pitch();
             let first = if sidebar_toggle { 21.0 } else { 21.0 - pitch };

@@ -222,8 +222,10 @@ fn picking_note_or_chat_sets_the_plugin_up_and_opens_the_page_beside_the_tab() {
         .bring_companion(&bench.window, CompanionPage::Chat)
         .unwrap();
     bench.wait_for("a chat opens", || beside(&bench, "chat-1").is_some());
+    let mut pages = bench.mounts.keys.lock().clone();
+    pages.dedup();
     assert_eq!(
-        *bench.mounts.keys.lock(),
+        pages,
         [
             beside(&bench, "note-").unwrap(),
             beside(&bench, "chat-").unwrap()

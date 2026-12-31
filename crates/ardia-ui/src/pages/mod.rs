@@ -20,10 +20,12 @@ mod shell;
 
 use ardia_state::omnibox::url::encode_uri_component;
 use ardia_state::{BrowserState, TabId, WindowId};
-use gpui::{AnyElement, IntoElement, Styled};
+use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div};
 
 use crate::chrome_slots::{self, SlotId};
 use crate::primitives::icons::Icon;
+use crate::primitives::tokens::space;
+use crate::scale::px;
 use crate::window::chrome::Chrome;
 
 pub const SCHEME: &str = "ardia://";
@@ -264,12 +266,50 @@ pub fn internal_page(
             downloads::DownloadsPage::new(c, tab).into_any_element()
         }),
         InternalPage::Plugin { key: Some(key) } => {
-            chrome_slots::compose(SlotId::PageRoot, window, Some(key), unavailable)
+            let page = chrome_slots::compose(SlotId::PageRoot, window, Some(key), unavailable);
+            match page_header(c, tab) {
+                Some(header) if !crate::content::toolbar::pane_has_bar(c, tab) => {
+                    under_its_header(c, header, page)
+                }
+                _ => page,
+            }
         }
         InternalPage::Plugin { key: None } => unavailable(),
         #[cfg(any(debug_assertions, feature = "preview"))]
         InternalPage::Components { .. } => components::GalleryPage::new(c, tab).into_any_element(),
     })
+}
+
+pub fn page_header(c: &Chrome, tab: &ardia_state::tabs::Tab) -> Option<AnyElement> {
+    let Some(InternalPage::Plugin { key: Some(key) }) = InternalPage::of(&tab.url) else {
+        return None;
+    };
+    let window = c.window.id.as_str();
+    chrome_slots::shown_for(SlotId::PageHeader, window, Some(&key)).then(|| {
+        chrome_slots::compose(SlotId::PageHeader, window, Some(&key), || {
+            div().into_any_element()
+        })
+    })
+}
+
+fn under_its_header(c: &Chrome, header: AnyElement, page: AnyElement) -> AnyElement {
+    let row = ardia_theme::layout::toolbar::row(c.state.settings.compact_toolbar);
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .debug_selector(|| "page-header-row".into())
+                .flex_none()
+                .w_full()
+                .h(px(row.height))
+                .pl(px(space::L))
+                .pr(px(row.edge()))
+                .child(header),
+        )
+        .child(div().flex_1().min_h_0().w_full().child(page))
+        .into_any_element()
 }
 
 #[cfg(test)]

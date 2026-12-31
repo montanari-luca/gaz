@@ -45,10 +45,11 @@ const index: Index = { next: 1, entries: [] };
 const texts = new Map<string, string>();
 const problems = new Map<string, string>();
 const reading = new Map<string, Promise<void>>();
-const mounted = new Map<string, Promise<number>>();
+const mounted = new Map<string, Promise<number[]>>();
 const named = new Map<string, string>();
 const born = new Set<string>();
 const listing = new Set<string>();
+const panels = new Map<string, string>();
 const leaving = new Set<string>();
 const opening = new Set<string>();
 const pages = new Map<string, string>();
@@ -385,13 +386,27 @@ export async function turn(tab: Tab, entry: Entry, listed = false): Promise<void
 
 export const opensListed = (id: string): boolean => listing.delete(id);
 
+export function panelOf(id: string): string {
+  if (opensListed(id)) panels.set(id, "list");
+  return panels.get(id) ?? "";
+}
+
+export function showPanel(id: string, panel: string): void {
+  if (panelOf(id) === panel) return;
+  panels.set(id, panel);
+  changed(id);
+}
+
+export const turnPanel = (id: string, panel: string): void => showPanel(id, panelOf(id) === panel ? "" : panel);
+
 export function tidy(): void {
   const shown = new Set(openTabs().map(pageOf));
   for (const [id, handle] of mounted) {
     if (entryOf(id) || shown.has(id) || opening.has(id)) continue;
     mounted.delete(id);
-    handle.then((known) => unregister(known)).catch(() => {});
+    handle.then((known) => Promise.all(known.map((slot) => unregister(slot)))).catch(() => {});
   }
+  for (const id of panels.keys()) if (!shown.has(id) && !opening.has(id)) panels.delete(id);
 }
 
 export const openTabs = (): Tab[] => list() as Tab[];
@@ -404,16 +419,12 @@ export function tabShowing(id: string): Tab | undefined {
 
 export const tabsOf = (entry: Entry): Tab[] => openTabs().filter((tab) => pageOf(tab) === entry.id);
 
-export function mount(entry: { id: string; kind: PageKind }): Promise<number> {
+export function mount(entry: { id: string; kind: PageKind }): Promise<number[]> {
   const known = mounted.get(entry.id);
   if (known) return known;
-  const started = registerSlot({
-    slot: "page.root",
-    key: `notes-chat/${entry.id}`,
-    mode: "replace",
-    view: VIEW[entry.kind],
-    props: { id: entry.id },
-  });
+  const place = (slot: string, view: string) =>
+    registerSlot({ slot, key: `notes-chat/${entry.id}`, mode: "replace", view, props: { id: entry.id } });
+  const started = Promise.all([place("page.root", VIEW[entry.kind]), place("page.header", "src/header.tsx")]);
   mounted.set(entry.id, started);
   started.catch(() => mounted.delete(entry.id));
   return started;

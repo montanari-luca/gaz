@@ -3,7 +3,6 @@ use std::time::Instant;
 
 use ardia_shell::{MemorySource, MountSpec, RuntimeConfig, ShellRuntime, ShellView};
 use ardia_ui::chrome_slots::{self, Composition, SlotId, view_contribution};
-use ardia_ui::content::pane_handle::{HEIGHT, TOP, WIDTH};
 use ardia_ui::shell_widgets::ardia_widgets;
 use gpui::{AppContext, Bounds, Pixels, TestAppContext, px};
 
@@ -14,6 +13,8 @@ const PARTS: &str = include_str!("../../../../../extras/plugins/notes-chat/src/p
 const SESSION: &str = "export const forget = () => {};";
 const STORE: &str = "export const entries = () => [], loadProblem = () => '', make = () => null, pick = () => {}, \
      remove = () => {}, saveProblem = () => '', shownTitle = () => '';";
+
+const BUTTONS: f32 = 60.0;
 
 fn drawn(cx: &mut TestAppContext, width: f32, body: &str) -> Bounds<Pixels> {
     let opened = Opened::open(cx, |_| {});
@@ -26,9 +27,9 @@ fn drawn(cx: &mut TestAppContext, width: f32, body: &str) -> Bounds<Pixels> {
         format!(
             r##"import {{ Markdown }} from "ardia/widgets";
 import {{ Bar }} from "./parts";
-const Mark = () => <div class="w-full"><Markdown source={{"A long title ".repeat(40)}} /></div>;
+const Buttons = () => <div class="w-[{BUTTONS}px] shrink-0"><Markdown source="Buttons" /></div>;
 export default function Page() {{
-  return <div class="flex flex-col w-[{width}px]">{body}</div>;
+  return <div class="w-[{width}px] h-[41px]">{body}</div>;
 }}"##
         ),
     );
@@ -68,23 +69,16 @@ export default function Page() {{
 }
 
 #[gpui::test]
-fn a_plugin_panes_bar_leaves_the_middle_to_the_floating_split_controls(cx: &mut TestAppContext) {
-    for width in [240.0, 562.0, 900.0] {
-        let middle = width / 2.0;
-        let title = drawn(cx, width, "<Bar title={<Mark />} />");
-        assert!(
-            title.right() <= px(middle - WIDTH / 2.0),
-            "the title runs under the controls of a {width} wide pane: {title:?}"
-        );
-        let buttons = drawn(cx, width, r#"<Bar title=""><Mark /></Bar>"#);
-        assert!(
-            buttons.left() >= px(middle + WIDTH / 2.0),
-            "the buttons start under the controls of a {width} wide pane: {buttons:?}"
-        );
-        let below = drawn(cx, width, r#"<Bar title="" /><Mark />"#);
-        assert!(
-            below.top() >= px(TOP + HEIGHT),
-            "what follows the bar starts under the controls: {below:?}"
-        );
+fn a_plugin_pages_header_gives_its_title_only_what_its_buttons_leave(cx: &mut TestAppContext) {
+    for width in [130.0, 240.0, 900.0] {
+        for title in [
+            "New Chat",
+            "A long title that never ends and goes on and on and on",
+        ] {
+            let body = format!(r#"<Bar lead="Chat" title="{title}"><Buttons /></Bar>"#);
+            let buttons = drawn(cx, width, &body);
+            assert_eq!(buttons.size.width, px(BUTTONS), "{title} in {width}");
+            assert_eq!(buttons.right(), px(width), "{title} in {width}");
+        }
     }
 }

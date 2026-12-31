@@ -1,5 +1,7 @@
 use crate::common::Opened;
-use ardia_state::{Action, windows::WindowKind};
+use ardia_state::model::Orientation;
+use ardia_state::settings::SettingsPatch;
+use ardia_state::{Action, TabId, windows::WindowKind};
 use ardia_ui::chrome_slots::{self, Composition, Contribution, SlotHandle, SlotId};
 use ardia_ui::settings::{SettingsWindowView, rows::Pane};
 use ardia_ui::{InternalPage, open_settings_window};
@@ -79,6 +81,59 @@ fn page_routes_track_their_owner_view_and_restore_after_muting(cx: &mut TestAppC
     assert!(check(cx));
     cx.update(|cx| handle.dispose(cx));
     assert!(!check(cx));
+}
+
+#[gpui::test]
+fn a_plugin_page_has_one_header_in_its_split_pane_and_above_it_alone(cx: &mut TestAppContext) {
+    let page = "ardia://plugin/reading/progress";
+    let header = "page.header:reading/progress";
+    for address in ["toolbar", "sidebar"] {
+        let opened = Opened::launch(cx, WindowKind::Main, page, |_| {});
+        opened.act(
+            cx,
+            Action::UpdateSettings {
+                patch: SettingsPatch::new().set("addressBar", address),
+                from_sync: false,
+            },
+        );
+        let _page = replace(cx, SlotId::PageRoot, "reading/progress");
+        let _header = replace(cx, SlotId::PageHeader, "reading/progress");
+        opened.settle(cx);
+        let (row, body) = (
+            opened.bounds(cx, "page-header-row").expect("its own row"),
+            opened
+                .bounds(cx, "page.root:reading/progress")
+                .expect("the page"),
+        );
+        assert!(opened.bounds(cx, header).is_some(), "{address}");
+        assert_eq!(row.bottom(), body.top(), "{address}");
+
+        let first = opened.active();
+        let second = opened.new_tab(cx, "https://example.org/");
+        opened.act(
+            cx,
+            Action::SplitTabs {
+                tabs: vec![first.clone(), second.clone()],
+                orientation: Orientation::Horizontal,
+            },
+        );
+        opened.settle(cx);
+        let drawn = |cx: &mut TestAppContext, prefix: &str, tab: &TabId| {
+            opened.bounds(cx, &format!("{prefix}:{tab}"))
+        };
+        assert!(opened.bounds(cx, "page-header-row").is_none(), "{address}");
+        assert!(
+            drawn(cx, "pane-page-header", &second).is_none(),
+            "{address}"
+        );
+        let shared = drawn(cx, "pane-page-header", &first).expect("the pane's header");
+        let content = opened.bounds(cx, header).expect("drawn once");
+        assert_eq!(content.left(), shared.left(), "{address}");
+        let grip = drawn(cx, "toolbar-pane-split", &first).expect("a grip");
+        let close = drawn(cx, "toolbar-pane-close", &first).expect("a close button");
+        assert!(grip.right() <= shared.left(), "{address}");
+        assert!(shared.right() <= close.left(), "{address}");
+    }
 }
 
 #[gpui::test]

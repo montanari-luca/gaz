@@ -5,6 +5,7 @@ impl SlotId {
         matches!(
             self,
             Self::PageRoot
+                | Self::PageHeader
                 | Self::BookmarksRoot
                 | Self::DownloadsRoot
                 | Self::HistoryRoot
@@ -67,6 +68,7 @@ impl SlotId {
         matches!(
             self,
             SlotId::PageRoot
+                | SlotId::PageHeader
                 | SlotId::BookmarksRoot
                 | SlotId::DownloadsRoot
                 | SlotId::HistoryRoot

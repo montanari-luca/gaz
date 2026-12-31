@@ -8,21 +8,19 @@ import type { Article, Reading } from "./article";
 import { TASKS, continueInChat, written } from "./assist";
 import type { Assist, Task } from "./assist";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Bar, Enter, Loading, Press, Pulse, Tap, Unfold, inner } from "./parts";
+import { Arrivals, Enter, Loading, Press, Pulse, Tap, Unfold, inner } from "./parts";
 import { searchFor } from "./rows";
 import { lastChoice, settingsReady } from "./settings";
-import { tabShowing, watch } from "./store";
+import { panelOf, showPanel, tabShowing, watch } from "./store";
 import { isLink } from "./web";
 
 type Cx = ViewContext<any>;
-type Panel = "read" | "keys";
 
 const TALLEST = 320;
 const MOST_WORDS = 400;
 
 const newState = () => ({
-  panel: "read" as Panel,
-  look: false,
+  keysShown: false,
   arrivals: new Arrivals(),
   keys: keysState(),
   asked: false,
@@ -165,12 +163,6 @@ function Said(props: { text: string; action?: string; onClick?: () => void }) {
   );
 }
 
-function about(reading: Reading): string {
-  const { article, place } = reading;
-  if (!article) return place ? hostOf(place.url) : "";
-  return [article.byline, hostOf(article.url), article.article ? `${article.minutes} min` : ""].filter(Boolean).join(" · ");
-}
-
 function Text(props: { article: Article; state: State; cx: Cx; windowId: string | undefined; onTask: (task: Task, picked: string) => void }) {
   const { article, state, cx, windowId } = props;
   const search = async () => {
@@ -238,19 +230,22 @@ export default function Reader(props: { id: string }, cx: ViewContext<{}>) {
   const reading = readingOf(props.id);
   const windowId = tabShowing(props.id)?.windowId;
   const { article, assist } = reading;
-  const go = (panel: Panel) => {
-    if (state.panel === panel) return;
-    state.arrivals.leave(state.panel);
-    state.panel = panel;
-    cx.notify();
+  const panel = panelOf(props.id);
+  const onKeys = panel === "keys";
+  if (state.keysShown !== onKeys) {
+    state.arrivals.leave(onKeys ? "read" : "keys");
+    state.keysShown = onKeys;
+  }
+  const leaveKeys = () => {
+    if (panelOf(props.id) === "keys") showPanel(props.id, "");
   };
   const ask = (task: Task, picked = "") => {
     if (!lastChoice()) {
       state.after = { task, picked };
-      go("keys");
+      showPanel(props.id, "keys");
       return;
     }
-    go("read");
+    leaveKeys();
     state.tall = 0;
     reading.ask(task, picked);
   };
@@ -258,7 +253,7 @@ export default function Reader(props: { id: string }, cx: ViewContext<{}>) {
     const { after } = state;
     state.after = null;
     if (after) ask(after.task, after.picked);
-    else go("read");
+    else leaveKeys();
   };
   const body = () => {
     if (article) return <Text article={article} state={state} cx={cx} windowId={windowId} onTask={ask} />;
@@ -269,22 +264,15 @@ export default function Reader(props: { id: string }, cx: ViewContext<{}>) {
   };
   return (
     <div class="flex flex-col size-full text-foreground">
-      <Bar title={about(reading)} quiet={true}>
-        <Tap icon="TextFormat" on={state.look} onClick={() => {
-          state.look = !state.look;
-          cx.notify();
-        }} />
-        {state.panel === "keys" ? <Tap icon="XMark" onClick={() => go("read")} /> : <Tap icon="Reload" size={13} onClick={() => reading.again()} />}
-      </Bar>
       <div class="flex flex-row flex-wrap items-center gap-1 px-3 pb-2 shrink-0 w-full">
         {TASKS.map(({ task, label }) => (
           <Press key={task} label={label} off={!article} onClick={() => ask(task)} />
         ))}
       </div>
-      <Look open={state.look} />
-      {assist && state.panel === "read" ? <Card reading={reading} assist={assist} state={state} cx={cx} windowId={windowId} /> : null}
-      <Enter id={state.panel} arrivals={state.arrivals} cx={cx} quietly={state.panel === "read"} class="flex flex-col flex-1 min-h-0 w-full">
-        {state.panel === "keys" ? (
+      <Look open={panel === "look"} />
+      {assist && !onKeys ? <Card reading={reading} assist={assist} state={state} cx={cx} windowId={windowId} /> : null}
+      <Enter id={onKeys ? "keys" : "read"} arrivals={state.arrivals} cx={cx} quietly={!onKeys} class="flex flex-col flex-1 min-h-0 w-full">
+        {onKeys ? (
           <ScrollView key="keys" class="flex-1 min-h-0">
             <Keys state={state.keys} cx={cx} windowId={windowId} onReady={ready} />
           </ScrollView>

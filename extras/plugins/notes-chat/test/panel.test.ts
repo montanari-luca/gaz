@@ -75,3 +75,24 @@ test("a tab that comes back on a deleted note has a page", async () => {
   await store.adopt(web("t9", page("note-999")));
   assert.notEqual(slot("note-999"), 0);
 });
+
+test("a page and its header show the same panel, and forget it once closed", () => {
+  const note = store.make("note", "Shared");
+  let told = 0;
+  store.watch({ viewId: 1, notify: () => void told++ } as any, note.id);
+  host.tabs = [web("t1", page(note.id))];
+  store.turnPanel(note.id, "read");
+  assert.equal(store.panelOf(note.id), "read");
+  store.turnPanel(note.id, "list");
+  assert.equal(store.panelOf(note.id), "list");
+  store.turnPanel(note.id, "list");
+  assert.equal(store.panelOf(note.id), "", "pressing its button again goes back");
+  store.showPanel(note.id, "");
+  assert.equal(told, 3);
+  store.showPanel(note.id, "read");
+  store.tidy();
+  assert.equal(store.panelOf(note.id), "read");
+  host.tabs = [];
+  store.tidy();
+  assert.equal(store.panelOf(note.id), "");
+});

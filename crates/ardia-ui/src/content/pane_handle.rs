@@ -5,8 +5,8 @@ use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, pr
 
 use crate::content::pane_drag::PaneDragSource;
 use crate::content::toolbar::{
-    LOCK_WIDTH, PaneBadges, PaneControlLook, PaneOverflow, ink_for, pane_grip, pane_owns_incognito,
-    toolbar_width,
+    LOCK_WIDTH, PaneBadges, PaneControlLook, PaneOverflow, bar_fits, ink_for, pane_grip,
+    pane_owns_incognito,
 };
 use crate::scale::px;
 use crate::window::chrome::Chrome;
@@ -39,12 +39,7 @@ pub fn narrow_pane_handles(c: &Chrome, panes: &[(TabId, Rect)], page: Rect) -> O
                 tab,
                 pane_owns_incognito(c, Some(tab), upper && rect.x <= 0.5),
             );
-            let fits = if upper {
-                toolbar_width(c, rect.x, rect.w, true, Some(badges)) > 0.0
-            } else {
-                badges.bar_height(c.state, c.layout, *rect) > 0.0
-            };
-            (!fits).then(|| pane_handle(c, tab, *rect, plate, badges))?
+            (!bar_fits(c, tab, *rect)).then(|| pane_handle(c, tab, *rect, plate, badges))?
         })
         .collect();
     (!handles.is_empty()).then(|| {

@@ -248,7 +248,7 @@ pub(super) struct SplitRoom {
 
 pub(super) fn split_row(row: &toolbar::ToolbarRow, room: SplitRoom) -> SplitRow {
     let pitch = row.button_pitch();
-    let edge = toolbar::ICON_CENTERS[0] - row.button / 2.0;
+    let edge = row.edge();
     let least = room.leading + room.minimum;
     let ends = |close: bool, edge: f32| {
         let mut right = edge;
@@ -450,13 +450,11 @@ pub(super) fn site_name(
     (name, overflow)
 }
 
-pub(super) fn drags_pane(
-    header: gpui::Div,
+fn starts_drag(
     c: &Chrome,
     tab: &Tab,
     ink: ToolbarInk,
-    lights_end: f32,
-) -> gpui::Div {
+) -> impl Fn(&gpui::MouseDownEvent, &mut gpui::Window, &mut gpui::App) + 'static {
     let id = tab.id.clone();
     let emit = c.emit.clone();
     let activate = (!c.is_active(&id))
@@ -469,6 +467,29 @@ pub(super) fn drags_pane(
         fill: ink.pressed,
         ink: ink.icon,
     };
+    move |event, window, cx| {
+        if let Some(activate) = activate.clone() {
+            emit.send(activate, window, cx);
+        }
+        crate::content::pane_drag::press_from(
+            crate::content::pane_drag::PaneDragSource::Toolbar,
+            id.clone(),
+            look.clone(),
+            event,
+            window,
+            cx,
+        );
+    }
+}
+
+pub(super) fn drags_pane(
+    header: gpui::Div,
+    c: &Chrome,
+    tab: &Tab,
+    ink: ToolbarInk,
+    lights_end: f32,
+) -> gpui::Div {
+    let start = starts_drag(c, tab, ink);
     header.on_mouse_down(MouseButton::Left, move |event, window, cx| {
         use crate::sidebar::header::{
             EMPTY_BAR, TitlebarGesture, move_window_natively, note_titlebar_press,
@@ -479,19 +500,7 @@ pub(super) fn drags_pane(
             TitlebarGesture::Drag if crate::scale::points(event.position.x) < lights_end => {
                 move_window_natively(window)
             }
-            TitlebarGesture::Drag => {
-                if let Some(activate) = activate.clone() {
-                    emit.send(activate, window, cx);
-                }
-                crate::content::pane_drag::press_from(
-                    crate::content::pane_drag::PaneDragSource::Toolbar,
-                    id.clone(),
-                    look.clone(),
-                    event,
-                    window,
-                    cx,
-                );
-            }
+            TitlebarGesture::Drag => start(event, window, cx),
         }
     })
 }
@@ -698,6 +707,60 @@ pub fn pane_close(c: &Chrome, tab: &Tab, look: &PaneControlLook) -> AnyElement {
                 .on_click(c.emit.click(Msg::CloseTab(tab.id.clone()))),
         )
         .into_any_element()
+}
+
+pub(super) fn page_controls(
+    bar: &Bar,
+    tab: &Tab,
+    split: &SplitRow,
+    width: f32,
+    header: AnyElement,
+) -> AnyElement {
+    let start = starts_drag(bar.c, tab, bar.ink);
+    let id = tab.id.clone();
+    div()
+        .id("pane-page-header")
+        .map(window_menu::guard)
+        .debug_selector(move || format!("pane-page-header:{id}"))
+        .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+            start(event, window, cx);
+            cx.stop_propagation();
+        })
+        .absolute()
+        .left(px(split.field_left))
+        .top_0()
+        .w(px((width - split.field_left - split.field_right).max(0.0)))
+        .h(px(bar.row.height))
+        .overflow_hidden()
+        .child(header)
+        .into_any_element()
+}
+
+pub fn bar_fits(c: &Chrome, tab: &Tab, rect: Rect) -> bool {
+    let upper = rect.y <= 0.5;
+    let badges = PaneBadges::new(
+        tab,
+        pane_owns_incognito(c, Some(tab), upper && rect.x <= 0.5),
+    );
+    if upper {
+        toolbar_width(c, rect.x, rect.w, true, Some(badges)) > 0.0
+    } else {
+        badges.bar_height(c.state, c.layout, rect) > 0.0
+    }
+}
+
+pub fn pane_has_bar(c: &Chrome, tab: &Tab) -> bool {
+    use crate::chrome_slots::{SlotId, replaced};
+    if c.layout.toolbar_row <= 0.0 || c.layout.custom_bar || replaced(SlotId::ToolbarRoot) {
+        return false;
+    }
+    let Some(split) = c.state.split_of(tab.id.as_str()) else {
+        return false;
+    };
+    crate::content::split_view::visible_pane_rects(c, split, c.layout.page())
+        .into_iter()
+        .find(|(id, _)| *id == tab.id)
+        .is_some_and(|(_, rect)| bar_fits(c, tab, rect))
 }
 
 pub fn has_lower_row(layout: &ChromeLayout, pane_y: f32) -> bool {

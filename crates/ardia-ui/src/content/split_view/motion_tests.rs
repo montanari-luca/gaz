@@ -1,7 +1,6 @@
 use std::time::{Duration, Instant};
 
 use ardia_state::model::Orientation;
-use ardia_state::settings::SettingsPatch;
 use ardia_state::{Action, SplitId, TabId};
 use gpui::{Bounds, Modifiers, Pixels, TestAppContext, point};
 

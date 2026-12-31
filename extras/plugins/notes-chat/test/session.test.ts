@@ -282,7 +282,9 @@ test("the Add menu's commands open a page beside the tab", async () => {
   await until("a note opens", () => host.opened.length === 1);
   assert.match(host.opened[0].url, /\/note-[a-z0-9]+$/);
   assert.deepEqual(host.opened[0].options, { windowId: "w7", split: "right" });
-  assert.deepEqual(host.slots.at(-1).view, "src/note.tsx");
+  const placed = host.slots.slice(-2);
+  assert.deepEqual(placed.map(({ slot, view }) => [slot, view]), [["page.root", "src/note.tsx"], ["page.header", "src/header.tsx"]]);
+  assert.equal(placed[0].key, placed[1].key);
   await until("its tab is named", () => host.labels.some((label) => label.tab === "t99" && label.title === "Untitled Note" && label.icon === "symbol:note.text"));
 });
 

@@ -598,7 +598,7 @@ pub(super) fn check_page(
     mode: Composition,
     key: Option<&str>,
 ) -> Result<(), &'static str> {
-    if slot == SlotId::PageRoot
+    if matches!(slot, SlotId::PageRoot | SlotId::PageHeader)
         && (mode != Composition::Replace
             || !key.is_some_and(|key| {
                 ardia_state::plugin_pages::valid_key(key)
@@ -606,7 +606,7 @@ pub(super) fn check_page(
             }))
     {
         return Err(
-            "page.root requires replace mode and a key of the form own-plugin-id/page-name",
+            "page.root and page.header require replace mode and a key of the form own-plugin-id/page-name",
         );
     }
     Ok(())
