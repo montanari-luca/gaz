@@ -1,8 +1,9 @@
 use crate::closed::{ClosedGroup, ClosedLists, ClosedTab, ClosedWindow, LeftHistory, ParkedPins};
 use crate::groups::{FOLDER_LOOKS, TabGroup, bounded_folder_looks};
-use crate::ids::{ContainerId, GroupId, ProfileId, SplitId, TabId, WindowId};
+use crate::ids::{GroupId, ProfileId, SplitId, TabId, WindowId};
 use crate::json::Fields;
 use crate::model::Millis;
+use crate::page_owners::SavedAccounts;
 use crate::persistence::migrations::{
     ROW_KEYS, SESSION_VERSION, WRITTEN_SESSION_VERSION, listed_rows, migrate_session,
 };
@@ -298,30 +299,11 @@ pub fn session_from_doc(mut doc: Map<String, Value>, options: LoadOptions) -> (S
             None => dropped += 1,
         }
     }
-    let heir = Some(ProfileId::new(&settings.default_profile_id))
-        .filter(|id| profiles.contains_key(id))
-        .or_else(|| profiles.keys().next().cloned());
-    let settle_account = |profile: &ProfileId,
-                          owner: &mut Option<ProfileId>,
-                          container: &mut Option<ContainerId>| {
-        if owner.as_ref().is_some_and(|o| !profiles.contains_key(o)) {
-            *owner = heir.clone();
-            *container = None;
-        }
-        owner.take_if(|o| o == profile || profile.is_incognito());
-        let owns = |c: &mut ContainerId| {
-            let owner = profiles.get(owner.as_ref().unwrap_or(profile));
-            owner.is_some_and(|p| p.container(c).is_some())
-        };
-        container.take_if(|c| !owns(c));
-    };
+    let accounts = SavedAccounts::of(&profiles, &settings.default_profile_id);
     let mut tabs: Vec<Tab> = rows(&mut doc, "tabs", Tab::row_is_valid, &mut dropped);
     for tab in &mut tabs {
-        settle_account(
-            &tab.profile_id,
-            &mut tab.data_profile_id,
-            &mut tab.container_id,
-        );
+        let (owner, container) = (&mut tab.data_profile_id, &mut tab.container_id);
+        accounts.settle(&tab.profile_id, owner, container);
     }
     let groups: Vec<TabGroup> = rows(&mut doc, "groups", TabGroup::row_is_valid, &mut dropped);
     let splits: Vec<SplitView> = rows(&mut doc, "splits", SplitView::row_is_valid, &mut dropped);
@@ -373,7 +355,7 @@ pub fn session_from_doc(mut doc: Map<String, Value>, options: LoadOptions) -> (S
             .flat_map(|park| park.tabs.iter_mut().map(|parked| &mut parked.snapshot)),
     ) {
         let (owner, container) = (&mut snapshot.data_profile_id, &mut snapshot.container_id);
-        settle_account(&snapshot.profile_id, owner, container);
+        accounts.settle(&snapshot.profile_id, owner, container);
     }
     dropped += parked_listed - parked_pins.len();
     let keyed = |listed: usize, kept: usize, dropped: &mut usize| *dropped += listed - kept;

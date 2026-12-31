@@ -178,6 +178,7 @@ fn parked_entries(
 
 impl Tx<'_> {
     pub(super) fn settle_pins(&mut self, prev: &BrowserState, moved: &HashSet<TabId>) {
+        self.settle_page_owners(prev);
         let restored = self.restore_shared_top_apps(prev);
         self.settle_pin_homes(prev);
         let authored = self.s.clone();

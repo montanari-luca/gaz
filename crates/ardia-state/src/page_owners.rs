@@ -1,8 +1,10 @@
 use crate::ids::{ContainerId, ProfileId};
 use crate::model::TabPage;
+use crate::profiles::Profile;
 use crate::state::BrowserState;
 use crate::tabs::{Tab, TabSnapshot};
 use crate::windows::BrowserWindow;
+use indexmap::IndexMap;
 
 fn other_than(owner: &ProfileId, listed: &ProfileId) -> Option<ProfileId> {
     (owner != listed).then(|| owner.clone())
@@ -57,6 +59,39 @@ impl TabSnapshot {
 
     pub(crate) fn is_at(&self, place: &PagePlace) -> bool {
         self.data_profile_id == place.owner && self.container_id == place.container
+    }
+}
+
+pub(crate) struct SavedAccounts<'a> {
+    profiles: &'a IndexMap<ProfileId, Profile>,
+    heir: Option<ProfileId>,
+}
+
+impl<'a> SavedAccounts<'a> {
+    pub(crate) fn of(
+        profiles: &'a IndexMap<ProfileId, Profile>,
+        default_profile: &str,
+    ) -> SavedAccounts<'a> {
+        let heir = Some(ProfileId::new(default_profile))
+            .filter(|id| profiles.contains_key(id))
+            .or_else(|| profiles.keys().next().cloned());
+        SavedAccounts { profiles, heir }
+    }
+
+    pub(crate) fn settle(
+        &self,
+        listed: &ProfileId,
+        owner: &mut Option<ProfileId>,
+        container: &mut Option<ContainerId>,
+    ) {
+        let is_gone = |o: &ProfileId| !self.profiles.contains_key(o);
+        if owner.as_ref().is_some_and(is_gone) {
+            owner.clone_from(&self.heir);
+            *container = None;
+        }
+        owner.take_if(|o| o == listed || listed.is_incognito());
+        let page_profile = self.profiles.get(owner.as_ref().unwrap_or(listed));
+        container.take_if(|c| page_profile.is_none_or(|p| p.container(c).is_none()));
     }
 }
 
@@ -139,7 +174,6 @@ impl BrowserState {
 mod tests {
     use super::*;
     use crate::ids::{TabId, WindowId};
-    use crate::profiles::Profile;
     use std::sync::Arc;
 
     fn profiles() -> BrowserState {

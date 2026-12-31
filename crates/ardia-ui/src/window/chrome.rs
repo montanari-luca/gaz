@@ -19,6 +19,11 @@ use crate::primitives::text_input::TextInput;
 use crate::sidebar::model::Sections;
 use crate::window::layout::ChromeLayout;
 
+fn owner_line(state: &BrowserState, tab: &Tab) -> Option<String> {
+    let owner = state.borrows_data(tab).then(|| tab.page_profile())?;
+    Some(format!("Profile: {}", state.profile(owner.as_str())?.name))
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChromeUi {
     pub live_feed: Option<Arc<crate::sidebar::live_folders::LiveFeed>>,
@@ -381,7 +386,7 @@ impl TabHoverCard {
                 .then_some(tab.pinned_url.as_deref())
                 .flatten()
                 .map(pinned_line),
-            owner_line: crate::sidebar::hover_card::owner_line(state, tab),
+            owner_line: owner_line(state, tab),
             full_url,
             sleeping: tab.page.is_asleep()
                 && ardia_state::pin_share::is_page_unloaded(state, &tab.id),

@@ -50,6 +50,7 @@
     "crates/ardia-app/src/menu_bridge.rs": ["diagnostics", "focused_window", "recently_closed_in"],
     "crates/ardia-app/src/mouse_shortcuts/mod.rs": ["target_window"],
     "crates/ardia-app/src/new_tab_links_routes.rs": ["window_of"],
+    "crates/ardia-app/src/page_owner.rs": ["lent_engine_profiles"],
     "crates/ardia-app/src/password_app_pairing.rs": ["shown_profiles", "window_showing"],
     "crates/ardia-app/src/pip_activation/macos.rs": ["webkit_focus_held_full_screen"],
     "crates/ardia-app/src/plugins/v3/env.rs": ["toast"],
