@@ -471,8 +471,14 @@ pub fn lost_pages(
             return false;
         };
         let key = origin.pin_key.as_deref().unwrap_or(tab.id.as_str());
+        let given_away = after.tabs.values().any(|t| {
+            t.pin_key() == key
+                && t.profile_id == tab.profile_id
+                && !after.in_pinned_container(t.id.as_str())
+        });
         after.tabs.values().any(|t| {
-            (t.pin_key() == key || split.contains(t.id.as_str()))
+            let has_new_key = given_away && !before.tabs.contains_key(t.id.as_str());
+            (t.pin_key() == key || split.contains(t.id.as_str()) || has_new_key)
                 && t.profile_id == tab.profile_id
                 && t.url == tab.url
                 && after.in_pinned_container(t.id.as_str())

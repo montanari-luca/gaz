@@ -419,3 +419,52 @@ fn sharing_profiles_list_the_same_top_apps_when_one_step_changes_several() {
         restores_each_window_unchanged(&ops).unwrap();
     }
 }
+
+#[test]
+fn a_pane_torn_off_with_its_split_is_found_in_its_new_pin() {
+    use Op::*;
+    let ops = [
+        SplitPane(0, 0),
+        OpenWindow(0, false),
+        SplitPane(44, 0),
+        Navigate(0),
+        Close(vec![58], true),
+        ForgetTabs(vec![0, 67]),
+        NewTab(0, false, None, false),
+        Close(vec![47], false),
+        NewTab(0, false, None, false),
+        TearOff(vec![0]),
+        PinTabs(vec![2], 2),
+        DropIntoSplit(254, 142, 0),
+        TearOff(vec![181, 68]),
+    ];
+    replay(&ops);
+
+    let mut w = World::new();
+    w.open();
+    let (tear_off, earlier) = ops.split_last().expect("the tear-off");
+    for op in earlier {
+        if let Some(action) = action(&w.state, op) {
+            let _ = w.try_act(action);
+        }
+    }
+    let before = w.state.clone();
+    let tear_off = action(&before, tear_off).expect("a split to tear off");
+    w.act(tear_off.clone());
+    let went = before
+        .tabs
+        .keys()
+        .filter(|id| !w.state.tabs.contains_key(*id));
+    let went: Vec<_> = went.cloned().collect();
+    assert_eq!(went.len(), 1, "the pane shows as its pin");
+    let mut elsewhere = w.state.clone();
+    for tab in Arc::make_mut(&mut elsewhere.tabs).values_mut() {
+        if !before.tabs.contains_key(&tab.id) {
+            let tab = Arc::make_mut(tab);
+            tab.url = "https://away.com/".into();
+            tab.pinned_url = Some("https://away.com/".into());
+        }
+    }
+    let lost = lost_for_good(&before, &tear_off, &elsewhere, w.now);
+    assert_eq!(lost, went, "a new pin for another page is no way back");
+}
