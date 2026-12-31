@@ -2,7 +2,9 @@ use super::pin_keys::ByPinKey;
 use super::*;
 use crate::omnibox::url::same_page;
 use crate::{
-    split_origins::{PaneOrigins, map_slot_ids, mirror_split, remove_splits_keeping_origins},
+    split_origins::{
+        PaneOrigin, PaneOrigins, map_slot_ids, mirror_split, remove_splits_keeping_origins,
+    },
     splits::SplitSlot,
 };
 use looks::member_sig;
@@ -11,6 +13,7 @@ use std::collections::BTreeSet;
 
 pub(super) mod dropped_copies;
 mod looks;
+mod window_copies;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Item {
@@ -1167,17 +1170,10 @@ impl Tx<'_> {
         let mut restores = Vec::new();
         for (profile, ids) in &by_profile {
             for id in ids {
-                let Some(w) = self.s.windows.get(id).cloned() else {
-                    continue;
-                };
-                let x = pinned_section(self.s, &w, profile);
-                if has_duplicates(&x) {
-                    let spec = union(std::slice::from_ref(&x), Some(self.s));
-                    let origins = self.conform(id, profile, &spec);
-                    restores.extend(origins.into_iter().map(|(t, o)| (id.clone(), t, o)));
-                }
+                self.merge_copies(id, profile, &mut restores);
             }
         }
+        self.merge_copies_in_little_windows(&mut restores);
         for (profile, ids) in &by_profile {
             if ids.len() < 2 {
                 continue;

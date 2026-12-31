@@ -95,7 +95,12 @@ fn keep_arrivals(mut x: Section, prev: &BrowserState, window: &WindowId) -> (Sec
 }
 
 impl Tx<'_> {
-    fn show_page_holder(&mut self, window: &WindowId, profile: &ProfileId, x: &Section) {
+    pub(in crate::actions) fn show_page_holder(
+        &mut self,
+        window: &WindowId,
+        profile: &ProfileId,
+        x: &Section,
+    ) {
         let shown = self
             .s
             .windows
