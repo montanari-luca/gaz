@@ -63,7 +63,7 @@ pub struct LayoutInput {
     pub titled_by_desktop: bool,
     pub page_full_screen: bool,
     pub has_sidebar: bool,
-    pub in_split: bool,
+    pub panes: usize,
     pub address: AddressChrome,
     pub window_radius: f32,
     pub window_edge_radius: f32,
@@ -727,7 +727,7 @@ mod fixtures {
                 titled_by_desktop: false,
                 page_full_screen: false,
                 has_sidebar: true,
-                in_split: false,
+                panes: 1,
                 address: AddressChrome::Field,
                 window_radius: WINDOW_CORNER_RADIUS,
                 window_edge_radius: WINDOW_CORNER_RADIUS,
@@ -1117,7 +1117,7 @@ mod tests {
                                 compact,
                                 trailing,
                                 has_sidebar,
-                                in_split,
+                                panes: if in_split { 2 } else { 1 },
                                 address,
                                 ..input(layout, inset)
                             });

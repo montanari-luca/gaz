@@ -36,7 +36,7 @@ pub enum ToolbarPlace {
 impl ToolbarPlace {
     pub(super) fn of(input: &LayoutInput) -> Self {
         match Self::of_a_single_page(input) {
-            ToolbarPlace::InSidebar | ToolbarPlace::Nowhere if input.in_split => {
+            ToolbarPlace::InSidebar | ToolbarPlace::Nowhere if input.panes > 1 => {
                 ToolbarPlace::AbovePanes
             }
             place => place,

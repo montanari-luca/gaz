@@ -92,7 +92,7 @@ impl BrowserWindowView {
         expect::update_health(window_number(window), |health| health.queued_keys = queued);
     }
 
-    pub(super) fn run_submitted(
+    pub(crate) fn run_submitted(
         &mut self,
         submitted: bool,
         outcome: Outcome,

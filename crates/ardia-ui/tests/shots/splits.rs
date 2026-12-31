@@ -310,7 +310,7 @@ pub(super) fn shoot_new_tabs_in_split_panes() {
                 });
             });
             let window = shot.window.clone();
-            let mut beside = |shot: &mut Shot, side, name: &str| {
+            let beside = |shot: &mut Shot, side, name: &str| {
                 shot.act(Action::OpenSplitPane {
                     window: window.clone(),
                     side,

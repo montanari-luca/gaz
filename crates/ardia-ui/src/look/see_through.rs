@@ -13,6 +13,18 @@ thread_local! {
     static BLURS_BEHIND_WINDOWS: Cell<bool> = const { Cell::new(false) };
 }
 
+pub(super) fn panel_backdrop(
+    treatment: &WindowTreatment,
+) -> crate::sidebar::peek_backdrop::PeekBackdrop {
+    let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
+    crate::sidebar::peek_backdrop::peek_backdrop(
+        treatment,
+        true,
+        nominal,
+        crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
+    )
+}
+
 pub fn note_blurs_behind_windows(blurs: bool) {
     BLURS_BEHIND_WINDOWS.set(blurs);
 }
@@ -215,7 +227,7 @@ mod tests {
                 assert_eq!(panel.see_through, look.ground.see_through);
                 assert_eq!(
                     look.p.theme_backdrop,
-                    super::super::panel_backdrop(&panel),
+                    super::panel_backdrop(&panel),
                     "panels and the tab switcher share one backdrop"
                 );
             }

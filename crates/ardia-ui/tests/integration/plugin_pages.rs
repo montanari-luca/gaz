@@ -214,7 +214,7 @@ fn a_plugin_pages_backdrop_fills_its_pane_header_included(cx: &mut TestAppContex
     opened.act(
         cx,
         Action::SplitTabs {
-            tabs: vec![first.clone(), second.clone()],
+            tabs: vec![first.clone(), second],
             orientation: Orientation::Horizontal,
         },
     );

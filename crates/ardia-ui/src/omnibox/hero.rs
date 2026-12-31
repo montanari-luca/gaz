@@ -98,7 +98,7 @@ pub const PROVIDER_DEADLINE_MS: u64 = 1500;
 pub const HOOK_PROVIDER_PREFIX: &str = "hook:";
 
 impl BrowserWindowView {
-    fn now() -> i64 {
+    pub(super) fn now() -> i64 {
         ardia_state::store::now_ms()
     }
 
@@ -342,46 +342,6 @@ impl BrowserWindowView {
         };
         self.run_submitted(submitted, outcome, window, cx);
         cx.notify();
-    }
-
-    fn request_remote(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let state = std::sync::Arc::clone(&self.state);
-        crate::omnibox::provider_queries::query_engine(
-            &self.host,
-            &state,
-            &self.window_id,
-            &mut self.panel,
-            window,
-            cx,
-            |this: &mut Self, ask, body, cx| {
-                let state = std::sync::Arc::clone(&this.state);
-                this.panel
-                    .take_remote(ask, body, &state, &this.window_id, Self::now(), cx);
-                cx.notify();
-            },
-        );
-    }
-
-    fn request_providers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let profile = window_profile(&self.state, &self.window_id);
-        let host = std::sync::Arc::clone(&self.host);
-        crate::omnibox::provider_queries::query_providers(
-            &host,
-            profile,
-            &mut self.panel,
-            window,
-            cx,
-            |this: &mut Self, answer, window, cx| {
-                let state = std::sync::Arc::clone(&this.state);
-                let chosen =
-                    this.panel
-                        .take_provider_rows(answer, &state, &this.window_id, Self::now(), cx);
-                if let Some(outcome) = chosen {
-                    this.run_submitted(true, outcome, window, cx);
-                }
-                cx.notify();
-            },
-        );
     }
 
     pub(crate) fn dismiss_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) {

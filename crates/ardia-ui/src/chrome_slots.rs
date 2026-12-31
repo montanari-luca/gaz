@@ -9,6 +9,10 @@ use gpui::{
     div,
 };
 
+mod composition;
+
+pub use composition::Composition;
+
 macro_rules! slots {
     ($($variant:ident = $name:literal),+ $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -121,26 +125,6 @@ impl SlotId {
             SlotId::DockRight => Some(DockEdge::Right),
             SlotId::DockTop => Some(DockEdge::Top),
             SlotId::DockBottom => Some(DockEdge::Bottom),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Composition {
-    Prepend,
-    Append,
-    Wrap,
-    Replace,
-}
-
-impl Composition {
-    pub fn parse(name: &str) -> Option<Composition> {
-        match name {
-            "prepend" => Some(Composition::Prepend),
-            "append" => Some(Composition::Append),
-            "wrap" => Some(Composition::Wrap),
-            "replace" => Some(Composition::Replace),
             _ => None,
         }
     }

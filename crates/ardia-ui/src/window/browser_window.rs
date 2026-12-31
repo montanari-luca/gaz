@@ -4351,10 +4351,11 @@ impl BrowserWindowView {
                 } else {
                     self.has_sidebar()
                 },
-                in_split: self
+                panes: self
                     .state
                     .active_tab(id)
-                    .is_some_and(|tab| self.state.split_of(tab.id.as_str()).is_some()),
+                    .and_then(|tab| self.state.split_of(tab.id.as_str()))
+                    .map_or(1, |split| split.tab_ids().len()),
                 address: crate::window::layout::AddressChrome::of(
                     self.state.minimalism_in(id),
                     ardia_theme::theme_look::hides("addressField")

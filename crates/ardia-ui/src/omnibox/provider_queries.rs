@@ -12,8 +12,51 @@ use crate::omnibox::hero::{HOOK_PROVIDER_PREFIX, PROVIDER_DEADLINE_MS};
 use crate::omnibox::{
     ActiveProvider, CommandPanel, ProviderAnswer, ProviderQuery, SearchScope, active_providers,
 };
+use crate::window::browser_window::BrowserWindowView;
 
 pub const REMOTE_DEBOUNCE_MS: u64 = 120;
+
+impl BrowserWindowView {
+    pub(super) fn request_remote(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let state = Arc::clone(&self.state);
+        query_engine(
+            &self.host,
+            &state,
+            &self.window_id,
+            &mut self.panel,
+            window,
+            cx,
+            |this: &mut Self, ask, body, cx| {
+                let state = Arc::clone(&this.state);
+                this.panel
+                    .take_remote(ask, body, &state, &this.window_id, Self::now(), cx);
+                cx.notify();
+            },
+        );
+    }
+
+    pub(super) fn request_providers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let profile = window_profile(&self.state, &self.window_id);
+        let host = Arc::clone(&self.host);
+        query_providers(
+            &host,
+            profile,
+            &mut self.panel,
+            window,
+            cx,
+            |this: &mut Self, answer, window, cx| {
+                let state = Arc::clone(&this.state);
+                let chosen =
+                    this.panel
+                        .take_provider_rows(answer, &state, &this.window_id, Self::now(), cx);
+                if let Some(outcome) = chosen {
+                    this.run_submitted(true, outcome, window, cx);
+                }
+                cx.notify();
+            },
+        );
+    }
+}
 
 pub fn scoped_engine(
     state: &BrowserState,

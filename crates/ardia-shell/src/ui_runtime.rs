@@ -19,44 +19,32 @@ pub struct FluentMethod {
     pub param: FluentParam,
 }
 
-const fn flag(name: &'static str, template: &'static str) -> FluentMethod {
+const fn method(name: &'static str, template: &'static str, param: FluentParam) -> FluentMethod {
     FluentMethod {
         name,
         template,
-        param: FluentParam::None,
+        param,
     }
+}
+
+const fn flag(name: &'static str, template: &'static str) -> FluentMethod {
+    method(name, template, FluentParam::None)
 }
 
 const fn length(name: &'static str, template: &'static str) -> FluentMethod {
-    FluentMethod {
-        name,
-        template,
-        param: FluentParam::Length,
-    }
+    method(name, template, FluentParam::Length)
 }
 
 const fn color(name: &'static str, template: &'static str) -> FluentMethod {
-    FluentMethod {
-        name,
-        template,
-        param: FluentParam::Color,
-    }
+    method(name, template, FluentParam::Color)
 }
 
 const fn number(name: &'static str, template: &'static str) -> FluentMethod {
-    FluentMethod {
-        name,
-        template,
-        param: FluentParam::Number,
-    }
+    method(name, template, FluentParam::Number)
 }
 
 const fn count(name: &'static str, template: &'static str) -> FluentMethod {
-    FluentMethod {
-        name,
-        template,
-        param: FluentParam::Count,
-    }
+    method(name, template, FluentParam::Count)
 }
 
 const fn raw(name: &'static str, template: &'static str, ts: &'static str) -> FluentMethod {

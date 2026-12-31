@@ -33,6 +33,7 @@ mod incognito;
 mod little_extensions;
 mod new_tab;
 mod pane;
+mod pane_header;
 mod trailing;
 
 use actions::toolbar_popover_button;
@@ -55,6 +56,7 @@ pub use pane::{
     PaneBadges, PaneControlLook, PaneOverflow, bar_fits, empty_pane_height, has_lower_row,
     lower_pane_bar, pane_close, pane_grip, pane_has_bar, toolbar_width,
 };
+use pane_header::{Dimmed, divides, header_opacity};
 
 pub const FIELD_TEXT_LEFT: f32 = space::M;
 pub const FIELD_GLYPH: f32 = 13.0;
@@ -1451,54 +1453,6 @@ impl gpui::RenderOnce for Band {
     }
 }
 
-fn header_opacity(focused: bool, high_contrast: bool) -> f32 {
-    use crate::primitives::tokens::opacity;
-    match (focused, high_contrast) {
-        (true, _) => 1.0,
-        (false, true) => opacity::MUTED,
-        (false, false) => opacity::UNFOCUSED_PANE,
-    }
-}
-
-#[derive(IntoElement)]
-struct Dimmed {
-    key: SharedString,
-    opacity: f32,
-    body: AnyElement,
-}
-
-impl gpui::RenderOnce for Dimmed {
-    fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
-        let now = motion_clock::now();
-        let reduce = cx.reduce_motion();
-        let target = self.opacity;
-        let state = window.use_keyed_state(self.key, cx, |_, _| {
-            (target, target, None::<std::time::Instant>)
-        });
-        let (opacity, moving) = state.update(cx, |(from, to, start), _| {
-            let value_at = |from: f32, to: f32, start: Option<std::time::Instant>| match start {
-                Some(at) => {
-                    let t =
-                        now.saturating_duration_since(at).as_secs_f32() / DIM_MOTION.as_secs_f32();
-                    from + (to - from) * crate::primitives::tokens::ease::out_cubic(t)
-                }
-                None => to,
-            };
-            if (*to - target).abs() > f32::EPSILON {
-                *from = value_at(*from, *to, *start);
-                *to = target;
-                *start = (!reduce).then_some(now);
-            }
-            let moving = start.is_some_and(|at| now.saturating_duration_since(at) < DIM_MOTION);
-            (value_at(*from, *to, *start), moving)
-        });
-        if moving {
-            window.request_animation_frame();
-        }
-        div().absolute().inset_0().opacity(opacity).child(self.body)
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PaneRow {
     Lower,
@@ -1626,9 +1580,9 @@ fn stock_pane_bar(
         } else {
             (row.button, 0.0)
         };
-        let split = pane::split_row(
+        let split = pane_header::split_row(
             row,
-            pane::SplitRoom {
+            pane_header::SplitRoom {
                 width,
                 toggle: sidebar_toggle,
                 drift,
@@ -1722,10 +1676,12 @@ fn stock_pane_bar(
         .map(|((tab, split), header)| (tab, split, header))
     {
         if show_field {
-            controls = controls.child(pane::page_controls(&bar, shown, split, width, header));
+            controls = controls.child(pane_header::page_controls(
+                &bar, shown, split, width, header,
+            ));
         }
     } else if let Some(shown) = tab.filter(|_| quiet && show_field && !is_new_tab_page(tab)) {
-        let (name, name_overflow) = pane::site_name(&bar, shown, &plan, edge.incognito);
+        let (name, name_overflow) = pane_header::site_name(&bar, shown, &plan, edge.incognito);
         controls = controls.child(name);
         overflow = name_overflow;
     } else if let Some(shown) = tab.filter(|_| show_field && !is_new_tab_page(tab)) {
@@ -1879,10 +1835,10 @@ fn stock_pane_bar(
             badges
         };
         controls = controls
-            .child(pane::header_grip(
+            .child(pane_header::header_grip(
                 &bar, shown, &split, width, overflow, badges,
             ))
-            .children(pane::header_ends(&bar, shown, &split));
+            .children(pane_header::header_ends(&bar, shown, &split));
     }
     if edge.moving {
         controls = controls.child(crate::sidebar::tab_row::frame_pump());
@@ -1902,7 +1858,7 @@ fn stock_pane_bar(
     }
     let lights_end = c.layout.card.x + pane.left + inset;
     let surface = match tab.filter(|_| pane.in_split) {
-        Some(shown) => pane::drags_pane(div(), c, shown, bar.ink, lights_end),
+        Some(shown) => pane_header::drags_pane(div(), c, shown, bar.ink, lights_end),
         None => crate::sidebar::header::window_drag(div()),
     };
     window_menu::toolbar(surface, upper, right)
@@ -1941,10 +1897,6 @@ fn stock_pane_bar(
             )
         })
         .into_any_element()
-}
-
-fn divides(tab: &Tab, in_split: bool) -> bool {
-    !tab.url.is_empty() && !(in_split && crate::pages::is_internal(&tab.url))
 }
 
 pub(super) fn lower_pane(

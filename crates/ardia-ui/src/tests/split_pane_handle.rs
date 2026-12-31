@@ -130,8 +130,7 @@ fn every_split_pane_has_a_header_with_a_grip_and_a_close_button_in_every_layout(
                 let close = browser.drawn(cx, selector("toolbar-pane-close", tab));
                 assert!(grip.right() < close.left(), "{case}");
                 assert!((grip.top() - close.top()).abs() < px(1.0), "{case}");
-                [grip.left() - pane.left(), pane.right() - close.right()]
-                    .map(|inset| f32::from(inset))
+                [grip.left() - pane.left(), pane.right() - close.right()].map(f32::from)
             });
             let leads_with_the_tab_button = !split.address_elsewhere();
             for (index, (a, b)) in insets[0].iter().zip(&insets[1]).enumerate() {

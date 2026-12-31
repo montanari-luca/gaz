@@ -1292,8 +1292,10 @@ fn card_drop_targets(c: &Chrome, panes: Vec<(TabId, Rect)>) -> AnyElement {
     .into_any_element()
 }
 
+const DEVICE_PIXEL: f32 = 1.0;
+
 pub fn pane_edge_width(raster: Raster) -> f32 {
-    raster.points(1.0)
+    raster.points(DEVICE_PIXEL)
 }
 
 fn pane_edge(c: &Chrome, tab: &TabId, frame: PaneFrame, pane: Rect) -> Option<AnyElement> {

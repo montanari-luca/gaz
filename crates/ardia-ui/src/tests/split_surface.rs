@@ -28,7 +28,7 @@ fn surface(browser: &Browser, cx: &mut TestAppContext, tab: &TabId) -> Surface {
     });
     let painted = |bounds: gpui::Bounds<gpui::Pixels>, edged: bool| {
         let bounds = bounds.scale(device);
-        quads
+        *quads
             .iter()
             .find(|quad| {
                 (quad.border_widths.left.0 > 0.0) == edged
@@ -38,7 +38,6 @@ fn surface(browser: &Browser, cx: &mut TestAppContext, tab: &TabId) -> Surface {
                     && (quad.bounds.size.height.0 - bounds.size.height.0).abs() < 0.6
             })
             .unwrap_or_else(|| panic!("nothing painted at {bounds:?}, edged {edged}"))
-            .clone()
     };
     let border = painted(edge, true);
     Surface {

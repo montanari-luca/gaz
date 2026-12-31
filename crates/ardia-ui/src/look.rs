@@ -16,6 +16,8 @@ use crate::primitives::tokens::typography::PanelText;
 mod preview;
 mod see_through;
 
+use see_through::panel_backdrop;
+
 pub use see_through::{
     note_blurs_behind_windows, note_window_glass, see_through_allowed, window_ground,
 };
@@ -341,16 +343,6 @@ impl Palette {
             theme_backdrop: panel_backdrop(treatment),
         }
     }
-}
-
-fn panel_backdrop(treatment: &WindowTreatment) -> crate::sidebar::peek_backdrop::PeekBackdrop {
-    let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
-    crate::sidebar::peek_backdrop::peek_backdrop(
-        treatment,
-        true,
-        nominal,
-        crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
-    )
 }
 
 #[derive(Clone, Debug)]

@@ -52,7 +52,6 @@ no-raw-spacing-const crates/ardia-ui/src/onboarding/mock.rs::SUGGESTION_GAP a sc
 no-raw-spacing-const crates/ardia-ui/src/onboarding/mod.rs::INSET an onboarding page distance, beyond the spacing scale
 no-raw-spacing-const crates/ardia-ui/src/popovers/downloads.rs::ARROW_GAP a hairline offset below the spacing scale
 no-raw-spacing-const crates/ardia-ui/src/pages/downloads.rs::LIST_END_PAD scroll room past the last row, beyond the spacing scale
-no-raw-spacing-const crates/ardia-ui/src/content/split_view.rs::FOCUS_RING_GAP a hairline offset below the spacing scale
 no-raw-spacing-const crates/ardia-ui/src/sidebar/footer.rs::FOOTER_BOTTOM_GAP the footer's Dia-measured bottom gap
 no-raw-spacing-const crates/ardia-ui/src/primitives/unread.rs::TILE_DOT_INSET the unread dot's position on a tile, not a spacing step
 no-raw-spacing-const crates/ardia-ui/src/sidebar/tab_switcher.rs::WINDOW_MARGIN a window-scale margin, beyond the spacing scale
