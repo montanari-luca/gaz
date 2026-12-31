@@ -132,6 +132,10 @@ impl ControlServer {
         copies
     }
 
+    pub(crate) fn wait_for_last_answers(&self, all_written: impl FnOnce() -> bool) -> bool {
+        all_written()
+    }
+
     pub fn stop_accepting(&self) {
         self.stop.store(true, Ordering::Release);
         if let Some(wake) = &self.wake {

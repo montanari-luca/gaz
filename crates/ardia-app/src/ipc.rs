@@ -361,7 +361,9 @@ impl AppCoordinator {
                 Ok(json!({ "closed": tab.as_str() }))
             }
             "quit" => {
-                self.request_quit();
+                if connection == 0 {
+                    self.request_quit();
+                }
                 Ok(json!({ "quitting": true }))
             }
             _ => match crate::control_ops::table::find(method) {
@@ -475,6 +477,7 @@ impl AppCoordinator {
 
 mod devtools;
 mod platform;
+pub(crate) mod quit_once_read;
 pub(crate) mod unwritten;
 #[path = "ipc_wire.rs"]
 pub mod wire;

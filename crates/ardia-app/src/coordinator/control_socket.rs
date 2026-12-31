@@ -255,7 +255,8 @@ impl AppCoordinator {
             };
             let last_answers = self.control_socket.slot.lock().last_answers;
             let written_by = deadline.min(std::time::Instant::now() + last_answers);
-            if !self.control_socket.unwritten.none_left_by(written_by) {
+            let unwritten = &self.control_socket.unwritten;
+            if !server.wait_for_last_answers(|| unwritten.none_left_by(written_by)) {
                 log::warn!("a program didn't read its last answer before the quit went on");
             }
             server.stop_accepting();
@@ -286,11 +287,6 @@ impl AppCoordinator {
         self.control_socket.unwritten.clone()
     }
 
-    #[cfg(test)]
-    pub(crate) fn set_wait_for_last_answers(&self, at_most: std::time::Duration) {
-        self.control_socket.slot.lock().last_answers = at_most;
-    }
-
     pub(crate) fn control_socket_scope(&self) -> crate::control_scope::ControlScope {
         self.control_socket.slot.lock().scope
     }
@@ -298,6 +294,10 @@ impl AppCoordinator {
 
 #[cfg(all(test, unix))]
 impl AppCoordinator {
+    pub(crate) fn set_wait_for_last_answers(&self, at_most: std::time::Duration) {
+        self.control_socket.slot.lock().last_answers = at_most;
+    }
+
     pub(crate) fn set_control_socket_retry_delay(&self, delay: std::time::Duration) {
         self.control_socket.slot.lock().retry_delay = delay;
     }

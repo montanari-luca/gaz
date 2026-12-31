@@ -141,6 +141,16 @@ struct Handle {
     idle: Condvar,
 }
 
+pub(super) struct Reading(Option<Arc<AtomicBool>>);
+
+impl Reading {
+    pub(super) fn unread(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_some_and(|read| !read.load(Ordering::Acquire))
+    }
+}
+
 struct PendingIo<'a>(&'a Handle);
 
 impl Drop for PendingIo<'_> {
@@ -255,21 +265,22 @@ impl Pipe {
         Some(read)
     }
 
-    pub(super) fn disconnect_once_read(&self, given_up: impl Fn() -> bool) -> bool {
-        let read = self.watch_reader();
-        let unread = || {
-            read.as_ref()
-                .is_some_and(|read| !read.load(Ordering::Acquire))
-        };
-        while unread() && !given_up() {
+    pub(super) fn wait_until_read(&self, given_up: impl Fn() -> bool) -> Reading {
+        let reading = Reading(self.watch_reader());
+        while reading.unread() && !given_up() {
             std::thread::sleep(READ_CHECK);
         }
+        reading
+    }
+
+    pub(super) fn disconnect_once_read(&self, given_up: impl Fn() -> bool) -> bool {
+        let reading = self.wait_until_read(given_up);
         let disconnected = unsafe { DisconnectNamedPipe(self.as_raw_handle()) } != 0;
         let released = Instant::now();
-        while unread() && released.elapsed() < FLUSH_RELEASE {
+        while reading.unread() && released.elapsed() < FLUSH_RELEASE {
             std::thread::sleep(READ_CHECK);
         }
-        if unread() {
+        if reading.unread() {
             log::error!("a control pipe's flush outlived its connection");
         }
         disconnected

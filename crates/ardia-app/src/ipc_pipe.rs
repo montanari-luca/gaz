@@ -399,6 +399,11 @@ impl ControlServer {
             && self.shared.alive.load(Ordering::Acquire) == self.threads.len()
     }
 
+    pub(crate) fn wait_for_last_answers(&self, all_written: impl FnOnce() -> bool) -> bool {
+        self.shared.reader_wait.stop();
+        all_written()
+    }
+
     pub fn stop_accepting(&self) {
         self.shared.reader_wait.stop();
         self.shared.stop.store(true, Ordering::Release);
@@ -504,19 +509,15 @@ fn serve(pipe: Pipe, shared: &PipeServer) {
         return;
     }
     let owner = crate::control_ops::devtools::owner_of(connection);
-    serve_connection(connection, pipe, &shared.coordinator, &shared.stop);
+    serve_connection(connection, pipe, shared);
     crate::control_events::closed(connection);
     closer.cancel();
     shared.streams.lock().peers.remove(&connection);
     super::wire::connection_ended(connection, &shared.coordinator, owner);
 }
 
-fn serve_connection(
-    connection: u64,
-    pipe: Pipe,
-    coordinator: &Weak<AppCoordinator>,
-    stop: &AtomicBool,
-) {
+fn serve_connection(connection: u64, pipe: Pipe, shared: &PipeServer) {
+    let coordinator = &shared.coordinator;
     let closer = pipe.clone();
     let writer: crate::control_events::Writer =
         Arc::new(parking_lot::Mutex::new(Box::new(pipe.clone())));
@@ -536,7 +537,7 @@ fn serve_connection(
     let mut reader = BufReader::new(pipe);
     let mut line = zeroize::Zeroizing::new(Vec::new());
     loop {
-        if stop.load(Ordering::Acquire) {
+        if shared.stop.load(Ordering::Acquire) {
             return;
         }
         zeroize::Zeroize::zeroize(&mut *line);
@@ -587,7 +588,16 @@ fn serve_connection(
         if !live || !crate::control_events::write_permitted(&writer, &*permit, &answer.line) {
             return;
         }
-        drop(answer);
+        if let Some(quit) = answer.written() {
+            let written = Instant::now();
+            let reading = reader
+                .get_ref()
+                .wait_until_read(|| shared.reader_wait.over(written));
+            if reading.unread() {
+                log::warn!("a program didn't read the answer to its quit, so the quit goes on");
+            }
+            drop(quit);
+        }
         crate::control_events::after_reply(connection, request);
     }
 }
@@ -1032,6 +1042,61 @@ pub(crate) mod tests {
         five_events(&mut reader);
         assert_eq!(read_json_line(&mut reader)["error"]["code"], "bad_request");
         assert_eq!(status_of(&app, server.pipe())["id"], 7);
+    }
+
+    fn program_whose_quit_is_answered_and_unread(
+        server: &ControlServer,
+        app: &AppCoordinator,
+    ) -> Pipe {
+        let mut client = Pipe::open(server.pipe()).unwrap();
+        client.set_deadline(Instant::now() + PATIENT);
+        writeln!(client, "{}", serde_json::json!({"id":1,"method":"quit"})).unwrap();
+        eventually("the quit was never answered", || {
+            app.pump();
+            lines_waiting(&client) == 1
+        });
+        client
+    }
+
+    #[test]
+    fn a_quit_starts_only_once_the_program_that_asked_has_read_its_answer() {
+        let _scope = crate::control_scope::ControlScope::isolated();
+        let (app, _) = app_with_control();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(crate::control_protocol::SOCKET_NAME);
+        let server = ControlServer::start(path, &app).unwrap();
+        server.shared.reader_wait.set(NEVER, NEVER);
+        let client = program_whose_quit_is_answered_and_unread(&server, &app);
+        for _ in 0..60 {
+            app.pump();
+            assert!(!app.is_shutting_down(), "the quit overtook its own answer");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let answer = read_json_line(&mut BufReader::new(client));
+        assert_eq!(answer["result"]["quitting"], true);
+        eventually("the quit never started", || {
+            app.pump();
+            app.is_shutting_down()
+        });
+    }
+
+    #[test]
+    fn a_program_that_never_reads_the_answer_to_its_quit_still_gets_it() {
+        let _scope = crate::control_scope::ControlScope::isolated();
+        let (app, _) = app_with_control();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(crate::control_protocol::SOCKET_NAME);
+        let server = ControlServer::start(path, &app).unwrap();
+        server
+            .shared
+            .reader_wait
+            .set(Duration::from_millis(50), NEVER);
+        let client = program_whose_quit_is_answered_and_unread(&server, &app);
+        eventually("the quit never started", || {
+            app.pump();
+            app.is_shutting_down()
+        });
+        assert_eq!(lines_waiting(&client), 1);
     }
 
     #[test]

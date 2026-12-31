@@ -615,6 +615,68 @@ fn a_quit_writes_the_answer_it_already_gave_before_it_closes_the_socket() {
 }
 
 #[test]
+fn a_program_that_asks_for_a_quit_gets_its_answer_before_the_quit_starts() {
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let dir = crate::test_folders::tempdir().expect("dir");
+    let folder = private_folder(&dir, "data");
+    let socket = folder.join("ArdiaControl.sock");
+    let app = control_app(&folder, "ipc-quit-after-answer");
+    app.configure_control_socket(folder, Some(socket.clone()));
+    let mut client = UnixStream::connect(&socket).expect("it accepts");
+    wait_until("the program is served", || {
+        crate::control_events::writers().len() == 1
+    });
+    let writer = crate::control_events::writers().pop().expect("a writer");
+    let answer_is_held = writer.lock();
+    writeln!(client, r#"{{"id":1,"method":"quit"}}"#).expect("asked");
+    wait_until("the quit is answered", || {
+        app.pump();
+        app.unwritten_answers().left() == 1
+    });
+    for _ in 0..20 {
+        app.pump();
+        assert!(!app.is_shutting_down(), "the quit overtook its own answer");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    drop(answer_is_held);
+    let mut line = Vec::new();
+    assert!(read_line(&mut BufReader::new(client), &mut line).expect("a line"));
+    let answer: Value = serde_json::from_slice(&line).expect("an answer");
+    assert_eq!(answer["result"]["quitting"], true);
+    wait_until("the quit starts", || {
+        app.pump();
+        app.is_shutting_down()
+    });
+}
+
+#[test]
+fn a_program_that_leaves_right_after_asking_for_a_quit_still_gets_it() {
+    let _scope = crate::control_scope::ControlScope::isolated();
+    let dir = crate::test_folders::tempdir().expect("dir");
+    let folder = private_folder(&dir, "data");
+    let socket = folder.join("ArdiaControl.sock");
+    let app = control_app(&folder, "ipc-quit-and-leave");
+    app.configure_control_socket(folder, Some(socket.clone()));
+    let mut client = UnixStream::connect(&socket).expect("it accepts");
+    wait_until("the program is served", || {
+        crate::control_events::writers().len() == 1
+    });
+    let writer = crate::control_events::writers().pop().expect("a writer");
+    let answer_is_held = writer.lock();
+    writeln!(client, r#"{{"id":1,"method":"quit"}}"#).expect("asked");
+    wait_until("the quit is answered", || {
+        app.pump();
+        app.unwritten_answers().left() == 1
+    });
+    drop(client);
+    drop(answer_is_held);
+    wait_until("the quit starts", || {
+        app.pump();
+        app.is_shutting_down()
+    });
+}
+
+#[test]
 fn a_quit_leaves_a_control_socket_behind_that_is_still_stopping_at_the_limit() {
     use std::time::{Duration, Instant};
     let owner = crate::control_scope::ControlScope::fresh();

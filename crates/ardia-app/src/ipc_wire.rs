@@ -6,6 +6,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::ControlError;
+use super::quit_once_read::QuitOnceRead;
 use super::unwritten::ToWrite;
 use crate::coordinator::AppCoordinator;
 
@@ -62,9 +63,29 @@ pub fn answer_wire_line(
     answer_wire_line_with(connection, request, line, coordinator, None).line
 }
 
+struct Afterwards {
+    _to_write: ToWrite,
+    quit: Option<QuitOnceRead>,
+}
+
+impl From<ToWrite> for Afterwards {
+    fn from(to_write: ToWrite) -> Self {
+        Self {
+            _to_write: to_write,
+            quit: None,
+        }
+    }
+}
+
 pub(crate) struct WireAnswer {
     pub(crate) line: String,
-    _to_write: Option<ToWrite>,
+    afterwards: Option<Afterwards>,
+}
+
+impl WireAnswer {
+    pub(crate) fn written(self) -> Option<QuitOnceRead> {
+        self.afterwards?.quit
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,10 +117,10 @@ pub(crate) fn answer_wire_parsed_with(
     let mutating = parsed
         .as_ref()
         .is_ok_and(|request| crate::control_protocol::mutates(&request.method));
-    let (answer, to_write) = answer_request(connection, request, parsed, coordinator, peer);
+    let (answer, afterwards) = answer_request(connection, request, parsed, coordinator, peer);
     WireAnswer {
         line: crate::control_protocol::fitted_reply(&answer, mutating),
-        _to_write: to_write,
+        afterwards,
     }
 }
 
@@ -109,7 +130,7 @@ fn answer_request(
     parsed: Result<crate::control_protocol::Request, (Value, ControlError)>,
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> (Value, Option<ToWrite>) {
+) -> (Value, Option<Afterwards>) {
     match parsed {
         Ok(parsed) => answer_parsed(connection, request, parsed, coordinator, peer),
         Err((id, problem)) => (reply(id, Err(problem)), None),
@@ -166,7 +187,7 @@ fn answer_parsed(
     parsed: crate::control_protocol::Request,
     coordinator: &Weak<AppCoordinator>,
     peer: Option<&dyn Fn() -> Peer>,
-) -> (Value, Option<ToWrite>) {
+) -> (Value, Option<Afterwards>) {
     let crate::control_protocol::Request {
         id,
         method,
@@ -194,7 +215,7 @@ fn answer_parsed(
             .control_admits(connection, &method)
             .and_then(|()| open_queued(&coordinator, &params));
         note_socket_call(socket_family, &answer);
-        return (reply(id, answer), Some(unwritten.one()));
+        return (reply(id, answer), Some(unwritten.one().into()));
     }
     if (method == "methods" || (method == "status" && !crate::synthetic_input::enabled()))
         && (params.is_null() || params.is_object())
@@ -207,12 +228,17 @@ fn answer_parsed(
             }
         });
         note_socket_call(socket_family, &answer);
-        return (reply(id, answer), Some(unwritten.one()));
+        return (reply(id, answer), Some(unwritten.one().into()));
     }
     let abandoned = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let (sender, receiver) = sync_channel(1);
+    let quitting = (method == "quit" && connection != 0).then(|| coordinator.weak());
     let answered = move |answer: Result<Value, ControlError>| {
-        let _ = sender.send((answer, unwritten.one()));
+        let afterwards = Afterwards {
+            _to_write: unwritten.one(),
+            quit: quitting.filter(|_| answer.is_ok()).map(QuitOnceRead::of),
+        };
+        let _ = sender.send((answer, afterwards));
     };
     let usage = method == "workspace" && params.get("usage") == Some(&Value::Bool(true));
     let answers_later = crate::control_ops::table::find(&method)
@@ -312,7 +338,7 @@ fn answer_parsed(
     let deadline = std::time::Instant::now() + waits;
     let poll_slice = Duration::from_millis(100);
     let left = || ControlError::new("failed", crate::ipc::LEFT_BEFORE_ANSWER);
-    let (answer, to_write) = loop {
+    let (answer, afterwards) = loop {
         let now = std::time::Instant::now();
         if now >= deadline {
             crate::control_events::abandon_request(connection, request, &abandoned);
@@ -321,7 +347,7 @@ fn answer_parsed(
         }
         let slice = (deadline - now).min(poll_slice);
         match receiver.recv_timeout(slice) {
-            Ok((answer, to_write)) => break (answer, Some(to_write)),
+            Ok((answer, afterwards)) => break (answer, Some(afterwards)),
             Err(RecvTimeoutError::Timeout) => {
                 if gate
                     .upgrade()
@@ -342,7 +368,7 @@ fn answer_parsed(
         }
     };
     note_socket_call(socket_family, &answer);
-    (reply(id, answer), to_write)
+    (reply(id, answer), afterwards)
 }
 
 pub(crate) fn socket_call_field(method: &str) -> &'static str {
@@ -413,6 +439,55 @@ pub(crate) fn connection_ended(connection: u64, coordinator: &Weak<AppCoordinato
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Ending {
+        LeftBeforeTheAnswer,
+        LeftWithTheAnswerWaiting,
+        NotWritten,
+        Written,
+    }
+
+    #[test]
+    fn a_quit_is_asked_for_once_however_its_answer_ends_and_never_before() {
+        for ending in [
+            Ending::LeftBeforeTheAnswer,
+            Ending::LeftWithTheAnswerWaiting,
+            Ending::NotWritten,
+            Ending::Written,
+        ] {
+            let lab = crate::race_lab::Lab::new(crate::race_lab::LabOptions::default());
+            let before = lab.app.queued_jobs();
+            let quits = || lab.app.queued_jobs() - before;
+            let unwritten = lab.app.unwritten_answers();
+            let (sender, receiver) = sync_channel(1);
+            let mut program = Some(receiver);
+            if ending == Ending::LeftBeforeTheAnswer {
+                program = None;
+            }
+            let _ = sender.send(Afterwards {
+                _to_write: unwritten.one(),
+                quit: Some(QuitOnceRead::of(lab.app.weak())),
+            });
+            assert_eq!(quits(), usize::from(program.is_none()), "{ending:?}");
+            if ending == Ending::LeftWithTheAnswerWaiting {
+                program = None;
+            }
+            if let Some(program) = program {
+                let answer = WireAnswer {
+                    line: String::new(),
+                    afterwards: program.recv().ok(),
+                };
+                assert_eq!((quits(), unwritten.left()), (0, 1), "{ending:?}");
+                if ending == Ending::Written {
+                    let quit = answer.written();
+                    assert_eq!((quits(), unwritten.left()), (0, 0), "{ending:?}");
+                    drop(quit);
+                }
+            }
+            assert_eq!((quits(), unwritten.left()), (1, 0), "{ending:?}");
+        }
+    }
 
     #[test]
     fn a_complete_json_fragment_without_a_newline_is_rejected() {

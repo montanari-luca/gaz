@@ -99,7 +99,8 @@ fn the_control_socket_speaks_json_lines() {
     }
     assert_eq!(replies[10]["result"]["closed"], json!(tab));
     assert_eq!(replies[11]["result"]["quitting"], true);
-    assert!(h.app.is_shutting_down() && h.state().tab(tab.as_str()).is_none());
+    crate::common::pump_until(&h.app, AppCoordinator::is_shutting_down);
+    assert!(h.state().tab(tab.as_str()).is_none());
     assert!(
         h.calls()
             .iter()

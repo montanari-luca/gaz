@@ -367,7 +367,7 @@ pub fn connected_with(connection: u64, writer: Writer, permit: Permit) {
     });
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) fn writers() -> Vec<Writer> {
     with_book(|book| book.writers.values().map(|(to, _)| to.clone()).collect())
 }

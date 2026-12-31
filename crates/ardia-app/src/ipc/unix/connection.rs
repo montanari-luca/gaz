@@ -265,7 +265,7 @@ impl Replier {
         {
             return false;
         }
-        drop(answer);
+        drop(answer.written());
         crate::control_events::after_reply(self.connection, request);
         true
     }
