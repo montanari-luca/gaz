@@ -948,7 +948,7 @@ fn pane_drops_split_stack_move_and_cancel_cleanly(cx: &mut TestAppContext) {
         (split.orientation, h.active()),
         (Orientation::Horizontal, second)
     );
-    assert!(h.bounds("split-focus-ring").is_some() && h.bounds("split-handle-0").is_some());
+    assert!(h.bounds("split-handle-0").is_some());
 
     let (mut h, first, second) = split_two(cx);
     let third = h.new_tab("https://third.example");

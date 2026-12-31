@@ -134,7 +134,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
   const quietly = state.quietly;
   state.quietly = false;
   return (
-    <div class="flex flex-col size-full bg-background text-foreground">
+    <div class="flex flex-col size-full text-foreground">
       <Bar title="">
         <Tap icon={state.copied ? "Check" : "Copy"} onClick={copy} />
         <Tap icon={state.panel === "read" ? "Pencil" : "Reader"} on={state.panel === "read"} onClick={() => turn("read")} />

@@ -13,6 +13,9 @@ fn color_roles(theme: &Theme) -> Vec<Swatch> {
     let colors = [
         ("card", r.card),
         ("card_edge", r.card_edge),
+        ("pane", r.pane),
+        ("pane_note", r.pane_note),
+        ("pane_edge", r.pane_edge),
         ("divider", r.divider),
         ("text_primary", r.text_primary),
         ("text_tab", r.text_tab),

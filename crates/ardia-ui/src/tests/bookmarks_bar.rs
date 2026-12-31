@@ -7,7 +7,7 @@ use ardia_state::{Action, BookmarkId, GroupPatch};
 use gpui::TestAppContext;
 
 use super::support::{
-    AnyWindow, Browser, InWindow, SteppedClock, active_profile as profile, bar_titles,
+    AnyWindow, Browser, InWindow, SteppedClock, active_profile as profile, bar_titles, tab_selector,
 };
 use crate::UiHost;
 use crate::pages::bookmarks::edits;
@@ -862,11 +862,12 @@ fn bookmark_from_each_pane(cx: &mut TestAppContext, orientation: ardia_state::mo
     let mut rings = Vec::new();
     for (tab, case) in tabs.into_iter().zip(["first pane", "second pane"]) {
         let case = format!("{orientation:?} split, {case}");
+        let edge = tab_selector("pane-edge", &tab);
         browser.act(cx, Action::ActivateTab { tab });
         browser.redraw(cx);
         let ring = browser
-            .bounds(cx, "split-focus-ring")
-            .unwrap_or_else(|| panic!("{case}: the active pane's focus ring"));
+            .bounds(cx, edge)
+            .unwrap_or_else(|| panic!("{case}: the active pane's edge"));
         let dialog = run_layer_command(&browser, cx, "bookmarkPage", &case);
         let inset = ring.right() - dialog.right();
         assert!(
@@ -913,7 +914,7 @@ fn bookmark_all_tabs_stays_at_the_window_corner_from_a_lower_split_pane(cx: &mut
     let split = browser.drawn(cx, "split-view");
     browser.activate_tab(cx, &lower);
     browser.redraw(cx);
-    let ring = browser.drawn(cx, "split-focus-ring");
+    let ring = browser.drawn(cx, tab_selector("pane-edge", &lower));
     assert!(
         ring.top() > split.top() + gpui::px(1.),
         "{case}: the lower pane is active"
@@ -952,11 +953,12 @@ fn a_narrow_split_window_without_a_sidebar_keeps_the_dialog_on_screen(cx: &mut T
         .into_iter()
         .zip(["narrow left pane", "narrow right pane"])
     {
+        let edge = tab_selector("pane-edge", &tab);
         browser.act(cx, Action::ActivateTab { tab });
         browser.redraw(cx);
         let ring = browser
-            .bounds(cx, "split-focus-ring")
-            .unwrap_or_else(|| panic!("{case}: the active pane's focus ring"));
+            .bounds(cx, edge)
+            .unwrap_or_else(|| panic!("{case}: the active pane's edge"));
         assert!(
             ring.size.width < gpui::px(crate::bookmarks_bar::dialog::ADDED_WIDTH),
             "{case}: the pane {ring:?} is narrower than the dialog"

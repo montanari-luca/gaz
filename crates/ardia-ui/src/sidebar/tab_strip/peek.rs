@@ -28,7 +28,6 @@ pub struct PeekState {
     pub from: f32,
     pub leave_by_drag: bool,
     pub disarmed: bool,
-    pub drawn: f32,
 }
 
 impl PeekState {
@@ -238,7 +237,7 @@ pub fn peek_reveal(
     now: std::time::Instant,
 ) -> PeekReveal {
     with_peek(window, |p| {
-        let reveal = if !shown {
+        if !shown {
             PeekReveal::default()
         } else if reduce_motion {
             p.tick(now);
@@ -254,15 +253,8 @@ pub fn peek_reveal(
                 running: p.running(now),
                 sliding: p.sliding(now),
             }
-        };
-        p.drawn = reveal.slide;
-        reveal
+        }
     })
-}
-
-pub fn peek_drop(window: &WindowId, layout: &ChromeLayout) -> f32 {
-    let slide = with_peek(window, |p| p.drawn);
-    (layout.strip_cover(slide) - layout.card.y).max(0.0)
 }
 
 pub fn uncovered_above(
@@ -376,7 +368,6 @@ pub fn cover_page(
                 .rounded(px(radius)),
             c,
             card,
-            c.p.card,
         ))
         .into_any_element();
     [Some(under), Some(over)]

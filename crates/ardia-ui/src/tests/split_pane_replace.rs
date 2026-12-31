@@ -227,10 +227,6 @@ fn assert_whole_pane_preview(
 ) {
     let layout = browser.view(cx, |view| view.layout.unwrap());
     let pane = browser.drawn(cx, super::support::tab_selector("pane", tab));
-    assert!(
-        browser.bounds(cx, "split-focus-ring").is_none(),
-        "only the drop outline should be visible"
-    );
     assert_eq!(preview.left(), pane.left());
     assert_eq!(preview.right(), pane.right());
     assert_eq!(preview.top(), pane.top() - px(layout.toolbar));
@@ -298,8 +294,6 @@ fn a_toolbar_swap_highlights_the_entire_destination_card(cx: &mut TestAppContext
     assert_whole_pane_preview(&browser, cx, &right, preview);
     release_at(&browser, cx, end);
     assert_eq!(panes(&browser, &left), vec![right, left.clone()]);
-    browser.redraw(cx);
-    assert!(browser.bounds(cx, "split-focus-ring").is_some());
 }
 
 #[gpui::test]

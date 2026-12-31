@@ -396,7 +396,7 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
   const entry = entryOf(props.id);
   if (!entry) return <Gone kind="chat" from={chatTab(props.id)} />;
   const session = sessionOf(entry);
-  if (!session) return <div class="size-full bg-background" />;
+  if (!session) return <div class="size-full" />;
   const quietly = !state.opened;
   state.opened = true;
   const tabs = session.shared();
@@ -423,7 +423,7 @@ export default function Chat(props: { id: string }, cx: ViewContext<{}>) {
   };
   const last = session.messages.length - 1;
   return (
-    <div class="flex flex-col size-full bg-background text-foreground">
+    <div class="flex flex-col size-full text-foreground">
       <Bar title={state.panel === "chat" && session.messages.length > 0 ? shownTitle(entry) : ""}>
         <Tap icon="Plus" onClick={() => void show(make("chat"), { windowId, beside: true }).catch(warn("a chat wasn't opened"))} />
         <Tap icon="History" on={state.panel === "list"} onClick={() => turn("list")} />

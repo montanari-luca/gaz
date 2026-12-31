@@ -268,7 +268,7 @@ export default function Reader(props: { id: string }, cx: ViewContext<{}>) {
     return <Said text="The page this was reading is closed." action="Open it again" onClick={() => void reading.reopen().catch(warn("the page wasn't opened"))} />;
   };
   return (
-    <div class="flex flex-col size-full bg-background text-foreground">
+    <div class="flex flex-col size-full text-foreground">
       <Bar title={about(reading)} quiet={true}>
         <Tap icon="TextFormat" on={state.look} onClick={() => {
           state.look = !state.look;

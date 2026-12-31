@@ -27,7 +27,10 @@ pub const ALIASES: [(&str, &[&str]); 4] = [
     ("accent", &["accent", "mark", "formAccent"]),
     ("surface", &["card", "panel"]),
     ("ink", &["textPrimary", "textTab"]),
-    ("border", &["cardEdge", "divider", "panelBorder"]),
+    (
+        "border",
+        &["cardEdge", "paneEdge", "divider", "panelBorder"],
+    ),
 ];
 pub const GLASS_FILLS: [&str; 4] = ["panel", "popoverFill", "toastFill", "tooltipFill"];
 pub const GLASS_CLEAR_AT_FULL: f32 = 0.5;

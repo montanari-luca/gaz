@@ -132,7 +132,7 @@ export function Pulse(props: { text: string; state: { bright: boolean }; cx: Cx 
 export function Loading() {
   const problem = loadProblem();
   return (
-    <div class="flex flex-col items-center justify-center size-full px-6 bg-background">
+    <div class="flex flex-col items-center justify-center size-full px-6">
       {problem ? (
         <div class="text-sm text-danger text-center">{`Your notes and chats couldn't be read: ${problem}. Gaz keeps trying.`}</div>
       ) : null}
@@ -239,7 +239,7 @@ export function EntryList(props: { kind: Kind; open: string; state: Listed; cx: 
 
 export function Gone(props: { kind: Kind; from: Tab | undefined }) {
   return (
-    <div class="flex flex-col items-center justify-center gap-3 size-full bg-background text-foreground">
+    <div class="flex flex-col items-center justify-center gap-3 size-full text-foreground">
       <div class="text-sm text-muted">{props.kind === "note" ? "This note was deleted." : "This chat was deleted."}</div>
       <Press
         label={props.kind === "note" ? "New note" : "New chat"}

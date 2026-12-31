@@ -1442,6 +1442,7 @@ impl Theme {
         roles.placeholder = ink(HIGH_CONTRAST_INK.placeholder);
         roles.icon = self.roles.icon.with_alpha(HIGH_CONTRAST_INK.icon);
         roles.divider = border(roles.divider, 0.35);
+        roles.pane_edge = border(roles.pane_edge, 0.42);
         roles.panel_border = border(roles.panel_border, 0.40);
         roles.popover_border = border(roles.popover_border, 0.42);
         roles.control_border = border(roles.control_border, 0.38);
@@ -2208,6 +2209,7 @@ mod tests {
             assert!(hc.roles.divider.a >= 0.35);
             assert!(hc.pinned_divider.a >= 0.35);
             assert!(hc.roles.panel_border.a >= 0.40);
+            assert!(hc.roles.pane_edge.a >= 0.42);
             assert!(hc.roles.popover_border.a >= 0.42);
             assert!(hc.roles.control_border.a >= 0.38);
             assert!(hc.roles.field_border.a >= 0.42);

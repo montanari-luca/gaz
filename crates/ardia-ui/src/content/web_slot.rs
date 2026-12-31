@@ -823,7 +823,9 @@ pub fn placeholder(c: &Chrome, tab: &Tab, corners: SlotCorners) -> AnyElement {
         .rounded_t(px(corners.top))
         .rounded_b(px(corners.bottom))
         .continuous_corners()
-        .bg(p.card)
+        .when(c.state.split_of(tab.id.as_str()).is_none(), |this| {
+            this.bg(p.card)
+        })
         .overflow_hidden()
         .flex()
         .flex_col()

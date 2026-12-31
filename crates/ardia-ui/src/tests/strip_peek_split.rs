@@ -8,9 +8,7 @@ use crate::sidebar::motion_clock;
 use crate::sidebar::tab_strip::{PEEK_IN, with_peek};
 
 #[gpui::test]
-fn the_split_focus_ring_rides_down_with_the_card_when_the_hidden_strip_peeks(
-    cx: &mut TestAppContext,
-) {
+fn the_pane_edge_rides_down_with_the_card_when_the_hidden_strip_peeks(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
     let browser = Browser::open(cx);
     browser.set_tab_layout(cx, TabLayout::Top);
@@ -19,7 +17,7 @@ fn the_split_focus_ring_rides_down_with_the_card_when_the_hidden_strip_peeks(
     browser.act(
         cx,
         Action::SplitTabs {
-            tabs: vec![first, second],
+            tabs: vec![first, second.clone()],
             orientation: Orientation::Horizontal,
         },
     );
@@ -27,7 +25,8 @@ fn the_split_focus_ring_rides_down_with_the_card_when_the_hidden_strip_peeks(
     browser.patch(cx, SettingsPatch::new().set("autoHideTabs", true));
     browser.update(cx, |view, _, _| view.snap_dock(0.0));
     browser.redraw(cx);
-    let hidden = browser.drawn(cx, "split-focus-ring");
+    let edge = super::support::tab_selector("pane-edge", &second);
+    let hidden = browser.drawn(cx, edge);
 
     browser
         .visual(cx)
@@ -41,13 +40,12 @@ fn the_split_focus_ring_rides_down_with_the_card_when_the_hidden_strip_peeks(
         .view(cx, |view| view.chrome_layout())
         .expect("the window is laid out");
     let cover = layout.strip_cover(1.0);
-    let ring = browser.drawn(cx, "split-focus-ring");
-    let (_, outset) = crate::content::split_view::focus_ring_metrics(
-        layout.frame.split_gap,
-        layout.frame.inset > 0.0,
-    );
+    let ring = browser.drawn(cx, edge);
     cx.in_window(browser.handle.into(), |_, window, _| {
         let scale = window.scale_factor();
+        let outset = crate::content::split_view::pane_edge_width(
+            crate::content::held_viewport::Raster::new(scale),
+        );
         let reach =
             (layout.page_corner_radius() + outset) * gpui::BorderStyle::CONTINUOUS_EXTENT * scale;
         assert!(window.painted_quads().iter().any(|quad| {
@@ -63,12 +61,12 @@ fn the_split_focus_ring_rides_down_with_the_card_when_the_hidden_strip_peeks(
     );
     assert!(
         f32::from(ring.top()) >= cover - 3.0,
-        "the focus ring stays at the hidden card's top {:?} and frames the peeked tabs instead of following the card down to {cover}",
+        "the pane's edge stays at the hidden card's top {:?} and frames the peeked tabs instead of following the card down to {cover}",
         ring.top()
     );
     assert_eq!(
         ring.bottom(),
         hidden.bottom(),
-        "the focus ring's bottom edge moved with the peek"
+        "the pane's bottom edge moved with the peek"
     );
 }

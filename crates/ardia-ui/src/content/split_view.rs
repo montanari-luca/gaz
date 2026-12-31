@@ -38,8 +38,6 @@ pub const MIN_PANE_POINTS: f32 = 220.0;
 pub const HANDLE_SLOP: f32 = 2.0;
 pub const HANDLE_THICKNESS: f32 = 4.0;
 pub const HANDLE_LENGTH: f32 = 36.0;
-pub const FOCUS_RING_WIDTH: f32 = 2.0;
-pub const FOCUS_RING_GAP: f32 = 1.0;
 pub const SEPARATOR_THICKNESS: f32 = 1.0;
 pub const PANE_GROUP: &str = "split-pane";
 
@@ -802,7 +800,6 @@ pub type Landing = (Rect, PaneDropSide, bool);
 #[derive(IntoElement)]
 struct PaneDropTargets {
     frame: PaneFrame,
-    focus: Option<AnyElement>,
     panes: Vec<(TabId, Rect)>,
     ctx: Arc<DropContext>,
     emit: crate::msg::Emit,
@@ -1163,10 +1160,6 @@ impl RenderOnce for PaneDropTargets {
                 .absolute()
                 .size_0(),
             )
-            .children(
-                self.focus
-                    .filter(|_| shown.is_none() && !crate::content::pane_drag::moving(window, cx)),
-            )
             .when_some(shown, |this, (landing, appear)| {
                 this.child(drop_preview(self.frame, self.area, landing, appear))
             })
@@ -1283,13 +1276,8 @@ fn card_drop_targets(c: &Chrome, panes: Vec<(TabId, Rect)>) -> AnyElement {
     }
     let frame = PaneFrame::new(c.layout);
     let area = Rect::new(page.x, page.y - toolbar, page.w, page.h + toolbar);
-    let focus = panes
-        .iter()
-        .find(|(id, _)| panes.len() > 1 && c.is_active(id))
-        .map(|(_, pane)| focus_ring(c, frame, area, *pane));
     PaneDropTargets {
         frame,
-        focus,
         panes,
         ctx: Arc::new(ctx),
         emit: c.emit.clone(),
@@ -1304,58 +1292,45 @@ fn card_drop_targets(c: &Chrome, panes: Vec<(TabId, Rect)>) -> AnyElement {
     .into_any_element()
 }
 
-fn focus_ring(c: &Chrome, frame: PaneFrame, area: Rect, pane: Rect) -> AnyElement {
-    let ring = crate::primitives::theme_bridge::hsla(c.look.theme.power_up_hue());
-    let (ring_width, outset) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
-    let drop = crate::sidebar::tab_strip::peek_drop(&c.window.id, c.layout);
-    let pane = Rect::new(pane.x, pane.y + drop, pane.w, pane.h - drop);
-    let ring_box = Rect::new(
-        pane.x - outset,
-        pane.y - outset,
-        pane.w + 2.0 * outset,
-        pane.h + 2.0 * outset,
-    );
-    let corners = frame.corners(area, ring_box, outset);
-    div()
-        .id("split-focus-ring")
-        .debug_selector(|| "split-focus-ring".into())
-        .absolute()
-        .left(px(ring_box.x))
-        .top(px(ring_box.y))
-        .w(px(ring_box.w))
-        .h(px(ring_box.h))
-        .rounded_tl(px(corners.top_left))
-        .rounded_tr(px(corners.top_right))
-        .rounded_bl(px(corners.bottom_left))
-        .rounded_br(px(corners.bottom_right))
-        .continuous_corners()
-        .border(px(ring_width))
-        .border_color(ring)
-        .into_any_element()
+pub fn pane_edge_width(raster: Raster) -> f32 {
+    raster.points(1.0)
 }
 
-pub fn focus_ring_metrics(gap: f32, framed: bool) -> (f32, f32) {
-    let room = if framed { gap / 2.0 } else { 0.0 };
-    let width = if framed {
-        FOCUS_RING_WIDTH.min(room)
-    } else {
-        FOCUS_RING_WIDTH
-    };
-    let outset = (FOCUS_RING_WIDTH + FOCUS_RING_GAP).min(room);
-    (width, outset)
+fn pane_edge(c: &Chrome, tab: &TabId, frame: PaneFrame, pane: Rect) -> Option<AnyElement> {
+    if !frame.framed {
+        return None;
+    }
+    let width = pane_edge_width(Raster::of(c));
+    let radius = c.layout.page_corner_radius();
+    let selector = format!("pane-edge:{tab}");
+    Some(
+        div()
+            .id(SharedString::from(selector.clone()))
+            .debug_selector(move || selector)
+            .absolute()
+            .left(px(-width))
+            .top(px(-width))
+            .w(px(pane.w + 2.0 * width))
+            .h(px(pane.h + 2.0 * width))
+            .rounded(px(if radius > 0.0 { radius + width } else { 0.0 }))
+            .continuous_corners()
+            .border(px(width))
+            .border_color(c.p.pane_edge)
+            .into_any_element(),
+    )
 }
 
 pub fn card_fill(
     card: gpui::Stateful<gpui::Div>,
     c: &Chrome,
     rect: Rect,
-    fill: Hsla,
 ) -> gpui::Stateful<gpui::Div> {
     let split = c.active.and_then(|tab| c.state.split_of(tab.id.as_str()));
     let Some(split) = split else {
-        return card.continuous_corners().bg(fill);
+        return card.continuous_corners().bg(c.p.card);
     };
     let radius = c.layout.page_corner_radius();
+    let frame = PaneFrame::new(c.layout);
     let toolbar = c.layout.toolbar.max(0.0);
     let page_h = (rect.h - toolbar).max(0.0);
     let panes = card_panes(
@@ -1367,8 +1342,10 @@ pub fn card_fill(
         toolbar,
     );
     card.children(panes.into_iter().map(|(tab, pane)| {
+        let edge = pane_edge(c, &tab, frame, pane);
         div()
             .id(SharedString::from(format!("pane-card:{tab}")))
+            .debug_selector(move || format!("pane-card:{tab}"))
             .absolute()
             .left(px(pane.x))
             .top(px(pane.y))
@@ -1376,7 +1353,8 @@ pub fn card_fill(
             .h(px(pane.h))
             .rounded(px(radius))
             .continuous_corners()
-            .bg(fill)
+            .bg(c.p.pane)
+            .children(edge)
     }))
 }
 
@@ -2003,7 +1981,7 @@ mod tests {
     }
 
     #[test]
-    fn the_focus_ring_is_round_all_round_in_a_frame_and_follows_the_window_without_one() {
+    fn pane_corners_are_round_all_round_in_a_frame_and_follow_the_window_without_one() {
         let framed = crate::primitives::pane_frame::pane_corners(
             Rect::new(10.0, 10.0, 100.0, 100.0),
             [800.0, 600.0],
