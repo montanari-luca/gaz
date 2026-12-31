@@ -598,15 +598,17 @@ pub(super) fn check_page(
     mode: Composition,
     key: Option<&str>,
 ) -> Result<(), &'static str> {
-    if matches!(slot, SlotId::PageRoot | SlotId::PageHeader)
-        && (mode != Composition::Replace
-            || !key.is_some_and(|key| {
-                ardia_state::plugin_pages::valid_key(key)
-                    && key.split_once('/').is_some_and(|(owner, _)| owner == id)
-            }))
+    if matches!(
+        slot,
+        SlotId::PageRoot | SlotId::PageHeader | SlotId::PageBackdrop
+    ) && (mode != Composition::Replace
+        || !key.is_some_and(|key| {
+            ardia_state::plugin_pages::valid_key(key)
+                && key.split_once('/').is_some_and(|(owner, _)| owner == id)
+        }))
     {
         return Err(
-            "page.root and page.header require replace mode and a key of the form own-plugin-id/page-name",
+            "page.root, page.header and page.backdrop require replace mode and a key of the form own-plugin-id/page-name",
         );
     }
     Ok(())

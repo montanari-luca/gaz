@@ -29,6 +29,7 @@ pub(crate) use markdown::markdown_heading_size;
 pub use thumbnail::TabViewportWidget;
 
 mod card_faces;
+mod dot_grid;
 mod group_faces;
 mod markdown;
 mod markdown_place;
@@ -419,7 +420,7 @@ pub struct TextInputWidget;
 
 impl NativeWidget for TextInputWidget {
     fn props_type(&self) -> &str {
-        "{ value?: string; placeholder?: string; multiline?: boolean; markdown?: boolean; maxHeight?: number; returnSubmits?: boolean; secure?: boolean; plain?: boolean; size?: number; weight?: \"normal\" | \"semibold\"; label?: string; focusToken?: string }"
+        "{ value?: string; placeholder?: string; multiline?: boolean; markdown?: boolean; maxHeight?: number; returnSubmits?: boolean; secure?: boolean; plain?: boolean; size?: number; weight?: \"normal\" | \"semibold\" | \"bold\"; label?: string; focusToken?: string }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
@@ -458,6 +459,7 @@ impl NativeWidget for TextInputWidget {
         );
         let weight = match cx.prop_str("weight") {
             Some("semibold") => gpui::FontWeight::SEMIBOLD,
+            Some("bold") => gpui::FontWeight::BOLD,
             _ => gpui::FontWeight::NORMAL,
         };
         let focus = cx
@@ -1671,6 +1673,7 @@ fn register_widgets(
     registry.register("Icon", Arc::new(IconWidget))?;
     registry.register("Canvas", Arc::new(CanvasWidget))?;
     registry.register("Favicon", Arc::new(FaviconWidget))?;
+    registry.register("DotGrid", Arc::new(dot_grid::DotGridWidget))?;
     registry.register("Modal", Arc::new(ModalWidget))?;
     registry.register("Animated", Arc::new(AnimatedWidget))?;
     registry.register("PinnedTile", Arc::new(tab_faces::PinnedTileWidget))?;

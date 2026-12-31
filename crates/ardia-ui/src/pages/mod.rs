@@ -267,10 +267,19 @@ pub fn internal_page(
         }),
         InternalPage::Plugin { key: Some(key) } => {
             let page = chrome_slots::compose(SlotId::PageRoot, window, Some(key), unavailable);
-            match page_header(c, tab) {
+            let page = match page_header(c, tab) {
                 Some(header) if !crate::content::toolbar::pane_has_bar(c, tab) => {
                     under_its_header(c, header, page)
                 }
+                _ => page,
+            };
+            match page_backdrop(c, tab) {
+                Some(backdrop) if c.state.split_of(tab.id.as_str()).is_none() => div()
+                    .relative()
+                    .size_full()
+                    .child(div().absolute().inset_0().child(backdrop))
+                    .child(div().absolute().inset_0().child(page))
+                    .into_any_element(),
                 _ => page,
             }
         }
@@ -281,15 +290,20 @@ pub fn internal_page(
 }
 
 pub fn page_header(c: &Chrome, tab: &ardia_state::tabs::Tab) -> Option<AnyElement> {
+    page_part(c, tab, SlotId::PageHeader)
+}
+
+pub fn page_backdrop(c: &Chrome, tab: &ardia_state::tabs::Tab) -> Option<AnyElement> {
+    page_part(c, tab, SlotId::PageBackdrop)
+}
+
+fn page_part(c: &Chrome, tab: &ardia_state::tabs::Tab, slot: SlotId) -> Option<AnyElement> {
     let Some(InternalPage::Plugin { key: Some(key) }) = InternalPage::of(&tab.url) else {
         return None;
     };
     let window = c.window.id.as_str();
-    chrome_slots::shown_for(SlotId::PageHeader, window, Some(&key)).then(|| {
-        chrome_slots::compose(SlotId::PageHeader, window, Some(&key), || {
-            div().into_any_element()
-        })
-    })
+    chrome_slots::shown_for(slot, window, Some(&key))
+        .then(|| chrome_slots::compose(slot, window, Some(&key), || div().into_any_element()))
 }
 
 fn under_its_header(c: &Chrome, header: AnyElement, page: AnyElement) -> AnyElement {

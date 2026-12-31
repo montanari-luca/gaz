@@ -60,7 +60,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
   }
   const body = () => {
     if (text === undefined) {
-      return <div class="px-6 py-2 text-sm text-danger">{state.problem ? `This note couldn't be read: ${state.problem}` : ""}</div>;
+      return <div class="px-[30px] py-6 text-sm text-danger">{state.problem ? `This note couldn't be read: ${state.problem}` : ""}</div>;
     }
     if (panel === "list") {
       return (
@@ -72,25 +72,25 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
     if (panel === "read") {
       return (
         <ScrollView class="flex-1 min-h-0">
-          <div class="flex flex-col gap-3 px-6 pb-8 w-full">
-            <div class="text-2xl font-semibold">{shownTitle(entry)}</div>
-            <Markdown source={text} onLink={(url: string) => void open(url, { windowId }).catch(() => {})} />
+          <div class="flex flex-col gap-[10px] px-[30px] pt-6 pb-8 w-full">
+            <div class="text-[20px] font-bold">{shownTitle(entry)}</div>
+            <Markdown source={text} size={14} onLink={(url: string) => void open(url, { windowId }).catch(() => {})} />
           </div>
         </ScrollView>
       );
     }
     return (
-      <div class="flex flex-col flex-1 min-h-0 gap-2 px-6 pb-4 w-full">
+      <div class="flex flex-col flex-1 min-h-0 gap-[10px] px-[30px] pt-6 pb-4 w-full">
         <TextInput
           key="title"
           plain={true}
-          size={24}
-          weight="semibold"
+          size={20}
+          weight="bold"
           label="Title"
           placeholder="Untitled Note"
           value={entry.title}
           focusToken={state.title ? `${entry.id}:title:${state.title}` : ""}
-          class="w-full h-9 shrink-0"
+          class="w-full h-7 shrink-0"
           onChange={(value: string) => rename(entry, value.slice(0, 200))}
           onSubmit={() => {
             state.body++;
@@ -102,7 +102,7 @@ export default function Note(props: { id: string }, cx: ViewContext<{}>) {
           plain={true}
           multiline={true}
           markdown={true}
-          size={15}
+          size={14}
           label="Note"
           placeholder="Write something. Try # for a heading or - for a list."
           value={text}

@@ -66,6 +66,7 @@ slots! {
     MenusToolbar = "menus.toolbar",
     PageRoot = "page.root",
     PageHeader = "page.header",
+    PageBackdrop = "page.backdrop",
     BookmarksRoot = "bookmarks.root",
     DownloadsRoot = "downloads.root",
     HistoryRoot = "history.root",

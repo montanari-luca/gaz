@@ -30,6 +30,7 @@ const FILES: &[(&str, &str)] = bundled_files![
     "src/article.ts",
     "src/ask.ts",
     "src/assist.ts",
+    "src/backdrop.tsx",
     "src/chat.tsx",
     "src/context.ts",
     "src/hands.ts",

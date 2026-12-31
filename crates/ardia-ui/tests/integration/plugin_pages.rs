@@ -5,7 +5,7 @@ use ardia_state::{Action, TabId, windows::WindowKind};
 use ardia_ui::chrome_slots::{self, Composition, Contribution, SlotHandle, SlotId};
 use ardia_ui::settings::{SettingsWindowView, rows::Pane};
 use ardia_ui::{InternalPage, open_settings_window};
-use gpui::{TestAppContext, VisualTestContext, div, prelude::*, px};
+use gpui::{Bounds, Pixels, TestAppContext, VisualTestContext, div, prelude::*, px};
 
 fn replace(cx: &mut TestAppContext, slot: SlotId, key: &str) -> SlotHandle {
     cx.update(|cx| {
@@ -185,4 +185,43 @@ fn settings_extensions_keep_navigation_and_plugin_management_native(cx: &mut Tes
     assert!(visual.debug_bounds("settings.root:plugins").is_none());
     assert!(visual.debug_bounds("settings.section:plugins").is_none());
     assert!(visual.debug_bounds("settings-card").is_some());
+}
+
+#[gpui::test]
+fn a_plugin_pages_backdrop_fills_its_pane_header_included(cx: &mut TestAppContext) {
+    let opened = Opened::launch(
+        cx,
+        WindowKind::Main,
+        "ardia://plugin/reading/progress",
+        |_| {},
+    );
+    let _page = replace(cx, SlotId::PageRoot, "reading/progress");
+    let _header = replace(cx, SlotId::PageHeader, "reading/progress");
+    let _backdrop = replace(cx, SlotId::PageBackdrop, "reading/progress");
+    let backdrop = "page.backdrop:reading/progress";
+    opened.settle(cx);
+    let alone = opened.bounds(cx, backdrop).expect("behind the page");
+    let row = opened.bounds(cx, "page-header-row").expect("its own row");
+    let body = opened
+        .bounds(cx, "page.root:reading/progress")
+        .expect("the page");
+    let corner = |bounds: Bounds<Pixels>| (bounds.origin, bounds.size.width);
+    assert_eq!(corner(alone), corner(row));
+    assert_eq!(row.bottom(), body.top());
+
+    let first = opened.active();
+    let second = opened.new_tab(cx, "https://example.org/");
+    opened.act(
+        cx,
+        Action::SplitTabs {
+            tabs: vec![first.clone(), second.clone()],
+            orientation: Orientation::Horizontal,
+        },
+    );
+    opened.settle(cx);
+    let pane = opened
+        .bounds(cx, &format!("pane-card:{first}"))
+        .expect("the pane");
+    let shared = opened.bounds(cx, backdrop).expect("behind the pane");
+    assert_eq!(corner(shared), corner(pane));
 }

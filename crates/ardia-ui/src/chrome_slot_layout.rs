@@ -6,6 +6,7 @@ impl SlotId {
             self,
             Self::PageRoot
                 | Self::PageHeader
+                | Self::PageBackdrop
                 | Self::BookmarksRoot
                 | Self::DownloadsRoot
                 | Self::HistoryRoot
@@ -69,6 +70,7 @@ impl SlotId {
             self,
             SlotId::PageRoot
                 | SlotId::PageHeader
+                | SlotId::PageBackdrop
                 | SlotId::BookmarksRoot
                 | SlotId::DownloadsRoot
                 | SlotId::HistoryRoot

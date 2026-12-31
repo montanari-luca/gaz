@@ -424,7 +424,11 @@ export function mount(entry: { id: string; kind: PageKind }): Promise<number[]> 
   if (known) return known;
   const place = (slot: string, view: string) =>
     registerSlot({ slot, key: `notes-chat/${entry.id}`, mode: "replace", view, props: { id: entry.id } });
-  const started = Promise.all([place("page.root", VIEW[entry.kind]), place("page.header", "src/header.tsx")]);
+  const started = Promise.all([
+    place("page.root", VIEW[entry.kind]),
+    place("page.header", "src/header.tsx"),
+    ...(entry.kind === "note" ? [place("page.backdrop", "src/backdrop.tsx")] : []),
+  ]);
   mounted.set(entry.id, started);
   started.catch(() => mounted.delete(entry.id));
   return started;

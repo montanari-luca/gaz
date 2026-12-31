@@ -1343,6 +1343,16 @@ pub fn card_fill(
     );
     card.children(panes.into_iter().map(|(tab, pane)| {
         let edge = pane_edge(c, &tab, frame, pane);
+        let backdrop = c
+            .state
+            .tab(tab.as_str())
+            .and_then(|tab| crate::pages::page_backdrop(c, tab))
+            .map(|backdrop| {
+                crate::primitives::plugin_surface::rounded_clip_frame(
+                    gpui::Corners::all(radius),
+                    backdrop,
+                )
+            });
         div()
             .id(SharedString::from(format!("pane-card:{tab}")))
             .debug_selector(move || format!("pane-card:{tab}"))
@@ -1354,6 +1364,7 @@ pub fn card_fill(
             .rounded(px(radius))
             .continuous_corners()
             .bg(c.p.pane)
+            .children(backdrop)
             .children(edge)
     }))
 }
