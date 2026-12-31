@@ -889,24 +889,8 @@ impl Tx<'_> {
                     {
                         self.update_pane_origin_url(&t.id, home);
                     }
-                    let wants = if tile {
-                        pinned_url.as_deref()
-                    } else {
-                        src.pinned_url.as_deref()
-                    };
-                    let is_blank = tile && crate::tabs::is_blank_address(&t.url);
-                    let target = wants
-                        .filter(|home| is_blank || super::pin_homes::is_new_home(&t, home))
-                        .filter(|home| !crate::tabs::is_blank_address(home))
-                        .map(str::to_owned);
-                    let mut choosing = (*t).clone();
-                    choosing.reopen_at_pinned_url = src.reopen_at_pinned_url;
-                    let relocate = target.as_deref().is_some_and(|target| {
-                        !t.page.has_page()
-                            && !super::pin_homes::same_address(&t.url, target)
-                            && !super::pin_homes::keeps_last_page(&self.s.settings, &choosing)
-                    });
-                    let home = target.unwrap_or_default();
+                    let moves_to = self.page_at_new_home(&t, src, tile, pinned_url.as_deref());
+                    let relocate = moves_to.is_some();
                     let place = self.s.page_place_in(&t.profile_id, src);
                     let _ = self.edit_tab(&t.id, Topics::TABS, false, |e| {
                         e.set_page_place(place);
@@ -922,16 +906,8 @@ impl Tx<'_> {
                         e.reopen_at_pinned_url = src.reopen_at_pinned_url;
                         e.pinned_favicon = src.pinned_favicon.clone();
                         e.pinned_url = pinned_url;
-                        if relocate {
-                            e.url = home;
-                            e.title = src.title.clone();
-                            e.favicon = src.favicon.clone();
-                            if matches!(
-                                e.page.kind,
-                                PageKind::Idle | PageKind::Asleep | PageKind::Frozen { .. }
-                            ) {
-                                e.page.wake = None;
-                            }
+                        if let Some(home) = moves_to {
+                            super::pin_homes::open_at_home(e, home, src);
                         }
                     });
                     if relocate {

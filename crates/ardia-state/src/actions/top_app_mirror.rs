@@ -181,6 +181,7 @@ impl Tx<'_> {
         self.settle_page_owners(prev);
         let restored = self.restore_shared_top_apps(prev);
         self.settle_pin_homes(prev);
+        self.share_homes_with_little_windows(prev);
         let authored = self.s.clone();
         self.mirror_pins(prev, moved);
         self.mirror_top_apps(prev, &authored, &restored);

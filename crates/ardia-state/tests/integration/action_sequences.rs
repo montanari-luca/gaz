@@ -3080,3 +3080,19 @@ fn moving_a_reopened_tab_s_copy_behind_it_keeps_the_reopened_one_on_screen() {
     ])
     .unwrap();
 }
+
+#[test]
+fn a_new_address_for_a_pin_in_little_ardia_reaches_its_copies() {
+    keeps_the_state_consistent(&[
+        Op::DropPinnedRows(vec![0], None),
+        Op::Navigate(0),
+        Op::Peek(0),
+        Op::OpenWindow(2, false),
+        Op::Group(vec![63]),
+        Op::TearOff(vec![0]),
+        Op::MoveGroupToWindow(4, 10),
+        Op::OpenWindow(0, false),
+        Op::PinnedUrl(7, true),
+    ])
+    .unwrap();
+}
