@@ -193,6 +193,28 @@ export function settingsPage(page = "general", scroll = 0) {
   };
 }
 
+const splitClick = (label, after, before = after) => ({
+  type: "rpc",
+  method: "input",
+  params: { actions: [{ type: "click", ...after }] },
+  beforeParams: { actions: [{ type: "click", ...before }] },
+  label,
+});
+const splitText = (label, text) => ({ type: "rpc", method: "input", params: { actions: [{ type: "text", text }] }, label });
+const splitDrag = (label, after, before, { moves = 24, ms = 25 } = {}) => {
+  const at = (path, type, t) => ({ actions: [{ type, ...alongPath(path, t) }] });
+  return [
+    { type: "rpc", method: "input", params: at(after, "move", 0), beforeParams: at(before, "move", 0), label: `${label}-over` },
+    { type: "rpc", method: "input", params: at(after, "down", 0), beforeParams: at(before, "down", 0), label: `${label}-press` },
+    ...Array.from({ length: moves }, (_, n) => [
+      { type: "wait", ms, label: `${label}-hold-${n}` },
+      { type: "rpc", method: "input", params: at(after, "drag", (n + 1) / moves), beforeParams: at(before, "drag", (n + 1) / moves), label: `${label}-move-${n}` },
+    ]).flat(),
+    { type: "wait", ms: 500, label: `${label}-rest`, capture: "dragging" },
+    { type: "rpc", method: "input", params: at(after, "up", 1), beforeParams: at(before, "up", 1), label: `${label}-release` },
+  ];
+};
+
 export const SCENARIOS = Object.freeze({
   "settings-page": settingsPage(),
   "sidebar-grain": {
@@ -672,6 +694,42 @@ export const SCENARIOS = Object.freeze({
       { label: "single", atSec: 0.2 },
       { label: "split", atSec: 0.75 },
       { label: "resized", atSec: 1.2 },
+    ],
+  },
+  "split-panels": {
+    name: "split-panels",
+    description: "Open a note and an empty pane beside a page from the + menu, write in the note, then drag the last pane to the front by its header",
+    route: "ardia://newtab",
+    fps: DEFAULT_FPS,
+    window: "main",
+    seed: {
+      sidebarOpen: true,
+      settings: { tabLayout: "sidebar", addressBar: "toolbar" },
+      env: {},
+    },
+    actions: [
+      { type: "rpc", method: "new_tab", params: { url: "ardia://history" }, label: "open-page" },
+      { type: "wait", ms: 900, label: "settle-page" },
+      splitClick("open-menu", { x: 1249, y: 30 }),
+      { type: "wait", ms: 600, label: "settle-menu" },
+      splitClick("add-note", { x: 1071, y: 175 }),
+      { type: "wait", ms: 3000, label: "settle-note" },
+      splitText("write-title", "Weekend plan"),
+      { type: "rpc", method: "input", params: { actions: [{ type: "key", key: "enter" }] }, label: "leave-title" },
+      { type: "wait", ms: 300, label: "settle-title" },
+      splitText("write-body", "Book the train, then **call Ana** about dinner."),
+      { type: "wait", ms: 900, label: "settle-body", capture: "note" },
+      splitClick("open-menu-again", { x: 1216, y: 30 }, { x: 1249, y: 30 }),
+      { type: "wait", ms: 600, label: "settle-menu-again" },
+      splitClick("add-empty-pane", { x: 1038, y: 76 }, { x: 1071, y: 76 }),
+      { type: "wait", ms: 1800, label: "settle-empty-pane", capture: "new-tab" },
+      ...splitDrag("move-pane", [{ x: 1120, y: 30 }, { x: 640, y: 260 }, { x: 230, y: 420 }], [{ x: 1214, y: 30 }, { x: 640, y: 260 }, { x: 230, y: 420 }]),
+      { type: "wait", ms: 1200, label: "settle-moved", capture: "moved" },
+    ],
+    keyframes: [
+      { label: "page", atSec: 0.6 },
+      { label: "note", atSec: 6 },
+      { label: "panes", atSec: 8.8 },
     ],
   },
   "profile-switch": {
