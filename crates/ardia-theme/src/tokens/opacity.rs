@@ -6,6 +6,7 @@ pub const TINT_WASH: f32 = 0.16;
 pub const TINT_BLEND: f32 = 0.22;
 pub const MARKER: f32 = 0.25;
 pub const TINT_HOVER: f32 = 0.3;
+pub const UNFOCUSED_PANE: f32 = 0.36;
 pub const DIMMED: f32 = 0.4;
 pub const RING: f32 = 0.45;
 pub const HALF: f32 = 0.5;
@@ -28,12 +29,13 @@ pub const fn shadow(dark: bool) -> f32 {
     if dark { 0.35 } else { 0.12 }
 }
 
-pub const SCALE: [f32; 11] = [
+pub const SCALE: [f32; 12] = [
     WASH,
     TINT_WASH,
     TINT_BLEND,
     MARKER,
     TINT_HOVER,
+    UNFOCUSED_PANE,
     DIMMED,
     RING,
     HALF,

@@ -54,6 +54,15 @@ impl BrowserWindowView {
     ) -> PanelColumn {
         let button_in_sidebar =
             *popover == Popover::SiteControls && c.layout.sidebar_shows_address();
+        if anchor.is_none() && button_in_sidebar && c.layout.address_elsewhere() {
+            let headers = c.layout.toolbar;
+            return PanelColumn::whole(Rect::new(
+                page.x,
+                page.y - headers,
+                page.w,
+                page.h + headers,
+            ));
+        }
         if anchor.is_some() || button_in_sidebar {
             return PanelColumn::whole(page);
         }

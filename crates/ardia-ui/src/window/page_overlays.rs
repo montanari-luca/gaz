@@ -249,7 +249,8 @@ pub const LOADING_GLOW_HEIGHT: f32 = 48.0;
 pub const LOADING_GLOW_EDGE_SHARE: f32 = 0.4;
 
 pub fn loading_glow_room(layout: &ChromeLayout, toolbar_collapsed: bool) -> bool {
-    let field_in_toolbar = layout.toolbar_row > 0.0 && !toolbar_collapsed;
+    let field_in_toolbar =
+        layout.toolbar_row > 0.0 && !layout.address_elsewhere() && !toolbar_collapsed;
     let field_in_sidebar = layout.sidebar_field && layout.sidebar.is_some();
     !field_in_toolbar && !field_in_sidebar
 }
@@ -2798,6 +2799,7 @@ mod tests {
             titled_by_desktop: false,
             page_full_screen: false,
             has_sidebar: true,
+            in_split: false,
             address: crate::window::layout::AddressChrome::Bare,
             window_radius: crate::window::layout::WINDOW_CORNER_RADIUS,
             window_edge_radius: crate::window::layout::WINDOW_CORNER_RADIUS,

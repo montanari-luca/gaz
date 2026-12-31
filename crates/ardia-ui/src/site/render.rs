@@ -28,7 +28,9 @@ use crate::popovers::add_pane::{self, ADD_PANE_POPOVER};
 pub const HIDDEN_ELEMENTS_POPOVER: &str = "hiddenElements";
 
 pub fn page_anchor(c: &Chrome, page: Rect, sidebar_toggle: bool) -> PageAnchor {
-    let has_toolbar = c.layout.toolbar > 0.0 && !c.layout.sidebar_shows_address();
+    let has_toolbar = c.layout.toolbar > 0.0
+        && !c.layout.sidebar_shows_address()
+        && !c.layout.address_elsewhere();
     let row = ardia_theme::layout::toolbar::row(c.state.settings.compact_toolbar);
     let in_lower_row = page.y > c.layout.page().y + 0.5;
     PageAnchor {

@@ -138,6 +138,7 @@ icons! {
     ScreenShare => "rectangle.inset.filled", "<rect x=\"1.75\" y=\"3\" width=\"12.5\" height=\"10\" rx=\"1.75\"/><rect x=\"4.25\" y=\"5.5\" width=\"7.5\" height=\"5\" rx=\"0.75\" fill=\"#000\"/>";
     ScreenSharePerson => "rectangle.inset.filled.and.person.filled", "<path d=\"M8.4 11.25H2.75a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 1.5-1.5h8.5a1.5 1.5 0 0 1 1.5 1.5v.75\" stroke-width=\"1.25\"/><rect x=\"3.25\" y=\"4.25\" width=\"6\" height=\"4.5\" rx=\"0.6\" fill=\"#000\" stroke=\"none\"/><circle cx=\"12.5\" cy=\"7.75\" r=\"1.7\" fill=\"#000\" stroke=\"none\"/><path d=\"M9.6 13.75c0-1.95 1.3-3.25 2.9-3.25s2.9 1.3 2.9 3.25Z\" fill=\"#000\" stroke=\"none\"/>";
     Expand => "arrow.up.left.and.arrow.down.right", "<path d=\"M2.75 7V2.75H7M2.75 2.75l4.5 4.5M13.25 9v4.25H9M13.25 13.25l-4.5-4.5\"/>";
+    Grip => "ardia.grip", "<circle cx=\"5.35\" cy=\"5.35\" r=\"1.35\" fill=\"#000\" stroke=\"none\"/><circle cx=\"10.65\" cy=\"5.35\" r=\"1.35\" fill=\"#000\" stroke=\"none\"/><circle cx=\"5.35\" cy=\"10.65\" r=\"1.35\" fill=\"#000\" stroke=\"none\"/><circle cx=\"10.65\" cy=\"10.65\" r=\"1.35\" fill=\"#000\" stroke=\"none\"/>";
     SplitVertical => "rectangle.split.1x2", "<rect x=\"1.75\" y=\"2.75\" width=\"12.5\" height=\"10.5\" rx=\"2\"/><path d=\"M1.75 8h12.5\"/>";
     SwapVertical => "arrow.up.arrow.down", "<path d=\"M5 13V3M2.75 5.25 5 3l2.25 2.25M11 3v10M8.75 10.75 11 13l2.25-2.25\"/>";
     SwapHorizontal => "arrow.left.arrow.right", "<path d=\"M3 5h10M10.75 2.75 13 5l-2.25 2.25M13 11H3M5.25 8.75 3 11l2.25 2.25\"/>";

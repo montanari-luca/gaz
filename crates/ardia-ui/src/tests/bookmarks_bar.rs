@@ -1017,9 +1017,7 @@ fn card_pane(
 }
 
 #[gpui::test]
-fn minimalism_split_panes_hang_the_dialog_from_their_own_top_with_no_toolbar(
-    cx: &mut TestAppContext,
-) {
+fn minimalism_split_panes_hang_the_dialog_from_their_own_header(cx: &mut TestAppContext) {
     use crate::bookmarks_bar::dialog::{BELOW_TOOLBAR, RIGHT_INSET};
     use crate::scale::points;
     let _clock = SteppedClock::start();
@@ -1035,13 +1033,15 @@ fn minimalism_split_panes_hang_the_dialog_from_their_own_top_with_no_toolbar(
     );
     let (bottom_tab, dialog) = &placed[1];
     let (layout, rect) = card_pane(&browser, cx, bottom_tab);
-    assert_eq!(layout.toolbar, 0.0, "minimalism leaves no toolbar row");
+    let header = ardia_theme::layout::toolbar::row(false).height;
+    assert_eq!(layout.toolbar, header, "each pane has a header");
     assert!(rect.y > 0.5, "the second pane sits below the first");
-    let want_top = layout.card.y + rect.y - BELOW_TOOLBAR;
+    let lowest = layout.height - points(dialog.size.height) - 8.0;
+    let want_top = (layout.card.y + layout.toolbar + rect.y + header - BELOW_TOOLBAR).min(lowest);
     let want_right = layout.card.x + rect.right() - RIGHT_INSET;
     assert!(
         (points(dialog.top()) - want_top).abs() < 1.0,
-        "minimalism, bottom pane: the dialog at {dialog:?} is not at the pane's top {want_top}"
+        "minimalism, bottom pane: the dialog at {dialog:?} does not hang from the pane's header {want_top}"
     );
     assert!(
         (points(dialog.right()) - want_right).abs() < 1.0,

@@ -258,11 +258,11 @@ fn with_the_sidebar_hidden_the_find_bar_clears_the_window_buttons_corner_plate(
             let scene = Scene::open(cx, panes, "sidebar", true);
             let case = format!("{desktop}, {panes:?}");
             let plate = scene.plate(cx);
-            let on_plate = platform == Platform::Windows;
+            let on_plate = platform == Platform::Windows && panes == Panes::One;
             assert_eq!(
                 plate.is_some(),
                 on_plate,
-                "{case}: only Windows sits its window buttons on a plate over the page"
+                "{case}: only Windows sits its window buttons on a plate, and only over a single page"
             );
             let cleared: Vec<bool> = scene
                 .bars(cx)
@@ -491,6 +491,7 @@ fn bare_layout_on(width: f32, trailing: bool) -> crate::window::layout::ChromeLa
         titled_by_desktop: false,
         page_full_screen: false,
         has_sidebar: true,
+        in_split: false,
         address: crate::window::layout::AddressChrome::Field,
         window_radius: crate::window::layout::WINDOW_CORNER_RADIUS,
         window_edge_radius: crate::window::layout::WINDOW_CORNER_RADIUS,

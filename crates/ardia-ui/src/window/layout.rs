@@ -63,6 +63,7 @@ pub struct LayoutInput {
     pub titled_by_desktop: bool,
     pub page_full_screen: bool,
     pub has_sidebar: bool,
+    pub in_split: bool,
     pub address: AddressChrome,
     pub window_radius: f32,
     pub window_edge_radius: f32,
@@ -726,6 +727,7 @@ mod fixtures {
                 titled_by_desktop: false,
                 page_full_screen: false,
                 has_sidebar: true,
+                in_split: false,
                 address: AddressChrome::Field,
                 window_radius: WINDOW_CORNER_RADIUS,
                 window_edge_radius: WINDOW_CORNER_RADIUS,
@@ -1096,7 +1098,7 @@ mod tests {
     }
 
     #[test]
-    fn every_tab_window_that_hides_its_toolbar_draws_no_toolbar_in_any_layout() {
+    fn a_window_that_hides_its_toolbar_draws_one_only_over_split_panes_in_any_layout() {
         use EffectiveLayout::{ArcSidebar, Sidebar, TopStrip};
         for layout in [Sidebar, ArcSidebar, TopStrip] {
             for address in [
@@ -1104,7 +1106,9 @@ mod tests {
                 AddressChrome::FieldHidden,
                 AddressChrome::Bare,
             ] {
-                for has_sidebar in [false, true] {
+                for (has_sidebar, in_split) in
+                    [(false, false), (false, true), (true, false), (true, true)]
+                {
                     for (dock, full_screen, compact, inset) in settings_grid() {
                         for trailing in [false, true] {
                             let laid = chrome_layout(LayoutInput {
@@ -1113,16 +1117,22 @@ mod tests {
                                 compact,
                                 trailing,
                                 has_sidebar,
+                                in_split,
                                 address,
                                 ..input(layout, inset)
                             });
                             let case = format!(
-                                "{layout:?} {address:?} tabs={has_sidebar} dock={dock} full={full_screen} trailing={trailing}"
+                                "{layout:?} {address:?} tabs={has_sidebar} split={in_split} dock={dock} full={full_screen} trailing={trailing}"
                             );
                             let arc_field_away = layout == ArcSidebar && !has_sidebar;
-                            let wants_toolbarless = has_sidebar
+                            let address_away = has_sidebar
                                 && (address == AddressChrome::Bare || layout == ArcSidebar);
-                            assert_eq!(laid.toolbarless(), wants_toolbarless, "{case}");
+                            assert_eq!(laid.toolbarless(), address_away && !in_split, "{case}");
+                            assert_eq!(
+                                laid.address_elsewhere(),
+                                address_away && in_split,
+                                "{case}"
+                            );
                             assert_eq!(laid.toolbarless(), laid.toolbar == 0.0, "{case}");
                             assert_eq!(laid.toolbar, laid.toolbar_row, "{case}");
                             if arc_field_away {

@@ -31,7 +31,7 @@ mod motion;
 #[cfg(test)]
 pub(crate) use motion::moving as split_moving;
 pub use motion::{DROP_PREVIEW_FADE, LandingPresence};
-pub(crate) use motion::{animates, note_whole, settle};
+pub(crate) use motion::{note_whole, settle};
 
 pub const MIN_PANE: f64 = 0.12;
 pub const MIN_PANE_POINTS: f32 = 220.0;
@@ -1495,7 +1495,6 @@ pub fn split_view(
     radius: f32,
     panes: Vec<(TabId, Rect, AnyElement)>,
     dividers: Vec<Divider>,
-    hovered: Option<&TabId>,
 ) -> AnyElement {
     let p = c.p;
     let frame = PaneFrame::new(c.layout);
@@ -1545,8 +1544,8 @@ pub fn split_view(
                 .into_iter()
                 .map(|divider| divider_handle(c, split, divider, page, p.mark)),
         )
-        .children(crate::content::pane_handle::pane_handles(
-            c, &rects, page, hovered,
+        .children(crate::content::pane_handle::narrow_pane_handles(
+            c, &rects, page,
         ))
         .child(motion::frames(&split.window_id))
         .child(page_drop_targets(c, rects.clone()))

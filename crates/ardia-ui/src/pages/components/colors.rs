@@ -385,7 +385,7 @@ mod tests {
                     assert!(roles.insert(name));
                 }
             }
-            assert_eq!(roles.len(), 86);
+            assert_eq!(roles.len(), 89);
             assert!(values.len() < roles.len());
         }
     }

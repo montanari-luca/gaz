@@ -48,7 +48,7 @@ thread_local! {
     static FOLLOWING: RefCell<Option<(SplitId, Vec<f64>)>> = const { RefCell::new(None) };
 }
 
-pub(crate) fn animates() -> bool {
+fn animates() -> bool {
     !motion_clock::still()
 }
 

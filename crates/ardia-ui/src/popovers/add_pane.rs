@@ -75,6 +75,7 @@ fn corner(c: &Chrome) -> f32 {
 
 pub fn in_toolbar(c: &Chrome) -> bool {
     offered(c)
+        && !in_footer(c)
         && c.layout.card.w - corner(c) >= NARROWEST_BAR
         && c.active.is_some_and(|tab| has_room(c, &tab.id))
 }
@@ -214,6 +215,24 @@ pub fn toolbar_button(c: &Chrome) -> Option<AnyElement> {
             ))
             .into_any_element(),
     )
+}
+
+pub fn pane_button(
+    c: &Chrome,
+    row: &toolbar::ToolbarRow,
+    ink: &crate::content::toolbar::ToolbarInk,
+) -> Option<AnyElement> {
+    let owner = &c.active.filter(|_| in_toolbar(c))?.id;
+    Some(button(
+        c,
+        owner,
+        ButtonLook {
+            side: row.button,
+            corner: row.button_radius,
+            ink: ink.icon,
+            fills: (ink.hover, ink.pressed),
+        },
+    ))
 }
 
 pub fn footer_button(c: &Chrome) -> Option<AnyElement> {

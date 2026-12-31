@@ -215,7 +215,6 @@ pub struct BrowserWindowView {
     pub(crate) removed: bool,
     frame_removed_in_full_screen: bool,
     sidebar_field: bool,
-    pane_hover: Option<TabId>,
     sidebar_state: Option<(Arc<BrowserState>, Rc<Sections>)>,
     applied_revision: u64,
     gpui_window: gpui::WindowId,
@@ -652,7 +651,6 @@ impl BrowserWindowView {
             removed: false,
             frame_removed_in_full_screen: false,
             sidebar_field: false,
-            pane_hover: None,
             sidebar_state: None,
             applied_revision,
             gpui_window: window.window_handle().window_id(),
@@ -1796,12 +1794,6 @@ impl BrowserWindowView {
             Msg::Rename(target) => self.start_rename(target, window, cx),
             Msg::EdgeHover(hovered) => self.sidebar_edge_strip(hovered, window, cx),
             Msg::EdgeLeftOuterEdge => self.sidebar_edge_left_outer_edge(window, cx),
-            Msg::PaneHover(pane) => {
-                if self.pane_hover != pane {
-                    self.pane_hover = pane;
-                    cx.notify();
-                }
-            }
             Msg::PeekHover(hovered) => self.sidebar_peek_hover(hovered, window, cx),
             Msg::PeekPressAway(press) => self.sidebar_peek_press_away(press, window),
             Msg::PeekPressAwayEnded(release) => {
@@ -4359,6 +4351,10 @@ impl BrowserWindowView {
                 } else {
                     self.has_sidebar()
                 },
+                in_split: self
+                    .state
+                    .active_tab(id)
+                    .is_some_and(|tab| self.state.split_of(tab.id.as_str()).is_some()),
                 address: crate::window::layout::AddressChrome::of(
                     self.state.minimalism_in(id),
                     ardia_theme::theme_look::hides("addressField")
@@ -4797,6 +4793,7 @@ impl BrowserWindowView {
                 .filter(|view| self.may_attach(*view, &tab, cx));
             let page_bg = crate::window::ntp_reveal::page_attach_background(
                 tab.live.loading || self.ntp_reveal.is_holding(&tab.id),
+                self.state.split_of(tab.id.as_str()).is_some(),
                 &self.look,
             );
             let page = self
@@ -5176,15 +5173,7 @@ impl BrowserWindowView {
                         Some((id, rect, slot(tab, rect, viewport)))
                     })
                     .collect();
-                split_view(
-                    chrome,
-                    split,
-                    page,
-                    radius,
-                    panes,
-                    held.dividers,
-                    self.pane_hover.as_ref(),
-                )
+                split_view(chrome, split, page, radius, panes, held.dividers)
             }
             None => div()
                 .id("page")
@@ -5694,14 +5683,6 @@ impl BrowserWindowView {
         } else {
             None
         };
-        if !crate::content::pane_handle::watches(
-            &state,
-            self.window_id.as_str(),
-            layout.toolbarless(),
-            page_full,
-        ) {
-            self.pane_hover = None;
-        }
         let popover = browser.chrome.popover.clone();
         self.follow_authenticator(popover.as_ref(), window, cx);
         let command_bar_open = self.panel.is_open() && !self.panel.is_hero();
@@ -5752,7 +5733,8 @@ impl BrowserWindowView {
             || matches!(popover, Some(Popover::Downloads));
         let sidebar_address_visible =
             layout.sidebar_shows_address() && (layout.sidebar.is_some() || layout.peek.is_some());
-        let toolbar_address_visible = !layout.sidebar_shows_address() && layout.toolbar > 0.0;
+        let toolbar_address_visible =
+            !layout.sidebar_shows_address() && !layout.address_elsewhere() && layout.toolbar > 0.0;
         let shown_tabs = self.shown_split_panes();
         let shown_toolbar_tab =
             |tab: &TabId| active.as_ref().is_some_and(|a| &a.id == tab) || shown_tabs.contains(tab);

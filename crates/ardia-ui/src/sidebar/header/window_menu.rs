@@ -51,9 +51,8 @@ pub fn measure_toolbar_right(right: ToolbarRight) -> impl gpui::IntoElement {
     .inset_0()
 }
 
-pub fn toolbar(upper: bool, right: Option<ToolbarRight>) -> gpui::Div {
-    use gpui::{InteractiveElement, MouseButton, div};
-    let bar = super::window_drag(div());
+pub fn toolbar(bar: gpui::Div, upper: bool, right: Option<ToolbarRight>) -> gpui::Div {
+    use gpui::{InteractiveElement, MouseButton};
     if !upper {
         return bar;
     }

@@ -51,10 +51,9 @@ pub use incognito::{
 pub(crate) use little_extensions::LittleExtensions;
 pub use new_tab::NewTabTrail;
 use new_tab::{new_tab_trail, update_room};
-use pane::pane_buttons;
 pub use pane::{
     PaneBadges, PaneControlLook, PaneOverflow, empty_pane_height, has_lower_row, lower_pane_bar,
-    pane_controls, toolbar_width,
+    pane_close, pane_grip, toolbar_width,
 };
 
 pub const FIELD_TEXT_LEFT: f32 = space::M;
@@ -217,25 +216,6 @@ pub fn trailing_layout(row: &toolbar::ToolbarRow, items: usize, card_radius: f32
         field_right,
         items_right,
         items_width: width,
-    }
-}
-
-pub const SPLIT_GLYPH_BOX: f32 = 15.0;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SplitTrailing {
-    pub buttons_right: f32,
-    pub field_right: f32,
-}
-
-pub fn split_trailing(row: &toolbar::ToolbarRow) -> SplitTrailing {
-    let icon_inset = (row.extension_button - toolbar::EXTENSION_ICON) / 2.0;
-    let ink_gap = row.item_gap + 2.0 * icon_inset;
-    let split_inset = (row.button - SPLIT_GLYPH_BOX) / 2.0;
-    let buttons_right = ink_gap - split_inset;
-    SplitTrailing {
-        buttons_right,
-        field_right: buttons_right + 2.0 * row.button - split_inset + ink_gap,
     }
 }
 
@@ -1471,10 +1451,19 @@ impl gpui::RenderOnce for Band {
     }
 }
 
+fn header_opacity(focused: bool, high_contrast: bool) -> f32 {
+    use crate::primitives::tokens::opacity;
+    match (focused, high_contrast) {
+        (true, _) => 1.0,
+        (false, true) => opacity::MUTED,
+        (false, false) => opacity::UNFOCUSED_PANE,
+    }
+}
+
 #[derive(IntoElement)]
 struct Dimmed {
     key: SharedString,
-    focused: bool,
+    opacity: f32,
     body: AnyElement,
 }
 
@@ -1482,11 +1471,7 @@ impl gpui::RenderOnce for Dimmed {
     fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
         let now = motion_clock::now();
         let reduce = cx.reduce_motion();
-        let target = if self.focused {
-            1.0
-        } else {
-            crate::primitives::tokens::opacity::HALF
-        };
+        let target = self.opacity;
         let state = window.use_keyed_state(self.key, cx, |_, _| {
             (target, target, None::<std::time::Instant>)
         });
@@ -1586,7 +1571,9 @@ fn stock_pane_bar(
     };
     let upper = pane.row != PaneRow::Lower;
     let leading = upper && pane.left <= 0.5;
-    let mut sidebar_toggle = pane.row == PaneRow::Leading && c.state.settings.show_sidebar_button;
+    let mut sidebar_toggle = pane.row == PaneRow::Leading
+        && c.state.settings.show_sidebar_button
+        && !c.layout.address_elsewhere();
     let actions = feed.actions_of(&c.window.profile_id);
     let casting = !pane.in_split && tab.is_some_and(|tab| feed.casting.contains(&tab.id));
     let shown_actions = if pane.in_split { 0 } else { actions.len() };
@@ -1626,25 +1613,31 @@ fn stock_pane_bar(
         plan
     });
     let window_id = c.window.id.as_str();
-    let mut split_room = split_trailing(row);
     let mut folded = plan.navigation_left.is_some();
-    sidebar_toggle &= plan.navigation_left != Some(0.0);
+    sidebar_toggle &= pane.in_split || plan.navigation_left != Some(0.0);
     let mut show_field = true;
-    if pane.in_split {
+    let split = pane.in_split.then(|| {
         let minimum = badges.field_min(row);
         let leading = leading_width(c, tab);
-        folded =
-            width < plan.field_left + leading + minimum + row.field_button + split_room.field_right;
-        if folded {
-            split_room.buttons_right = split_room
-                .buttons_right
-                .min((width - row.button).max(0.0) / 2.0);
-            split_room.field_right = row.button + split_room.buttons_right;
-            let toggle_end = (toolbar::ICON_CENTERS[0] + row.button / 2.0 - drift).max(0.0);
-            sidebar_toggle &= width >= toggle_end + leading + minimum + split_room.field_right;
-            plan.field_left = if sidebar_toggle { toggle_end } else { 0.0 };
-        }
-        plan.field_width = (width - plan.field_left - split_room.field_right).max(0.0);
+        let split = pane::split_row(
+            row,
+            pane::SplitRoom {
+                width,
+                toggle: sidebar_toggle,
+                drift,
+                add: upper
+                    && crate::popovers::add_pane::toolbar_room(c, pane.left + pane.width) > 0.0,
+                navigates: true,
+                leading,
+                minimum,
+                badges: badges.width(),
+            },
+        );
+        folded = split.folded;
+        plan.navigation_left = None;
+        sidebar_toggle = split.toggle;
+        plan.field_left = split.field_left;
+        plan.field_width = (width - split.field_left - split.field_right).max(0.0);
         plan.reserve_leading(leading, minimum);
         show_field = plan.field_width >= minimum;
         if !show_field {
@@ -1652,15 +1645,17 @@ fn stock_pane_bar(
                 tab.is_none_or(|tab| &tab.id != id)
             });
         }
-    }
+        split
+    });
     let shift = if sidebar_toggle {
         drift.min(row.button_pitch())
     } else {
         0.0
     };
+    let grip_pitch = split.map_or(0.0, |_| row.button_pitch());
     let centers = row
         .icon_centers(sidebar_toggle)
-        .map(|center| center - shift);
+        .map(|center| center - shift + grip_pitch);
     let toggle_center = toolbar::ICON_CENTERS[0] - drift;
     let extension_new_tab = c.shows_extension_new_tab_page(tab);
     let tabs_shown = c.layout.sidebar.is_some() || c.layout.strip.is_some();
@@ -1713,7 +1708,12 @@ fn stock_pane_bar(
         .bottom_0()
         .w(px(width));
     let mut overflow = PaneOverflow::default();
-    if let Some(shown) = tab.filter(|_| show_field && !is_new_tab_page(tab)) {
+    let quiet = pane.in_split && c.layout.address_elsewhere();
+    if let Some(shown) = tab.filter(|_| quiet && show_field && !is_new_tab_page(tab)) {
+        let (name, name_overflow) = pane::site_name(&bar, shown, &plan, edge.incognito);
+        controls = controls.child(name);
+        overflow = name_overflow;
+    } else if let Some(shown) = tab.filter(|_| show_field && !is_new_tab_page(tab)) {
         let (field, field_overflow) = address(
             &bar,
             shown,
@@ -1847,7 +1847,7 @@ fn stock_pane_bar(
     if let Some(shown) = tab.filter(|_| plan.trailing.items_width > 0.) {
         controls = controls.child(trailing(&bar, shown, actions, plan.items, plan.trailing));
     }
-    if let Some(shown) = tab.filter(|_| pane.in_split && width > 0.0) {
+    if let Some((shown, split)) = tab.zip(split).filter(|_| width > 0.0) {
         if folded {
             overflow.tools |=
                 !show_field && super::developer_bar::developer_mode_shown(c.state, &shown.url);
@@ -1858,18 +1858,16 @@ fn stock_pane_bar(
             };
             overflow.folded = Some(capture);
         }
-        controls = controls.child(pane_buttons(
-            &bar,
-            shown,
-            split_room.buttons_right,
-            width,
-            overflow,
-            if show_field {
-                PaneBadges::default()
-            } else {
-                badges
-            },
-        ));
+        let badges = if show_field {
+            PaneBadges::default()
+        } else {
+            badges
+        };
+        controls = controls
+            .child(pane::header_grip(
+                &bar, shown, &split, width, overflow, badges,
+            ))
+            .children(pane::header_ends(&bar, shown, &split));
     }
     if edge.moving {
         controls = controls.child(crate::sidebar::tab_row::frame_pump());
@@ -1887,7 +1885,12 @@ fn stock_pane_bar(
                 .child(button),
         );
     }
-    window_menu::toolbar(upper, right)
+    let lights_end = c.layout.card.x + pane.left + inset;
+    let surface = match tab.filter(|_| pane.in_split) {
+        Some(shown) => pane::drags_pane(div(), c, shown, bar.ink, lights_end),
+        None => crate::sidebar::header::window_drag(div()),
+    };
+    window_menu::toolbar(surface, upper, right)
         .id(SharedString::from(format!("toolbar:{key}")))
         .debug_selector(|| "toolbar".into())
         .on_scroll(crate::window::page_overlays::tab_swipe_handler(
@@ -1908,7 +1911,7 @@ fn stock_pane_bar(
         })
         .child(Dimmed {
             key: SharedString::from(format!("toolbar-dim:{key}")),
-            focused: pane.focused,
+            opacity: header_opacity(pane.focused, c.look.theme.high_contrast_text),
             body: controls.into_any_element(),
         })
         .when(tab.is_some_and(|t| !t.url.is_empty()), |this| {
@@ -1974,7 +1977,10 @@ pub(super) fn lower_pane(
 }
 
 fn with_add_button(c: &Chrome, bars: AnyElement) -> AnyElement {
-    let Some(add) = crate::popovers::add_pane::toolbar_button(c) else {
+    let split = c
+        .active
+        .is_some_and(|tab| c.state.split_of(tab.id.as_str()).is_some());
+    let Some(add) = crate::popovers::add_pane::toolbar_button(c).filter(|_| !split) else {
         return bars;
     };
     div()
@@ -2118,21 +2124,6 @@ mod tests {
             actions,
             NewTabTrail::default(),
         )
-    }
-
-    #[test]
-    fn split_pane_buttons_sit_where_the_old_trailing_math_puts_them() {
-        let row = toolbar::row(false);
-        let split = split_trailing(row);
-        let icon_inset = (row.extension_button - toolbar::EXTENSION_ICON) / 2.0;
-        let ink_gap = row.item_gap + 2.0 * icon_inset;
-        let split_inset = (row.button - SPLIT_GLYPH_BOX) / 2.0;
-        assert!((split.buttons_right - (ink_gap - split_inset)).abs() < 1e-4);
-        assert!(
-            (split.field_right - (split.buttons_right + 2.0 * row.button - split_inset + ink_gap))
-                .abs()
-                < 1e-4
-        );
     }
 
     #[test]
