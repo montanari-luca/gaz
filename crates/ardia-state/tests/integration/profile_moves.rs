@@ -1,8 +1,12 @@
 use crate::common;
 use crate::common::{World, check_invariants};
-use ardia_state::actions::{Action, GroupPlace};
+use ardia_state::actions::{Action, GroupPlace, PageUpdate};
 use ardia_state::groups;
-use ardia_state::model::Orientation;
+use ardia_state::model::{Orientation, TabPin};
+use ardia_state::saved_layout::SavedLayout;
+use ardia_state::tabs::Tab;
+use ardia_state::windows::WindowKind;
+use ardia_state::{GroupId, TabId};
 
 #[test]
 fn a_tab_moved_to_another_profile_keeps_its_page_and_lands_in_that_profile() {
@@ -703,4 +707,104 @@ fn moving_a_windows_last_shared_top_app_to_another_profile_keeps_it_in_the_other
         check_invariants(&w.state);
     }
     assert!(lost.is_empty(), "{lost:#?}");
+}
+
+fn folder_elsewhere_with_the_key_of_a_pin_here() -> (World, ardia_state::WindowId, TabId, GroupId) {
+    let mut w = World::new();
+    let home = w.default_profile();
+    let first = w.open();
+    let mail = w.order(&first)[0].clone();
+    w.act(Action::Navigate {
+        tab: mail.clone(),
+        input: "https://mail.example/".into(),
+    });
+    w.set_pin(&mail, Some(TabPin::Row));
+    let layout = SavedLayout::of(&w.state, &first, None).expect("a layout");
+    let news = w.open_tab(&first, "https://news.example/");
+    let folder = w
+        .act(Action::GroupTabs {
+            tabs: vec![mail.clone(), news],
+            name: "Reading".into(),
+            pinned: true,
+        })
+        .group
+        .expect("a folder");
+    let work = w.create_profile("Work");
+    let folder = w
+        .act(Action::MoveGroupToProfile {
+            group: folder,
+            profile: work,
+            background: false,
+            place: None,
+        })
+        .group
+        .expect("the folder in Work");
+    w.act(Action::UpdatePage {
+        tab: mail.clone(),
+        update: PageUpdate {
+            url: Some("https://mail.example/inbox/3".into()),
+            loading: Some(false),
+            ..PageUpdate::default()
+        },
+    });
+    let second = w
+        .act(Action::OpenWindow {
+            kind: WindowKind::Main,
+            profile: Some(home),
+            url: None,
+            frame: None,
+        })
+        .window
+        .expect("a window");
+    w.act(Action::RestoreLayout {
+        window: second.clone(),
+        layout: Box::new(layout),
+        close_others: false,
+    });
+    check_invariants(&w.state);
+    (w, second, mail, folder)
+}
+
+#[test]
+fn a_folder_moved_to_a_profile_with_a_pin_of_the_same_key_arrives_whole() {
+    for parked in [false, true] {
+        let (mut w, second, mail, folder) = folder_elsewhere_with_the_key_of_a_pin_here();
+        let home = w.default_profile();
+        let key = w.state.tabs[&mail].pin_key().to_owned();
+        let same_key = |t: &&std::sync::Arc<Tab>| t.profile_id == home && t.pin_key() == key;
+        assert!(w.state.tabs.values().any(|t| same_key(&t)));
+        if parked {
+            w.act(Action::CloseWindow { window: second });
+            let pins = &w.state.persisted.parked_pins[&home].tabs;
+            assert!(pins.iter().any(|p| p.id == key));
+        }
+        let moved = w
+            .act(Action::MoveGroupToProfile {
+                group: folder,
+                profile: home.clone(),
+                background: false,
+                place: None,
+            })
+            .group
+            .expect("the folder back home");
+        check_invariants(&w.state);
+        let members = &w.state.groups[&moved].tab_ids;
+        let urls: Vec<&str> = members
+            .iter()
+            .map(|t| w.state.tabs[t].url.as_str())
+            .collect();
+        assert_eq!(
+            urls,
+            ["https://mail.example/inbox/3", "https://news.example/"]
+        );
+        assert!(w.state.tabs[&mail].page.has_page());
+        let window = &w.state.tabs[&mail].window_id;
+        let listed = w.state.windows[window].tab_ids.iter();
+        let rows: Vec<&str> = listed
+            .map(|t| &w.state.tabs[t])
+            .filter(|t| t.profile_id == home && t.pin == Some(TabPin::Row))
+            .map(|t| t.pin_home())
+            .collect();
+        assert_eq!(rows, ["https://mail.example/"]);
+    }
 }

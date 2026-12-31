@@ -3096,3 +3096,32 @@ fn a_new_address_for_a_pin_in_little_ardia_reaches_its_copies() {
     ])
     .unwrap();
 }
+
+#[test]
+fn a_folder_with_a_split_moved_back_to_its_profile_keeps_every_tab() {
+    keeps_the_state_consistent(&[
+        Op::DropPinnedRows(vec![0], None),
+        Op::NewTab(0, false, None, false),
+        Op::NewTab(0, true, None, false),
+        Op::Duplicate(0),
+        Op::Group(vec![252, 107]),
+        Op::ForgetTabs(vec![21]),
+        Op::Split(vec![2, 235, 108], false),
+        Op::CloseWindow(0),
+        Op::OpenWindow(1, false),
+        Op::OpenWindow(0, false),
+        Op::CreateProfile,
+        Op::Unsplit(0),
+        Op::NewTab(83, false, None, false),
+        Op::Pin(230, 2),
+        Op::Duplicate(1),
+        Op::OpenWindow(0, false),
+        Op::RestoreLayout(83, 83, false),
+        Op::Pin(184, 2),
+        Op::DropIntoSplit(1, 79, 0),
+        Op::PutTabInPane(71, 0, 6),
+        Op::MoveGroupToProfile(8, 35, false),
+        Op::MoveGroupToProfile(0, 188, false),
+    ])
+    .unwrap();
+}

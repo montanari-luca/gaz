@@ -176,6 +176,7 @@ impl Tx<'_> {
         for id in &g.tab_ids {
             self.move_tab_into_profile(id, profile, None, &mut arrivals);
         }
+        self.leave_taken_keys(&g.tab_ids, profile);
         let arrived = |s: &BrowserState, id: &TabId| {
             s.tabs
                 .get(id)
@@ -270,6 +271,27 @@ impl Tx<'_> {
             self.switch_to(&last);
         }
         Ok(())
+    }
+
+    fn leave_taken_keys(&mut self, moved: &[TabId], profile: &ProfileId) {
+        let arrived: HashSet<&TabId> = moved.iter().collect();
+        let open = self.s.tabs.values();
+        let open = open.filter(|t| t.profile_id == *profile && !arrived.contains(&t.id));
+        let parked = self.s.persisted.parked_pins.get(profile);
+        let parked = parked.into_iter().flat_map(|pins| &pins.tabs);
+        let taken: HashSet<&str> = open
+            .map(|t| t.pin_key())
+            .chain(parked.map(|pin| pin.id.as_str()))
+            .collect();
+        let shares_its_key = |id: &&TabId| {
+            let tab = self.s.tabs.get(*id);
+            tab.is_some_and(|t| t.profile_id == *profile && taken.contains(t.pin_key()))
+        };
+        let shared: Vec<TabId> = moved.iter().filter(shares_its_key).cloned().collect();
+        for id in shared {
+            let key = self.ids.tab().to_string();
+            let _ = self.edit_tab(&id, Topics::TABS, false, |t| t.pin_key = Some(key));
+        }
     }
 
     fn place_group(&mut self, group: &GroupId, place: &GroupPlace) -> Result<(), ActionError> {
