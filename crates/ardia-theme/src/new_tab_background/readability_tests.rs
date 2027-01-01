@@ -3,8 +3,7 @@ use crate::{RgbaColor, Theme};
 
 const MOMENTS: [f64; 4] = [0.0, 24.0, 61.0, 333.0];
 const WINDOWS: [[f32; 2]; 3] = [[1280.0, 800.0], [620.0, 760.0], [2560.0, 1200.0]];
-const SIDEBAR: f32 = 240.0;
-const STRIP: f32 = 84.0;
+const TOOLBAR: f32 = 84.0;
 const COLUMNS: usize = 160;
 
 fn moments(background: &Background) -> &'static [f64] {
@@ -39,7 +38,11 @@ fn alpha_at(shade: &[RgbaColor], across: f32, down: f32) -> f32 {
     )
 }
 
-fn grounds_under_chrome(background: &Background, seconds: f64, window: [f32; 2]) -> Vec<RgbaColor> {
+fn grounds_under_the_toolbar(
+    background: &Background,
+    seconds: f64,
+    window: [f32; 2],
+) -> Vec<RgbaColor> {
     let aspect = window[0] / window[1];
     let raster = Raster {
         width: COLUMNS,
@@ -48,25 +51,15 @@ fn grounds_under_chrome(background: &Background, seconds: f64, window: [f32; 2])
     };
     let picture = colors(&background.render(raster, seconds));
     let tone = background.chrome;
-    let reach = Reach {
-        left: SIDEBAR,
-        top: STRIP,
-        right: 0.0,
-    };
-    let shade = colors(
-        &background
-            .veil(aspect, seconds)
-            .cover(tone)
-            .shade(reach, window),
-    );
+    let cover = background.veil(aspect, seconds).cover(tone);
+    let shade = colors(&cover.shade(TOOLBAR, window));
     picture
         .iter()
         .enumerate()
         .filter_map(|(at, color)| {
             let across = ((at % raster.width) as f32 + 0.5) / raster.width as f32;
             let down = ((at / raster.width) as f32 + 0.5) / raster.height as f32;
-            let covered = across * window[0] <= SIDEBAR || down * window[1] <= STRIP;
-            covered.then(|| {
+            (down * window[1] <= TOOLBAR).then(|| {
                 shade[0]
                     .with_alpha(alpha_at(&shade, across, down))
                     .over(*color)
@@ -76,7 +69,7 @@ fn grounds_under_chrome(background: &Background, seconds: f64, window: [f32; 2])
 }
 
 #[test]
-fn text_beside_the_page_stays_readable_over_every_background() {
+fn the_toolbar_stays_readable_over_every_background() {
     for background in &ALL {
         let dark = background.chrome.dark();
         let themes = [true, false].map(|dark| {
@@ -95,7 +88,7 @@ fn text_beside_the_page_stays_readable_over_every_background() {
             ];
             for seconds in moments(background) {
                 for window in WINDOWS {
-                    for ground in grounds_under_chrome(background, *seconds, window) {
+                    for ground in grounds_under_the_toolbar(background, *seconds, window) {
                         for (name, ink, least) in inks {
                             let contrast = ink.over(ground).contrast_ratio(ground);
                             assert!(
@@ -112,46 +105,20 @@ fn text_beside_the_page_stays_readable_over_every_background() {
 }
 
 #[test]
-fn the_picture_is_left_alone_away_from_the_sidebar_and_the_toolbar() {
+fn the_picture_is_left_alone_below_the_toolbar() {
     for background in &ALL {
-        let veil = background.veil(1.6, 24.0);
-        let cover = veil.cover(background.chrome);
-        let none = colors(&cover.shade(Reach::default(), [1280.0, 800.0]));
-        assert!(none.iter().all(|cell| cell.a == 0.0), "{}", background.id);
-        let beside = Reach {
-            left: SIDEBAR,
-            ..Reach::default()
-        };
-        let shade = colors(&cover.shade(beside, [1280.0, 800.0]));
-        let middle = shade
-            .as_chunks::<{ VEIL.0 }>()
-            .0
-            .iter()
-            .map(|row| row[VEIL.0 / 2].a);
-        assert!(middle.fold(0.0, f32::max) < 0.02, "{}", background.id);
-    }
-}
-
-#[test]
-fn the_shade_under_the_sidebar_stays_light_enough_to_see_the_picture() {
-    for background in &ALL {
-        let reach = Reach {
-            left: 1280.0,
-            ..Reach::default()
-        };
-        for seconds in moments(background) {
-            let veil = background.veil(1.6, *seconds);
-            let shade = colors(&veil.cover(background.chrome).shade(reach, [1280.0, 800.0]));
-            let beside: Vec<f32> = shade
+        let cover = background.veil(1.6, 24.0).cover(background.chrome);
+        let rows = |top: f32| -> Vec<f32> {
+            colors(&cover.shade(top, [1280.0, 800.0]))
                 .as_chunks::<{ VEIL.0 }>()
                 .0
                 .iter()
-                .flat_map(|row| &row[..12])
-                .map(|cell| cell.a)
-                .collect();
-            let mean = beside.iter().sum::<f32>() / beside.len() as f32;
-            assert!(mean <= 0.4, "{} at {seconds}s: {mean:.2}", background.id);
-        }
+                .map(|row| row.iter().map(|cell| cell.a).fold(0.0, f32::max))
+                .collect()
+        };
+        assert!(rows(0.0).iter().all(|row| *row == 0.0), "{}", background.id);
+        let below = &rows(TOOLBAR)[VEIL.1 / 2..];
+        assert!(below.iter().all(|row| *row < 0.02), "{}", background.id);
     }
 }
 

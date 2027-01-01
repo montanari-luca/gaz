@@ -23,7 +23,7 @@ pub use catalog::ALL;
 pub use raster::Raster;
 pub use star::{STAR, Star};
 pub use style::Style;
-pub use veil::{Cover, Reach, Tone, VEIL, Veil};
+pub use veil::{Cover, Tone, VEIL, Veil};
 
 use frame::Frame;
 

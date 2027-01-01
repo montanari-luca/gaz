@@ -9,7 +9,9 @@ const WEIGHTS: [f32; 3] = [0.2126, 0.7152, 0.0722];
 const BLUR: [f32; 5] = [0.06, 0.24, 0.4, 0.24, 0.06];
 const BLUR_ROUNDS: usize = 3;
 const SHADE_ROUNDS: usize = 2;
-const FEATHER: f32 = 260.0;
+const FEATHER: f32 = 220.0;
+const LEGIBLE_CONTRAST: f32 = 4.8;
+const LEGIBLE_STEPS: u32 = 20;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tone {
@@ -47,6 +49,13 @@ impl Tone {
         }
     }
 
+    const fn ground_share(self) -> f32 {
+        match self {
+            Tone::Dark => 0.5,
+            Tone::Light => 0.55,
+        }
+    }
+
     const fn frost_vividness(self) -> f32 {
         match self {
             Tone::Dark => 2.2,
@@ -62,16 +71,47 @@ impl Tone {
     }
 
     fn hardest(self) -> RgbaColor {
-        let grey = self.shade_limit().powf(1.0 / 2.2);
-        RgbaColor::new(grey, grey, grey, 1.0)
+        grey_at(self.shade_limit())
+    }
+
+    pub fn legible_on_frost(self, ink: RgbaColor) -> RgbaColor {
+        let ground = grey_at(self.frost_limit());
+        let away = Tone::of(!self.dark()).utmost();
+        steps()
+            .map(|share| away.with_alpha(share).over(ink))
+            .find(|shown| shown.contrast_ratio(ground) >= LEGIBLE_CONTRAST)
+            .unwrap_or(away)
+    }
+
+    pub fn calm_on_frost(self, fill: RgbaColor, ink: RgbaColor) -> RgbaColor {
+        let ground = grey_at(self.frost_limit());
+        let reads = |fill: &RgbaColor| {
+            let row = fill.over(ground);
+            ink.over(row).contrast_ratio(row) >= LEGIBLE_CONTRAST
+        };
+        let calmed = |share| {
+            let color = self.utmost().with_alpha(share).over(fill.opaque());
+            color.with_alpha(fill.a)
+        };
+        steps()
+            .map(calmed)
+            .find(reads)
+            .unwrap_or_else(|| calmed(1.0))
+    }
+
+    fn utmost(self) -> RgbaColor {
+        let [r, g, b] = self.extreme();
+        RgbaColor::new(r, g, b, 1.0)
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Reach {
-    pub left: f32,
-    pub top: f32,
-    pub right: f32,
+fn grey_at(luminance: f32) -> RgbaColor {
+    let grey = luminance.powf(1.0 / 2.2);
+    RgbaColor::new(grey, grey, grey, 1.0)
+}
+
+fn steps() -> impl Iterator<Item = f32> {
+    (0..=LEGIBLE_STEPS).map(|step| step as f32 / LEGIBLE_STEPS as f32)
 }
 
 type Shade = [f32; 3];
@@ -128,6 +168,10 @@ fn vivid(color: Shade, strength: f32) -> Shade {
         .zip(color)
         .map(|(weight, channel)| weight * channel)
         .sum();
+    let most = color.into_iter().fold(0.0, f32::max);
+    let least = color.into_iter().fold(1.0, f32::min);
+    let pale = 1.0 - (most - least);
+    let strength = 1.0 + (strength - 1.0) * pale * pale;
     toward([grey; 3], color, strength).map(|channel| channel.clamp(0.0, 1.0))
 }
 
@@ -215,19 +259,40 @@ impl Background {
         let [r, g, b] = toward(mean, tone.extreme(), share);
         [RgbaColor::new(r, g, b, 1.0), tone.hardest()]
     }
+
+    pub fn frosted_grounds(&self, tone: Tone, tint: [RgbaColor; 2]) -> [RgbaColor; 2] {
+        let frost = self.veil(1.6, super::THUMBNAIL_SECONDS).ground(tone, tint);
+        let cells = frost.as_chunks::<4>().0;
+        let mean = |channel: usize| {
+            let sum: f32 = cells.iter().map(|cell| f32::from(cell[channel])).sum();
+            sum / (255 * cells.len().max(1)) as f32
+        };
+        [
+            RgbaColor::new(mean(2), mean(1), mean(0), 1.0),
+            grey_at(tone.frost_limit()),
+        ]
+    }
 }
 
 impl Veil {
     pub fn frost(&self, tone: Tone, tint: RgbaColor) -> Vec<u8> {
-        let tint = [tint.r, tint.g, tint.b];
+        self.glazed(tone, [tint; 2], tone.frost_share())
+    }
+
+    pub fn ground(&self, tone: Tone, tint: [RgbaColor; 2]) -> Vec<u8> {
+        self.glazed(tone, tint, tone.ground_share())
+    }
+
+    fn glazed(&self, tone: Tone, tint: [RgbaColor; 2], strength: f32) -> Vec<u8> {
+        let [top, bottom] = tint.map(|tint| [tint.r, tint.g, tint.b]);
+        let (width, height) = VEIL;
         self.soft
             .iter()
-            .flat_map(|color| {
-                let tinted = toward(
-                    vivid(*color, tone.frost_vividness()),
-                    tint,
-                    tone.frost_share(),
-                );
+            .enumerate()
+            .flat_map(|(at, color)| {
+                let down = (at / width) as f32 / (height - 1) as f32;
+                let color = vivid(*color, tone.frost_vividness());
+                let tinted = toward(color, toward(top, bottom, down), strength);
                 let share = cover(tinted, tone, tone.frost_limit());
                 let [r, g, b] = toward(tinted, tone.extreme(), share).map(byte);
                 [b, g, r, 255]
@@ -266,35 +331,23 @@ pub struct Cover {
 }
 
 impl Cover {
-    pub fn shade(&self, reach: Reach, window: [f32; 2]) -> Vec<u8> {
+    pub fn shade(&self, top: f32, window: [f32; 2]) -> Vec<u8> {
         let (width, height) = VEIL;
-        let cell = [window[0] / width as f32, window[1] / height as f32];
-        let edge = |reach: f32, from_edge: f32, cell: f32| {
-            if reach <= 0.0 {
-                0.0
-            } else {
-                1.0 - super::math::smooth(reach + cell, reach + cell + FEATHER, from_edge)
-            }
-        };
-        let columns: Vec<f32> = (0..width)
-            .map(|x| {
-                let across = (x as f32 + 0.5) * cell[0];
-                edge(reach.left, across, cell[0]).max(edge(
-                    reach.right,
-                    window[0] - across,
-                    cell[0],
-                ))
-            })
-            .collect();
+        let row = window[1] / height as f32;
         let ink = if self.tone.dark() { 0 } else { 255 };
         self.shares
             .chunks_exact(width)
             .enumerate()
-            .flat_map(|(y, row)| {
-                let top = edge(reach.top, (y as f32 + 0.5) * cell[1], cell[1]);
-                row.iter()
-                    .zip(&columns)
-                    .flat_map(move |([share], side)| [ink, ink, ink, byte(share * side.max(top))])
+            .flat_map(|(y, shares)| {
+                let down = (y as f32 + 0.5) * row;
+                let edge = if top <= 0.0 {
+                    0.0
+                } else {
+                    1.0 - super::math::smooth(top + row, top + row + FEATHER, down)
+                };
+                shares
+                    .iter()
+                    .flat_map(move |[share]| [ink, ink, ink, byte(share * edge)])
             })
             .collect()
     }
