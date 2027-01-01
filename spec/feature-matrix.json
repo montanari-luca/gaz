@@ -184,6 +184,15 @@
       "iphone": "implemented",
       "android": "implemented"
     },
+    "new-tab-backgrounds": {
+      "title": "Animated and static New Tab backgrounds for each profile, with a matching theme",
+      "core": "ardia-ui",
+      "macos": "shared",
+      "windows": "shared",
+      "linux": "shared",
+      "iphone": "desktop-only:gaz-phones-have-no-backgrounds",
+      "android": "desktop-only:gaz-phones-have-no-backgrounds"
+    },
     "new-tab-suggestions": {
       "title": "Suggestions in an empty New Tab bar",
       "core": "ardia-ui",

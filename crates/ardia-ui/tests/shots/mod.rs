@@ -13,6 +13,7 @@ mod input;
 mod link_drop;
 mod little_ardia;
 mod media_pill;
+mod new_tab_backgrounds;
 mod overlay_stage;
 mod plugin_tabs;
 mod plugins;
@@ -329,6 +330,10 @@ pub fn main() {
     let films: &[(&str, fn())] = &[
         ("design-review", design_review::shoot),
         ("split-new-tabs", splits::shoot_new_tabs_in_split_panes),
+        (
+            "new-tab-backgrounds",
+            new_tab_backgrounds::shoot_backgrounds_and_their_picker,
+        ),
         (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,

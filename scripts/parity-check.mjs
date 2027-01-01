@@ -38,6 +38,7 @@ export const ALLOWED_DESKTOP_ONLY_REASONS = new Set([
   "desktop-windowing-and-splits",
   "desktop-workflow-command",
   "gaz-android-has-no-authenticator",
+  "gaz-phones-have-no-backgrounds",
   "iphone-bars-are-always-liquid-glass",
   "liquid-glass-apple-only",
   "macos-picture-in-picture-overlay",

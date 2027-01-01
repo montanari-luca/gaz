@@ -32,12 +32,15 @@ impl Arrangement {
         }
     }
 
-    pub(super) fn panel_width(self) -> f32 {
-        let content = match self {
+    pub(super) fn content_width(self) -> f32 {
+        match self {
             Arrangement::SideBySide => crate::theme_editor::PAD + PANEL_PAD + LAYOUT_COLUMN,
             Arrangement::Stacked => crate::theme_editor::PAD,
-        };
-        content + PANEL_PAD * 2.
+        }
+    }
+
+    pub(super) fn panel_width(self) -> f32 {
+        self.content_width() + PANEL_PAD * 2.
     }
 
     pub(super) fn side_by_side(self) -> bool {

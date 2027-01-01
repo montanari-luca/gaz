@@ -446,7 +446,11 @@ fn personalize_puts_the_layout_beside_the_color_editor(cx: &mut TestAppContext) 
     let [panel, pad, sidebar, top, side] = personalize_rects(&mut visual);
     let pad_inset = px(crate::theme_editor::KNOB * 1.5);
     let panel_pad = px(crate::ntp::personalize::PANEL_PAD);
-    assert!(panel.size.width > panel.size.height, "{panel:?}");
+    let editor = (side.right() - pad.left(), side.bottom() - pad.top());
+    assert!(
+        editor.0 > editor.1,
+        "the color editor and the layout sit side by side: {editor:?}"
+    );
     assert_same_edge(
         "the color pad starts on the panel's inset",
         pad.left() - pad_inset,

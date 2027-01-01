@@ -1,3 +1,4 @@
+mod background;
 mod layout;
 
 use crate::scale::px;
@@ -30,6 +31,7 @@ struct PersonalizeUi {
     open: bool,
     selected: usize,
     focus: gpui::FocusHandle,
+    shelf: background::Shelf,
 }
 
 struct OpenOnLaunch;
@@ -51,6 +53,7 @@ pub struct PersonalizeCorner {
     layout: TabLayout,
     side: SidebarSide,
     arrangement: Arrangement,
+    background: Option<&'static ardia_theme::new_tab_background::Background>,
     app_dark: bool,
     follows_app: bool,
     p: Palette,
@@ -77,6 +80,7 @@ impl PersonalizeCorner {
             layout: c.state.tab_layout(c.window.id.as_str()),
             side: c.state.settings.sidebar_side,
             arrangement: Arrangement::for_page(page_width),
+            background: super::background::chosen(c),
             app_dark: c.look.app_dark(c.state),
             follows_app: c.state.settings.spaces_follow_appearance,
             p: *c.p,
@@ -265,6 +269,7 @@ fn panel(
     corner: &PersonalizeCorner,
     height: gpui::Pixels,
     selected: usize,
+    shelf: &background::Shelf,
     ui: gpui::Entity<PersonalizeUi>,
     focus: gpui::FocusHandle,
     close: impl Fn(&mut Window, &mut App) + 'static,
@@ -305,10 +310,17 @@ fn panel(
                         .w(px(corner.arrangement.panel_width()))
                         .p(px(PANEL_PAD))
                         .flex()
-                        .when(!corner.arrangement.side_by_side(), |this| this.flex_col())
+                        .flex_col()
                         .gap(px(PANEL_PAD))
-                        .child(div().flex_none().child(theme_editor(corner, selected, ui)))
-                        .child(tab_position(corner)),
+                        .child(background::section(corner, shelf, &ui))
+                        .child(
+                            div()
+                                .flex()
+                                .when(!corner.arrangement.side_by_side(), |this| this.flex_col())
+                                .gap(px(PANEL_PAD))
+                                .child(div().flex_none().child(theme_editor(corner, selected, ui)))
+                                .child(tab_position(corner)),
+                        ),
                 ),
         );
     div()
@@ -331,16 +343,22 @@ impl RenderOnce for PersonalizeCorner {
                 open: cx.has_global::<OpenOnLaunch>(),
                 selected: 0,
                 focus: cx.focus_handle(),
+                shelf: background::Shelf::default(),
             },
         );
         let open = state.read(cx).open;
         let selected = state.read(cx).selected;
+        let shelf = state.read(cx).shelf.clone();
         let panel_focus = state.read(cx).focus.clone();
         let editor_ui = state.clone();
         let p = self.p;
         let toggle = state.clone();
         let close = state;
-        let glyph = if open { p.icon } else { p.text_tertiary };
+        let glyph = if open || self.background.is_some() {
+            p.icon
+        } else {
+            p.text_tertiary
+        };
         div()
             .absolute()
             .inset_0()
@@ -350,11 +368,13 @@ impl RenderOnce for PersonalizeCorner {
                         &self,
                         window.viewport_size().height,
                         selected,
+                        &shelf,
                         editor_ui,
                         panel_focus,
                         move |_, cx| {
                             close.update(cx, |open, cx| {
                                 open.open = false;
+                                open.shelf.closed();
                                 cx.notify();
                             })
                         },
@@ -373,6 +393,9 @@ impl RenderOnce for PersonalizeCorner {
                 )
                 .aria_expanded(open)
                 .debug_selector(|| "ntp-customize".into())
+                .when(self.background.is_some() && !open, |this| {
+                    this.bg(p.ntp_bar)
+                })
                 .absolute()
                 .right(px(INSET))
                 .bottom(px(INSET - GLYPH_DROP))
@@ -382,6 +405,7 @@ impl RenderOnce for PersonalizeCorner {
                     cx.stop_propagation();
                     toggle.update(cx, |open, cx| {
                         open.open = !open.open;
+                        open.shelf.closed();
                         cx.notify();
                     })
                 })
