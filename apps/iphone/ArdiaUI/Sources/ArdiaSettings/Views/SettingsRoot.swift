@@ -156,6 +156,7 @@ struct SettingsPageView: View {
     case .appearance: AppearancePage(services: services)
     case .appIcon: AppIconPage(services: services)
     case .theme: ThemePage(services: services)
+    case .newTabBackground: NewTabBackgroundPage(services: services)
     case .siteSettings: SiteSettingsRootPage(services: services)
     case .filterLists: FilterListsPage(services: services)
     case .filterList(let id): FilterListPage(services: services, id: id)

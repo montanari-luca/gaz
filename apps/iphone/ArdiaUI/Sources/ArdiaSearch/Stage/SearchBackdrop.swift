@@ -6,6 +6,7 @@ import UIKit
 
 extension EnvironmentValues {
   @Entry public var searchGlassClarity: Double = 0.5
+  @Entry var searchIsOnPicture = false
 }
 
 nonisolated enum BackdropMaterial: Equatable, Sendable {

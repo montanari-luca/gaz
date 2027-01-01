@@ -62,6 +62,8 @@ struct SearchStage: View {
   private var incognito: Bool { query.incognito }
   private var fieldScheme: ColorScheme { incognito ? .dark : scheme }
   private var usesSearchTint: Bool { !commandBar && !reduceTransparency && contrast == .standard }
+  private var picture: BackgroundPainter? { incognito ? nil : model.newTabPicture }
+  private var solidOverPicture: Bool { reduceTransparency || contrast == .increased }
   private var accent: Color {
     RGBA(SpaceInk.accent(for: model.spaceLook, dark: fieldScheme == .dark).ink).color
   }
@@ -105,6 +107,7 @@ struct SearchStage: View {
         if let landed { landedLayout = landed }
       }
     }
+    .environment(\.searchIsOnPicture, picture != nil)
     .ignoresSafeArea(.container, edges: commandBar ? DuoMetrics.commandBarIgnoredEdges(in: screenSpace) : .top)
     .ignoresSafeArea(.keyboard)
     .accessibilityAddTraits(.isModal)
@@ -222,7 +225,10 @@ struct SearchStage: View {
     .modifier(MorphContentOpacity(progress: reduceMotion ? 1 : morph, folding: machine.isFolding))
     .padding(.bottom, tuck)
     .clipShape(panel)
-    .clarityGlass(panelGlass, clarity: clarity, in: panel)
+    .materializedGlass(picture == nil, panelGlass, in: panel, clarity: clarity)
+    .background {
+      if let picture { BackgroundFrost(painter: picture, solid: solidOverPicture, shape: panel) }
+    }
     .padding(.bottom, -tuck)
     .modifier(MorphOpacity(progress: reduceMotion ? 1 : morph))
     .opacity((reduceMotion ? crossfade : 1) * companionOpacity(height: container.height))
@@ -240,9 +246,12 @@ struct SearchStage: View {
       .frame(width: bar.width, height: below)
       .padding(.top, field.height + SearchGeometry.fieldGap)
       .background {
-        panel.fill(Material.searchBackdrop(clarity: searchClarity))
+        if picture == nil { panel.fill(Material.searchBackdrop(clarity: searchClarity)) }
       }
       .clipShape(panel)
+      .background {
+        if let picture { BackgroundFrost(painter: picture, solid: solidOverPicture, shape: panel) }
+      }
       .modifier(MorphRise(progress: reduceMotion ? crossfade : morph, reduceMotion: reduceMotion))
       .frame(width: bar.width, height: bar.maxHeight, alignment: .top)
       .position(x: bar.left + bar.width / 2, y: bar.top + bar.maxHeight / 2)
@@ -250,7 +259,7 @@ struct SearchStage: View {
 
   private var backdrop: some View {
     ZStack {
-      SearchBackdrop(shown: backdropShown, incognito: incognito, reduceMotion: reduceMotion, dimmed: usesSearchTint)
+      SearchBackdrop(shown: backdropShown && picture == nil, incognito: incognito, reduceMotion: reduceMotion, dimmed: usesSearchTint)
         .opacity(backdropOpacity)
       Button { close(fromDrag: false) } label: {
         Color.clear.contentShape(.rect)
@@ -336,7 +345,7 @@ struct SearchStage: View {
       field: field,
       glyphWidth: glyphWidth,
       glyphRest: glyphRest,
-      insidePanel: SearchMorph.fieldInPanel(hasPanel: hasPhonePanel, machine: machine),
+      insidePanel: SearchMorph.fieldInPanel(hasPanel: hasPhonePanel || picture != nil, machine: machine),
       catchesFold: machine.isFolding,
       glass: fieldGlass,
       anchorScheme: incognito ? nil : anchorScheme,

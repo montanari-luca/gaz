@@ -79,11 +79,14 @@ struct SearchTextField: UIViewRepresentable {
     field.onLeaveScope = actions.leaveScope
     field.offersScope = offersScope
     let font = UIFont.systemFont(ofSize: fontSize, weight: .medium)
-    if field.font != font || field.attributedPlaceholder?.string != placeholder {
+    let faint = context.environment.searchIsOnPicture
+      ? UIColor(SearchInk.color(SearchInk.secondary, scheme: context.environment.colorScheme, incognito: incognito)) : .tertiaryLabel
+    if field.font != font || field.attributedPlaceholder?.string != placeholder || coordinator.placeholderInk != faint {
+      coordinator.placeholderInk = faint
       field.font = font
       field.attributedPlaceholder = NSAttributedString(
         string: placeholder,
-        attributes: [.foregroundColor: UIColor.tertiaryLabel, .font: font]
+        attributes: [.foregroundColor: faint, .font: font]
       )
     }
     field.keyboardAppearance = incognito ? .dark : .default
@@ -127,6 +130,7 @@ struct SearchTextField: UIViewRepresentable {
     var landingToken = 0
     var settingText = false
     var cursor = CursorWatch()
+    var placeholderInk: UIColor?
     private var selectedAllOnce = false
 
     init(actions: SearchFieldActions) {

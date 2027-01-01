@@ -10,6 +10,6 @@ nonisolated enum SettingsDemo {
     let arguments = ProcessInfo.processInfo.arguments
     guard let index = arguments.firstIndex(of: "-" + name), arguments.index(after: index) < arguments.endIndex else { return nil }
     let value = arguments[arguments.index(after: index)]
-    return value.count <= 32 && value.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) ? value : nil
+    return value.count <= 32 && !value.hasPrefix("-") && value.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) ? value : nil
   }
 }

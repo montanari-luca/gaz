@@ -46,6 +46,7 @@ struct ArdiaApp: App {
     let icons = PageImageFetcher()
     FaviconLoader.shared.fetch = { await icons.icon(at: $0) }
     FaviconLoader.shared.appIcon = mobileAppIcon
+    CoreBackgrounds.install()
     let signer = AppLinkSigner()
     let opened = launch.demo || withoutCore ? nil : CoreBootstrap.runtime(tracing: tracing)
     let core: any CoreServices = opened?.0 ?? (launch.demo ? PreviewCoreServices.demo() : PreviewCoreServices())
@@ -187,10 +188,12 @@ struct ArdiaApp: App {
             .environment(\.continueDesk, continueDesk)
             .environment(\.designSystemGallery, BuildFlags.isTestBuild ? .designSystemGallery : nil)
             .environment(\.spaceDirectory, spaces)
+            .environment(\.newTabBackgroundChoices, settings.text(.newTabBackgrounds))
             .environment(\.tabCleanup, deck.deck)
             .environment(\.tabGrouping, deck.deck)
             .environment(\.duoPageEdge, duoPageEdge)
             .readsScreenLayout(forced: BuildFlags.isTestBuild ? DuoCanvas.mode(defaults: .standard) : nil)
+            .statusBarInk(following: model)
             .modifier(VisibleTabEntity(model: model))
             .modifier(DeckWarmup(controller: deck, selectedId: model.tabs.selectedId))
         }

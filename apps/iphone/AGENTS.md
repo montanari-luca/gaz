@@ -298,6 +298,11 @@ UI
   The shade fades to zero at both ends. Below Standard, `Glass.regular` gets a frost veil. Above Standard,
   `Glass.clear` gets a veil that thins to nothing at Clear. Use `clarityGlass` or `materializedGlass` in
   `ArdiaDesign` for app glass. Reduce Transparency disables the slider and drops both shade and veil.
+- New Tab backgrounds: the Rust core draws them (`CoreBackgrounds`), and `BackgroundPainter` in `ArdiaDesign` asks for
+  frames off the main thread, only while `BackgroundMotion.runs`. On Start the picture ends at an edge above the bottom
+  buttons, and their strip shows the `ground` sheet instead. Over it, the search panel, field and cards use
+  `BackgroundFrost`, not Liquid Glass, because glass over a moving picture can't promise 4.5:1
+  (`CoreBackgroundsTests`). `StatusBarInk` turns the clock light or dark to suit the picture.
 - Search never offers what is on the clipboard and never reads it, so no paste banner appears from search.
 - Settings search finds single settings as well as pages. `SettingsItem` (`ArdiaSettings/Model`) declares each one
   once: its page, title, tile, search keywords and when it is shown. Pages draw them with `SettingToggle`,
@@ -465,6 +470,7 @@ These are read only when `ArdiaTestBuild` is YES (the Debug configuration). Rele
   (32 characters at most).
 - `-ArdiaOpenSheet settings|settings:<page>|archive|spaces|history|bookmarks|readingList|downloads|pageMenu|authenticator`.
 - `-ArdiaAuthenticator missing|locked|open` picks what the demo authenticator shows (`-ArdiaDemo YES` only).
+- `-ArdiaNewTabBackground <id>` picks a New Tab background in the demo settings, such as `northern-lights` (`-ArdiaDemo YES` only).
 - `-BrowseQuery <text>` and `-ArdiaSearchFrom address|plus|start|deck` open the search stage. `-BrowseIncognito YES`.
 - `-ArdiaDeck <steps>` (comma list: `many[:n]`, `one`, `two`, `empty`, `incognito[:n]`, `grid`, `spaces`, ...) and
   `-ArdiaLibrary <steps>` script the demo deck and library. Read `DeckDemoPlan.swift` and `LibraryDemo.swift` for the

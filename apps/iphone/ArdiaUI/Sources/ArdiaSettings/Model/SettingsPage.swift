@@ -12,6 +12,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   case appearance
   case appIcon
   case theme
+  case newTabBackground
   case siteSettings
   case filterLists
   case filterList(String)
@@ -42,6 +43,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     "appearance": .appearance,
     "appIcon": .appIcon,
     "theme": .theme,
+    "newTabBackground": .newTabBackground,
     "siteSettings": .siteSettings,
     "filterLists": .filterLists,
     "trustedSites": .trustedSites,
@@ -81,7 +83,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .filterLists, .trustedSites, .clearData: [.privacy]
     case .myFilters, .filterList: [.privacy, .filterLists]
     case .licenses: [.general, .about]
-    case .appIcon, .theme: [.appearance]
+    case .appIcon, .theme, .newTabBackground: [.appearance]
     case .searchEngine, .siteSearches: [.search]
     case .syncConnect, .syncRelay: [.sync]
     case .syncWords: [.sync, .syncConnect]
@@ -102,6 +104,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .appearance: String(localized: "Appearance")
     case .appIcon: String(localized: "App Icon")
     case .theme: String(localized: "Theme")
+    case .newTabBackground: String(localized: "New Tab Background")
     case .siteSettings: String(localized: "Site Settings")
     case .filterLists: String(localized: "Filter Lists")
     case .filterList: String(localized: "Filter List")
@@ -142,6 +145,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .about: ("info.circle.fill", "neutral")
     case .licenses: ("doc.text.fill", "neutral")
     case .theme: ("paintpalette.fill", "indigo")
+    case .newTabBackground: ("photo.fill", "indigo")
     case .appIcon: ("square.grid.2x2.fill", "indigo")
     case .searchEngine: ("magnifyingglass", "blue")
     case .siteSearches: ("globe", "blue")

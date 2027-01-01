@@ -23,6 +23,7 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
   case color = "settings.color"
   case customTheme = "settings.customTheme"
   case presetThemes = "settings.presetThemes"
+  case newTabBackgrounds = "settings.newTabBackgrounds"
   case barMatchesPage = "settings.barMatchesPage"
   case barTint = "settings.barTint"
   case schemeChoice = "settings.schemeChoice"
@@ -57,7 +58,7 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
     case .autoOpenSearch: .bool(false)
     case .collapseBottomBar: .bool(true)
     case .color, .customTheme: .unset
-    case .presetThemes: .text("{}")
+    case .presetThemes, .newTabBackgrounds: .text("{}")
     case .barMatchesPage: .bool(true)
     case .barTint: .text(BarTint.bar.rawValue)
     case .schemeChoice: .text(SchemeChoice.system.rawValue)

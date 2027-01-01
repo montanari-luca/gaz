@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaShell
 import Foundation
 import Observation
@@ -129,7 +130,11 @@ public final class DemoSettingsServices: SettingsServices {
   ]
 
   public static func forLaunch() -> DemoSettingsServices {
-    named(SettingsDemo.argument("ArdiaSettingsDemo") ?? "default")
+    let services = named(SettingsDemo.argument("ArdiaSettingsDemo") ?? "default")
+    if let id = SettingsDemo.argument("ArdiaNewTabBackground") {
+      BackgroundChoice.shared.choose(NewTabBackgrounds.all.first { $0.id == id }, space: nil, in: services)
+    }
+    return services
   }
 
   public static func named(_ name: String) -> DemoSettingsServices {

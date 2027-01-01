@@ -11,6 +11,7 @@ public struct StartRoot: View {
   @Environment(\.glassClarity) private var clarity
   @Environment(\.screenSpace) private var screenSpace
   @Environment(\.continueDesk) private var continueDesk
+  @Environment(\.newTabBackgroundChoices) private var backgroundChoices
   @State private var dropTargeted = false
   @State private var autoOpenedNewTab = false
 
@@ -39,7 +40,7 @@ public struct StartRoot: View {
       )
       let sides = strip?.sides(edge: insets.edge) ?? EdgeInsets(top: 0, leading: rowSides.leading, bottom: 0, trailing: rowSides.trailing)
       ZStack(alignment: .bottom) {
-        backdrop
+        backdrop(screen: screen, barHeight: StartPageEdge.barHeight(barTop: insets.barTopFromBottom, showsSpaces: availableSpaces.count > 1), shadeBelow: safe.top)
         mark
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .padding(.bottom, insets.barTopFromBottom)
@@ -54,7 +55,8 @@ public struct StartRoot: View {
           if !searching, !incognito, let continueDesk {
             TimelineView(.everyMinute) { _ in
               if let page = continueDesk.pageToContinue(at: .now) {
-                ContinueCard(page: page) { model.carryOn(with: page) }
+                ContinueCard(page: page, picture: model.newTabPicture) { model.carryOn(with: page) }
+                  .padding(.bottom, model.newTabPicture == nil ? 0 : Spacing.page)
                   .transition(.opacity)
               }
             }
@@ -137,14 +139,22 @@ public struct StartRoot: View {
     )
   }
 
+  private func page(_ look: SpaceLook, space: String?, isCurrent: Bool, screen: CGSize, barHeight: CGFloat, shadeBelow: CGFloat) -> some View {
+    StartPage(
+      look: look, background: incognito ? nil : NewTabBackgrounds.chosen(in: backgroundChoices, space: space), incognito: incognito,
+      isCurrent: isCurrent, screen: screen, barHeight: barHeight, shadeBelow: shadeBelow)
+  }
+
   @ViewBuilder
-  private var backdrop: some View {
+  private func backdrop(screen: CGSize, barHeight: CGFloat, shadeBelow: CGFloat) -> some View {
     let spaces = availableSpaces
+    let current = model.backgroundSpace(in: spaceDirectory)
+    let alone = page(model.spaceLook, space: current, isCurrent: true, screen: screen, barHeight: barHeight, shadeBelow: shadeBelow)
     if spaces.count > 1 {
       #if os(iOS)
       TabView(selection: spaceBinding) {
         ForEach(spaces) { space in
-          SpaceGradient(look: space.look, incognito: false, dark: scheme == .dark)
+          page(space.look, space: space.id, isCurrent: space.id == current, screen: screen, barHeight: barHeight, shadeBelow: shadeBelow)
             .ignoresSafeArea()
             .tag(space.id)
         }
@@ -154,10 +164,10 @@ public struct StartRoot: View {
       .allowsHitTesting(!searching)
       .accessibilityHidden(searching)
       #else
-      SpaceGradient(look: model.spaceLook, incognito: incognito, dark: scheme == .dark)
+      alone
       #endif
     } else {
-      SpaceGradient(look: model.spaceLook, incognito: incognito, dark: scheme == .dark)
+      alone
     }
   }
 
@@ -185,7 +195,7 @@ public struct StartRoot: View {
         }
       }
       .padding(.horizontal, Spacing.small)
-      .frame(minHeight: 28)
+      .frame(minHeight: StartPageEdge.spaceRow)
       .contentShape(.capsule)
     }
     .menuOrder(.fixed)

@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaShell
 import Foundation
 
@@ -16,6 +17,7 @@ public struct SettingsSearchIndex: SettingsSearching {
       SettingsRootRow(page: .about, keywords: "version build release notes source code"),
       SettingsRootRow(page: .licenses),
       SettingsRootRow(page: .theme, keywords: "edit colors brightness direction intensity pass-through blur noise texture effects"),
+      SettingsRootRow(page: .newTabBackground, keywords: "wallpaper picture animated static moving start page aurora"),
       SettingsRootRow(page: .appIcon),
       SettingsRootRow(page: .searchEngine, keywords: engines),
       SettingsRootRow(page: .siteSearches, keywords: "add custom shortcuts keywords"),
@@ -35,7 +37,7 @@ public struct SettingsSearchIndex: SettingsSearching {
       nested.append(SettingsRootRow(page: .filterList(list.id), keywords: list.group, label: list.title))
     }
     let pages = SettingsRootRow.rows(offers) + nested.filter {
-      $0.page.isOffered(offers) && ($0.page != .theme || services.themes != nil)
+      $0.page.isOffered(offers) && ($0.page != .theme || services.themes != nil) && ($0.page != .newTabBackground || !NewTabBackgrounds.all.isEmpty)
     }
     rows = pages + SettingsItem.allCases.filter { $0.isShown(in: services) }.map(SettingsRootRow.init)
   }

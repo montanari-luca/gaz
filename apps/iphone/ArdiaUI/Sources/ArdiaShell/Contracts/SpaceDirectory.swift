@@ -40,6 +40,12 @@ extension SpaceDirectory {
   }
 }
 
+extension AppModel {
+  public func backgroundSpace(in directory: (any SpaceDirectory)?) -> String? {
+    isSyncEnabled() ? directory?.currentSpace?.id : nil
+  }
+}
+
 public nonisolated protocol SpaceIdleSource: AnyObject, Sendable {
   func idle(limit: Int, space: String?) async -> OmniboxIdle
 }

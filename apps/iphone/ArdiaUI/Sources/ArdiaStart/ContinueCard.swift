@@ -4,7 +4,10 @@ import SwiftUI
 
 struct ContinueCard: View {
   let page: PageToContinue
+  var picture: BackgroundPainter?
   let open: () -> Void
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     Button(action: open) {
@@ -30,7 +33,14 @@ struct ContinueCard: View {
       .contentShape(.rect(cornerRadius: Radius.card))
     }
     .buttonStyle(.ardiaRow)
-    .background(.regularMaterial, in: .rect(cornerRadius: Radius.card))
+    .background {
+      let card = RoundedRectangle(cornerRadius: Radius.card)
+      if let picture {
+        BackgroundFrost(painter: picture, solid: reduceTransparency || contrast == .increased, shape: card)
+      } else {
+        card.fill(.regularMaterial)
+      }
+    }
     .accessibilityElement(children: .combine)
   }
 }

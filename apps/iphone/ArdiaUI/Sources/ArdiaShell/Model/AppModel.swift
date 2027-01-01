@@ -34,6 +34,7 @@ public final class AppModel {
   public var chosenLook: SpaceLook?
   public var macLook: SpaceLook?
   public var preferredDark: Bool?
+  public var newTabPicture: BackgroundPainter?
   public var appIconPreviewName = "AppIconPreview-default"
   public var spaceLook: SpaceLook { chosenLook ?? macLook ?? syncedLook }
   public var isIncognito = false
@@ -563,6 +564,7 @@ public final class AppModel {
   public func didReceiveMemoryWarning() {
     memoryWarnings += 1
     core.trimMemory()
+    BackgroundPainter.forgetKept()
   }
 
   public func forgetSession() {

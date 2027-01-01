@@ -7,6 +7,7 @@ struct AppearancePage: View {
   let services: any SettingsServices
   @Environment(AppModel.self) private var model
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.spaceDirectory) private var spaces
   @State private var clarityDraft: GlassClarity?
 
   var body: some View {
@@ -56,6 +57,13 @@ struct AppearancePage: View {
         }
         if SettingsItem.matchMyMac.isShown(in: services) {
           SettingToggle(.matchMyMac, isOn: Binding(get: { services.value(.color) == .unset }, set: { services.matchMyMac($0, shown: look) }))
+        }
+      }
+      if !NewTabBackgrounds.all.isEmpty {
+        Section {
+          SettingsPageLink(
+            page: .newTabBackground,
+            value: NewTabBackgrounds.chosen(in: services.text(.newTabBackgrounds), space: model.backgroundSpace(in: spaces))?.name ?? String(localized: "None"))
         }
       }
       Section {
