@@ -9,6 +9,7 @@ mod channel;
 #[path = "desktop/lifecycle.rs"]
 pub mod lifecycle;
 mod menu_check;
+pub mod own_feed;
 mod pending;
 mod schedule;
 mod skip;

@@ -1,15 +1,16 @@
 #!/bin/bash
-# Make a Gaz release for the Mac, then publish it so installed copies update themselves.
+# Make a Gaz release for the Mac and Windows, then publish it so installed copies update themselves.
 #
 #   scripts/gaz/release prepare <version> [<notes.md>]
 #   scripts/gaz/release publish <version>
 #   scripts/gaz/release -h | --help
 #
 # prepare builds Gaz from a clean, pushed main, signs it with your Developer ID certificate, has Apple notarize it and
-# writes the download, the disk image and the signed feed to target/gaz-release/<version>. It uploads nothing except
-# the copy Apple scans.
+# writes the downloads and the signed feeds to target/gaz-release/<version>. GitHub Actions in the gaz repo makes the
+# Windows installer meanwhile; an installer it already made from this commit and version is used again. Nothing else
+# leaves this Mac except the copy Apple scans.
 # publish uploads what prepare made as gaz-v<version> in MintFlow-Releases, tags the same source in the gaz repo,
-# checks the uploads, and only then points the feed and gaz.json at them. Another app's release that GitHub marks as
+# checks the uploads, and only then points the feeds and gaz.json at them. Another app's release that GitHub marks as
 # the latest there keeps that mark.
 #
 # It needs the "Developer ID Application" certificate, the notarytool login "gaz-notary" and the update key that
@@ -23,7 +24,7 @@ die() {
 
 case "${1:-}" in
   -h | --help)
-    sed -n '2,17s/^# \{0,1\}//p' "$0"
+    sed -n '2,18s/^# \{0,1\}//p' "$0"
     exit 0
     ;;
   prepare | publish) ;;
@@ -45,6 +46,9 @@ key="$(plutil -extract SUPublicEDKey raw "$here/updates.plist")"
 account=gaz
 out="$root/target/gaz-release/$version"
 feed="$out/feed"
+windows_name="Gaz-$version-x64-setup.exe"
+windows_feed="$out/windows-update.feed"
+windows_run=""
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
 
@@ -83,11 +87,53 @@ live_feed() {
 
 put_file() {
   local name="$1" path="$2" sha=() listed
-  listed="$(gh api "repos/$releases/contents" --jq ".[] | select(.name == \"$name\") | .sha")" ||
+  listed="$(gh api "repos/$releases/git/trees/main?recursive=1" --jq ".tree[] | select(.path == \"$name\") | .sha")" ||
     die "couldn't list the files in $releases"
   [[ -z "$listed" ]] || sha=(-f "sha=$listed")
   gh api -X PUT "repos/$releases/contents/$name" -f "message=Point Gaz to $version" \
     -f "content=$(base64 -i "$path")" ${sha[@]+"${sha[@]}"} --jq .commit.sha >/dev/null || die "couldn't update $name in $releases"
+}
+
+windows_runs() {
+  gh run list -R "$source_repo" -w windows.yml -b main -c "$commit" -e workflow_dispatch -L 20 --json databaseId,conclusion --jq "$1"
+}
+
+take_windows() {
+  local from="$work/windows-$1" made
+  gh run download "$1" -R "$source_repo" -n Gaz-Setup-x64 -D "$from" 2>/dev/null || return 1
+  made="$(plutil -extract version raw "$from/Gaz-Setup-x64.json") $(plutil -extract build raw "$from/Gaz-Setup-x64.json")" || return 1
+  [[ "$made" == "$version $build" ]] || return 1
+  (cd "$from" && shasum -a 256 -c --status Gaz-Setup-x64.exe.sha256) || die "the Windows installer from run $1 is damaged"
+  mv "$from/Gaz-Setup-x64.exe" "$work/$windows_name"
+}
+
+start_windows() {
+  local run known
+  for run in $(windows_runs '.[] | select(.conclusion == "success") | .databaseId'); do
+    ! take_windows "$run" || return 0
+  done
+  [[ "$(gh api "repos/$source_repo/actions/permissions" --jq .enabled)" == true ]] ||
+    die "GitHub Actions is off in $source_repo, so nothing can build Gaz for Windows. Turn it on in the repo's Settings > Actions"
+  [[ "$(git -C "$root" rev-parse origin/main)" == "$commit" ]] || die "GitHub builds the newest main, and this commit isn't it"
+  known=" $(windows_runs '.[].databaseId' | tr '\n' ' ')"
+  gh workflow run windows.yml -R "$source_repo" --ref main -f "version=$version" -f build=x64-app -f installer=true >/dev/null ||
+    die "couldn't start the Windows build"
+  for _ in {1..12}; do
+    sleep 5
+    for run in $(windows_runs '.[].databaseId'); do
+      [[ "$known" == *" $run "* ]] || { windows_run="$run"; break 2; }
+    done
+  done
+  [[ -n "$windows_run" ]] || die "the Windows build didn't start"
+  echo "building Gaz for Windows at https://github.com/$source_repo/actions/runs/$windows_run"
+}
+
+finish_windows() {
+  [[ -n "$windows_run" ]] || return 0
+  echo "waiting for the Windows build"
+  gh run watch "$windows_run" -R "$source_repo" -i 60 --exit-status >/dev/null ||
+    die "the Windows build failed: https://github.com/$source_repo/actions/runs/$windows_run"
+  take_windows "$windows_run" || die "the Windows build made no installer for $version build $build"
 }
 
 if [[ "$step" == prepare ]]; then
@@ -113,7 +159,9 @@ if [[ "$step" == prepare ]]; then
   engine_key="$("$root/engine/engine-key.sh" --platform macos)"
   engine="$(awk -F '\t' -v key="$engine_key" '$1 == key { print $2; exit }' "$root/packages/ardiacore/prebuilt-engines.tsv")"
   [[ -n "$engine" ]] || die "no published engine for ${engine_key:0:12}"
+  windows_engine="$(plutil -extract source raw "$root/scripts/windows/engine/prebuilt.json")"
 
+  start_windows
   rm -rf "${out:?}"
   mkdir -p "$feed"
   app="$out/app/Gaz.app"
@@ -143,9 +191,16 @@ if [[ "$step" == prepare ]]; then
   notarize "$out/Gaz-$version.dmg"
   xcrun stapler staple -q "$out/Gaz-$version.dmg"
 
+  finish_windows
+  mv "$work/$windows_name" "$out/$windows_name"
+  node "$here/windows-feed.mjs" manifest "$version" "$build" "$downloads" "$out/$windows_name" > "$work/windows.json"
+  signature="$("$sparkle/bin/sign_update" --account "$account" -p "$work/windows.json")" || die "couldn't sign the Windows feed"
+  node "$here/windows-feed.mjs" envelope "$work/windows.json" "$signature" > "$windows_feed"
+  node "$here/windows-feed.mjs" check "$windows_feed" "$key" "$version" "$build" "$downloads" "$out/$windows_name"
+
   {
     [[ -z "$notes" ]] || { cat "$notes"; echo; }
-    echo "Source: [Gaz at ${commit:0:10}](https://github.com/$source_repo/tree/$tag) and [its browser engine](https://github.com/ardia-browser/ardia/releases/tag/$engine). Gaz is a modified version of [Ardia](https://github.com/ardia-browser/ardia), under [GPLv3](https://github.com/$source_repo/blob/$tag/LICENSE)."
+    echo "Source: [Gaz at ${commit:0:10}](https://github.com/$source_repo/tree/$tag) and its browser engine for [Mac](https://github.com/ardia-browser/ardia/releases/tag/$engine) and [Windows](https://github.com/ardia-browser/ardia/tree/$windows_engine). Gaz is a modified version of [Ardia](https://github.com/ardia-browser/ardia), under [GPLv3](https://github.com/$source_repo/blob/$tag/LICENSE)."
   } > "$out/notes.md"
   cp "$out/notes.md" "$feed/Gaz-$version.md"
   deltas=0
@@ -155,7 +210,7 @@ if [[ "$step" == prepare ]]; then
   "$sparkle/bin/generate_appcast" --account "$account" --download-url-prefix "$downloads/" --embed-release-notes \
     --versions "$build" --maximum-deltas "$deltas" -o "$feed/gaz-appcast.xml" "$feed"
   python3 -I "$here/feed.py" check "$feed/gaz-appcast.xml" "$version" "$build" "$downloads" "$feed"
-  python3 -I "$here/feed.py" manifest "$version" "$downloads/Gaz-$version.dmg" > "$out/gaz.json"
+  python3 -I "$here/feed.py" manifest "$version" "$downloads/Gaz-$version.dmg" "$downloads/$windows_name" > "$out/gaz.json"
   printf '%s\n' "$commit" > "$out/commit"
   echo "ready in $out. Nothing is published yet; to publish it: scripts/gaz/release publish $version"
   exit 0
@@ -165,13 +220,14 @@ fi
 commit="$(cat "$out/commit")"
 build="$(git -C "$root" rev-list --count "$commit")"
 python3 -I "$here/feed.py" check "$feed/gaz-appcast.xml" "$version" "$build" "$downloads" "$feed"
+node "$here/windows-feed.mjs" check "$windows_feed" "$key" "$version" "$build" "$downloads" "$out/$windows_name"
 live_feed "$work/live.xml"
 if [[ -f "$work/live.xml" ]]; then
   newest="$(python3 -I "$root/.agents/skills/release/scripts/appcast.py" newest-build "$work/live.xml")"
   [[ -z "$newest" ]] || ((build >= newest)) || die "build $newest was published since; prepare $version again"
 fi
 
-files=("$feed/Gaz-$version.zip" "$out/Gaz-$version.dmg")
+files=("$feed/Gaz-$version.zip" "$out/Gaz-$version.dmg" "$out/$windows_name")
 for delta in "$feed"/*.delta; do
   [[ ! -f "$delta" ]] || files+=("$delta")
 done
@@ -188,6 +244,8 @@ for file in "${files[@]}"; do
   cmp -s "$file" "$work/download" || die "$name was uploaded wrong, so the feed stays as it was"
 done
 put_file gaz-appcast.xml "$feed/gaz-appcast.xml"
+put_file gaz/windows-update-stable.feed "$windows_feed"
+put_file gaz/windows-update-nightly.feed "$windows_feed"
 put_file gaz.json "$out/gaz.json"
 echo "published Gaz $version: https://github.com/$releases/releases/tag/$tag"
 echo "installed copies find it within about 6 hours, or at once with Check for Updates"

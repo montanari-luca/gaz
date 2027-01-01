@@ -151,9 +151,10 @@ impl DesktopUpdateDriver for WindowsDriver {
     }
 
     fn info_string(key: &str, peek: bool) -> Option<String> {
-        let served = Updater::feed_override().map_or(crate::updater::channel::OWN_FEED, |feed| {
-            ardia_update_core::is_valid_windows_published_under(&feed)
-        });
+        let served = Updater::feed_override()
+            .map_or_else(crate::updater::own_feed::served, |feed| {
+                ardia_update_core::is_valid_windows_published_under(&feed)
+            });
         if !served || data_dir().is_none() {
             return None;
         }

@@ -47,7 +47,7 @@ test("the Gaz installer runs after an x64 app build with a version, and no other
   assert.ok(jobs["gaz-x64-installer"].needs.includes("gpui-x64-build"), "it holds no runner while the app compiles");
 });
 
-test("the installer is made only from an app that opened, and turns on no update feed", () => {
+test("the installer is made only from an app that opened, then installed and updated itself", () => {
   const steps = jobs["gaz-x64-installer"].steps.map(({ run = "" }) => run);
   const at = (script) => steps.findIndex((run) => run.includes(script));
   assert.ok(at("smoke-gpui.ps1") >= 0 && at("smoke-gpui.ps1") < at("make-installer.ps1"));
@@ -57,7 +57,7 @@ test("the installer is made only from an app that opened, and turns on no update
   for (const [, path] of read("scripts/verify-packaged-features.mjs").matchAll(/new URL\("\.\.\/([^"]+)"/g)) {
     assert.ok(options["sparse-checkout"].split("\n").includes(`/${path}`), `the feature check reads ${path}`);
   }
-  assert.match(read("crates/ardia-app/src/updater/channel.rs"), /^pub const OWN_FEED: bool = false;$/m);
+  assert.match(steps[at("installer-check.ps1")], / -Shard 1,7$/, "a fresh install and an update");
   assert.match(read("scripts/windows/installer-check.ps1"), /--only updates\.configured --expect-updates auto /);
 });
 
