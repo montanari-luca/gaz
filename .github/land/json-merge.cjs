@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const { isDeepStrictEqual } = require("node:util");
 
 const MERGED_FILES = [
-  "apps/browser/src/boundaries.json",
+  "tools/checks/security/boundaries.json",
 ];
 
 class Conflict extends Error {}
