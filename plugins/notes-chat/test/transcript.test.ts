@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import {
+import "./host.ts";
+
+const {
   MAX_SOURCE,
   alreadyShared,
   clipped,
@@ -11,7 +13,7 @@ import {
   titleFrom,
   turnsOf,
   written,
-} from "../src/transcript.ts";
+} = await import("../src/transcript.ts");
 import type { Message, Source } from "../src/transcript.ts";
 
 const page = (text: string, more: Partial<Source> = {}): Source => ({

@@ -3,6 +3,8 @@ import { Animated, Icon } from "ardia/widgets";
 import { forget } from "./session";
 import { entries, loadProblem, make, pick, remove, saveProblem, shownTitle } from "./store";
 import type { Entry, Kind, Tab } from "./store";
+import { hostOf } from "./web";
+import type { Link } from "./web";
 
 type Cx = ViewContext<any>;
 type Children = { children?: any };
@@ -80,6 +82,26 @@ export function Tap(props: { icon: string; onClick: () => void; on?: boolean; of
       })}
     >
       <Icon name={props.icon} size={props.size ?? 15} color={props.on ? "foreground" : "muted"} />
+    </div>
+  );
+}
+
+export function Links(props: { links: Link[]; onOpen: (url: string) => void }) {
+  if (props.links.length === 0) return null;
+  return (
+    <div class="flex flex-col w-full pt-1">
+      <div class="text-xs text-muted pb-1">Sources</div>
+      {props.links.map((link, at) => (
+        <div
+          key={link.url}
+          class="flex flex-row items-center gap-2 h-7 -mx-2 px-2 rounded-md min-w-0 cursor-pointer hover:bg-surface-hover"
+          onClick={inner(() => props.onOpen(link.url))}
+        >
+          <div class="text-xs text-muted shrink-0">{String(at + 1)}</div>
+          <div class="flex-1 min-w-0 text-sm truncate">{link.title || link.url}</div>
+          <div class="text-xs text-muted truncate max-w-[40%]">{hostOf(link.url)}</div>
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,11 +1,13 @@
 import { said, stream } from "./ask";
 import type { Live } from "./ask";
+import { FILE_ROOM, attach, bringBack, dropFiles, filesHeld, nameOf, pick } from "./attach";
+import type { Given } from "./attach";
 import { beside, chatTab, isNote, isWeb, read, readable, tabTitle } from "./context";
 import { Hands, newMemory } from "./hands";
 import type { Question, Reply } from "./hands";
 import { endingNote, explain, unreachable } from "./providers";
 import type { Provider } from "./providers";
-import { choiceFrom, choose, keyOf, lastChoice, providerOf } from "./settings";
+import { choiceFrom, choose, keyOf, lastChoice, providerOf, searches } from "./settings";
 import type { Choice } from "./settings";
 import {
   changed,
@@ -33,13 +35,15 @@ import {
   messagesFrom,
   partsOf,
   saved,
+  searching,
   titleFrom,
   turnsOf,
   unsign,
   written,
 } from "./transcript";
 import type { Call, Edit, Message, Source, Step } from "./transcript";
-import { WHOLE, adjusted, chatRequest, readerFor } from "./wire";
+import { Found, searcher } from "./web";
+import { WHOLE, adjusted, chatRequest, readerFor, sendable } from "./wire";
 import type { Phase, Reader, Shape } from "./wire";
 
 export type Card = Question & { answer(reply: Reply): void };
@@ -50,6 +54,7 @@ const SAVE_EVERY = 3000;
 const MOST_ROUNDS = 100;
 const MOST_PICTURES = 40;
 const PICTURE_ROOM = 16_000_000;
+const REQUEST_ROOM = 28_000_000;
 const ROOM = 400_000;
 const SMALL_ROOM = 48_000;
 const AWAY = "Paused, because this chat was closed or turned to another one.";
@@ -69,6 +74,9 @@ export class Session {
   card: Card | null = null;
   focus: number;
   added: string[] = [];
+  given: Given[] = [];
+  attaching = false;
+  refused = "";
   left = new Set<string>();
   readonly entry: Entry;
   #run = 0;
@@ -137,24 +145,51 @@ export class Session {
     putText(this.entry, JSON.stringify({ choice: this.choice, messages: saved(this.messages, this.busy) }));
   }
 
+  async attach(paths: string[]): Promise<void> {
+    if (this.attaching || paths.length === 0) return;
+    this.attaching = true;
+    this.refused = "";
+    this.tell();
+    const { given, problem } = await attach(paths, this.given);
+    this.given = [...this.given, ...given];
+    this.refused = problem;
+    this.attaching = false;
+    this.tell();
+  }
+
+  async pickFiles(): Promise<void> {
+    await this.attach(await pick());
+  }
+
+  detach(given: Given): void {
+    this.given = this.given.filter((each) => each !== given);
+    this.refused = "";
+    this.tell();
+  }
+
   async send(typed: string): Promise<void> {
     const text = typed.trim();
-    if (!text || this.busy || !this.model) return;
+    if ((!text && this.given.length === 0) || this.attaching || this.busy || !this.model) return;
     const run = this.#begin();
     if (this.draft.trim() === text) this.draft = "";
-    const message: Message = { role: "user", text };
+    const given = this.given;
+    this.given = [];
+    this.refused = "";
+    const files = given.flatMap((each) => ("file" in each ? [each.file] : []));
+    const texts = given.flatMap((each) => ("source" in each ? [each.source] : []));
+    const message: Message = { role: "user", text, ...(files.length > 0 ? { files } : {}), ...(texts.length > 0 ? { sources: texts } : {}) };
     this.messages.push(message);
-    if (isUnnamed(this.entry)) rename(this.entry, titleFrom(text, ""));
+    if (isUnnamed(this.entry)) rename(this.entry, titleFrom(text || given.map(nameOf).join(", "), ""));
     this.tell();
     const tabs = this.shared();
     const note = tabs.find(isNote);
     this.#note = note ? pageOf(note) : "";
-    const given = tabs.filter((tab) => !this.#memory.joined.has(tab.id));
-    const sources = await Promise.all(given.map((tab) => this.#read(tab)));
+    const unread = tabs.filter((tab) => !this.#memory.joined.has(tab.id));
+    const sources = await Promise.all(unread.map((tab) => this.#read(tab)));
     if (run !== this.#run) return;
     const earlier = this.messages.filter((each) => each !== message);
     const fresh = sources.filter((source) => !alreadyShared(earlier, source));
-    if (fresh.length > 0) message.sources = fresh;
+    if (fresh.length > 0) message.sources = [...fresh, ...texts];
     const around = this.#hands.around();
     if (around) message.around = around;
     this.save();
@@ -180,6 +215,7 @@ export class Session {
     const goesOn = last?.role === "assistant" && last.steps?.length && (last.problem || last.note) ? last : null;
     if (!goesOn) while (this.messages[this.messages.length - 1]?.role === "assistant") this.messages.pop();
     if (this.messages.length === 0) return;
+    for (const file of this.#asked()?.files ?? []) delete file.left;
     const run = this.#begin();
     if (goesOn) {
       goesOn.text = "";
@@ -189,6 +225,10 @@ export class Session {
     }
     this.tell();
     await this.#answer(run, goesOn);
+  }
+
+  #asked(): Message | undefined {
+    return this.messages.findLast((message) => message.role === "user");
   }
 
   stop(note = "Stopped.", why = "Stopped by the person."): void {
@@ -307,6 +347,8 @@ export class Session {
     if (!goesOn) this.messages.push(answer);
     this.tell();
     try {
+      await bringBack(this.messages);
+      if (run !== this.#run) return;
       await this.#work(run, provider, key, model, answer);
     } catch (error) {
       if (run !== this.#run) return;
@@ -322,6 +364,12 @@ export class Session {
       if (run !== this.#run || !round) return;
       this.#judge(provider, round, answer);
       const { reader } = round;
+      if (reader.stop === "pause_turn" && !answer.problem) {
+        const paused = { provider: provider.id, model: model.id, content: reader.raw() };
+        answer.steps = [...(answer.steps ?? []), { text: answer.text, calls: [], raw: paused }];
+        answer.text = "";
+        continue;
+      }
       if (answer.problem || !reader.runs) {
         if (!answer.problem && !answer.note && !answer.text.trim()) answer.problem = "The model sent an empty answer.";
         const raw = answer.problem || answer.note ? null : reader.raw();
@@ -332,6 +380,8 @@ export class Session {
           this.#plain = true;
           answer.note = PLAIN;
         }
+        const missed = this.#unseen(provider, model);
+        if (whole && missed) answer.note = [answer.note, missed].filter(Boolean).join(" ");
         this.#end();
         if (whole) await this.#write(answer, text);
         return;
@@ -349,6 +399,18 @@ export class Session {
     }
     answer.note = `Paused after ${MOST_ROUNDS} steps. Say “continue” to go on.`;
     this.#end();
+  }
+
+  #unseen(provider: Provider, model: Choice): string {
+    const shape = shapes.get(`${provider.id}/${model.id}`) ?? WHOLE;
+    const files = (this.#asked()?.files ?? []).filter((file) => !file.left);
+    const named = (some: typeof files) => some.map((file) => file.name).join(", ");
+    const unread = files.filter((file) => !sendable(provider, shape, file));
+    const gone = files.filter((file) => !file.data && !unread.includes(file));
+    return [
+      unread.length > 0 ? `${named(unread)} wasn't sent: this model can't read that kind of file here.` : "",
+      gone.length > 0 ? `${named(gone)} wasn't sent: it was moved or changed.` : "",
+    ].filter(Boolean).join(" ");
   }
 
   async #carryOut(run: number, calls: Call[]): Promise<boolean> {
@@ -379,28 +441,38 @@ export class Session {
   async #round(run: number, provider: Provider, key: string, model: Choice, answer: Message): Promise<Round | null> {
     const which = `${provider.id}/${model.id}`;
     if (provider.kind !== "anthropic") makeRoom(this.messages, provider.local ? SMALL_ROOM : ROOM);
-    if (dropPictures(this.messages, MOST_PICTURES * 2, PICTURE_ROOM)) {
-      dropPictures(this.messages, MOST_PICTURES, PICTURE_ROOM / 2);
-      unsign(this.messages);
-    }
+    const fewer = dropFiles(this.messages, FILE_ROOM);
+    const room = Math.min(PICTURE_ROOM, REQUEST_ROOM - filesHeld(this.messages));
+    const tidied = dropPictures(this.messages, MOST_PICTURES * 2, room);
+    if (tidied) dropPictures(this.messages, MOST_PICTURES, room / 2);
+    if (fewer || tidied) unsign(this.messages);
+    const found = new Found(answer.links);
     let again = true;
-    let shape = { ...(shapes.get(which) ?? WHOLE), past: !this.#past.has(which) };
+    let shape = { ...(shapes.get(which) ?? { ...WHOLE, web: true }), past: !this.#past.has(which) };
     for (;;) {
       const turns = turnsOf(this.messages);
-      const system = shape.tools ? `${SYSTEM}\n${GUIDE}` : SYSTEM;
+      const online = shape.web && searches() ? searcher(provider) : null;
+      const used = online ?? provider;
+      const asked = { ...shape, web: online !== null };
+      const system = [SYSTEM, asked.web ? searching() : "", shape.tools ? GUIDE : ""].filter(Boolean).join("\n");
       this.phase = "waiting";
-      const round = await this.#listen(run, chatRequest(provider, key, model, system, turns, shape), readerFor(provider), answer);
+      const reader = readerFor(used);
+      reader.found = found;
+      const round = await this.#listen(run, chatRequest(used, key, model, system, turns, asked), reader, answer);
       if (run !== this.#run) return null;
       if (again && round.status === 400 && /tool_use_failed|failed_generation/.test(round.refusal)) {
         again = false;
         continue;
       }
-      const next = round.status && round.status !== 200 ? adjusted(provider, model.id, round.status, round.refusal, turns, shape) : null;
-      if (!next) return round;
+      const next = round.status && round.status !== 200 ? adjusted(used, model.id, round.status, round.refusal, turns, asked) : null;
+      if (!next) {
+        if (found.links.length > 0) answer.links = found.links;
+        return round;
+      }
       if (!next.thinking) unsign(this.messages);
-      shape = next;
+      shape = { ...next, web: online ? next.web : shape.web };
       if (!next.past) this.#past.add(which);
-      shapes.set(which, { ...next, thinking: true, past: true });
+      shapes.set(which, { ...shape, thinking: true, past: true });
     }
   }
 
@@ -451,11 +523,20 @@ export class Session {
 
   #judge(provider: Provider, round: Round, answer: Message): void {
     const { reader, status, refusal, problem } = round;
-    if (status && status !== 200) answer.problem = explain(provider, status, refusal);
+    if (status && status !== 200) {
+      answer.problem = explain(provider, status, refusal);
+      if ([400, 413, 422].includes(status)) this.#setAside(answer);
+    }
     else if (reader.problem) answer.problem = reader.problem;
     else if (problem && !reader.finished) {
       answer.problem = answer.text || answer.steps?.length ? "The connection dropped before the answer was finished." : unreachable(provider, problem);
     } else if (endingNote(reader.stop)) answer.note = endingNote(reader.stop);
+  }
+
+  #setAside(answer: Message): void {
+    const files = (this.#asked()?.files ?? []).filter((file) => file.data);
+    for (const file of files) file.left = true;
+    if (files.length > 0) answer.problem = `${answer.problem} If you go on, the attached files are left out. Retry sends them again.`;
   }
 
   async #write(answer: Message, text: string): Promise<void> {

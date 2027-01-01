@@ -1,3 +1,4 @@
+import { hostOf } from "./web";
 import { call } from "ardia/browser";
 import { get, set } from "ardia/storage";
 import { activate, open } from "ardia/tabs";
@@ -45,7 +46,7 @@ export function titled(article: Pick<Article, "title" | "markdown">): string {
   return `# ${escaped(article.title)}\n\n${repeated ? rest.join("\n").trimStart() : article.markdown}`;
 }
 export const legible = (tab: Tab): boolean => /^(?:https?|file):\/\//i.test(tab.url) && !tab.private;
-export const hostOf = (url: string): string => /^https?:\/\/(?:www\.)?([^/?#:]+)/i.exec(url)?.[1] ?? "";
+export { hostOf };
 
 async function load(): Promise<void> {
   const saved: any = await get(READERS).catch((error: unknown) => console.warn(`readers weren't read: ${said(error)}`));

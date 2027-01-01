@@ -8,6 +8,7 @@ const MOST_LINKS = 40;
 const RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 
 export const isLink = (url: string): boolean => /^https?:\/\/[^\s/?#]+\S*$/i.test(url) && url.length <= 2048;
+export const hostOf = (url: string): string => /^https?:\/\/(?:www\.)?([^/?#:]+)/i.exec(url)?.[1] ?? "";
 const raised = (at: number): string => [...String(at)].map((digit) => RAISED[Number(digit)]).join("");
 const inLink = (url: string): string => url.replace(/[()\\]/g, (each) => (each === "(" ? "%28" : each === ")" ? "%29" : "%5C"));
 
@@ -16,7 +17,7 @@ export function searcher(provider: Provider): Provider | null {
   return ["anthropic", "openai", "openrouter"].includes(provider.id) ? provider : null;
 }
 
-export function searchTool(provider: Provider): Listed {
+export function searchTool(provider: Provider): Listed & { tools: Listed[] } {
   if (provider.kind === "anthropic") return { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: MOST_SEARCHES }] };
   if (provider.id === "openrouter") {
     return { tools: [{ type: "openrouter:web_search", parameters: { max_results: 5, max_uses: MOST_SEARCHES } }] };
@@ -26,7 +27,11 @@ export function searchTool(provider: Provider): Listed {
 
 export class Found {
   searched = false;
-  links: Link[] = [];
+  links: Link[];
+
+  constructor(links: Link[] = []) {
+    this.links = [...links];
+  }
 
   add(link: Link): number {
     if (!isLink(link.url)) return 0;

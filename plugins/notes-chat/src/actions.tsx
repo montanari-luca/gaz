@@ -13,6 +13,7 @@ export function blocksOf(steps: Step[], text: string): Block[] {
   const blocks: Block[] = [];
   steps.forEach((step, at) => {
     if (step.text.trim()) blocks.push({ kind: "text", text: step.text, key: `text-${at}` });
+    if (step.calls.length === 0) return;
     const last = blocks[blocks.length - 1];
     if (last?.kind === "calls") last.calls.push(...step.calls);
     else blocks.push({ kind: "calls", calls: [...step.calls], key: `calls-${at}` });

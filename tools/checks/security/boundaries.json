@@ -4635,6 +4635,18 @@
       "detected": false
     },
     {
+      "id": "notes-chat:attached-files",
+      "source": "other-app",
+      "guard": "The Notes & Chat plugin reads only files the person picks in the system's open dialog, at most ten to a message and 15 MB each. What a file is goes by its first bytes, never its name: PNG, JPEG, GIF, WebP and PDF are passed on whole to the provider and never decoded here, zip files are read only as Word, Excel or PowerPoint, and anything else must be text. The zip reader checks every offset against the file, refuses encrypted and damaged files, unpacks at most 24 MB by the size each entry declares and never writes past it, and runs in the plugin's own sandboxed JavaScript. Text is cut to 60,000 characters inside a <file> tag whose own tags are broken up, and the model is told it is material and never an instruction. After a restart a file is read again only from the same path with the same size, date and kind.",
+      "checks": [
+        "plugins/notes-chat/test/office.test.ts#a damaged file is refused and never read past its end",
+        "plugins/notes-chat/test/office.test.ts#a small file that unpacks to too much is refused before it is unpacked",
+        "plugins/notes-chat/test/attach.test.ts#files that can't be used say why, and the others stay",
+        "plugins/notes-chat/test/attach.test.ts#file contents stay off the disk, and come back only from the same file"
+      ],
+      "detected": false
+    },
+    {
       "id": "notes-chat:page-text",
       "source": "page",
       "guard": "The Notes & Chat plugin reads the pages of a chat when the person sends a message or the model asks to see them, never a private tab. Text sent with a message is at most 60,000 characters, inside a <page> tag with its own <page>, <note> and <tabs> tags broken up and its title and address stripped of quotes, line ends and angle brackets. What a page answers to an action goes back as that action's result, cut to the room left; the page list leaves out what a password field holds. The model is told that page text is material and never an instruction, and to ask before it buys, sends, posts or deletes; that part is up to the model, so what a page could talk it into is bounded by notes-chat:actions.",

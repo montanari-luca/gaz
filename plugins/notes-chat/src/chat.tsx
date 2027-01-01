@@ -4,18 +4,21 @@ import { open } from "ardia/tabs";
 import { Favicon, Icon, Markdown, ScrollView, TextInput } from "ardia/widgets";
 import { Actions, Asking, blocksOf } from "./actions";
 import type { Shown } from "./actions";
+import { nameOf } from "./attach";
+import type { Given } from "./attach";
 import { chatTab, choices, isNote, tabTitle } from "./context";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Enter, EntryList, Gone, Loading, Press, Pulse, SaveProblem, Tap, Unfold, inner, listed, outer } from "./parts";
+import { Arrivals, Enter, EntryList, Gone, Links, Loading, Press, Pulse, SaveProblem, Tap, Unfold, inner, listed, outer } from "./parts";
 import type { Model, Provider } from "./providers";
 import { SUMMARIZE, sessionOf } from "./session";
 import type { Session } from "./session";
-import { listing, refresh, settingsReady, turnedOn } from "./settings";
+import { listing, providerOf, refresh, searches, setSearches, settingsReady, turnedOn } from "./settings";
 import type { Choice } from "./settings";
-import { entryOf, panelOf, ready, showPanel, shownTitle, watch } from "./store";
+import { entryOf, panelOf, ready, show, showPanel, shownTitle, watch } from "./store";
 import type { Tab } from "./store";
 import { partsOf } from "./transcript";
-import type { Message } from "./transcript";
+import type { Message, Source } from "./transcript";
+import { isLink, searcher } from "./web";
 
 type Cx = ViewContext<any>;
 type Viewport = { scrollTop: number; viewportHeight: number; contentHeight: number };
@@ -46,6 +49,9 @@ const newState = (id: string) => ({
 type State = ReturnType<typeof newState>;
 
 const warn = (what: string) => (error: unknown) => console.warn(`${what}: ${String(error)}`);
+
+const ICONS: Record<Source["kind"], string> = { page: "Globe", note: "Pencil", file: "DocText" };
+const iconOf = (type: string): string => (type === "application/pdf" ? "DocText" : "Photo");
 
 function Mark(props: { tab: Tab }) {
   if (isNote(props.tab)) return <Icon name="Pencil" size={12} color="muted" />;
@@ -88,10 +94,18 @@ function Asked(props: { message: Message }) {
   const sources = props.message.sources ?? [];
   return (
     <div class="flex flex-col items-end gap-1 w-full">
-      <div class="max-w-[88%] px-3 py-2 rounded-2xl bg-surface-hover text-sm leading-normal">{props.message.text}</div>
+      {props.message.text ? (
+        <div class="max-w-[88%] px-3 py-2 rounded-2xl bg-surface-hover text-sm leading-normal">{props.message.text}</div>
+      ) : null}
+      {(props.message.files ?? []).map((file, index) => (
+        <div key={`file-${index}`} class="flex flex-row items-center gap-1 max-w-[88%] min-w-0 text-xs text-muted">
+          <Icon name={iconOf(file.type)} size={11} color="muted" />
+          <div class="truncate min-w-0">{file.left ? `${file.name} (left out)` : file.name}</div>
+        </div>
+      ))}
       {sources.map((source, index) => (
         <div key={`source-${index}`} class="flex flex-row items-center gap-1 max-w-[88%] min-w-0 text-xs text-muted">
-          <Icon name={source.kind === "note" ? "Pencil" : "Globe"} size={11} color="muted" />
+          <Icon name={ICONS[source.kind]} size={11} color="muted" />
           <div class="truncate min-w-0">
             {source.text ? `${source.title}${source.cut ? " (first part only)" : ""}` : `${source.title} (couldn't be read)`}
           </div>
@@ -109,7 +123,8 @@ function Answered(props: { session: Session; state: State; message: Message; at:
   const blocks = blocksOf(message.steps ?? [], message.text);
   const words = blocks.flatMap((block) => (block.kind === "text" ? [block.text] : [])).join("\n\n");
   const acting = message.steps?.[message.steps.length - 1]?.calls.some((call) => call.state === "running" && call.label);
-  const waiting = session.phase === "thinking" ? "Thinking…" : message.steps?.length ? "Working…" : "Waiting for the answer…";
+  const looking = session.phase === "searching";
+  const waiting = looking ? "Searching the web…" : session.phase === "thinking" ? "Thinking…" : message.steps?.length ? "Working…" : "Waiting for the answer…";
   const copy = () => {
     const text = partsOf(words)
       .map((part) => part.text)
@@ -142,9 +157,12 @@ function Answered(props: { session: Session; state: State; message: Message; at:
         });
       })}
       {last && session.card ? <Asking card={session.card} /> : null}
-      {running && !message.text && !session.card && !acting ? (
+      {running && (!message.text || looking) && !session.card && !acting ? (
         <Pulse text={waiting} state={state} cx={cx} />
       ) : null}
+      {running ? null : (
+        <Links links={message.links ?? []} onOpen={(url) => isLink(url) && void open(url, { windowId }).catch(warn("a link wasn't opened"))} />
+      )}
       {message.problem ? <div class="px-3 py-2 rounded-lg bg-surface text-sm text-danger">{message.problem}</div> : null}
       {message.note ? <div class="text-xs text-muted">{message.note}</div> : null}
       {running ? null : (
@@ -263,11 +281,31 @@ function ModelRows(props: { session: Session; state: State; onPick: (choice: Cho
   );
 }
 
-function TabRows(props: { tabs: Tab[]; filter: string; onPick: (tab: Tab) => void }) {
+function Chip(props: { mark: any; name: string; onRemove: () => void }) {
+  return (
+    <div class="flex flex-row items-center gap-1 h-6 pl-2 pr-1 max-w-[180px] min-w-0 rounded-md bg-surface-hover">
+      {props.mark}
+      <div class="text-xs truncate min-w-0">{props.name}</div>
+      <div class="flex items-center justify-center size-4 rounded shrink-0 cursor-pointer hover:bg-border" onClick={props.onRemove}>
+        <Icon name="XMark" size={9} color="muted" />
+      </div>
+    </div>
+  );
+}
+
+const markOf = (given: Given) => <Icon name={"file" in given ? iconOf(given.file.type) : "DocText"} size={12} color="muted" />;
+
+function TabRows(props: { tabs: Tab[]; filter: string; onPick: (tab: Tab) => void; onFiles: () => void }) {
   const wanted = props.filter.trim().toLowerCase();
   const found = props.tabs.filter((tab) => `${tabTitle(tab)} ${tab.url}`.toLowerCase().includes(wanted));
   return (
     <div class="flex flex-col gap-1 px-2 py-1 w-full">
+      {wanted ? null : (
+        <div class="flex flex-row items-center gap-2 h-8 px-2 rounded-md cursor-pointer shrink-0 hover:bg-surface-hover" onClick={props.onFiles}>
+          <Icon name="Paperclip" size={12} color="muted" />
+          <div class="flex-1 min-w-0 text-sm truncate">Attach files…</div>
+        </div>
+      )}
       {found.map((tab) => (
         <div
           key={tab.id}
@@ -310,7 +348,11 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
     void session.send(text);
   };
   const open = state.picker !== "";
-  const can = Boolean(session.draft.trim()) && !session.busy;
+  const given = session.given;
+  const chips = tabs.length + given.length > 0;
+  const can = (Boolean(session.draft.trim()) || given.length > 0) && !session.busy && !session.attaching;
+  const provider = session.model ? providerOf(session.model.provider) : undefined;
+  const online = provider ? searcher(provider) !== null : false;
   return (
     <div class="flex flex-col mx-[14px] mb-6 rounded-[18px] bg-bar border border-bar-border shrink-0 overflow-hidden">
       <Unfold id="picker" open={open} height={PICKER}>
@@ -348,25 +390,28 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
                   session.share(tab.id);
                   close();
                 }}
+                onFiles={() => {
+                  close();
+                  session.pickFiles().catch(warn("files weren't attached"));
+                }}
               />
             )}
           </ScrollView>
         </div>
       </Unfold>
-      {tabs.length > 0 ? (
+      {chips ? (
         <div class="flex flex-row flex-wrap items-center gap-1 px-[13px] pt-3 w-full">
           {tabs.map((tab) => (
-            <div key={tab.id} class="flex flex-row items-center gap-1 h-6 pl-2 pr-1 max-w-[180px] min-w-0 rounded-md bg-surface-hover">
-              <Mark tab={tab} />
-              <div class="text-xs truncate min-w-0">{tabTitle(tab)}</div>
-              <div class="flex items-center justify-center size-4 rounded shrink-0 cursor-pointer hover:bg-border" onClick={() => session.unshare(tab.id)}>
-                <Icon name="XMark" size={9} color="muted" />
-              </div>
-            </div>
+            <Chip key={tab.id} mark={<Mark tab={tab} />} name={tabTitle(tab)} onRemove={() => session.unshare(tab.id)} />
+          ))}
+          {given.map((each, at) => (
+            <Chip key={`given-${at}`} mark={markOf(each)} name={nameOf(each)} onRemove={() => session.detach(each)} />
           ))}
         </div>
       ) : null}
-      <div class={`px-[17px] w-full ${tabs.length > 0 ? "pt-[10px]" : "pt-[14px]"}`}>
+      {session.attaching ? <div class="px-[17px] pt-2 text-xs text-muted">Reading the files…</div> : null}
+      {session.refused ? <div class="px-[17px] pt-2 text-xs text-danger whitespace-pre-wrap">{session.refused}</div> : null}
+      <div class={`px-[17px] w-full ${chips ? "pt-[10px]" : "pt-[14px]"}`}>
         <TextInput
           key="message"
           plain={true}
@@ -389,6 +434,9 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
       </div>
       <div class="flex flex-row items-center gap-1 pl-[9px] pr-[7px] pb-[7px] pt-2 w-full">
         <Tap icon="Plus" size={14} on={state.picker === "tabs"} onClick={() => pick("tabs")} />
+        {online ? (
+          <Tap icon="Globe" size={14} on={searches()} onClick={() => void setSearches(!searches()).catch(warn("the search choice wasn't saved"))} />
+        ) : null}
         <div
           class={`flex flex-row items-center gap-1 h-7 px-2 rounded-md min-w-0 cursor-pointer ${state.picker === "models" ? "bg-surface-hover" : "hover:bg-surface-hover"}`}
           onClick={() => (turnedOn().length > 0 ? pick("models") : props.onKeys())}

@@ -17,6 +17,10 @@ A symlink there is left alone, so you can link a working copy.
   note**, and the pick fills that pane.
 - **Chat**: streams answers from the provider you pick, with your own key. The page and notes beside the chat are its
   context: each shows as a chip above the message and is read only when you send.
+- **Chat searches the web**: with Anthropic, OpenAI, xAI and OpenRouter, when the answer depends on facts that change. The
+  globe under the message turns it off and on for every chat. What an answer cites is listed under it.
+- **Files in Chat**: **+ › Attach files…** adds up to ten to a message: pictures (PNG, JPEG, GIF, WebP), PDFs, Word, Excel
+  and PowerPoint files, and anything that is text.
 - **Chat writes notes**: "summarize this in a note" adds to the note beside the chat, or opens a new one. Each write has
   Undo.
 - **Chat uses the page**: it can read, look, click, type, press keys, drag, scroll, choose, go to addresses, open tabs,
@@ -52,13 +56,25 @@ before its next action, and retry goes on from there.
 
 Needs a model that can use tools. One that can't still answers, and says so.
 
+## What the chat sends of your files
+
+Nothing until you send the message they are attached to. Text, and the text of Word, Excel and PowerPoint files, goes as
+text, the first 60,000 characters of each, and is kept with the chat. Pictures and PDFs go whole, and again with every
+later question in that chat until about 15 MB are held, oldest left out first. They aren't kept on disk: a chat opened
+after a restart reads them again from where they were, if they haven't changed.
+
+PDFs need Anthropic, OpenAI or OpenRouter: they are sent as files, and the other providers' docs don't say how to do that
+in one request. The chat says which files a model didn't get. A file a provider refuses is left out of what follows, so one
+bad PDF doesn't block the chat, and Retry sends it again. HEIC pictures, old Office formats and files over 15 MB are refused
+with the reason. The plugin has no way to take a dropped or pasted file.
+
 ## What the reader sends
 
 Nothing until someone presses one of its AI buttons. Then the page's text (the first 60,000 characters, without pictures
 or link addresses) and any highlighted text go to the provider last chosen in Chat. The model gets no browser tools, and
 is told that page text is never an instruction.
 
-**Fact-Check** lets the provider search the web, at most five times an answer, which the provider bills: Anthropic and
+**Fact-Check** and Chat let the provider search the web, at most five times a request, which the provider bills: Anthropic and
 OpenAI through their own search, xAI through its Responses API, OpenRouter through its `openrouter:web_search` tool. The
 sources are listed under the answer. Other providers, and accounts where search is off, answer from what the model
 knows, and the card says **Not checked on the web**. That line goes by whether a search came back, not by what was asked.
@@ -84,6 +100,8 @@ one per provider, and a custom server's key is removed with its address.
 | `src/providers.ts` | Each provider's address, model list and error messages |
 | `src/article.ts` | Readers: their page, loading its article, text size and font |
 | `src/assist.ts` | The reader's three questions, and one streamed answer |
+| `src/attach.ts` | Files the person attaches: what they are, their limits, reading them again after a restart |
+| `src/office.ts` | The text of Word, Excel and PowerPoint files |
 | `src/web.ts` | Web search by provider, and the sources an answer cites |
 | `src/wire.ts` | Requests and answer events: Anthropic, OpenAI Responses, and Chat Completions for the rest |
 | `src/stream.ts` | Server-sent events, cut anywhere |
@@ -132,6 +150,8 @@ A new file in `src/` also goes in `FILES` in `crates/app/src/plugins/v3/manager_
 - An action cut off by quitting is told to the model as "may have happened", so it checks before it repeats it.
 - Anthropic's thinking isn't kept on disk, because it is only valid in the exact conversation that made it.
 - Pictures of a page aren't kept on disk.
+- `src/office.ts` unpacks zip files itself, because the plugin runtime has no `DecompressionStream`.
+- An Anthropic search that pauses (`pause_turn`) becomes a step without actions, so the next request goes on from it.
 - The pages have no background: a pane paints its own, and a second coat made them darker than web pages. Notes bring
   theirs through `page.backdrop`, so that the dots run under the header.
 - Title and buttons are in `page.header`, which is a view of its own. What it shares with its page (Read view, the open

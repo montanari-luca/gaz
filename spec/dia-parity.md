@@ -459,9 +459,10 @@ string doesn't matter. Afterwards: `kill %1` for the server, quit the app, `rm -
 Everything in this section is deferred on purpose in Ardia, whose rows below stay as they are.
 
 Gaz adds Chat as the opt-in `notes-chat` plugin with the person's own keys (`plugins/notes-chat/README.md`). It
-covers the page and notes beside a chat as context, adding open tabs, streaming, stop, retry, a model picker for 15
-providers and any OpenAI-compatible address, a list of past chats with delete, and writing to notes. It has no web
-search, attachments, memory, page actions or reasoning controls.
+covers the page and notes beside a chat as context, adding open tabs, attaching files (pictures, PDFs, Word, Excel,
+PowerPoint and text), web search with Anthropic, OpenAI, xAI and OpenRouter, using pages for the person, streaming, stop,
+retry, a model picker for 15 providers and any OpenAI-compatible address, a list of past chats with delete, and writing
+to notes. It has no memory or reasoning controls, and takes no dropped or pasted files.
 
 | Feature | Dia | Ardia | Gap |
 |---|---|---|---|

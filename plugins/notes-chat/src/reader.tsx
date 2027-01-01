@@ -3,12 +3,12 @@ import { call } from "ardia/browser";
 import { writeText } from "ardia/clipboard";
 import { open } from "ardia/tabs";
 import { Animated, Icon, Markdown, ScrollView } from "ardia/widgets";
-import { POINTS, SIZES, hostOf, look, readersReady, readingOf, setLook, titled } from "./article";
+import { POINTS, SIZES, look, readersReady, readingOf, setLook, titled } from "./article";
 import type { Article, Reading } from "./article";
 import { TASKS, continueInChat, written } from "./assist";
 import type { Assist, Task } from "./assist";
 import { Keys, keysState } from "./keys";
-import { Arrivals, Enter, Loading, Press, Pulse, Tap, Unfold, inner } from "./parts";
+import { Arrivals, Enter, Links, Loading, Press, Pulse, Tap, Unfold, inner } from "./parts";
 import { searchFor } from "./rows";
 import { lastChoice, settingsReady } from "./settings";
 import { panelOf, showPanel, tabShowing, watch } from "./store";
@@ -79,31 +79,10 @@ function Look(props: { open: boolean }) {
   );
 }
 
-function Sources(props: { assist: Assist; windowId: string | undefined }) {
-  const { links } = props.assist;
-  if (links.length === 0) return null;
-  return (
-    <div class="flex flex-col w-full pt-1">
-      <div class="text-xs text-muted pb-1">Sources</div>
-      {links.map((link, at) => (
-        <div
-          key={link.url}
-          class="flex flex-row items-center gap-2 h-7 -mx-2 px-2 rounded-md min-w-0 cursor-pointer hover:bg-surface-hover"
-          onClick={() => follow(link.url, props.windowId)}
-        >
-          <div class="text-xs text-muted shrink-0">{String(at + 1)}</div>
-          <div class="flex-1 min-w-0 text-sm truncate">{link.title || link.url}</div>
-          <div class="text-xs text-muted truncate max-w-[40%]">{hostOf(link.url)}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function Card(props: { reading: Reading; assist: Assist; state: State; cx: Cx; windowId: string | undefined }) {
   const { reading, assist, state, cx, windowId } = props;
   const name = TASKS.find((each) => each.task === assist.task)?.answer ?? "";
-  const waiting = assist.phase === "acting" ? "Searching the web…" : assist.phase === "thinking" ? "Thinking…" : "Waiting for the answer…";
+  const waiting = assist.phase === "searching" ? "Searching the web…" : assist.phase === "thinking" ? "Thinking…" : "Waiting for the answer…";
   const copy = () => {
     writeText(written(assist))
       .then(() => {
@@ -137,10 +116,10 @@ function Card(props: { reading: Reading; assist: Assist; state: State; cx: Cx; w
         >
           <div class="flex flex-col gap-2 px-4 pb-3 w-full min-w-0">
             {assist.text ? <Markdown key="text" source={assist.text} selectable={true} size={14} onLink={(url: string) => follow(url, windowId)} /> : null}
-            {assist.busy && (!assist.text || assist.phase === "acting") ? <Pulse text={waiting} state={state} cx={cx} /> : null}
+            {assist.busy && (!assist.text || assist.phase === "searching") ? <Pulse text={waiting} state={state} cx={cx} /> : null}
             {assist.problem ? <div class="text-sm text-danger">{assist.problem}</div> : null}
             {assist.note ? <div class="text-xs text-muted">{assist.note}</div> : null}
-            {assist.busy ? null : <Sources assist={assist} windowId={windowId} />}
+            {assist.busy ? null : <Links links={assist.links} onOpen={(url) => follow(url, windowId)} />}
           </div>
         </ScrollView>
       </Animated>

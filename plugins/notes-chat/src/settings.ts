@@ -19,11 +19,11 @@ import { changed } from "./store";
 
 export type Choice = { provider: string; id: string; name: string; output: number };
 export type Listing = { busy: boolean; models: Model[]; problem: string; at: number };
-type Saved = { choice: Choice | null; custom: string; on: string[] };
+type Saved = { choice: Choice | null; custom: string; on: string[]; search: boolean };
 
 const SETTINGS = "settings";
 const FRESH_FOR = 10 * 60 * 1000;
-const saved: Saved = { choice: null, custom: "", on: [] };
+const saved: Saved = { choice: null, custom: "", on: [], search: true };
 const known = new Set<string>();
 const listings = new Map<string, Listing>();
 const empty: Listing = { busy: false, models: [], problem: "", at: 0 };
@@ -45,6 +45,7 @@ async function load(): Promise<void> {
   saved.choice = choiceFrom(raw?.choice);
   saved.custom = typeof raw?.custom === "string" ? raw.custom : "";
   saved.on = Array.isArray(raw?.on) ? raw.on.filter((id: unknown) => typeof id === "string") : [];
+  saved.search = raw?.search !== false;
   for (const name of names) if (name.startsWith("key-")) known.add(name.slice(4));
 }
 
@@ -67,6 +68,13 @@ export const lastChoice = (): Choice | null =>
 export const listing = (id: string): Listing => listings.get(id) ?? empty;
 export const keyOf = async (id: string): Promise<string> =>
   known.has(id) ? ((await secret(nameOf(id))) ?? "") : "";
+
+export const searches = (): boolean => saved.search;
+
+export async function setSearches(on: boolean): Promise<void> {
+  saved.search = on;
+  await keep();
+}
 
 export async function choose(choice: Choice): Promise<void> {
   saved.choice = choice;

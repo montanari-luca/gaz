@@ -1,20 +1,23 @@
 import { headersFor, messageIn, parsed, short, words } from "./providers";
 import type { Listed, Provider, Request } from "./providers";
 import { TOOLS, schemaOf } from "./tools";
-import { withoutThinking } from "./transcript";
-import type { Call, Picture, Turn } from "./transcript";
+import { quoted, withoutThinking } from "./transcript";
+import type { Attached, Call, Picture, Turn } from "./transcript";
 import { Found, marked, searchTool } from "./web";
 
-export type Shape = { tools: boolean; pictures: boolean; thinking: boolean; past: boolean; web?: boolean };
+export type Shape = { tools: boolean; pictures: boolean; thinking: boolean; past: boolean; web?: boolean; documents?: boolean };
 export type Asked = { id: string; name: string; input: string };
-export type Phase = "waiting" | "thinking" | "writing" | "acting";
+export type Phase = "waiting" | "thinking" | "writing" | "acting" | "searching";
 type Sent = { id: string; name: string; input: string; result: string; failed: boolean; picture?: Picture };
-type Said = { role: "user"; text: string } | { role: "assistant"; text: string; calls: Sent[]; kept: unknown };
+type Said = { role: "user"; text: string; files?: Attached[] } | { role: "assistant"; text: string; calls: Sent[]; kept: unknown };
 
 export const WHOLE: Shape = { tools: true, pictures: true, thinking: true, past: true };
 const DEFAULT_OUTPUT = 32_000;
 const MOST_OUTPUT = 64_000;
 const FEW_PICTURES = 2;
+const FEW_FILES = 5;
+const PDF = "application/pdf";
+const READS_PDF = new Set(["anthropic", "openai", "openrouter"]);
 const PICTURES_IN_RESULTS = new Set(["mistral", "deepseek"]);
 const KEEPS_ACROSS_MODELS = new Set(["anthropic", "google", "deepseek", "moonshot"]);
 const WANTS_REASONING = new Set(["deepseek", "moonshot"]);
@@ -40,9 +43,38 @@ function keptFor(provider: Provider, model: string, turn: Turn, shape: Shape): u
   if (!shape.past) return null;
   if (turn.role !== "assistant" || !turn.raw || turn.raw.provider !== provider.id) return null;
   if (turn.raw.model !== model && !KEEPS_ACROSS_MODELS.has(provider.id)) return null;
-  if (provider.kind !== "anthropic" || shape.thinking) return turn.raw.content;
-  const blocks = withoutThinking(turn.raw.content);
+  if ((provider.kind === "chat") === Array.isArray(turn.raw.content)) return null;
+  if (provider.kind !== "anthropic" || (shape.thinking && shape.web)) return turn.raw.content;
+  const thought = shape.thinking ? (turn.raw.content as Listed[]) : withoutThinking(turn.raw.content);
+  const blocks = shape.web ? thought : withoutSearches(thought);
   return blocks.length > 0 ? blocks : null;
+}
+
+const withoutSearches = (blocks: Listed[]): Listed[] =>
+  blocks
+    .filter((each) => each?.type !== "server_tool_use" && each?.type !== "web_search_tool_result")
+    .map((each) => {
+      if (each?.type !== "text" || !each.citations) return each;
+      const { citations: _, ...plain } = each;
+      return plain;
+    });
+
+export const sendable = (provider: Provider, shape: Shape, file: Attached): boolean => {
+  if (file.type === PDF) return READS_PDF.has(provider.id) && shape.documents !== false;
+  return shape.pictures;
+};
+
+function unsent(provider: Provider, shape: Shape, file: Attached): string {
+  if (file.left) return "isn't included any more";
+  if (!sendable(provider, shape, file)) return "was attached, but you can't open this kind of file here. Say so if it matters";
+  return file.data ? "was attached earlier and isn't included any more" : "was attached, but has since been moved or changed";
+}
+
+function withFiles(provider: Provider, shape: Shape, turn: { text: string; files?: Attached[] }, shown: Set<Attached>): Said {
+  const all = turn.files ?? [];
+  const files = all.filter((file) => shown.has(file));
+  const lines = all.map((file) => `[${quoted(file.name)} ${shown.has(file) ? "is attached" : unsent(provider, shape, file)}.]`);
+  return { role: "user", text: [...lines, turn.text].filter(Boolean).join("\n"), ...(files.length > 0 ? { files } : {}) };
 }
 
 function told(turn: { calls: Sent[] }): string {
@@ -55,8 +87,12 @@ function put(out: Said[], said: Said): void {
   if (plain && !said.text.trim()) return;
   const last = out[out.length - 1];
   const joins = last?.role === said.role && plain && (last.role === "user" || (last.calls.length === 0 && !last.kept));
-  if (joins) last.text += `\n\n${said.text}`;
-  else out.push(said);
+  if (!joins) {
+    out.push(said);
+    return;
+  }
+  last.text += `\n\n${said.text}`;
+  if (last.role === "user" && said.role === "user" && said.files) last.files = [...(last.files ?? []), ...said.files];
 }
 
 export function prepared(provider: Provider, model: string, turns: Turn[], shape: Shape): Said[] {
@@ -64,9 +100,12 @@ export function prepared(provider: Provider, model: string, turns: Turn[], shape
   let made = 0;
   const seen = turns.flatMap((turn) => (turn.role === "assistant" ? (turn.calls ?? []) : [])).filter((call) => call.picture);
   const shown = new Set(!shape.pictures ? [] : provider.kind === "chat" ? seen.slice(-FEW_PICTURES) : seen);
+  const given = turns.flatMap((turn) => (turn.role === "user" ? (turn.files ?? []) : []));
+  const ready = given.filter((file) => file.data && !file.left && sendable(provider, shape, file));
+  const files = new Set(provider.kind === "chat" ? ready.slice(-FEW_FILES) : ready);
   for (const turn of turns) {
     if (turn.role === "user") {
-      put(out, { role: "user", text: turn.text });
+      put(out, withFiles(provider, shape, turn, files));
       continue;
     }
     const kept = shape.tools || !turn.calls?.length ? keptFor(provider, model, turn, shape) : null;
@@ -93,15 +132,20 @@ export function prepared(provider: Provider, model: string, turns: Turn[], shape
 }
 
 const block = (picture: Picture) => ({ type: "image", source: { type: "base64", media_type: picture.type, data: picture.data } });
-const dataUrl = (picture: Picture): string => `data:${picture.type};base64,${picture.data}`;
+const dataUrl = (picture: { type: string; data?: string }): string => `data:${picture.type};base64,${picture.data}`;
+const fileBlock = (file: Attached): Listed => {
+  const source = { type: "base64", media_type: file.type, data: file.data };
+  return file.type === PDF ? { type: "document", source, title: file.name.slice(0, 200) } : { type: "image", source };
+};
 
 function anthropicMessages(said: Said[]): Listed[] {
   const messages: { role: string; content: any }[] = [];
   const last = () => messages[messages.length - 1];
   for (const turn of said) {
     if (turn.role === "user") {
-      if (last()?.role === "user") last().content.push({ type: "text", text: turn.text });
-      else messages.push({ role: "user", content: turn.text });
+      const blocks = [...(turn.files ?? []).map(fileBlock), { type: "text", text: turn.text }];
+      if (last()?.role === "user") last().content.push(...blocks);
+      else messages.push({ role: "user", content: turn.files ? blocks : turn.text });
       continue;
     }
     const plain = [
@@ -127,7 +171,12 @@ function responsesInput(said: Said[]): Listed[] {
   const input: Listed[] = [];
   for (const turn of said) {
     if (turn.role === "user") {
-      input.push({ role: "user", content: [{ type: "input_text", text: turn.text }] });
+      const files = (turn.files ?? []).map((file) =>
+        file.type === PDF
+          ? { type: "input_file", filename: file.name, file_data: dataUrl(file) }
+          : { type: "input_image", image_url: dataUrl(file) },
+      );
+      input.push({ role: "user", content: [...files, { type: "input_text", text: turn.text }] });
       continue;
     }
     if (turn.kept) input.push(...(turn.kept as Listed[]));
@@ -150,14 +199,17 @@ function responsesInput(said: Said[]): Listed[] {
 function chatMessages(provider: Provider, said: Said[]): Listed[] {
   const messages: Listed[] = [];
   const inResults = PICTURES_IN_RESULTS.has(provider.id);
-  const picture = (each: Picture) => ({
+  const picture = (each: { type: string; data?: string }) => ({
     type: "image_url",
     image_url: provider.id === "mistral" ? dataUrl(each) : { url: dataUrl(each) },
   });
   said.forEach((turn, at) => {
     if (turn.role === "user") {
       if (messages[messages.length - 1]?.role === "tool") messages.push({ role: "assistant", content: "Stopped." });
-      messages.push({ role: "user", content: turn.text });
+      const files = (turn.files ?? []).map((file) =>
+        file.type === PDF ? { type: "file", file: { filename: file.name, file_data: dataUrl(file) } } : picture(file),
+      );
+      messages.push({ role: "user", content: turn.files ? [{ type: "text", text: turn.text }, ...files] : turn.text });
       return;
     }
     const calls = turn.calls.map((call) => ({
@@ -193,6 +245,11 @@ export function chatRequest(
   shape: Shape,
 ): Request {
   const said = prepared(provider, model.id, turns, shape);
+  const search = shape.web ? searchTool(provider) : { tools: [] };
+  const withSearch = (tools: Listed[]): Listed => {
+    const all = [...(shape.tools ? tools : []), ...search.tools];
+    return all.length > 0 ? { ...search, tools: all } : {};
+  };
   const headers: Record<string, string> = { ...headersFor(provider, key), "content-type": "application/json" };
   const request = (path: string, body: Listed): Request => ({
     url: `${provider.base}/${path}`,
@@ -221,8 +278,8 @@ export function chatRequest(
       stream: true,
       cache_control: { type: "ephemeral" },
       system,
-      ...(shape.tools ? { tools, context_management: { edits: [clearing] } } : {}),
-      ...(shape.web ? searchTool(provider) : {}),
+      ...withSearch(tools),
+      ...(shape.tools ? { context_management: { edits: [clearing] } } : {}),
       messages: anthropicMessages(said),
     });
   }
@@ -232,8 +289,7 @@ export function chatRequest(
       model: model.id,
       instructions: system,
       input: responsesInput(said),
-      ...(shape.tools ? { tools: functions.map((each) => ({ type: "function", ...each, strict: false })) } : {}),
-      ...(shape.web ? searchTool(provider) : {}),
+      ...withSearch(functions.map((each) => ({ type: "function", ...each, strict: false }))),
       stream: true,
       store: false,
     });
@@ -242,11 +298,12 @@ export function chatRequest(
     model: model.id,
     stream: true,
     messages: [{ role: "system", content: system }, ...chatMessages(provider, said)],
-    ...(shape.tools ? { tools: functions.map((each) => ({ type: "function", function: each })) } : {}),
-    ...(shape.web ? searchTool(provider) : {}),
+    ...withSearch(functions.map((each) => ({ type: "function", function: each }))),
   });
 }
 
+const NO_FILES =
+  /(?:not|n't|un) ?(?:\w+ ){0,2}support\w*.{0,60}(?:pdf|file|document)|(?:pdf|file|document)\w*.{0,60}(?:not|n't|un)[ -]?(?:\w+ ){0,2}support|(?:unknown|invalid|unexpected).{0,40}(?:input_file|'file'|"file"|document)/;
 const NO_TOOLS = [
   /(?:not|n't|cannot|unable to|no) (?:\w+ ){0,3}(?:support|allow|enable|accept|use)\w* .{0,60}(?:tool|function)/,
   /(?:tool|function)[\w\s"'`-]{0,60}(?:not|n't|un)[ -]?(?:\w+ ){0,2}(?:support|allow|enable|available|permitted)/,
@@ -256,11 +313,16 @@ const NO_TOOLS = [
 ];
 
 export function adjusted(provider: Provider, model: string, status: number, body: string, turns: Turn[], shape: Shape): Shape | null {
-  if (![400, 404, 405, 415, 422, 500, 501].includes(status)) return null;
+  const online = shape.web === true;
+  if (![400, 404, 405, 415, 422, 500, 501].includes(status) && !(online && status === 403)) return null;
   const said = `${messageIn(parsed(body))} ${body}`.toLowerCase().slice(0, 4000);
   if (/context.{0,20}(?:length|window)|too long|too large|token limit|maximum.{0,30}tokens/.test(said)) return null;
   const calls = turns.flatMap((turn) => (turn.role === "assistant" ? (turn.calls ?? []) : []));
-  const pictures = calls.some((call) => call.picture && !call.cleared);
+  const files = turns.flatMap((turn) => (turn.role === "user" ? (turn.files ?? []) : [])).filter((file) => file.data && !file.left);
+  if (online && (/(?:^|[^a-z])search/.test(said) || (provider.id === "xai" && [404, 405, 422].includes(status)))) return { ...shape, web: false };
+  if (status === 403) return null;
+  if (shape.documents !== false && files.some((file) => file.type === PDF) && NO_FILES.test(said)) return { ...shape, documents: false };
+  const pictures = calls.some((call) => call.picture && !call.cleared) || files.some((file) => file.type !== PDF);
   if (shape.pictures && pictures && /image|picture|vision|visual|multi-?modal|must be a string|content.{0,40}(?:string|str\b)/.test(said)) {
     return { ...shape, pictures: false };
   }
@@ -274,6 +336,7 @@ export function adjusted(provider: Provider, model: string, status: number, body
   if (shape.tools && !worked && NO_TOOLS.some((words) => words.test(said))) {
     return { ...shape, tools: false };
   }
+  if (online && NO_TOOLS.some((words) => words.test(said))) return { ...shape, web: false };
   return null;
 }
 
@@ -344,7 +407,8 @@ class AnthropicReader extends Reader {
         if (started.type === "text") {
           if (this.#blocks[at - 1]?.type === "web_search_tool_result" && this.text && !/\s$/.test(this.text)) this.text += "\n\n";
           this.say(words(started.text));
-        } else this.phase = words(started.type).endsWith("tool_use") ? "acting" : "thinking";
+        } else if (started.type === "server_tool_use") this.phase = "searching";
+        else this.phase = started.type === "tool_use" ? "acting" : "thinking";
         if (started.type === "web_search_tool_result" && Array.isArray(started.content)) this.found.searched = true;
         return;
       }
@@ -418,7 +482,8 @@ class ResponsesReader extends Reader {
     else if (type === "response.output_item.added") {
       const item = event.item as Listed | undefined;
       if (item?.type === "reasoning") this.phase = "thinking";
-      if (item?.type === "function_call" || item?.type === "web_search_call") this.phase = "acting";
+      if (item?.type === "function_call") this.phase = "acting";
+      if (item?.type === "web_search_call") this.phase = "searching";
     } else if (type === "response.output_item.done") {
       const at = Number(event.output_index);
       if (event.item) this.#items[Number.isInteger(at) && at >= 0 ? at : this.#items.length] = event.item as Listed;
@@ -457,11 +522,11 @@ class ResponsesReader extends Reader {
 
   raw(): unknown {
     const items = this.#items
-      .filter((item) => ["reasoning", "message", "function_call"].includes(words(item?.type)))
+      .filter((item) => ["reasoning", "message", "function_call", "web_search_call"].includes(words(item?.type)))
       .map((item) => (item.type === "function_call" ? { ...item, arguments: whole(words(item.arguments)) } : item));
     if (items.length === 0) return null;
     if (items.every((item) => item.type !== "reasoning" || item.encrypted_content)) return items;
-    return items.filter((item) => item.type !== "reasoning").map(({ id: _, ...rest }) => rest);
+    return items.filter((item) => item.type !== "reasoning" && item.type !== "web_search_call").map(({ id: _, ...rest }) => rest);
   }
 }
 

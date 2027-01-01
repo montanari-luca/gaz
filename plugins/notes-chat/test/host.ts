@@ -48,6 +48,8 @@ export const host = {
   cdpEvent: new Bell(),
   cdpGone: new Bell(),
   next: 1,
+  disk: new Map<string, { bytes: Buffer; modified: number; kind?: string }>(),
+  picks: [] as string[],
 };
 (globalThis as any).fakeHost = host;
 
@@ -62,6 +64,11 @@ export function editElsewhere(key: string, value: unknown): void {
   host.synced.ring({ keys: [key] });
 }
 
+const onDisk = (path: string) => {
+  const file = host.disk.get(path);
+  if (!file) throw new Error(`${path}: No such file`);
+  return file;
+};
 const soon = () => new Promise<void>((done) => setImmediate(done));
 
 const modules: Record<string, Record<string, unknown>> = {
@@ -109,6 +116,15 @@ const modules: Record<string, Record<string, unknown>> = {
     },
     listFiles: async () => [...host.files.keys()],
     removeFile: async (name: string) => host.files.delete(name),
+  },
+  "ardia/fs": {
+    pickFile: async () => host.picks,
+    stat: async (path: string) => {
+      const file = onDisk(path);
+      return { kind: file.kind ?? "file", size: file.bytes.length, modified: file.modified, created: null, readonly: false };
+    },
+    readBase64: async (path: string) => onDisk(path).bytes.toString("base64"),
+    readText: async (path: string) => onDisk(path).bytes.toString("utf8"),
   },
   "ardia/sync": {
     changed: host.synced,
