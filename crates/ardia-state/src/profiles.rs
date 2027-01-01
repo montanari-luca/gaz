@@ -306,6 +306,12 @@ pub struct Profile {
         deserialize_with = "json::lenient"
     )]
     pub password_manager: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "json::lenient"
+    )]
+    pub new_tab_background: Option<String>,
     #[serde(default, deserialize_with = "lenient_containers")]
     pub containers: Vec<Container>,
     #[serde(flatten)]
@@ -337,6 +343,7 @@ impl Profile {
             share_top_apps: true,
             sync_tabs: false,
             password_manager: None,
+            new_tab_background: None,
             containers,
             extra: Fields::new(),
         }

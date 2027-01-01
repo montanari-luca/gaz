@@ -10,4 +10,5 @@ pub struct ProfilePatch {
     pub share_top_apps: Option<bool>,
     pub sync_tabs: Option<bool>,
     pub password_manager: Option<Option<String>>,
+    pub new_tab_background: Option<Option<String>>,
 }

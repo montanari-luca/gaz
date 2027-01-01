@@ -117,6 +117,9 @@ impl Tx<'_> {
         if let Some(manager) = patch.password_manager {
             profile.password_manager = manager;
         }
+        if let Some(background) = patch.new_tab_background {
+            profile.new_tab_background = background;
+        }
         self.out.changes.note(Topics::PROFILES, false);
         push_unique(&mut self.out.changes.profiles, id);
         Ok(())
