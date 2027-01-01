@@ -11,7 +11,7 @@ on:
       - "third_party/liquid-glass/**"
       - "third_party/phosphor-icons/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
-      - "packages/core-rs/crates/ardia-otp/**"
+      - "crates/otp/**"
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-shell-migration/**"
       - "Cargo.toml"
@@ -28,14 +28,14 @@ on:
       - "apps/relay/src/relay.mjs"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
-      - "extras/plugins/notes-chat/**"
+      - "plugins/notes-chat/**"
       - "engine/chromium/src/chrome/browser/ardia/**"
       - "engine/ardiacore/src/ardia/core/**"
       - "engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js"
       - "scripts/build/windows/**"
       - "!scripts/windows/engine/**"
       - "scripts/windows/engine/prebuilt.json"
-      - "crates/ardia-app/resources/windows-app.ico"
+      - "crates/app/resources/windows-app.ico"
       - "!scripts/build/windows/film-gpui.ps1"
       - "!scripts/build/windows/keep-in-front.ps1"
       - "!scripts/build/windows/second-display.ps1"
@@ -504,7 +504,7 @@ jobs:
             /engine/ardiacore/src/ardia/core/**/*.cc
             /engine/ardiacore/src/ardia/core/**/*.mm
             /engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js
-            /extras/plugins/notes-chat/
+            /plugins/notes-chat/
             /scripts/build/windows/update-verify.ps1
             /scripts/build/windows/vc-runtime.ps1
             /scripts/build/windows/pe-imports.ps1
@@ -860,12 +860,12 @@ jobs:
             /scripts/lib/launchEnv.mjs
             /scripts/lib/pid.mjs
             /scripts/verify-packaged-features.mjs
-            /crates/ardia-app/src/updater/own_feed.rs
+            /crates/app/src/updater/own_feed.rs
             /scripts/build/windows/*.ps1
             /scripts/build/windows/app-symbols.mjs
             /scripts/build/windows/installer/
             /scripts/windows/engine/prebuilt.json
-            /crates/ardia-app/resources/windows-app.ico
+            /crates/app/resources/windows-app.ico
             /scripts/build/windows/windows-update.pem
             /crates/ardia-app/resources/ubo.sh
             /crates/ardia-app/resources/extensions/ublock-lite-settings/
@@ -2135,17 +2135,17 @@ jobs:
       - *assemble-x64
       - name: Verify every DLL dependency
         shell: pwsh
-        run: scripts/windows/dependency-check.ps1 -App "$env:RUNNER_TEMP/ArdiaGPUI"
+        run: scripts/build/windows/dependency-check.ps1 -App "$env:RUNNER_TEMP/ArdiaGPUI"
       - name: Open the app and check it
         timeout-minutes: 30
         shell: bash
         run: *windows-smoke
       - name: Make the installer
         shell: pwsh
-        run: scripts/windows/make-installer.ps1 -Source "$env:RUNNER_TEMP/ArdiaGPUI" -Out "$env:RUNNER_TEMP/installer-gpui" -Cpu $env:SLUG -Version $env:VERSION
+        run: scripts/build/windows/make-installer.ps1 -Source "$env:RUNNER_TEMP/ArdiaGPUI" -Out "$env:RUNNER_TEMP/installer-gpui" -Cpu $env:SLUG -Version $env:VERSION
       - name: Install and uninstall it
         shell: pwsh
-        run: scripts/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer-gpui/Ardia-Setup-$env:SLUG.exe" -Shard 1,7
+        run: scripts/build/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer-gpui/Ardia-Setup-$env:SLUG.exe" -Shard 1,7
       - name: Name it Gaz
         shell: bash
         run: |

@@ -18,7 +18,7 @@ const websiteReads = (path, source) =>
 test("a read of a website file is found from the file that names it", () => {
   assert.deepEqual(websiteReads("apps/dashboard/src/server/sql.ts", 'import { a } from "../../../site/src/data/telemetry.ts";'), ["apps/site/src/data/telemetry.ts"]);
   assert.deepEqual(websiteReads("infra/feedback/test/a.mjs", 'new URL("../../site/nginx.conf", import.meta.url)'), ["infra/site/nginx.conf"]);
-  assert.deepEqual(websiteReads("crates/ardia-ui/src/a.rs", 'include_str!("../../../apps/site/a.txt"); "../site/b"'), ["apps/site/a.txt"]);
+  assert.deepEqual(websiteReads("crates/ui/src/a.rs", 'include_str!("../../../apps/site/a.txt"); "../site/b"'), ["apps/site/a.txt"]);
 });
 
 test("nothing reads a file of Ardia's website, which this repo leaves out", () => {

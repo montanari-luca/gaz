@@ -54,7 +54,7 @@ for key in "${required_keys[@]}"; do
   [ -n "$(info "$key")" ] || die "Info.plist has no $key"
 done
 [ -d "$app/Contents/Frameworks/Sparkle.framework" ] || die "no Sparkle.framework"
-release_plist="$root/crates/ardia-app/resources/release/Info.plist"
+release_plist="$root/crates/app/resources/release/Info.plist"
 release_feed="$(plutil -extract SUFeedURL raw "$release_plist" 2>/dev/null)" || release_feed=""
 release_key="$(plutil -extract SUPublicEDKey raw "$release_plist" 2>/dev/null)" || release_key=""
 [ "$arch" = arm64 ] || [ -z "$release_feed" ] || release_feed="$(mac_feed_url "$release_feed" "$arch")"

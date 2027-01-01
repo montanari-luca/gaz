@@ -28,8 +28,8 @@ on:
       - "scripts/phonon/**"
       - "crates/ardia-mobile/**"
       - "crates/ardia-flight-recorder/**"
-      - "crates/ardia-authenticator/**"
-      - "crates/ardia-fs/**"
+      - "crates/authenticator/**"
+      - "crates/fs/**"
       - "crates/ardia-browsing-core/**"
       - "crates/ardia-mobile-store/**"
       - "crates/ardia-mobile-sync/**"
@@ -45,7 +45,7 @@ on:
       - "packages/core-rs/crates/ardia-import-ffi/**"
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
-      - "packages/core-rs/crates/ardia-otp/**"
+      - "crates/otp/**"
       - "packages/core-rs/crates/ardia-crypto/**"
       - "packages/mobile-core/**"
       - "scripts/mobile/build-core.sh"
@@ -193,8 +193,8 @@ jobs:
               - "packages/core/src/bangList.json"
               - "crates/ardia-mobile/**"
               - "crates/ardia-flight-recorder/**"
-              - "crates/ardia-authenticator/**"
-              - "crates/ardia-fs/**"
+              - "crates/authenticator/**"
+              - "crates/fs/**"
               - "crates/ardia-browsing-core/**"
               - "crates/ardia-mobile-store/**"
               - "crates/ardia-mobile-sync/**"
@@ -210,7 +210,7 @@ jobs:
               - "packages/core-rs/crates/ardia-import-ffi/**"
               - "packages/core-rs/crates/ardia-import-core/**"
               - "packages/core-rs/crates/ardia-sync-core/**"
-              - "packages/core-rs/crates/ardia-otp/**"
+              - "crates/otp/**"
               - "packages/core-rs/crates/ardia-crypto/**"
               - "rust-toolchain.toml"
               - ".github/workflows/mobile-core.yml"
@@ -473,8 +473,8 @@ jobs:
             /packages/core/src/bangList.json
             /crates/ardia-mobile/
             /crates/ardia-flight-recorder/
-            /crates/ardia-authenticator/
-            /crates/ardia-fs/
+            /crates/authenticator/
+            /crates/fs/
             /crates/ardia-mobile-store/
             /crates/ardia-mobile-sync/
             /crates/ardia-mobile-ux/
@@ -502,7 +502,7 @@ jobs:
             packages/mobile-core/ArdiaMobileFFI.xcframework
             packages/mobile-core/Sources/ArdiaMobile/ArdiaMobile.swift
             packages/mobile-core/.inputs-hash
-          key: mobile-core-xcframework-sim-mobile-ci-v1-${{ needs.changes.outputs.mobile_lock_hash }}-${{ hashFiles('rust-toolchain.toml', 'scripts/mobile/build-core.sh', 'scripts/lib/cargo-path.sh', 'crates/ardia-mobile/**', 'crates/ardia-flight-recorder/**', 'crates/ardia-authenticator/**', 'crates/ardia-fs/**', 'crates/ardia-mobile-store/**', 'crates/ardia-mobile-sync/**', 'crates/ardia-mobile-ux/**', 'crates/ardia-browsing-core/**', 'crates/ardia-omnibox/**', 'crates/ardia-content-rules/**', 'crates/ardia-theme/**', 'crates/ardia-sync-merge/**', 'crates/ardia-sync-protocol/**', 'crates/ardia-uniffi-bindgen/**', 'packages/core-rs/**', 'packages/core/src/tlds.ts', 'packages/core/src/bangList.json') }}
+          key: mobile-core-xcframework-sim-mobile-ci-v1-${{ needs.changes.outputs.mobile_lock_hash }}-${{ hashFiles('rust-toolchain.toml', 'scripts/mobile/build-core.sh', 'scripts/lib/cargo-path.sh', 'crates/mobile/**', 'crates/flight-recorder/**', 'crates/authenticator/**', 'crates/fs/**', 'crates/mobile-store/**', 'crates/mobile-sync/**', 'crates/mobile-ux/**', 'crates/browsing/**', 'crates/omnibox/**', 'crates/content-rules/**', 'crates/theme/**', 'crates/sync-merge/**', 'crates/sync-protocol/**', 'crates/uniffi-bindgen/**', 'crates/import-core/**', 'spec/data/tlds.ts', 'spec/data/bangList.json') }}
       - id: cas-key
         run: |
           set -euo pipefail

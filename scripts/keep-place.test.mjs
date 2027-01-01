@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const asset = (name) => readFileSync(fileURLToPath(new URL(`../crates/ardia-app/assets/keep-place/${name}`, import.meta.url)), "utf8");
+const asset = (name) => readFileSync(fileURLToPath(new URL(`../crates/app/assets/keep-place/${name}`, import.meta.url)), "utf8");
 const read = asset("read.js");
 const restore = asset("restore.js");
 

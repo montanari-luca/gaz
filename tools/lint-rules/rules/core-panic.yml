@@ -3,16 +3,16 @@ language: rust
 severity: error
 message: "Keep production core inputs panic-free. Use checked access and propagate errors."
 files:
-  - crates/ardia-omnibox/src/**/*.rs
-  - crates/ardia-browsing-core/src/**/*.rs
-  - packages/core-rs/crates/ardia-crypto/src/**/*.rs
-  - packages/core-rs/crates/ardia-import-core/src/**/*.rs
-  - packages/core-rs/crates/ardia-otp/src/**/*.rs
+  - crates/omnibox/src/**/*.rs
+  - crates/browsing/src/**/*.rs
+  - crates/crypto/src/**/*.rs
+  - crates/import-core/src/**/*.rs
+  - crates/otp/src/**/*.rs
 ignores:
   - "**/proofs.rs"
   - "**/proofs/**"
   - "**/tests.rs"
-  - "packages/core-rs/crates/ardia-otp/src/tests/**"
+  - "crates/otp/src/tests/**"
   - "**/suggest/state_space.rs"
 rule:
   any:

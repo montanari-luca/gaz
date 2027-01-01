@@ -1,10 +1,10 @@
 # Authenticator: two-factor codes in the browser
 
-Gaz keeps the accounts that make two-factor codes and shows their codes once it is unlocked. `packages/core-rs/crates/ardia-otp`
+Gaz keeps the accounts that make two-factor codes and shows their codes once it is unlocked. `crates/otp`
 holds the codes, the encryption, the import and export formats and the site matching for every platform.
-`crates/ardia-authenticator` holds locking, saving and syncing for every app. `crates/ardia-app/src/authenticator/` is the
-desktop host and `crates/ardia-ui/src/authenticator/` its panel and dialogs. The phones reach the same code through
-`crates/ardia-mobile/src/authenticator.rs`; the iPhone screens are in `apps/iphone/ArdiaUI/Sources/ArdiaAuthenticator`.
+`crates/authenticator` holds locking, saving and syncing for every app. `crates/app/src/authenticator/` is the
+desktop host and `crates/ui/src/authenticator/` its panel and dialogs. The phones reach the same code through
+`crates/mobile/src/authenticator.rs`; the iPhone screens are in `apps/ios/ArdiaUI/Sources/ArdiaAuthenticator`.
 
 ## 1. What protects what
 
@@ -94,7 +94,7 @@ writes to it.
 
 ## 7. Offering and filling a code on a page
 
-`crates/ardia-app/src/authenticator/filling.rs` runs `code_field.js` in an isolated world, only on a page whose address
+`crates/app/src/authenticator/filling.rs` runs `code_field.js` in an isolated world, only on a page whose address
 matches a saved account. The script answers when a code box appears, moves, fills up or goes, so nothing polls. The
 iPhone runs the same script from `ArdiaWeb/Host/WebTab+Codes.swift` and shows the suggestion at the bottom of the page,
 where it offers passwords.
@@ -102,7 +102,7 @@ where it offers passwords.
 - **What counts as a code box:** `autocomplete="one-time-code"`, a field whose name or label says so, or a row of six to
   eight one-digit boxes. Fields for cards, coupons, postcodes, recovery codes and phone numbers are left out.
 - **Which account:** a site saved with the account, or a well-known service of that name on that service's own address
-  (`packages/core-rs/crates/ardia-otp/src/sites.rs`). Only https, and only the same registrable site.
+  (`crates/otp/src/sites.rs`). Only https, and only the same registrable site.
 - **First time:** a match made from the name is offered as a first use. Filling it saves the site with the account, except
   in a private window.
 - **Before filling,** the tab, the page and its address are checked again in Gaz, and the address once more by the script
@@ -152,7 +152,7 @@ General › AutoFill & Passwords › Set Up Codes In, which also covers QR codes
 
 ## 10. Codes in other iPhone apps
 
-`apps/iphone/Extensions/CodeFill` is an AutoFill extension. iOS offers Gaz in Safari and other apps once the person turns
+`apps/ios/Extensions/CodeFill` is an AutoFill extension. iOS offers Gaz in Safari and other apps once the person turns
 it on under Settings › General › AutoFill & Passwords. Gaz's own settings open that page and can't turn it on alone.
 
 - It opens the vault read-only through `open_autofill_codes`, unlocks it for one fill and locks it as soon as its screen

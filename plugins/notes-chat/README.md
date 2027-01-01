@@ -101,7 +101,7 @@ one per provider, and a custom server's key is removed with its address.
 | `src/header.tsx`, `src/backdrop.tsx` | The page's part of its pane's header, and the dotted paper behind a note |
 | `src/chat.tsx`, `src/actions.tsx`, `src/note.tsx`, `src/reader.tsx`, `src/keys.tsx`, `src/parts.tsx` | What you see |
 
-A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/manager_bundled.rs`.
+A new file in `src/` also goes in `FILES` in `crates/app/src/plugins/v3/manager_bundled.rs`.
 
 ## Choices that look like bugs
 
@@ -142,4 +142,4 @@ A new file in `src/` also goes in `FILES` in `crates/ardia-app/src/plugins/v3/ma
 
 ## Tests
 
-`node --test extras/plugins/notes-chat/test/*.test.ts`
+`node --test plugins/notes-chat/test/*.test.ts`

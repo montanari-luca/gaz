@@ -1547,7 +1547,7 @@ jobs:
             data=$(mktemp -d "$HOME/.gpui-ux.XXXXXX")
             ditto -x -k "$RUNNER_TEMP/release/Ardia-$VERSION.zip" "$unpacked"
             scripts/release/launch-check.sh "$unpacked/Gaz.app"
-            node scripts/gpui-ux-invariants.mjs "$unpacked/Gaz.app" "$data"
+            node tools/checks/ux-invariants.mjs "$unpacked/Gaz.app" "$data"
           ) 2>&1 | tee "$RUNNER_TEMP/gpui-ux.log"
       - name: GPUI UX report
         if: ${{ always() }}

@@ -17,7 +17,7 @@ on:
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-shell-migration/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
-      - "packages/core-rs/crates/ardia-otp/**"
+      - "crates/otp/**"
       - "packages/core-rs/crates/ardia-update-core/**"
       - "packages/core-rs/crates/ardia-update-verify/**"
       - "packages/ardiacore/prebuilt-engines-linux.tsv"
@@ -26,7 +26,7 @@ on:
       - "apps/relay/src/relay.mjs"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
-      - "extras/plugins/notes-chat/**"
+      - "plugins/notes-chat/**"
       - "engine/chromium/src/chrome/browser/ardia/**"
       - "engine/chromium/src/chrome/app/theme/chromium/product_logo_256.png"
       - "engine/ardiacore/src/ardia/core/**"
@@ -388,7 +388,7 @@ jobs:
             engine/ardiacore
             engine/ardiacore-desktop/src/ardia/desktop/renderer
             engine/chromium/src/chrome/browser/ardia
-            extras/plugins/notes-chat
+            plugins/notes-chat
             packages/core
             packages/core-rs
             scripts/ci

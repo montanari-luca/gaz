@@ -31,7 +31,7 @@ jobs:
             /scripts/ci/clear-windows-desktop.ps1
             /scripts/windows/*.ps1
             /scripts/windows/engine/prebuilt.json
-            /crates/ardia-app/resources/windows-app.ico
+            /crates/app/resources/windows-app.ico
       - name: How long it may take
         id: limit
         shell: pwsh
@@ -100,7 +100,7 @@ jobs:
             $pin | Set-Content scripts/windows/engine/prebuilt.json
             scripts/windows/fetch-engine.ps1 -Cpu x64 -Out "$env:RUNNER_TEMP/engine"
           }
-          scripts/windows/assemble-gpui.ps1 -Engine $engine -AppDll "$env:RUNNER_TEMP/bins/ardia_app_host.dll" -LauncherName Gaz.exe -TestBuild -Out "$env:RUNNER_TEMP/app"
+          scripts/build/windows/assemble.ps1 -Engine $engine -AppDll "$env:RUNNER_TEMP/bins/ardia_app_host.dll" -LauncherName Gaz.exe -TestBuild -Out "$env:RUNNER_TEMP/app"
           "ENGINE_HASH=$((Get-FileHash -LiteralPath "$engine/chrome.dll" -Algorithm SHA256).Hash)" >> $env:GITHUB_ENV
           if (Test-Path film-windows/extension.tar.gz) {
             New-Item -ItemType Directory "$env:RUNNER_TEMP/extension" | Out-Null

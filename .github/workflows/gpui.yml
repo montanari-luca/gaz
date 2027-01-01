@@ -11,7 +11,7 @@ on:
       - "third_party/**"
       - "packages/core-rs/crates/ardia-crypto/**"
       - "packages/core-rs/crates/ardia-sync-core/**"
-      - "packages/core-rs/crates/ardia-otp/**"
+      - "crates/otp/**"
       - "packages/core-rs/crates/ardia-import-core/**"
       - "packages/core-rs/crates/ardia-update-core/**"
       - "packages/core-rs/crates/ardia-shell-migration/**"
@@ -79,7 +79,7 @@ on:
       - "apps/relay/src/relay.mjs"
       - "packages/core/src/tlds.ts"
       - "packages/core/src/bangList.json"
-      - "extras/plugins/notes-chat/**"
+      - "plugins/notes-chat/**"
       - "extras/plugins/opencode-sidechat/plugin.json"
       - "extras/plugins/zen-tiling-shell/plugin.json"
       - ".github/workflows/gpui.yml"
@@ -828,7 +828,7 @@ jobs:
             /third_party/gpui/gpui/resources/fonts/
             /third_party/gpui/gpui_linux/src/linux/test-fonts.conf
             /extras/plugins/kitchen-sink/
-            /extras/plugins/notes-chat/
+            /plugins/notes-chat/
             /extras/plugins/opencode-sidechat/
             /extras/plugins/zen-tiling-shell/
             /packages/ardiacore/ios/page_script.js
@@ -1803,7 +1803,7 @@ jobs:
             /apps/browser/official-plugins.json
             /apps/relay/src/relay.mjs
             /extras/plugins/kitchen-sink/
-            /extras/plugins/notes-chat/
+            /plugins/notes-chat/
             /extras/plugins/opencode-sidechat/
             /extras/plugins/zen-tiling-shell/
             /packages/ardiacore/ios/page_script.js

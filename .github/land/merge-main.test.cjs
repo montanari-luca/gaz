@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const mergeMain = require("./merge-main.cjs");
 require("../../scripts/lib/scratch-git.mjs");
 
-const FIELDS = "apps/browser/src/boundaries.json";
+const FIELDS = "tools/checks/security/boundaries.json";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();

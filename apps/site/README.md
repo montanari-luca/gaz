@@ -1,7 +1,7 @@
 # Not a website
 
 Gaz has no website yet: the user wants to build one from scratch, and will say when. Ardia's was removed, with its server
-setup (`infra/site`) and the demo it showed (`crates/ardia-web-demo`). Don't bring any of it back.
+setup (`infra/site`) and the demo it showed (`crates/web-demo`). Don't bring any of it back.
 
 These files stay because other tools read them:
 

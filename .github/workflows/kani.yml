@@ -173,7 +173,7 @@ jobs:
             /engine/ardiacore/src/ardia/core/
             /engine/ardiacore-desktop/src/ardia/desktop/renderer/favicon_links.js
             /engine/chromium/src/chrome/browser/ardia/
-            /extras/plugins/notes-chat/
+            /plugins/notes-chat/
             /extras/plugins/opencode-sidechat/plugin.json
             /extras/plugins/zen-tiling-shell/plugin.json
             /packages/core-rs/

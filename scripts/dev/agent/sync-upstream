@@ -112,6 +112,6 @@ git commit --quiet --no-edit
 echo "sync-upstream: merged $new commit(s) from Ardia:$(git diff --shortstat "$before" HEAD)"
 node --test --test-reporter=dot scripts/gaz/website.test.mjs >/dev/null 2>&1 \
   || echo "sync-upstream: something Ardia changed reads a website file this repo doesn't have; run node --test scripts/gaz/website.test.mjs"
-node --test --test-reporter=dot scripts/privacy-endpoints.test.mjs >/dev/null 2>&1 \
-  || echo "sync-upstream: Ardia added or moved a network address; run node --test scripts/privacy-endpoints.test.mjs before you publish"
+node --test --test-reporter=dot tools/checks/privacy-endpoints.test.mjs >/dev/null 2>&1 \
+  || echo "sync-upstream: Ardia added or moved a network address; run node --test tools/checks/privacy-endpoints.test.mjs before you publish"
 echo "Publish them with: git push origin main"

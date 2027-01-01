@@ -1,0 +1,20 @@
+[package]
+name = "sync-core"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["rustcrypto"]
+rustcrypto = ["crypto/rustcrypto"]
+pairing = ["dep:x25519-dalek"]
+
+[dependencies]
+crypto.workspace = true
+base64.workspace = true
+x25519-dalek = { workspace = true, optional = true }
+zeroize.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

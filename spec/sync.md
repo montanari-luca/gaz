@@ -35,7 +35,7 @@ Code:
   - `hlc.ts`: hybrid logical clocks.
   - `order.ts`: fractional positions.
   - `companion/`: a phone's adapters and cycle. No app bundles it: `scripts/mobile/sync-vectors.mjs` runs it to make the
-    vectors `crates/ardia-mobile-sync` is tested against.
+    vectors `crates/mobile-sync` is tested against.
 - `apps/browser/src/state/sync`:
   - `adapters.ts`: store ↔ records.
   - `pinned.ts`: the pinned area (`pin:`, `pinn:`, `pinrow:`, `pord:g:`, `tilefold:`, `pgc:`, `pgh:`). `pinnedAreaAdapters` gives
@@ -44,12 +44,12 @@ Code:
   - `engine.ts`: state, setup flows, the cycle.
   - `menu.ts`: the overflow menu's synced devices and the tab menu's Send to <device>.
   - `devices.ts`: a `dev:` record's kind, whether it takes sent tabs, and its name and symbol.
-  - `crates/ardia-sync/src/adapters/schedules.rs` (Rust only): `sched:` records.
-  - `crates/ardia-sync/src/adapters/drops.rs` and `crates/ardia-sync/src/drops/` (Rust only): `drop:` records, and the
-    texts and files they name. The rules, the shelf and the carrying are in `crates/ardia-sync-protocol/src/drops/`, which
+  - `crates/sync/src/adapters/schedules.rs` (Rust only): `sched:` records.
+  - `crates/sync/src/adapters/drops.rs` and `crates/sync/src/drops/` (Rust only): `drop:` records, and the
+    texts and files they name. The rules, the shelf and the carrying are in `crates/sync-protocol/src/drops/`, which
     the phones use too.
-  - `crates/ardia-sync/src/adapters/items.rs` (Rust only): `item:` records. The rules and the files on disk are in
-    `crates/ardia-sync-protocol/src/items/`.
+  - `crates/sync/src/adapters/items.rs` (Rust only): `item:` records. The rules and the files on disk are in
+    `crates/sync-protocol/src/items/`.
   - `sentTabsAdapter.ts` and `sentTabs.ts`: `send:` records, and opening the tabs sent to this Mac.
   - `openTabs.ts`, `openTabsApply.ts`, `openTabsLocal.ts`, `openTabCloses.ts` and `openTabRecords.ts`: a profile's
     regular tabs when it syncs all open tabs (`otab:`), and the closes that go out with them.
@@ -282,8 +282,8 @@ device; the Worker holds only the SHA-256 of a token derived from the phrase.
 - Cloudflare's daily limit pauses sync until midnight UTC. Unsent edits stay in the journal.
 
 The rules both apps share (the listing, answers, batches, letters and the move note) are in
-`crates/ardia-sync-protocol/src/relay.rs`. Desktop sends the requests itself (`crates/ardia-sync/src/relay.rs`). On a phone the
-relay is one more `SyncFolder` (`crates/ardia-mobile-sync/src/relay.rs`), and the app only carries single requests
+`crates/sync-protocol/src/relay.rs`. Desktop sends the requests itself (`crates/sync/src/relay.rs`). On a phone the
+relay is one more `SyncFolder` (`crates/mobile-sync/src/relay.rs`), and the app only carries single requests
 (`RelayWire`). The iPhone does that in `RelayConnection.swift`; Android has the bindings but no screens yet. The iPhone checks every
 minute while it's in front, and a live connection makes that sooner. A write whose answer was lost twice may leave a second
 file with the same edits, which every device merges as one.
@@ -300,14 +300,14 @@ client, and an empty value leaves only the token.
 relay's address to the old folder (scope `moved`). Every device, the mover included, follows the note once the relay holds
 this same chain, and uploads everything it has, so no device's edits depend on another's. The iPhone looks for the note after
 a check that worked, and an app that is killed anywhere in between ends on the relay all the same
-(`crates/ardia-mobile-sync/tests/integration/moving.rs`). Nothing is undone after the note
+(`crates/mobile-sync/tests/integration/moving.rs`). Nothing is undone after the note
 is written: another device may already have followed it. The old folder's files are left in place.
 
 ### Connecting a device through the relay
 
 Both ways pass sealed letters through the relay's `mail`, which keeps them for five minutes. The relay never sees the
 recovery phrase or a key, and the format is pinned by the tests in
-`packages/core-rs/crates/ardia-sync-core/src/pairing.rs`.
+`crates/sync-core/src/pairing.rs`.
 
 - **Scan.** The code holds the relay's address and a random secret, never the phrase. The phrase waits in a letter sealed
   with a key made from that secret, and the relay hands it out once. Such a code is read only by the scanner inside Gaz,
@@ -321,7 +321,7 @@ recovery phrase was entered first.
 
 Every step can be repeated: the same letter sent twice succeeds, a different one in its place is refused. A second computer
 that sees the same request loses that race and stays out of it. A lost connection only delays a step. The model test in
-`crates/ardia-sync/src/relay/pairing_tests.rs` runs every order of six steps with and without lost replies.
+`crates/sync/src/relay/pairing_tests.rs` runs every order of six steps with and without lost replies.
 
 Requests are looked for only while Connect Another Device is open, and closing the window on either side ends its part. The
 first setup offers the same two ways in. After a device joins there, setup asks nothing whose answer syncs (layout, tabs,
@@ -442,7 +442,7 @@ problem, such as a damaged state or a newer one of normal size, still pauses syn
   claimed tab, and a claimed group keeps the members only this computer had, which then publish into it. Each record
   and each local item is claimed at most once, only a computer joining another one claims, and nothing is deleted,
   so a pin only one computer had is kept (tested for every overlap of two computers' pins and groups in
-  `crates/ardia-sync/src/join_claims_tests.rs`). Duplicates made by
+  `crates/sync/src/join_claims_tests.rs`). Duplicates made by
   earlier builds stay until removed by hand. Data that existed before sync was
   turned on (passwords, history) is published with its own creation time
   (`Clock.at(editedAt)`), so it doesn't beat a later edit made elsewhere.
@@ -641,7 +641,7 @@ It covers profiles that share another's data (tabs are each profile's own).
   within each window; sync never moves a tab between windows, so a group whose tabs sit in two windows here is two
   groups with one key.
 - **Closing.** Only a close made here goes out as a deletion: a store watcher (`closed_open_tabs` in
-  `crates/ardia-sync/src/adapters/pinned/open_tabs.rs`) records each regular
+  `crates/sync/src/adapters/pinned/open_tabs.rs`) records each regular
   tab (whatever its page, so one that navigated to a page that doesn't sync still closes its old record) that leaves while its window stays, while another main window still shows the profile, or by ⌘W on a window's last
   tab, and keeps the list in `sync.json` (`tabCloses`) until its batch is on disk. A tab moved to another profile, or whose
   key changes, counts as closed in the profile it left. Clean Up, by hand or automatic, stays on this Mac: a tab that
@@ -709,14 +709,14 @@ on a computer; the iPhone sends from its own app).
   and, when a video or a sound longer than a minute is under way, its time in whole seconds (`m`). A page that doesn't
   answer in 0.7 s, isn't loaded or is at its top with nothing playing goes as a plain link with no `pl`. The line never
   comes from a form, a field, editable text or anything holding one, and private windows can't send, so they're never
-  asked (`crates/ardia-app/assets/keep-place/read.js`, `scripts/keep-place.test.mjs`). The numbers and the line are
+  asked (`crates/app/assets/keep-place/read.js`, `scripts/keep-place.test.mjs`). The numbers and the line are
   bounded again when read (`ardia-sync-protocol/src/place.rs`).
   The receiving computer restores it once the page has loaded: the same pixel when the page is as tall as it was, else
   the line of text wherever this layout puts it, else the same share of the page after 2.5 s. It keeps the line in place
   for 10 s while the page settles, and stops for good at the first scroll, tap, click or key. A video is moved to its
   time when it's ready and is never started. The line is only handed to a page of the origin it was read from, so a
   redirect to another site never sees it. The place is kept in memory: after a quit before the page loads, the tab opens
-  at its top (`crates/ardia-app/src/kept_place.rs`). The phones ignore it so far.
+  at its top (`crates/app/src/kept_place.rs`). The phones ignore it so far.
 - **Cleaning up.** The receiver deletes the record (a tombstone) once it's open. The sender deletes its own sends
   after 7 days if nobody took them. Nobody else ever touches a send: records addressed to other devices are left as
   they are. A Mac before this build has no adapter for `send:`, so it keeps the records in its replica and snapshots
@@ -734,7 +734,7 @@ to edit or cancel).
   name only if its `dev:` record has `"sched"` in `f`; with All Devices the interface names the ones that lack it.
 - **Opening.** The app checks when a sync changes anything, at launch, when the computer wakes, and at the minute
   itself; while a page is waiting it looks at the clock at least once a minute, so a changed clock or zone is noticed
-  (`crates/ardia-app/src/scheduled_pages.rs`). A page opens as a background tab in the frontmost regular window showing
+  (`crates/app/src/scheduled_pages.rs`). A page opens as a background tab in the frontmost regular window showing
   its profile (a new window if none), with a toast. In the 24 hours after its time it still opens; after that it never
   does. A launch that shows only a private window waits until the regular windows show. Nothing wakes a sleeping
   computer.
@@ -905,7 +905,7 @@ place that is emptied again, and what one device writes there stays for everyone
 
 ### Notes and plugin data
 
-A plugin with the `sync` capability keeps items through `ardia/sync` (`spec/plugins-v3.md`). Notes & Chat keeps its notes there.
+A plugin with the `sync` capability keeps items through `ardia/sync` (`spec/plugins.md`). Notes & Chat keeps its notes there.
 Its chats and API keys stay on the computer. The phones have no plugins: they carry the records and show nothing.
 - **One version per computer.** Each computer writes only records that end in its own writer id, a random name kept in
   `<data>/PluginStorage/<plugin>/synced/writer.json`, so no computer can overwrite what another one wrote. `e` is the edit
@@ -930,7 +930,7 @@ Its chats and API keys stay on the computer. The phones have no plugins: they ca
 
 ### Extensions
 
-What Chrome Sync does for extensions, through our folder (`crates/ardia-sync/src/adapters/extensions.rs`,
+What Chrome Sync does for extensions, through our folder (`crates/sync/src/adapters/extensions.rs`,
 Chrome's side in `engine/chromium/…/ardia/ac_extensions_sync.cc`).
 - **What syncs.** Extensions from the Chrome Web Store that Chrome itself would sync (`sync_util::ShouldSync`:
   installed by the user from the store, not by default, policy or a component, not blocklisted, no other update
@@ -1026,7 +1026,7 @@ Saved passwords are Chrome's (its password manager).
 ### Two-factor codes
 
 The authenticator's accounts (`spec/authenticator.md`) sync as the ciphertext its own file holds, so a locked device syncs
-too and Sync's keys alone open nothing. The rules live in `packages/core-rs/crates/ardia-otp/src/synced.rs`, for phones to
+too and Sync's keys alone open nothing. The rules live in `crates/otp/src/synced.rs`, for phones to
 share.
 
 - **A device without an authenticator** takes the one it finds, locked. It asks for that authenticator's password once.
@@ -1059,7 +1059,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
   On Linux there's no cloud drive to default to: until a folder is chosen, the button is **Turn On…**, which asks
   where the folder goes and makes an `Ardia Sync` folder inside the one picked. Two picks are used as they are: a
   folder already named `Ardia Sync`, and a folder that already holds sync data, which goes to **Enter Recovery
-  Phrase…** instead of starting a second chain (`scripts/linux/linux-port.md` › Sync).
+  Phrase…** instead of starting a second chain (`scripts/build/linux/linux-port.md` › Sync).
 - **Turn On Sync** makes a phrase and shows **Save Your Recovery Kit**, with Dia's copy:
   - "Your Recovery Kit contains all you need to recover your data should you lose access to
     this device."
@@ -1123,7 +1123,7 @@ Settings › General › Sync. Dia puts sync in Account › Sync, with the secti
     `org.nspasteboard.ConcealedType`), Sync Now, Show Sync Folder in Finder and Stop Syncing….
   - On Linux the Sync Folder row has **Move…** (and Advanced… has Move Sync Folder…): it copies this phrase's files to
     the folder picked and syncs through it from then on, or just points at a folder that already holds them, and
-    never touches the old folder (`state/sync/folderMove.ts`, `scripts/linux/linux-port.md` › Sync).
+    never touches the old folder (`state/sync/folderMove.ts`, `scripts/build/linux/linux-port.md` › Sync).
   - Then Profiles (toggles, and Add to This Mac), All Open Tabs (a switch per synced profile: "Every open tab syncs, not
     just pinned ones. Closing a tab closes it on your other Macs too."), What Syncs (Bookmarks, History, Open Tabs,
     Pinned Tabs and Groups, Passwords, Extensions, Settings, Notes and Plugin Data) and Devices (each with "last synced …").
@@ -1168,7 +1168,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
 ## Tests
 
 - `pnpm --filter @ardia/sync test` runs four things:
-  - `swift test` (`packages/sync/tests`):
+  - `swift test` (`crates/sync-vectors/tests`):
     - `SyncCoreTests`: BIP39 reference vectors; tampering and truncation are detected; the wrong phrase opens nothing;
       the folder holds no plaintext in names or contents; deleting one chain leaves another; a missing scope reads
       empty while an unreadable one throws; removing skips files already gone and reports the rest.
@@ -1209,7 +1209,7 @@ bookmark, settings, profile or group edit, and on Sync Now. A cycle:
   hash is unchanged. `ardia-sync-core` is this format and the recovery
   phrase once more, matching Swift byte for byte, behind `ardia-crypto` (RustCrypto under cargo, BoringSSL inside
   Chromium's GN build: [linux-port.md](../scripts/linux/linux-port.md) › The Rust sync core in the engine build) and a C ABI in `ardia-ffi` (`include/ardia_core.h`; ownership, caps and error rules in
-  `packages/core-rs/ABI.md`). `cargo test` reproduces every byte in `sync-vectors`, opens the Swift and Kotlin
+  `spec/engine/abi.md`). `cargo test` reproduces every byte in `sync-vectors`, opens the Swift and Kotlin
   random-nonce sets, both `windows-interop` vaults and `sealed-0.2.32.b64`, and checks every platform's wordlist copy.
   `tests/phrase-cases.json` and `tests/password-read-cases.json` freeze how each platform reads unusual phrases and
   sealed passwords today (Rust follows Swift, including Foundation's lenient base64 and its dropped leading U+FEFF);

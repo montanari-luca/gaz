@@ -36,7 +36,7 @@ a closed connection) ends the probe at once.
 Launch mode starts a hidden scratch instance of --app (ARDIA_BACKGROUND=1, a scratch ARDIA_DATA_DIR, and on Linux a
 scratch HOME and XDG folders so no launcher can open the real profile; the debugging port is ARDIA_REMOTE_DEBUGGING_PORT
 on macOS and Windows, whose engines open it only for a scratch test instance, and --remote-debugging-port on Linux;
-on Windows that also means a test build, so pass a copy made with New-GpuiTestCopy from scripts/build/windows/gpui-layout.ps1,
+on Windows that also means a test build, so pass a copy made with New-GpuiTestCopy from scripts/build/windows/layout.ps1,
 which carries Ardia.test-build, or the DevTools checks can't reach it), runs the checks, quits it, waits for its
 whole process family to exit and removes the scratch folder. macOS takes an exported or copied Gaz.app outside
 /Applications, never the installed one. Attach mode checks an instance a smoke test already launched, adding no
@@ -215,7 +215,7 @@ export function windowsFolder(app) {
   return /\.exe$/i.test(app) ? dirname(app) : app;
 }
 
-const OWN_FEED = new URL("../crates/ardia-app/src/updater/own_feed.rs", import.meta.url);
+const OWN_FEED = new URL("../../crates/app/src/updater/own_feed.rs", import.meta.url);
 
 export const ownFeed = (platform) => readFileSync(OWN_FEED, "utf8").match(/\bSYSTEMS: &\[&str\] = &\[([^\]]*)\];/)[1].includes(`"${platform}"`);
 

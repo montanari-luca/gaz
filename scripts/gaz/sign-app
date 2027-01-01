@@ -82,7 +82,7 @@ for library in "$app"/Contents/Frameworks/*.dylib; do
 done
 
 plutil -remove keychain-access-groups -o "$work/app.entitlements" \
-  "$root/crates/ardia-app/resources/release/Ardia.entitlements"
+  "$root/crates/app/resources/release/Ardia.entitlements"
 seal "$app" --options runtime --entitlements "$work/app.entitlements"
 codesign --verify --deep --strict "$app" || die "the signature doesn't verify"
 echo "signed $app for team $team"

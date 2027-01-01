@@ -97,7 +97,7 @@ ${lines(colors, n => `    val ${n} = adaptive(ardiaColor(${hex(palette[n].light)
 }
 `;
   return {
-    "crates/ardia-theme/src/tokens/shared.rs": rust,
+    "crates/theme/src/tokens/shared.rs": rust,
     "apps/ios/ArdiaUI/Sources/ArdiaDesign/Tokens/Spacing.swift": swift,
     "apps/android/design/src/main/java/com/ardia/design/SharedTokens.kt": kotlin,
   };

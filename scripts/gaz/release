@@ -157,7 +157,7 @@ if [[ "$step" == prepare ]]; then
       die "$version isn't newer than the published $previous"
   fi
   engine_key="$("$root/engine/engine-key.sh" --platform macos)"
-  engine="$(awk -F '\t' -v key="$engine_key" '$1 == key { print $2; exit }' "$root/packages/ardiacore/prebuilt-engines.tsv")"
+  engine="$(awk -F '\t' -v key="$engine_key" '$1 == key { print $2; exit }' "$root/engine/prebuilt/macos-arm64.tsv")"
   [[ -n "$engine" ]] || die "no published engine for ${engine_key:0:12}"
   windows_engine="$(plutil -extract source raw "$root/scripts/windows/engine/prebuilt.json")"
 

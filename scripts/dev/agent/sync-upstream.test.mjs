@@ -57,7 +57,7 @@ const world = (t) => {
   mkdirSync(join(home, "ardia"));
   const ardia = repository(join(home, "ardia"));
   ardia.git("init", "-q", "-b", "main");
-  ardia.write("crates/ardia-ui/src/lib.rs", 'const NAME: &str = "Hello";\n');
+  ardia.write("crates/ui/src/lib.rs", 'const NAME: &str = "Hello";\n');
   ardia.write("apps/site/src/pages/index.astro", lines("home"));
   ardia.write("apps/site/src/pages/old.astro", lines("old"));
   ardia.write("apps/site/src/data/shared.ts", lines("shared"));
@@ -107,7 +107,7 @@ test("a pull leaves every kind of website change out and takes the rest", (t) =>
   ardia.write("apps/site/src/data/telemetry.ts", `${lines("telemetry")}changed\n`);
   ardia.write("apps/site/src/data/versions.ts", `${lines("versions")}changed\n`);
   ardia.write("apps/site/src/content/release-notes/0.2.0.md", "second\n");
-  ardia.write("crates/ardia-ui/src/lib.rs", 'const NAME: &str = "Hello from Ardia";\n');
+  ardia.write("crates/ui/src/lib.rs", 'const NAME: &str = "Hello from Ardia";\n');
   ardia.commit("a busy day");
 
   const { status, said } = sync();
@@ -122,12 +122,12 @@ test("a pull leaves every kind of website change out and takes the rest", (t) =>
     `${SHOTS}/pip.webp`,
     `${SHOTS}/split.webp`,
     `${SHOTS}/window.webp`,
-    "crates/ardia-ui/src/lib.rs",
+    "crates/ui/src/lib.rs",
   ]);
   assert.ok(gaz.read(`${SHOTS}/window.webp`).equals(window));
   assert.equal(gaz.text("apps/site/src/data/telemetry.ts"), lines("telemetry"));
   assert.match(gaz.text("apps/site/src/data/versions.ts"), /changed/);
-  assert.equal(gaz.text("crates/ardia-ui/src/lib.rs"), 'const NAME: &str = "Hello from Gaz";\n');
+  assert.equal(gaz.text("crates/ui/src/lib.rs"), 'const NAME: &str = "Hello from Gaz";\n');
   assert.match(sync().said, /already up to date/);
 });
 
@@ -180,10 +180,10 @@ test("a file Ardia moves out of its website comes along", (t) => {
 
 test("a clash in the app still stops the pull, with the website already left out", (t) => {
   const { ardia, gaz, sync } = world(t);
-  gaz.write("crates/ardia-ui/src/lib.rs", 'const NAME: &str = "Ours";\n');
+  gaz.write("crates/ui/src/lib.rs", 'const NAME: &str = "Ours";\n');
   gaz.commit("ours");
   gaz.git("push", "-q", "origin", "main");
-  ardia.write("crates/ardia-ui/src/lib.rs", 'const NAME: &str = "Theirs";\n');
+  ardia.write("crates/ui/src/lib.rs", 'const NAME: &str = "Theirs";\n');
   ardia.write("apps/site/src/pages/index.astro", `${lines("home")}changed\n`);
   ardia.commit("theirs");
 

@@ -14,12 +14,12 @@ from PIL import Image, ImageColor, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MAC = ROOT / "crates/ardia-app/resources"
-UI = ROOT / "crates/ardia-ui/assets"
-IOS = ROOT / "apps/iphone/App/Assets.xcassets"
-IOS_UI = ROOT / "apps/iphone/ArdiaUI/Sources"
+MAC = ROOT / "crates/app/resources"
+UI = ROOT / "crates/ui/assets"
+IOS = ROOT / "apps/ios/App/Assets.xcassets"
+IOS_UI = ROOT / "apps/ios/ArdiaUI/Sources"
 ANDROID_APP = ROOT / "apps/android/app/src/main/res"
-PHONE = ROOT / "packages/phone/android"
+PHONE = ROOT / "mobile/shared/android"
 DOCS = ROOT / "apps/docs"
 DASHBOARD = ROOT / "apps/dashboard/public"
 LZ = Image.Resampling.LANCZOS
@@ -266,16 +266,16 @@ def desktop():
     for path in (
         UI / "app-icon.png",
         UI / "onboarding/app-icon.png",
-        ROOT / "apps/browser/assets/app-icon.png",
-        ROOT / "extras/raycast-ardia/assets/icon.png",
+        ROOT / "crates/app/assets/app-icon.png",
+        ROOT / "integrations/raycast/assets/icon.png",
     ):
         save(face.resize((512, 512), LZ), path)
-    save(logo().resize((512, 512), LZ), ROOT / "crates/ardia-theme/assets/logo.png")
+    save(logo().resize((512, 512), LZ), ROOT / "crates/theme/assets/logo.png")
     save(silhouette(32), UI / "new-tab-mark.png")
 
 
 def iphone():
-    composer(ROOT / "apps/iphone/App/AppIcon.icon", PLATES["default"][0])
+    composer(ROOT / "apps/ios/App/AppIcon.icon", PLATES["default"][0])
     for name in PLATES:
         for flat in (False, True):
             ident = name + ("-flat" if flat else "")

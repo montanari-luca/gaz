@@ -85,7 +85,7 @@ jobs:
             apps/browser/src/conventions.test.mjs \
             apps/iphone/scripts/asc.test.mjs \
             apps/iphone/scripts/release-parity.test.mjs \
-            apps/iphone/scripts/ipad-copy.test.mjs \
+            apps/ios/scripts/ipad-copy.test.mjs \
             scripts/parity-check.test.mjs \
             scripts/code-map.test.mjs \
             scripts/design-tokens-check.test.mjs \
@@ -93,18 +93,18 @@ jobs:
             scripts/ci/mobile-tests-run.test.mjs \
             scripts/ci/test-files-run.test.mjs \
             scripts/ci/apt-update.test.mjs \
-            extras/plugins/notes-chat/test/actions.test.ts \
-            extras/plugins/notes-chat/test/assist.test.ts \
-            extras/plugins/notes-chat/test/notes.test.ts \
-            extras/plugins/notes-chat/test/panel.test.ts \
-            extras/plugins/notes-chat/test/providers.test.ts \
-            extras/plugins/notes-chat/test/reader.test.ts \
-            extras/plugins/notes-chat/test/recovery.test.ts \
-            extras/plugins/notes-chat/test/rows.test.ts \
-            extras/plugins/notes-chat/test/session.test.ts \
-            extras/plugins/notes-chat/test/stream.test.ts \
-            extras/plugins/notes-chat/test/transcript.test.ts \
-            extras/plugins/notes-chat/test/wire.test.ts \
+            plugins/notes-chat/test/actions.test.ts \
+            plugins/notes-chat/test/assist.test.ts \
+            plugins/notes-chat/test/notes.test.ts \
+            plugins/notes-chat/test/panel.test.ts \
+            plugins/notes-chat/test/providers.test.ts \
+            plugins/notes-chat/test/reader.test.ts \
+            plugins/notes-chat/test/recovery.test.ts \
+            plugins/notes-chat/test/rows.test.ts \
+            plugins/notes-chat/test/session.test.ts \
+            plugins/notes-chat/test/stream.test.ts \
+            plugins/notes-chat/test/transcript.test.ts \
+            plugins/notes-chat/test/wire.test.ts \
             extras/plugins/opencode-sidechat/test/session.test.ts \
             extras/plugins/zen-tiling-shell/test/tiling.test.ts || test_rc=$?
           design_rc=0

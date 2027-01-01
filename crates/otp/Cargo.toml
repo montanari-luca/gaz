@@ -1,0 +1,28 @@
+[package]
+name = "otp"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["rustcrypto"]
+rustcrypto = ["crypto/rustcrypto"]
+qr = ["dep:rqrr"]
+
+[dependencies]
+crypto.workspace = true
+argon2.workspace = true
+base64.workspace = true
+hmac.workspace = true
+psl.workspace = true
+rqrr = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+unicode-normalization.workspace = true
+zeroize = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+qrcodegen.workspace = true

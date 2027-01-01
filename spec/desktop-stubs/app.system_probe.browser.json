@@ -1,0 +1,7 @@
+{
+  "source": "crates/app/src/system_probe/browser.rs",
+  "stubs": {
+    "ASKS_ABOUT_PDFS_AFTER_THE_BROWSER": "desktop-only:only-macos-shows-its-own-question-for-each-default-app",
+    "app_version": "desktop-only:macos-app-bundle"
+  }
+}
