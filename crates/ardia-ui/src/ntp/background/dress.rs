@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 use ardia_theme::RgbaColor;
-use ardia_theme::new_tab_background::{Cover, Reach, Tone, VEIL, Veil};
+use ardia_theme::new_tab_background::{Cover, Tone, VEIL, Veil};
 use gpui::{
     AnyElement, Corners, IntoElement, ParentElement, Styled, Window, WindowId, canvas, div, fill,
 };
@@ -12,50 +12,74 @@ use super::sheet::Sheet;
 use crate::look::Look;
 use crate::primitives::theme_bridge::{hsla, theme_color};
 
-type Frosts = HashMap<(WindowId, Tone), Vec<Weak<Sheet>>>;
+type Frosts = HashMap<(WindowId, Surface), Vec<Weak<Sheet>>>;
 
 thread_local! {
     static FROSTS: RefCell<Frosts> = RefCell::new(HashMap::new());
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Tint {
-    tone: Tone,
-    color: RgbaColor,
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Surface {
+    Panel,
+    Window,
 }
 
-impl Tint {
-    fn of(look: &Look) -> Tint {
-        Tint {
-            tone: Tone::of(look.dark),
-            color: theme_color(look.p.ntp_bar).opaque(),
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Glaze {
+    surface: Surface,
+    tone: Tone,
+    tint: [RgbaColor; 2],
+}
+
+impl Glaze {
+    fn of(surface: Surface, look: &Look) -> Glaze {
+        let (tone, tint) = match surface {
+            Surface::Panel => (Tone::of(look.dark), [theme_color(look.p.ntp_bar); 2]),
+            Surface::Window => (Tone::of(look.ink().dark), look.surface().theme.window_tint),
+        };
+        Glaze {
+            surface,
+            tone,
+            tint: tint.map(RgbaColor::opaque),
+        }
+    }
+
+    fn pixels(&self, veil: &Veil) -> Vec<u8> {
+        match self.surface {
+            Surface::Panel => veil.frost(self.tone, self.tint[0]),
+            Surface::Window => veil.ground(self.tone, self.tint),
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Dress {
-    bar: Tint,
-    sidebar: Option<Tint>,
-    shade: Option<(Tone, Reach)>,
+    panel: Glaze,
+    window: Option<Glaze>,
+    shade: Option<(Tone, f32)>,
 }
 
 impl Dress {
-    pub(super) fn page(look: &Look) -> Dress {
+    pub(super) fn pane(look: &Look) -> Dress {
         Dress {
-            bar: Tint::of(look),
-            sidebar: None,
+            panel: Glaze::of(Surface::Panel, look),
+            window: None,
             shade: None,
         }
     }
 
-    pub(super) fn window(look: &Look, reach: Reach) -> Dress {
-        let (bar, sidebar) = (Tint::of(look), Tint::of(look.ink()));
+    pub(super) fn window(look: &Look, toolbar_bottom: f32) -> Dress {
         Dress {
-            bar,
-            sidebar: Some(sidebar).filter(|sidebar| sidebar.tone != bar.tone),
-            shade: Some((sidebar.tone, reach)),
+            panel: Glaze::of(Surface::Panel, look.surface()),
+            window: Some(Glaze::of(Surface::Window, look)),
+            shade: look
+                .picture()
+                .map(|picture| (picture.chrome, toolbar_bottom)),
         }
+    }
+
+    fn glazes(&self) -> [Option<Glaze>; 2] {
+        [Some(self.panel), self.window]
     }
 }
 
@@ -65,7 +89,7 @@ pub(super) struct Wardrobe {
     veil: Option<Veil>,
     cover: Option<(Tone, Cover)>,
     worn: Option<(Dress, [f32; 2])>,
-    frosts: HashMap<Tone, Rc<Sheet>>,
+    frosts: HashMap<Surface, Rc<Sheet>>,
     shade: Option<Rc<Sheet>>,
 }
 
@@ -99,24 +123,24 @@ impl Wardrobe {
         if worn == Some((dress, size)) {
             return;
         }
-        let tints = [Some(dress.bar), dress.sidebar];
-        if worn.is_none_or(|(worn, _)| [Some(worn.bar), worn.sidebar] != tints) {
+        let glazes = dress.glazes();
+        if worn.is_none_or(|(worn, _)| worn.glazes() != glazes) {
             self.frosts
-                .retain(|tone, _| tints.iter().flatten().any(|tint| tint.tone == *tone));
-            for Tint { tone, color } in tints.into_iter().flatten() {
-                let kept = self.frosts.remove(&tone);
-                if let Some(sheet) = pour(kept, &veil.frost(tone, color), window) {
-                    hang(window, tone, &sheet);
-                    self.frosts.insert(tone, sheet);
+                .retain(|surface, _| glazes.iter().flatten().any(|at| at.surface == *surface));
+            for glaze in glazes.into_iter().flatten() {
+                let kept = self.frosts.remove(&glaze.surface);
+                if let Some(sheet) = pour(kept, &glaze.pixels(veil), window) {
+                    hang(window, glaze.surface, &sheet);
+                    self.frosts.insert(glaze.surface, sheet);
                 }
             }
         }
-        self.shade = dress.shade.and_then(|(tone, reach)| {
+        self.shade = dress.shade.and_then(|(tone, top)| {
             if self.cover.as_ref().is_none_or(|(of, _)| *of != tone) {
                 self.cover = Some((tone, veil.cover(tone)));
             }
             let (_, cover) = self.cover.as_ref()?;
-            pour(self.shade.take(), &cover.shade(reach, size), window)
+            pour(self.shade.take(), &cover.shade(top, size), window)
         });
     }
 
@@ -125,8 +149,8 @@ impl Wardrobe {
     }
 }
 
-fn hang(window: &Window, tone: Tone, sheet: &Rc<Sheet>) {
-    let key = (window.window_handle().window_id(), tone);
+fn hang(window: &Window, surface: Surface, sheet: &Rc<Sheet>) {
+    let key = (window.window_handle().window_id(), surface);
     FROSTS.with_borrow_mut(|frosts| {
         frosts.retain(|_, sheets| {
             sheets.retain(|sheet| sheet.strong_count() > 0);
@@ -142,18 +166,18 @@ fn hang(window: &Window, tone: Tone, sheet: &Rc<Sheet>) {
     });
 }
 
-fn hung(window: &Window, tone: Tone) -> Option<Rc<Sheet>> {
-    let key = (window.window_handle().window_id(), tone);
+fn hung(window: &Window, surface: Surface) -> Option<Rc<Sheet>> {
+    let key = (window.window_handle().window_id(), surface);
     FROSTS.with_borrow(|frosts| frosts.get(&key)?.iter().rev().find_map(Weak::upgrade))
 }
 
-pub fn frost(look: &Look, radius: f32) -> AnyElement {
-    let Tint { tone, color } = Tint::of(look);
+pub fn frost(surface: Surface, look: &Look, radius: f32) -> AnyElement {
+    let plain = hsla(Glaze::of(surface, look).tint[0]);
     let pane = canvas(
         |_, _, _| (),
-        move |bounds, (), window, _| match hung(window, tone) {
+        move |bounds, (), window, _| match hung(window, surface) {
             Some(sheet) => sheet.paint(super::whole(window), window),
-            None => window.paint_quad(fill(bounds, hsla(color))),
+            None => window.paint_quad(fill(bounds, plain)),
         },
     )
     .size_full();

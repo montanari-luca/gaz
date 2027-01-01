@@ -82,8 +82,9 @@ impl PersonalizeCorner {
             side: c.state.settings.sidebar_side,
             arrangement: Arrangement::for_page(page_width),
             background: super::background::chosen(c),
-            frost: super::background::frosts(c)
-                .then(|| super::background::frost(c.look, capsule(BUTTON))),
+            frost: super::background::frosts(c).then(|| {
+                super::background::frost(super::background::Surface::Panel, c.look, capsule(BUTTON))
+            }),
             app_dark: c.look.app_dark(c.state),
             follows_app: c.state.settings.spaces_follow_appearance,
             p: *c.p,

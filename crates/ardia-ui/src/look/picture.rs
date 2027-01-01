@@ -1,13 +1,12 @@
+use std::rc::Rc;
+
 use ardia_state::BrowserState;
-use ardia_state::settings::Settings;
 use ardia_theme::Theme;
-use ardia_theme::new_tab_background::Background;
-use ardia_theme::profile_theme::Glow;
+use ardia_theme::new_tab_background::{Background, Tone};
 
-use super::Look;
+use super::{Look, see_through};
 use crate::ntp::background;
-
-const GLOW_RADIUS_OVER_PICTURE: f32 = 6.0;
+use crate::primitives::theme_bridge::{hsla, theme_color};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) enum Backdrop {
@@ -40,11 +39,51 @@ impl Look {
     }
 
     pub(super) fn sidebar_theme(&self) -> Theme {
+        let own = self.theme.sidebar_ink();
         match self.picture() {
-            Some(picture) => self
-                .theme
-                .over_picture(picture.chrome.dark(), picture.grounds()),
-            None => self.theme.sidebar_ink(),
+            Some(picture) => {
+                let dark = own.dark();
+                let grounds = picture.frosted_grounds(Tone::of(dark), self.theme.window_tint);
+                own.over_picture(dark, grounds)
+            }
+            None => own,
+        }
+    }
+
+    pub(super) fn beside(&mut self, sidebar: Option<Look>) {
+        if let Some(mut tinted) = sidebar {
+            see_through::share_floating_surfaces(&mut tinted.p, &self.p);
+            tinted.paint_over_picture();
+            tinted.surface = Some(Rc::new(self.clone()));
+            self.ink = Some(Rc::new(tinted));
+        }
+    }
+
+    pub(super) fn toolbar_over_picture(&self, state: &BrowserState) -> Option<Rc<Look>> {
+        let picture = self.picture()?;
+        let theme = self
+            .theme
+            .over_picture(picture.chrome.dark(), picture.grounds());
+        let mut look = Look::painted(state, self.key.clone(), theme);
+        look.paint_over_picture();
+        look.ink = self.ink.clone();
+        look.surface = Some(Rc::new(self.clone()));
+        Some(Rc::new(look))
+    }
+
+    pub fn on_picture(&self) -> &Look {
+        self.on_picture.as_deref().unwrap_or(self)
+    }
+
+    pub(super) fn strengthen_inks(&mut self) {
+        see_through::strengthen_quiet_inks(&mut self.p);
+        if self.key.backdrop.shows() {
+            let tone = Tone::of(self.dark);
+            let quiet = theme_color(self.p.text_secondary);
+            self.p.bar_link = hsla(tone.legible_on_frost(theme_color(self.p.bar_link)));
+            for fill in [&mut self.p.row_selected, &mut self.p.command_hover] {
+                *fill = hsla(tone.calm_on_frost(theme_color(*fill), quiet));
+            }
         }
     }
 
@@ -53,15 +92,5 @@ impl Look {
             self.glass = false;
             self.p.glass = false;
         }
-    }
-
-    pub fn selected_tab_glow(&self, settings: &Settings) -> Glow {
-        let mut glow = self
-            .theme
-            .selected_tab_glow(settings.selected_tab_glow.glow());
-        if self.picture().is_some() {
-            glow.radius = glow.radius.min(GLOW_RADIUS_OVER_PICTURE);
-        }
-        glow
     }
 }

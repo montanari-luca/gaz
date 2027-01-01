@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::look::Look;
+use crate::ntp::background::{Surface, frost};
 use crate::primitives::glass::GlassRole;
 use crate::primitives::theme_bridge::{
     backdrop_gradients, backdrop_spec_sized, hsla, themed_fill, vibrancy_under,
@@ -148,11 +149,8 @@ fn raised_rim(look: &Look, radius: f32, elevation: f32) -> Div {
 }
 
 pub(crate) fn hover_card_look(look: &Look) -> &Look {
-    if look.glass || look.picture().is_some() {
-        look.surface()
-    } else {
-        look.ink()
-    }
+    let window = look.surface();
+    if window.glass { window } else { look.ink() }
 }
 
 pub(crate) fn hover_card_surface(
@@ -225,7 +223,7 @@ pub fn floating_card(
                 .inset_0()
                 .opacity(elevation)
                 .child(if look.picture().is_some() {
-                    crate::ntp::background::frost(look.ink(), radius)
+                    frost(Surface::Window, look, radius)
                 } else {
                     SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
                         .circular_corners()

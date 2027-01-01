@@ -405,6 +405,7 @@ pub struct Look {
     pub high_contrast: bool,
     ink: Option<Rc<Look>>,
     surface: Option<Rc<Look>>,
+    on_picture: Option<Rc<Look>>,
 }
 
 pub fn app_appearance(setting: Appearance) -> Option<WindowAppearance> {
@@ -528,14 +529,10 @@ impl Look {
             see_through.then(|| look.clone())
         };
         if see_through {
-            see_through::strengthen_quiet_inks(&mut look.p);
+            look.strengthen_inks();
         }
-        if let Some(mut tinted) = sidebar {
-            see_through::share_floating_surfaces(&mut tinted.p, &look.p);
-            tinted.paint_over_picture();
-            tinted.surface = Some(Rc::new(look.clone()));
-            look.ink = Some(Rc::new(tinted));
-        }
+        look.beside(sidebar);
+        look.on_picture = look.toolbar_over_picture(state);
         look
     }
 
@@ -574,6 +571,7 @@ impl Look {
             text_size: state.settings.sidebar_text_size,
             ink: None,
             surface: None,
+            on_picture: None,
         }
     }
 

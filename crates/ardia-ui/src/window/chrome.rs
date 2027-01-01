@@ -175,12 +175,8 @@ impl<'a> Chrome<'a> {
         self.painted_in(self.look.ink())
     }
 
-    pub fn on_ground(&self) -> Chrome<'a> {
-        self.painted_in(if self.look.picture().is_some() {
-            self.look.ink()
-        } else {
-            self.look
-        })
+    pub fn on_picture(&self) -> Chrome<'a> {
+        self.painted_in(self.look.on_picture())
     }
 
     pub fn chip_surface(&self) -> Chrome<'a> {

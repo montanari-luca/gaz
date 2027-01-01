@@ -1329,9 +1329,14 @@ pub fn card_fill(
 ) -> gpui::Stateful<gpui::Div> {
     let split = c.active.and_then(|tab| c.state.split_of(tab.id.as_str()));
     let Some(split) = split else {
-        return card
-            .continuous_corners()
-            .when(c.look.picture().is_none(), |card| card.bg(c.p.card));
+        let card = card.continuous_corners();
+        return match crate::ntp::background::on_card(c) {
+            Some(picture) => card
+                .shadow(crate::primitives::controls::card_shadows(c.p))
+                .shadow_outside_only()
+                .child(picture),
+            None => card.bg(c.p.card),
+        };
     };
     let radius = c.layout.page_corner_radius();
     let frame = PaneFrame::new(c.layout);

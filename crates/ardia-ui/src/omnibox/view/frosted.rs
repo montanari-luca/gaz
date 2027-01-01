@@ -12,7 +12,11 @@ pub(super) fn frosted(c: &Chrome, variant: Variant, radius: f32) -> Div {
         .shadow_outside_only()
         .shadow(surface_shadows(c.p, variant))
         .p(px(layout::panel_inset(c, variant.hero())))
-        .child(background::frost(c.look, radius))
+        .child(background::frost(
+            background::Surface::Panel,
+            c.look,
+            radius,
+        ))
         .child(
             div()
                 .absolute()

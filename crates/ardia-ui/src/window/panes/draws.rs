@@ -47,8 +47,8 @@ pub fn draw_sidebar(
 }
 
 pub fn draw_card(c: &Chrome, spec: &CardSpec, window: &mut Window, cx: &mut App) -> AnyElement {
-    let on_ground = c.on_ground();
-    let c = &on_ground;
+    let on_picture = c.on_picture();
+    let c = &on_picture;
     let card = spec.card;
     let toolbar_row = spec.toolbar_row;
     let bookmarks_bar = spec.bookmarks_bar;

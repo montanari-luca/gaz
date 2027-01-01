@@ -335,6 +335,10 @@ pub fn main() {
             new_tab_backgrounds::shoot_backgrounds_and_their_picker,
         ),
         (
+            "new-tab-background-chrome",
+            new_tab_backgrounds::shoot_pinned_tiles_and_floating_chrome_over_a_background,
+        ),
+        (
             "favicon-contrast",
             favicons::shoot_favicon_contrast_on_dark_and_tinted_sidebars,
         ),

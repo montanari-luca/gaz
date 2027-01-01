@@ -73,11 +73,9 @@ fn press(shot: &mut Shot, selector: &str) {
 
 pub(super) fn shoot_backgrounds_and_their_picker() {
     for (background, appearance) in [
-        ("polar-night", "dark"),
         ("opal", "dark"),
         ("polar-night", "light"),
         ("orchard", "light"),
-        ("coral-reef", "light"),
     ] {
         for (glass, surface) in [(true, "glass"), (false, "classic")] {
             for tabs in ["sidebar", "top"] {
@@ -130,4 +128,38 @@ pub(super) fn shoot_backgrounds_and_their_picker() {
         url: None,
     });
     shot.save("new-tab-background-split", 0, 2_000);
+}
+
+pub(super) fn shoot_pinned_tiles_and_floating_chrome_over_a_background() {
+    for (background, appearance) in [("nebula", "light"), ("sunrise-haze", "dark")] {
+        for glass in [true, false] {
+            let surface = if glass { "glass" } else { "classic" };
+            let name = format!("new-tab-background-{background}-{appearance}-{surface}");
+            let mut shot = Scene {
+                glass,
+                ..Scene::new(Some(background), appearance)
+            }
+            .open();
+            let window = shot.window.clone();
+            let state = shot.host.store().snapshot();
+            for tab in state
+                .tabs
+                .values()
+                .filter(|tab| !tab.shows_new_tab())
+                .take(3)
+            {
+                shot.act(Action::SetPin {
+                    tab: tab.id.clone(),
+                    pin: Some(ardia_state::model::TabPin::TILE),
+                });
+            }
+            shot.settle();
+            shot.save(&format!("{name}-tiles"), 0, 2_000);
+            shot.act(Action::ToggleSidebar { window });
+            for x in [600.0, 1.0] {
+                shot.pointer(gpui::point(gpui::px(x), gpui::px(300.0)));
+            }
+            shot.save(&format!("{name}-floating-sidebar"), 0, 2_000);
+        }
+    }
 }

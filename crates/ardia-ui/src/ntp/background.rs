@@ -5,7 +5,7 @@ mod sheet;
 use ardia_state::BrowserState;
 use ardia_state::tabs::Tab;
 use ardia_state::windows::{BrowserWindow, WindowKind};
-use ardia_theme::new_tab_background::{Background, Category, Reach, STAR, find};
+use ardia_theme::new_tab_background::{Background, Category, STAR, find};
 use gpui::{
     AnyElement, App, Bounds, Corners, IntoElement, ParentElement, Pixels, RenderOnce, Styled,
     Window, canvas, div, fill, point, prelude::*, size,
@@ -15,14 +15,12 @@ use crate::chrome_slots::{SlotId, replaced};
 use crate::primitives::ambient;
 use crate::scale::px;
 use crate::window::chrome::Chrome;
-use crate::window::layout::{ChromeLayout, Rect};
+use crate::window::layout::Rect;
 use dress::Dress;
-pub use dress::frost;
+pub use dress::{Surface, frost};
 use picture::Picture;
 
 const LAYER: &str = "new-tab-background";
-const LEAST_SIDE: f32 = 40.0;
-const LEAST_TOP: f32 = 20.0;
 
 fn of_window(state: &BrowserState, window: &BrowserWindow) -> Option<&'static Background> {
     if window.kind == WindowKind::Incognito || window.profile_id.is_incognito() {
@@ -68,26 +66,43 @@ pub fn frosts(c: &Chrome) -> bool {
     chosen(c).is_some() && crate::look::glass_permitted()
 }
 
-fn reach(layout: &ChromeLayout) -> Reach {
-    let page = layout.page();
-    let at_least = |least: f32, room: f32| if room < least { 0.0 } else { room };
-    Reach {
-        left: at_least(LEAST_SIDE, page.x),
-        top: at_least(LEAST_TOP, page.y),
-        right: at_least(LEAST_SIDE, layout.width - page.right()),
-    }
+pub fn through_window(c: &Chrome) -> Option<AnyElement> {
+    c.look.picture()?;
+    Some(
+        div()
+            .debug_selector(|| "new-tab-ground".into())
+            .absolute()
+            .inset_0()
+            .child(frost(Surface::Window, c.look, 0.0))
+            .into_any_element(),
+    )
 }
 
-pub fn behind_window(c: &Chrome) -> Option<AnyElement> {
+pub fn on_card(c: &Chrome) -> Option<AnyElement> {
     let background = c.look.picture()?;
+    let radius = c.layout.page_corner_radius();
+    let page = c.layout.page();
+    let toolbar = if c.layout.toolbar > 0.0 { page.y } else { 0.0 };
+    let edge = div()
+        .absolute()
+        .inset_0()
+        .rounded(px(radius))
+        .continuous_corners()
+        .border(px(crate::primitives::tokens::HAIRLINE))
+        .border_color(c.p.pane_edge);
+    let picture = Layer {
+        of: "card".into(),
+        background: background.id,
+        dress: Dress::window(c.look, toolbar),
+        corners: Corners::all(radius),
+    };
     Some(
-        Layer {
-            of: "window".into(),
-            background: background.id,
-            dress: Dress::window(c.look, reach(c.layout)),
-            corners: Corners::default(),
-        }
-        .into_any_element(),
+        div()
+            .absolute()
+            .inset_0()
+            .child(picture)
+            .child(edge)
+            .into_any_element(),
     )
 }
 
@@ -103,7 +118,7 @@ pub fn layer(c: &Chrome, tab: &Tab, page: Rect) -> Option<AnyElement> {
         Layer {
             of: tab.id.as_str().to_owned().into(),
             background: background.id,
-            dress: Dress::page(c.look),
+            dress: Dress::pane(c.look),
             corners: Corners {
                 top_left: top,
                 top_right: top,
