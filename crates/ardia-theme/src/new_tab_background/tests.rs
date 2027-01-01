@@ -4,11 +4,17 @@ use crate::tokens::ProfileColor;
 use crate::{RgbaColor, ThemeColor, ThemeLook, ThemeMode, ThemeStop, ThemeTexture};
 use std::collections::HashSet;
 
-const SMALL: (usize, usize) = (72, 46);
+const SMALL: Raster = Raster {
+    width: 72,
+    height: 46,
+    aspect: 72.0 / 46.0,
+};
 
 fn colors(pixels: &[u8]) -> Vec<RgbaColor> {
     pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|p| RgbaColor::rgb8(p[2], p[1], p[0]))
         .collect()
 }
@@ -131,13 +137,13 @@ fn animated_backgrounds_move_slowly_and_never_jump() {
 fn any_size_draws_opaque_pixels_and_a_short_buffer_is_left_alone() {
     for background in &ALL {
         for size in [(1, 1), (1, 90), (90, 1), (7, 3), (33, 80)] {
-            let pixels = background.render(size, 3.0);
+            let pixels = background.render(Raster::square(size.0, size.1), 3.0);
             assert_eq!(pixels.len(), size.0 * size.1 * 4);
-            assert!(pixels.chunks_exact(4).all(|p| p[3] == 255));
+            assert!(pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
         }
-        assert!(background.render((0, 40), 3.0).is_empty());
+        assert!(background.render(Raster::square(0, 40), 3.0).is_empty());
         let mut short = vec![7; 8];
-        background.render_into((4, 4), 3.0, &mut short);
+        background.render_into(Raster::square(4, 4), 3.0, &mut short);
         assert_eq!(short, vec![7; 8]);
     }
 }
@@ -146,10 +152,10 @@ fn any_size_draws_opaque_pixels_and_a_short_buffer_is_left_alone() {
 fn a_picture_stays_within_its_memory_limit_on_any_display() {
     for background in &ALL {
         for (width, height, scale) in [(1_315.0, 895.0, 2.0), (5_120.0, 2_880.0, 2.0)] {
-            let (w, h) = background.pixels(width, height, scale);
+            let (w, h) = background.raster(width, height, scale).size();
             assert!(w.max(h) <= 2_561, "{} is {w}x{h}", background.id);
         }
-        assert_eq!(background.pixels(0.0, 0.0, 2.0), (1, 1));
+        assert_eq!(background.raster(0.0, 0.0, 2.0).size(), (1, 1));
     }
 }
 
@@ -205,13 +211,49 @@ fn a_matched_theme_is_not_suggested_again_and_keeps_the_rest_of_the_look() {
             assert_eq!(
                 ThemeLook {
                     stops: before.look.stops.clone(),
-                    ..after.look.clone()
+                    ..after.look
                 },
                 before.look
             );
             assert_eq!(after.mode, before.mode);
             let saved = ProfileTheme::sanitize(&after.to_value());
             assert_eq!(saved.as_ref(), Some(&after), "{}", background.id);
+        }
+    }
+}
+
+fn blocks(background: &Background, raster: Raster) -> Vec<f32> {
+    const BLOCKS: usize = 4;
+    let pixels = background.render(raster, 9.0);
+    let mut sums = vec![[0.0_f32; 2]; BLOCKS * BLOCKS * 3];
+    for (at, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+        let across = (at % raster.width) * BLOCKS / raster.width;
+        let down = (at / raster.width) * BLOCKS / raster.height;
+        for (channel, value) in pixel[..3].iter().enumerate() {
+            let sum = &mut sums[(down * BLOCKS + across) * 3 + channel];
+            *sum = [sum[0] + f32::from(*value), sum[1] + 1.0];
+        }
+    }
+    sums.iter().map(|[sum, count]| sum / count).collect()
+}
+
+#[test]
+fn a_page_shows_the_same_picture_as_square_pixels_would() {
+    for background in ALL
+        .iter()
+        .filter(|background| background.category == Category::Animated)
+    {
+        let page = background.raster(1_200.0, 800.0, 2.0);
+        let square = Raster::square(240, 160);
+        for (drawn, whole) in blocks(background, page)
+            .iter()
+            .zip(blocks(background, square))
+        {
+            assert!(
+                (drawn - whole).abs() < 7.0,
+                "{}: {drawn} for {whole}",
+                background.id
+            );
         }
     }
 }

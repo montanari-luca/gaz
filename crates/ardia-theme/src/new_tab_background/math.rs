@@ -92,25 +92,25 @@ pub fn clouds(x: f32, y: f32, octaves: u32) -> f32 {
     sum
 }
 
-fn encode_table() -> &'static [f32; ENCODE_STEPS + 1] {
-    static TABLE: OnceLock<Box<[f32; ENCODE_STEPS + 1]>> = OnceLock::new();
+fn encode_table() -> &'static [f32] {
+    static TABLE: OnceLock<Vec<f32>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = Box::new([0.0; ENCODE_STEPS + 1]);
-        for (step, value) in table.iter_mut().enumerate() {
-            let root = step as f64 / ENCODE_STEPS as f64;
-            let linear = root * root;
-            let encoded = if linear <= 0.003_130_8 {
-                linear * 12.92
-            } else {
-                1.055 * linear.powf(1.0 / 2.4) - 0.055
-            };
-            *value = (encoded * 255.0) as f32;
-        }
-        table
+        (0..=ENCODE_STEPS)
+            .map(|step| {
+                let root = step as f64 / ENCODE_STEPS as f64;
+                let linear = root * root;
+                let encoded = if linear <= 0.003_130_8 {
+                    linear * 12.92
+                } else {
+                    1.055 * linear.powf(1.0 / 2.4) - 0.055
+                };
+                (encoded * 255.0) as f32
+            })
+            .collect()
     })
 }
 
-pub struct Encoder(&'static [f32; ENCODE_STEPS + 1]);
+pub struct Encoder(&'static [f32]);
 
 impl Encoder {
     pub fn new() -> Self {

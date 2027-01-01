@@ -11,9 +11,9 @@ fn hue_gap(a: RgbaColor, b: RgbaColor) -> f32 {
 
 impl Background {
     pub fn clashes_with(&self, colors: &[RgbaColor]) -> bool {
-        colors
-            .iter()
-            .all(|color| self.theme.iter().all(|own| hue_gap(*own, *color) > CLASH))
+        let fits =
+            |color: &&RgbaColor| self.theme.iter().any(|own| hue_gap(*own, **color) <= CLASH);
+        colors.iter().filter(fits).count() * 2 < colors.len()
     }
 
     pub fn theme_stops(&self) -> Vec<ThemeStop> {

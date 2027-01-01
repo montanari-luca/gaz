@@ -35,8 +35,8 @@ impl Frame<'_> {
             .collect();
         for (y, row) in self.out.chunks_exact_mut(self.width * 4).enumerate() {
             let shade = &dither[(y % TILE) * TILE..][..TILE];
-            for (x, out) in row.chunks_exact_mut(4).enumerate() {
-                out.copy_from_slice(&encoder.bgra(pixel(x, y), shade[x % TILE]));
+            for (x, out) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                *out = encoder.bgra(pixel(x, y), shade[x % TILE]);
             }
         }
     }

@@ -36,11 +36,11 @@ pub struct Folds {
 }
 
 impl Style {
-    pub const fn pixels_per_point(self) -> f32 {
+    pub const fn pixels_per_point(self) -> [f32; 2] {
         match self {
-            Style::Aurora(_) => 0.3,
-            Style::Waves(_) => 0.36,
-            Style::Drift(_) | Style::Nebula | Style::Folds(_) => 0.22,
+            Style::Aurora(_) => [0.17, 0.09],
+            Style::Waves(_) => [0.1, 0.2],
+            Style::Drift(_) | Style::Nebula | Style::Folds(_) => [0.09, 0.09],
         }
     }
 }

@@ -3,18 +3,19 @@ use image::{RgbaImage, imageops};
 use std::time::Instant;
 
 fn picture(background: &Background, width: u32, height: u32, seconds: f64) -> RgbaImage {
-    let size = background.pixels(width as f32, height as f32, 2.0);
+    let size = background.raster(width as f32, height as f32, 2.0);
     let started = Instant::now();
     let mut pixels = background.render(size, seconds);
     let took = started.elapsed().as_secs_f64() * 1_000.0;
     println!(
         "{:<16} {:>4}x{:<4} {took:.2} ms",
-        background.id, size.0, size.1
+        background.id, size.width, size.height
     );
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    let small = RgbaImage::from_raw(size.0 as u32, size.1 as u32, pixels).expect("whole picture");
+    let small =
+        RgbaImage::from_raw(size.width as u32, size.height as u32, pixels).expect("whole picture");
     let mut large = imageops::resize(&small, width, height, imageops::FilterType::Triangle);
     for star in background.stars() {
         let at = (

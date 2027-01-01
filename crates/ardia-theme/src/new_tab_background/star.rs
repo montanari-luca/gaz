@@ -1,5 +1,8 @@
 use super::background::Background;
 use super::math::chance;
+use crate::RgbaColor;
+
+pub const STAR: RgbaColor = RgbaColor::hex(0xEAF3FF);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Star {

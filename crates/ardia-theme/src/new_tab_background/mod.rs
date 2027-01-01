@@ -7,6 +7,7 @@ mod folds;
 mod frame;
 mod math;
 mod nebula;
+mod raster;
 mod star;
 mod style;
 mod waves;
@@ -16,47 +17,41 @@ mod tests;
 
 pub use background::{Background, Category};
 pub use catalog::ALL;
-pub use star::Star;
+pub use raster::Raster;
+pub use star::{STAR, Star};
 pub use style::Style;
 
 use frame::Frame;
 
 pub const THUMBNAIL_SECONDS: f64 = 24.0;
-const LONGEST_SIDE: f32 = 2_560.0;
 
 pub fn find(id: &str) -> Option<&'static Background> {
     ALL.iter().find(|background| background.id == id)
 }
 
 impl Background {
-    pub fn pixels(&self, width: f32, height: f32, scale: f32) -> (usize, usize) {
-        let wanted = match (self.category, self.style) {
-            (Category::Animated, style) => style.pixels_per_point(),
-            (Category::Still, Style::Waves(_)) => scale,
-            (Category::Still, _) => 1.0,
-        };
-        let density = wanted.min(LONGEST_SIDE / width.max(height).max(1.0));
-        let side = |points: f32| (points * density).ceil().max(1.0) as usize;
-        (side(width), side(height))
-    }
-
-    pub fn render(&self, (width, height): (usize, usize), seconds: f64) -> Vec<u8> {
-        let mut out = vec![0; width * height * 4];
-        self.render_into((width, height), seconds, &mut out);
+    pub fn render(&self, raster: Raster, seconds: f64) -> Vec<u8> {
+        let mut out = vec![0; raster.bytes()];
+        self.render_into(raster, seconds, &mut out);
         out
     }
 
-    pub fn render_into(&self, (width, height): (usize, usize), seconds: f64, out: &mut [u8]) {
-        if width == 0 || height == 0 || out.len() < width * height * 4 {
+    pub fn render_into(&self, raster: Raster, seconds: f64, out: &mut [u8]) {
+        let Raster {
+            width,
+            height,
+            aspect,
+        } = raster;
+        if width == 0 || height == 0 || out.len() < raster.bytes() {
             return;
         }
         let mut frame = Frame {
             width,
             height,
-            aspect: width as f32 / height as f32,
+            aspect,
             seconds,
             seed: self.seed,
-            out: &mut out[..width * height * 4],
+            out: &mut out[..raster.bytes()],
         };
         match self.style {
             Style::Aurora(style) => aurora::paint(
