@@ -23,7 +23,8 @@ pub const IDC_CARET_BROWSING_TOGGLE: i32 = 40260;
 
 pub const AFTER_UPDATE: crate::coordinator::AfterUpdate =
     crate::coordinator::AfterUpdate::StayQuiet;
-pub const RELEASE_NOTES_URL: &str = "https://ardia.dev/release-notes";
+pub const RELEASE_NOTES_URL: &str =
+    "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BridgeCommand {

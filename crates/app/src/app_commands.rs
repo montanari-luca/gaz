@@ -509,11 +509,15 @@ pub(crate) mod tests {
         );
         assert_eq!(
             configured_release_notes_url(None, "0.2.50-nightly.3").as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_eq!(
             configured_release_notes_url(Some("   "), "0.2.50-nightly.3").as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_eq!(
             configured_release_notes_url(
@@ -525,12 +529,16 @@ pub(crate) mod tests {
         );
         assert_eq!(
             configured_release_notes_url(Some("https://?x"), "0.2.50-nightly.3").as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_eq!(
             configured_release_notes_url(Some("javascript:alert(1)"), "0.2.50-nightly.3")
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
     }
 
@@ -656,12 +664,14 @@ pub(crate) mod tests {
             urls,
             vec![
                 "https://restored.example/".to_owned(),
-                "https://ardia.dev/release-notes#0.2.50-nightly.3".to_owned(),
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3".to_owned(),
             ]
         );
         assert_eq!(
             state.active_tab(window.as_str()).map(|t| t.url.as_str()),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         let counts = telemetry::counts::take(telemetry::consent_now().as_ref());
         assert_eq!(
@@ -730,7 +740,7 @@ pub(crate) mod tests {
             shown(&app),
             vec![
                 "https://restored.example/".to_owned(),
-                "https://ardia.dev/release-notes#0.2.50-nightly.3".to_owned(),
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3".to_owned(),
             ]
         );
         assert_tracked_marker(&data, "0.2.50-nightly.3");
@@ -800,7 +810,9 @@ pub(crate) mod tests {
                 .active_tab(fw.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
     }
 
@@ -833,7 +845,9 @@ pub(crate) mod tests {
                     .snapshot()
                     .active_tab(window.as_str())
                     .map(|t| t.url.clone()),
-                Some(format!("https://ardia.dev/release-notes#{next_version}"))
+                Some(format!(
+                    "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#{next_version}"
+                ))
             );
             assert_tracked_marker(&data, next_version);
             assert_eq!(
@@ -972,7 +986,9 @@ pub(crate) mod tests {
                 .active_tab(fw.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
 
         let closed_dir = tempfile::tempdir().expect("dir");
@@ -1026,7 +1042,9 @@ pub(crate) mod tests {
                 .active_tab(rw.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
     }
 
@@ -1138,7 +1156,9 @@ pub(crate) mod tests {
                 .active_tab(window.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
     }
 
@@ -1162,7 +1182,9 @@ pub(crate) mod tests {
                 .active_tab(window.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_tracked_marker(&state::DataDir::new(dir.path()), "0.2.50-nightly.3");
         let second = coordinator_for_release_notes(
@@ -1215,7 +1237,7 @@ pub(crate) mod tests {
                     {
                         "name": "BlockReleaseNotes",
                         "on": "tab.opening",
-                        "match": ["*://ardia.dev/release-notes*"],
+                        "match": ["*://github.com/montanari-luca/MintFlow-Releases/releases*"],
                         "cancel": true
                     }
                 ]
@@ -1264,10 +1286,10 @@ pub(crate) mod tests {
                     {
                         "name": "RewriteReleaseNotes",
                         "on": "tab.opening",
-                        "match": ["*://ardia.dev/release-notes*"],
+                        "match": ["*://github.com/montanari-luca/MintFlow-Releases/releases*"],
                         "rewrite": [
                             {
-                                "match": "*://ardia.dev/release-notes*",
+                                "match": "*://github.com/montanari-luca/MintFlow-Releases/releases*",
                                 "to": "https://mirror.ardia.dev/notes"
                             }
                         ]
@@ -1368,7 +1390,9 @@ pub(crate) mod tests {
                 .active_tab(rw.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_tracked_marker(&data, "0.2.50-nightly.3");
 
@@ -1446,7 +1470,9 @@ pub(crate) mod tests {
                 .active_tab(window.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         assert_tracked_marker(&data, "0.2.50-nightly.3");
     }
@@ -1558,7 +1584,7 @@ pub(crate) mod tests {
         app.finish_open_release_notes_after_update(
             pinned_window,
             pinned_profile,
-            "https://ardia.dev/release-notes#0.2.50-nightly.3".into(),
+            "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3".into(),
             plan.clone(),
         );
         app.pump();
@@ -1579,7 +1605,7 @@ pub(crate) mod tests {
         app.finish_open_release_notes_after_update(
             other_window,
             other_profile,
-            "https://ardia.dev/release-notes#0.2.50-nightly.3".into(),
+            "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3".into(),
             plan,
         );
         app.pump();
@@ -1618,7 +1644,9 @@ pub(crate) mod tests {
                 .active_tab(window.as_str())
                 .map(|t| t.url.clone())
                 .as_deref(),
-            Some("https://ardia.dev/release-notes#0.2.50-nightly.3")
+            Some(
+                "https://github.com/montanari-luca/MintFlow-Releases/releases?q=gaz&expanded=true#0.2.50-nightly.3"
+            )
         );
         let counts = telemetry::counts::take(telemetry::consent_now().as_ref());
         assert_eq!(
