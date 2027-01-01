@@ -9,7 +9,8 @@
 # writes the download, the disk image and the signed feed to target/gaz-release/<version>. It uploads nothing except
 # the copy Apple scans.
 # publish uploads what prepare made as gaz-v<version> in MintFlow-Releases, tags the same source in the gaz repo,
-# checks the uploads, and only then points the feed and gaz.json at them.
+# checks the uploads, and only then points the feed and gaz.json at them. Another app's release that GitHub marks as
+# the latest there keeps that mark.
 #
 # It needs the "Developer ID Application" certificate, the notarytool login "gaz-notary" and the update key that
 # Sparkle's generate_keys keeps in the keychain under the account "gaz".
@@ -22,7 +23,7 @@ die() {
 
 case "${1:-}" in
   -h | --help)
-    sed -n '2,16s/^# \{0,1\}//p' "$0"
+    sed -n '2,17s/^# \{0,1\}//p' "$0"
     exit 0
     ;;
   prepare | publish) ;;
@@ -57,6 +58,17 @@ release_exists() {
   local tags
   tags="$(gh api --paginate "repos/$releases/releases" --jq '.[].tag_name')" || die "couldn't list the releases in $releases"
   grep -Fx -- "$1" <<<"$tags" >/dev/null
+}
+
+latest_release() {
+  gh release list -R "$releases" --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName'
+}
+
+keep_latest() {
+  local before="$1" now
+  [[ -n "$before" && "$before" != gaz-v* ]] || return 0
+  now="$(latest_release)" && { [[ "$now" == "$before" ]] || gh release edit "$before" -R "$releases" --latest >/dev/null; } ||
+    echo "release: couldn't keep $before as the latest release in $releases; run: gh release edit $before -R $releases --latest" >&2
 }
 
 live_feed() {
@@ -165,8 +177,10 @@ for delta in "$feed"/*.delta; do
 done
 git -C "$root" push -q origin "$commit:refs/tags/$tag" || die "couldn't tag the source as $tag in $source_repo"
 if ! release_exists "$tag"; then
+  latest="$(latest_release)" || die "couldn't tell which release in $releases is the latest"
   gh release create "$tag" -R "$releases" --title "Gaz $version" --notes-file "$out/notes.md" --latest=false "${files[@]}" ||
     die "couldn't publish $tag"
+  keep_latest "$latest"
 fi
 for file in "${files[@]}"; do
   name="$(basename "$file")"

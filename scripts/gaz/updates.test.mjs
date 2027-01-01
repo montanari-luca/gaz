@@ -65,6 +65,26 @@ test("a release reaches the feed last, after its uploads were downloaded and com
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
 });
 
+test("another app's latest release stays the latest after Gaz is published", (t) => {
+  const body = read("scripts/gaz/release").match(/^latest_release\(\) \{\n[\s\S]*?^\}\n\nkeep_latest\(\) \{\n[\s\S]*?^\}\n/m)?.[0];
+  assert.ok(body);
+  const dir = folder(t);
+  for (const [before, now, marked] of [
+    ["sting-v0.2.0", "gaz-v0.3.2", "sting-v0.2.0"],
+    ["sting-v0.2.0", "sting-v0.2.0", ""],
+    ["gaz-v0.3.1", "gaz-v0.3.2", ""],
+    ["", "gaz-v0.3.2", ""],
+  ]) {
+    const log = join(dir, "marked");
+    writeFileSync(log, "");
+    const gh = `gh() { if [[ "$2" == list ]]; then echo "$NOW"; else [[ "$*" == *" --latest" ]] && printf %s "$3" > "$LOG"; fi; }`;
+    const { status, stderr } = spawnSync("bash", ["-c", `set -euo pipefail\nreleases=someone/releases\n${gh}\n${body}keep_latest "$BEFORE"`], { encoding: "utf8", env: { ...process.env, BEFORE: before, NOW: now, LOG: log } });
+    assert.equal(status, 0, stderr);
+    assert.equal(stderr, "");
+    assert.equal(readFileSync(log, "utf8"), marked, `${before} then ${now}`);
+  }
+});
+
 test("an app without an update key stays as it was", onMac, (t) => {
   const dir = folder(t);
   const contents = join(dir, "Gaz.app/Contents");
