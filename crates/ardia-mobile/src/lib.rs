@@ -26,6 +26,7 @@ uniffi::setup_scaffolding!("ardia_mobile");
 
 mod appearance;
 mod authenticator;
+mod backgrounds;
 mod browsing;
 mod cancel;
 mod capabilities;
@@ -75,6 +76,12 @@ pub use crate::authenticator::{
     AuthenticatorOffer, AuthenticatorOther, AuthenticatorPhase, AuthenticatorPreview,
     AuthenticatorProblem, AuthenticatorRead, AuthenticatorSiteKeys, AuthenticatorSkipped,
     AuthenticatorView, authenticator_field_script, is_authenticator_setup_link,
+};
+pub use crate::backgrounds::{
+    BackgroundFrame, BackgroundGlaze, BackgroundKind, BackgroundPixels, BackgroundScene,
+    BackgroundStar, BackgroundSurfaces, NewTabBackground, PixelOrder, background_for_space,
+    background_preset, background_scene, background_theme, new_tab_backgrounds,
+    with_background_for_space,
 };
 pub use crate::browsing::{
     AdaptiveDarkChoice, AdaptiveDarkSite, HiddenElements, LinkRule, LinkRuleCondition, ReadingList,

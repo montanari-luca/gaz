@@ -5,6 +5,7 @@ use ardia_omnibox::site_search::{CustomSiteSearch, custom_site_searches_from};
 
 use crate::adaptive_dark;
 use crate::archive::AutoArchiveInterval;
+use crate::new_tab_background::is_background_choices;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingValue {
@@ -198,6 +199,7 @@ settings! {
     Color = "settings.color", Kind::OptionalChoice(COLORS), SettingValue::Unset;
     CustomTheme = "settings.customTheme", Kind::Json { longest: 16 * 1024 }, SettingValue::Unset;
     PresetThemes = "settings.presetThemes", Kind::Json { longest: 64 * 1024 }, SettingValue::Text("{}".into());
+    NewTabBackgrounds = "settings.newTabBackgrounds", Kind::Pattern(is_background_choices), SettingValue::Text("{}".into());
     DynamicColors = "settings.dynamicColors", Kind::OptionalFlag, SettingValue::Unset;
     MaterialYou = "settings.materialYou", Kind::Flag, SettingValue::Bool(false);
     BarMatchesPage = "settings.barMatchesPage", Kind::Flag, SettingValue::Bool(true);

@@ -21,6 +21,7 @@ pub mod exit_clear;
 pub mod features;
 pub mod history;
 pub mod icon_face;
+pub mod new_tab_background;
 pub mod reading_list;
 pub mod settings;
 pub mod shared_hosts;

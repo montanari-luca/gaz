@@ -1,6 +1,7 @@
 use super::background::Background;
 use crate::RgbaColor;
 use crate::profile_theme::{ProfileTheme, ThemeColor, ThemeStop, pad_position};
+use crate::tokens::ProfileColor;
 
 pub const CLASH: f32 = 0.085;
 
@@ -14,6 +15,15 @@ impl Background {
         let fits =
             |color: &&RgbaColor| self.theme.iter().any(|own| hue_gap(*own, **color) <= CLASH);
         colors.iter().filter(fits).count() * 2 < colors.len()
+    }
+
+    pub fn nearest_preset(&self) -> ProfileColor {
+        let gap = |color: &ProfileColor| hue_gap(self.theme[0], color.spec().swatch);
+        ProfileColor::ALL
+            .into_iter()
+            .filter(|color| *color != ProfileColor::Neutral)
+            .min_by(|a, b| gap(a).total_cmp(&gap(b)))
+            .unwrap_or(ProfileColor::Blue)
     }
 
     pub fn theme_stops(&self) -> Vec<ThemeStop> {

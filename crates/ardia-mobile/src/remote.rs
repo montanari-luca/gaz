@@ -212,6 +212,7 @@ pub enum SettingKey {
     Color,
     CustomTheme,
     PresetThemes,
+    NewTabBackgrounds,
     DynamicColors,
     MaterialYou,
     BarMatchesPage,

@@ -193,6 +193,17 @@ fn a_theme_is_suggested_only_when_its_colors_are_clearly_different() {
 }
 
 #[test]
+fn the_nearest_preset_has_the_backgrounds_main_color() {
+    let preset = |id: &str| find(id).map(|background| background.nearest_preset());
+    assert_eq!(preset("polar-night"), Some(ProfileColor::Blue));
+    assert_eq!(preset("orchard"), Some(ProfileColor::Green));
+    assert!(
+        ALL.iter()
+            .all(|background| background.nearest_preset() != ProfileColor::Neutral)
+    );
+}
+
+#[test]
 fn a_matched_theme_is_not_suggested_again_and_keeps_the_rest_of_the_look() {
     let before = theme_of(&[ProfileColor::Red.spec().swatch]);
     let mut separate = before.clone();
