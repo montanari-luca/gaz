@@ -45,6 +45,11 @@ object StartLayout {
     private val buttonNavigationGap = 8.dp
     private val gestureNavigationGap = 4.dp
 
+    private val stripGap = 12.dp
+    private val stripDots = 20.dp
+
+    fun strip(barCenter: Dp, showsSpaces: Boolean): Dp = barCenter + control / 2 + stripGap + if (showsSpaces) stripDots else 0.dp
+
     fun barCenterFromBottom(navigationInset: Dp): Dp {
         val resting = restingGap + control / 2
         if (navigationInset <= 0.dp) return resting

@@ -20,6 +20,7 @@ import com.ardia.android.sync.SyncOwner
 import com.ardia.android.sync.SyncProcessWatch
 import com.ardia.android.system.AppLinkPreferences
 import com.ardia.android.system.SystemEntryPoints
+import com.ardia.android.ui.BackgroundPainter
 import com.ardia.android.ui.FaviconCache
 import com.ardia.android.update.AppUpdates
 import com.ardia.browser.DevelopmentWebViewEngine
@@ -196,6 +197,7 @@ class ArdiaRustApp : Application(), SyncOwner {
 
     private fun trimMemory(level: Int) {
         FaviconCache.trimImages(level)
+        BackgroundPainter.forgetKept()
         val ready = launchState.value as? Launch.Ready ?: return
         ready.browser.pictures.trimImages(level)
         ready.browser.pictures.trimPrivate(level)

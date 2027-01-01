@@ -301,6 +301,23 @@ fun ColorScheme.withLegibleInverse(): ColorScheme = copy(
     inverseOnSurface = inverseActionOn(inverseOnSurface, inverseSurface),
 )
 
+private val palestFrostUnderDark = LookRgb(0.3, 0.3, 0.3)
+private val darkestFrostUnderLight = LookRgb(0.73, 0.73, 0.73)
+private const val LIGHT_FIELD_ON_FROST = 0.55f
+private const val DARK_FIELD_ON_FROST = 0.3f
+
+fun ColorScheme.onFrost(dark: Boolean): ColorScheme {
+    val behind = if (dark) palestFrostUnderDark else darkestFrostUnderLight
+    val toward = if (dark) LookRgb.white else LookRgb.black
+    fun ink(color: Color) = legible(color.lookRgb(), behind, toward).color
+    return copy(
+        onSurface = ink(onSurface),
+        onSurfaceVariant = ink(onSurfaceVariant),
+        primary = ink(primary),
+        surfaceContainerHigh = if (dark) Color.Black.copy(alpha = DARK_FIELD_ON_FROST) else Color.White.copy(alpha = LIGHT_FIELD_ON_FROST),
+    )
+}
+
 fun accentOf(own: StoredTheme?, look: ProfileLook, dark: Boolean): String = (if (dark) own?.darkAccent else null) ?: own?.accent ?: look.swatchColor.lookRgb().hexString
 
 private fun readableOn(fill: LookRgb): LookRgb = if (fill.contrast(LookRgb.white) >= fill.contrast(LookRgb.black)) LookRgb.white else LookRgb.black

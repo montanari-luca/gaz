@@ -161,6 +161,7 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit, on
     var restoring by remember(browser) { mutableStateOf(restoredId != null && !alreadyShown) }
     var previousSurface by remember(browser) { mutableStateOf(surface) }
     val deckTransition = rememberDeckTransitionController()
+    var startPicture by remember { mutableStateOf<StartPicture?>(null) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     val statusBarPx = WindowInsets.statusBars.getTop(density).toFloat()
@@ -272,7 +273,8 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit, on
             pageUnderStatus -> pageTone?.let { Color(it) } ?: scheme.surface
             else -> scheme.surface
         }
-        val lightIcons = under?.let { it.luminance() < 0.5f } ?: dark
+        val pictureBehindStatus = startPicture?.background?.dark?.takeIf { surface == Surface.Start && !covered }
+        val lightIcons = pictureBehindStatus ?: under?.let { it.luminance() < 0.5f } ?: dark
         val docked = browsing && rootPageChrome.second
         val trayColor = (rootPageChrome.third ?: pageTone)?.let { Color(it) }
         val showTray = docked && !covered && !pageCovers && !readingCovers && search == null && linkMenu == null
@@ -362,12 +364,12 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit, on
                     enter = fadeIn(tween(150, easing = EmphasizedDecelerate)),
                     exit = fadeOut(tween(100, easing = EmphasizedAccelerate)),
                 ) {
-                    StartScreen(browser, searchProgress.asState())
+                    StartScreen(browser, searchProgress.asState(), covered) { startPicture = it }
                 }
             }
             MiniPlayerHost(browser, miniPlayer, surface)
             PeekLayer(browser, browsing)
-            LeavesWithItsKeyboard(search?.let { OpenSearch(it, incognito) }) { open, leaving -> SearchSheet(browser, open, searchProgress, startVoiceSearch, leaving) }
+            LeavesWithItsKeyboard(search?.let { OpenSearch(it, incognito) }) { open, leaving -> SearchSheet(browser, open, searchProgress, startVoiceSearch, leaving, startPicture.takeIf { surface == Surface.Start && !open.incognito }) }
             val tab = selected
             if (pageMenu && tab != null && surface == Surface.Browsing) PageMenuSheet(browser, tab, page)
             linkMenu?.let { LinkMenuSheet(browser, it) }

@@ -546,6 +546,7 @@ internal fun AppearancePane(browser: Browser, sync: AndroidSync?, open: (Setting
     val syncEnabled = syncStateOf(sync)?.isEnabled == true
     AppearancePreviewCard(choice)
     ColorGroup(browser, choice, syncEnabled, open)
+    NewTabBackgroundRow(browser, sync) { open(SettingsPane.NewTabBackground) }
     SchemeGroup(browser, choice, offersSync = syncEnabled)
     InterfaceStyleGroup(browser, choice, interfaceStyle)
     if (glass != GlassClarityOffer.Hidden) GlassGroup(browser, clarity, reduced = glass == GlassClarityOffer.Reduced)

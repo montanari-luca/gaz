@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.LibrarySection
@@ -51,6 +52,7 @@ import com.ardia.design.ProfileLook
 import com.ardia.design.Radius
 import com.ardia.design.Spacing
 import com.ardia.mobile.BookmarkKind
+import com.ardia.mobile.NewTabBackground
 import com.ardia.mobile.TabOrigin
 import com.ardia.mobile.ViewBookmark
 import com.ardia.mobile.ViewProfile
@@ -161,7 +163,7 @@ fun StartHomeEffect(browser: Browser, preferences: StartPreferences, active: Boo
 }
 
 @Composable
-fun StartShelf(browser: Browser, preferences: StartPreferences, profile: ViewProfile?, plate: Color, ink: Color, modifier: Modifier = Modifier) {
+fun StartShelf(browser: Browser, preferences: StartPreferences, profile: ViewProfile?, plate: Color, ink: Color, modifier: Modifier = Modifier, faint: Color = ink.copy(alpha = SECONDARY_INK), padding: Dp = 0.dp) {
     val syncedRoots = profile?.bookmarks.orEmpty()
     val syncedBookmarks = remember(profile?.syncId, syncedRoots) { StartShelfItems.syncedBookmarks(syncedRoots) }
     val reading = rememberShelfLinks(browser, preferences.readingList, LibrarySection.ReadingList)
@@ -174,9 +176,9 @@ fun StartShelf(browser: Browser, preferences: StartPreferences, profile: ViewPro
     ).filter { it.third.isNotEmpty() }
     val scope = rememberCoroutineScope()
     if (sections.isEmpty()) return
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.page)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = padding), verticalArrangement = Arrangement.spacedBy(Spacing.page)) {
         sections.forEach { (title, section, links) ->
-            ShelfSection(title, links, plate, ink, onSeeAll = { browser.openLibrary(section) }) { link ->
+            ShelfSection(title, links, plate, ink, faint, onSeeAll = { browser.openLibrary(section) }) { link ->
                 if (!link.synced) {
                     browser.openTab(link.url, TabOrigin.LINK, isPrivate = false)
                 } else if (!openSynced(browser, link.url, link.title, profile?.syncId)) {
@@ -216,7 +218,7 @@ private fun rememberShelfLinks(browser: Browser, enabled: Boolean, section: Libr
 }
 
 @Composable
-private fun ShelfSection(title: String, links: List<StartLink>, plate: Color, ink: Color, onSeeAll: () -> Unit, onOpen: (StartLink) -> Unit) {
+private fun ShelfSection(title: String, links: List<StartLink>, plate: Color, ink: Color, faint: Color, onSeeAll: () -> Unit, onOpen: (StartLink) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.large), verticalAlignment = Alignment.CenterVertically) {
             Text(title, modifier = Modifier.weight(1f), style = MaterialType.titleSmall, color = ink)
@@ -224,20 +226,20 @@ private fun ShelfSection(title: String, links: List<StartLink>, plate: Color, in
                 "See All",
                 modifier = Modifier.clip(Corners.pill).clickable(role = Role.Button, onClick = onSeeAll).padding(horizontal = Spacing.tight, vertical = Spacing.hairline),
                 style = MaterialType.labelLarge,
-                color = ink.copy(alpha = SECONDARY_INK),
+                color = faint,
             )
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.large),
             horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
         ) {
-            links.forEach { link -> ShelfTile(link, plate, ink) { onOpen(link) } }
+            links.forEach { link -> ShelfTile(link, plate, ink, faint) { onOpen(link) } }
         }
     }
 }
 
 @Composable
-private fun ShelfTile(link: StartLink, plate: Color, ink: Color, onOpen: () -> Unit) {
+private fun ShelfTile(link: StartLink, plate: Color, ink: Color, faint: Color, onOpen: () -> Unit) {
     Column(
         Modifier
             .width(StartShelfLayout.tileWidth)
@@ -249,16 +251,15 @@ private fun ShelfTile(link: StartLink, plate: Color, ink: Color, onOpen: () -> U
     ) {
         Favicon(null, link.url, StartShelfLayout.favicon)
         Text(link.title.ifBlank { shownHost(link.url) }, style = MaterialType.bodyMedium, color = ink, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(shownHost(link.url), style = MaterialType.labelSmall, color = ink.copy(alpha = SECONDARY_INK), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(shownHost(link.url), style = MaterialType.labelSmall, color = faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-fun StartCustomizeButton(plate: Color, ink: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun StartCustomizeButton(plate: Color, ink: Color, modifier: Modifier = Modifier, picture: StartPicture? = null, onClick: () -> Unit) {
     Row(
         modifier
-            .clip(Corners.pill)
-            .background(plate)
+            .then(if (picture != null) Modifier.frost(picture, Corners.pill) else Modifier.clip(Corners.pill).background(plate))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Customize Start Page" }
             .padding(horizontal = Spacing.small, vertical = Spacing.tight),
@@ -272,7 +273,7 @@ fun StartCustomizeButton(plate: Color, ink: Color, modifier: Modifier = Modifier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StartCustomizeSheet(store: StartPreferencesStore, onAirTraffic: () -> Unit, onDismiss: () -> Unit) {
+internal fun StartCustomizeSheet(store: StartPreferencesStore, background: NewTabBackground?, onBackground: () -> Unit, onAirTraffic: () -> Unit, onDismiss: () -> Unit) {
     val preferences by store.current.collectAsState()
     val scheme = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, shape = Corners.top(Radius.sheet), contentWindowInsets = { sheetInsets() }) {
@@ -286,20 +287,36 @@ fun StartCustomizeSheet(store: StartPreferencesStore, onAirTraffic: () -> Unit, 
             ToggleRow("Recent History", preferences.history) { on -> store.update { it.copy(history = on) } }
             SheetHeading("Home Opens")
             ChipRow(HomeBehavior.entries.map { it.label to (preferences.home == it) }) { index -> store.update { it.copy(home = HomeBehavior.entries[index]) } }
+            SheetHeading("Background")
+            SheetLink(BackgroundWords.title, background?.name ?: BackgroundWords.none, onBackground)
             SheetHeading("Backdrop")
+            if (background != null) {
+                Text(
+                    "Shows when New Tab Background is None.",
+                    modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.hairline),
+                    style = MaterialType.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
             BackdropRow(preferences.backdropPreset) { preset -> store.update { it.copy(backdrop = preset?.key) } }
             SheetHeading("Links From Other Apps")
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onAirTraffic).padding(horizontal = Spacing.large, vertical = Spacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Air Traffic Control", style = MaterialType.bodyLarge, color = scheme.onSurface)
-                    Text("Route links to a Space or Incognito", style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant)
-                }
-                Symbol(ArdiaSymbols.chevronRight, tint = scheme.onSurfaceVariant)
-            }
+            SheetLink("Air Traffic Control", "Route links to a Space or Incognito", onAirTraffic)
         }
+    }
+}
+
+@Composable
+private fun SheetLink(title: String, detail: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.large, vertical = Spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialType.bodyLarge, color = scheme.onSurface)
+            Text(detail, style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        Symbol(ArdiaSymbols.chevronRight, tint = scheme.onSurfaceVariant)
     }
 }
 

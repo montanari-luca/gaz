@@ -46,6 +46,7 @@ internal enum class SettingsPane(val title: String) {
     Tabs("Tabs"),
     Appearance("Appearance"),
     Theme("Theme"),
+    NewTabBackground(BackgroundWords.title),
     Search("Search"),
     SearchEngine("Search Engine"),
     CustomSiteSearches(SiteSearchWords.title),
@@ -204,6 +205,10 @@ private fun SettingsDestination(
         AirTrafficPane(browser, onClose = pop)
         return
     }
+    if (pane == SettingsPane.NewTabBackground) {
+        NewTabBackgroundPane(browser, sync, back = if (hideBack) null else pop)
+        return
+    }
     SettingsFrame(
         title = pane.title,
         back = if (hideBack) null else pop,
@@ -239,7 +244,7 @@ private fun SettingsDestination(
             SettingsPane.Licenses -> LicensesPane(browser)
             SettingsPane.AppIcon -> AppIconPane(browser)
             SettingsPane.Debug -> DebugPane(push)
-            SettingsPane.Root, SettingsPane.DesignSystem, SettingsPane.AirTraffic -> Unit
+            SettingsPane.Root, SettingsPane.DesignSystem, SettingsPane.AirTraffic, SettingsPane.NewTabBackground -> Unit
         }
     }
 }

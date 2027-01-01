@@ -83,6 +83,16 @@ between them, where Material 3 joins the controls in one capsule. The buttons an
 Classic draws no shadows: bars, cards, menus and floating panels have a thin edge instead (#15211). Take a surface's
 shadow from `liftOf` or `Modifier.lifted`, which only raise it in Material 3.
 
+## New Tab backgrounds
+
+The Rust core draws them (`ardia-mobile/src/backgrounds.rs`); `BackgroundPainter` asks for a frame off the main thread and
+keeps the last one, so the Start page never comes back blank. It asks for more only while `BackgroundMotion.runs`.
+
+The picture ends above the bottom buttons, and their strip shows the `ground` sheet, never the picture itself. Anything
+with text that sits on the picture goes on `Modifier.frost` and takes its colors from `ColorScheme.onFrost`, which
+`StartPictureTest` holds to 4.5:1 on all of them. Each Space's choice is in `NEW_TAB_BACKGROUNDS`; Start's Backdrop
+applies where that is None. Material 3 has no custom themes, so Match Theme picks the nearest built-in color there.
+
 ## Address field
 
 The app never writes into the address field while someone types: text the keyboard didn't send restarts its connection,

@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -63,18 +65,22 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.SearchOrigin
 import com.ardia.android.theme.LocalAppDark
 import com.ardia.android.theme.LocalMaterialDesign
 import com.ardia.android.theme.LocalShownTheme
+import com.ardia.android.theme.onFrost
 import com.ardia.design.ArdiaSymbols
+import com.ardia.design.Corners
 import com.ardia.design.LocalProfileLook
 import com.ardia.design.LookRgb
 import com.ardia.design.LocalReduceMotion
 import com.ardia.design.ProfileLook
 import com.ardia.design.Spacing
+import com.ardia.mobile.BackgroundGlaze
 import com.ardia.mobile.SettingKey
 import com.ardia.mobile.SettingValue
 import com.ardia.mobile.StoredTheme
@@ -86,7 +92,7 @@ import kotlinx.coroutines.launch
 private data class StartLeading(val glyph: ImageVector, val label: String, val onPress: () -> Unit)
 
 @Composable
-fun StartScreen(browser: Browser, searchProgress: State<Float>) {
+internal fun StartScreen(browser: Browser, searchProgress: State<Float>, covered: Boolean, showPicture: (StartPicture?) -> Unit) {
     val incognito by browser.incognito.collectAsState()
     val snapshot by browser.snapshot.collectAsState()
     val search by browser.search.collectAsState()
@@ -105,23 +111,34 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
     val startPreferences by startStore.current.collectAsState()
     val backdropLook = remember(startPreferences.backdropPreset) { startPreferences.backdropPreset?.let(ProfileLook::of) }
     val spaceThemes = remember(spaces, dark) { spaces.associate { space -> space.syncId to space.theme?.let { spaceTheme(it, dark) } } }
+    val choices = (values[SettingKey.NEW_TAB_BACKGROUNDS] as? SettingValue.Text)?.v1
+    val backgroundOf = { space: ViewProfile? -> if (incognito) null else NewTabBackgrounds.chosen(choices, space?.syncId) }
+    val backdropOf = { space: ViewProfile? -> backdropLook.takeIf { backgroundOf(space) == null } }
     val themeOf = { space: ViewProfile? ->
         when {
-            material || incognito || backdropLook != null -> null
+            material || incognito || backdropOf(space) != null -> null
             colorChoice != null || space == null -> shownTheme
             else -> spaceThemes[space.syncId]
         }
     }
-    val useBackdrop = !incognito && backdropLook != null
-    val gradientOf = { look: ProfileLook, theme: StoredTheme? ->
+    val usesBackdrop = { space: ViewProfile? -> !incognito && backdropOf(space) != null }
+    val lookOf = { space: ViewProfile? -> backdropOf(space) ?: space?.let { spaceLook(colorChoice, it) } ?: appLook }
+    val gradientOf = { space: ViewProfile? ->
+        val look = lookOf(space)
+        val theme = themeOf(space)
         when {
-            useBackdrop -> startGradient(look, dark, false)
+            usesBackdrop(space) -> startGradient(look, dark, false)
             material -> listOf(scheme.surface, if (incognito) scheme.surface else scheme.surfaceContainerLow)
             theme != null -> theme.backdrop.mapNotNull { LookRgb.parse(it)?.color }.let { if (it.size == 1) it + it else it }.ifEmpty { startGradient(look, dark, incognito) }
             else -> startGradient(look, dark, incognito)
         }
     }
     val reduceMotion = LocalReduceMotion.current
+    val resumed = rememberIsResumed()
+    val savesPower = rememberSavesPower()
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    val solid = remember(context, resumed) { PictureAccess.solid(context) }
     val searching = search != null
     val hasTabs = if (incognito) snapshot.privates.isNotEmpty() else snapshot.open.any { !it.isPrivate }
     var spacesOpen by rememberSaveable { mutableStateOf(false) }
@@ -140,7 +157,6 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
             browser.consumeSpacesRequest()
         }
     }
-    val lookOf = { space: ViewProfile? -> backdropLook ?: space?.let { spaceLook(colorChoice, it) } ?: appLook }
     val leading = when {
         hasTabs -> StartLeading(StartGlyphs.tabs, "Tabs", browser::showDeck)
         syncState?.isEnabled == true -> StartLeading(StartGlyphs.laptop, "Spaces") { spacesOpen = true }
@@ -153,20 +169,44 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
         val paged = spaces.size > 1
         val pager = rememberPagerState(initialPage = spaces.indexOfFirst { it.syncId == shownSpace?.syncId }.coerceAtLeast(0)) { spaces.size }
         val currentSpace = if (paged) spaces.getOrNull(pager.currentPage) else shownSpace
-        val stops = gradientOf(lookOf(currentSpace), themeOf(currentSpace))
-        if (paged) {
-            SpacePager(browser, spaces, shownSpace, pager, searching, themeOf) { gradientOf(lookOf(it), themeOf(it)) }
-        } else {
-            StartBackdrop(stops, themeOf(currentSpace), Modifier.fillMaxSize())
+        val stops = gradientOf(currentSpace)
+        val painters = remember { mutableMapOf<String?, BackgroundPainter>() }
+        val painterOf = { space: ViewProfile? -> painters.getOrPut(space?.syncId) { BackgroundPainter() } }
+        val picture = backgroundOf(currentSpace)?.let { StartPicture(it, painterOf(currentSpace), solid) }
+        DisposableEffect(picture) {
+            showPicture(picture)
+            onDispose { showPicture(null) }
         }
-        val plate = if (material && !useBackdrop) scheme.surfaceContainerHigh else startPlate(stops, dark, incognito)
-        val ink = if (material && !useBackdrop) scheme.onSurface else startInk(dark, incognito)
+        val strip = StartLayout.strip(barCenter, showsSpaces = paged)
+        val screen = DpSize(maxWidth, maxHeight)
+        val statusHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val motion = BackgroundMotion(isVisible = !covered && !spacesOpen && !airTrafficOpen && !customizing, isActive = resumed, reducesMotion = reduceMotion, savesPower = savesPower)
+        val backdrop: @Composable (ViewProfile?) -> Unit = { space ->
+            val background = backgroundOf(space)
+            if (background == null) {
+                StartBackdrop(gradientOf(space), themeOf(space), Modifier.fillMaxSize())
+            } else {
+                val ground = gradientOf(space)
+                val glaze = BackgroundGlaze(dark, scheme.surfaceContainerLow.rgbHex(), listOf(ground.first().rgbHex(), ground.last().rgbHex()), statusHeight.value)
+                StartPicturePage(
+                    BackgroundLook(background, screen.width.value, screen.height.value, density, glaze),
+                    painterOf(space),
+                    moving = motion.runs && space?.syncId == currentSpace?.syncId,
+                    strip = strip,
+                )
+            }
+        }
+        if (paged) SpacePager(browser, spaces, shownSpace, pager, searching, backdrop) else backdrop(currentSpace)
+        val plain = material && !usesBackdrop(currentSpace)
+        val plate = if (plain) scheme.surfaceContainerHigh else startPlate(stops, dark, incognito)
+        val ink = if (plain) scheme.onSurface else startInk(dark, incognito)
+        val frosted = remember(scheme, dark) { scheme.onFrost(dark) }
         val obscured = searching || spacesOpen || airTrafficOpen
         val shelfMax = maxHeight * SHELF_SHARE
         Column(
             Modifier
                 .fillMaxWidth()
-                .height(barTop)
+                .height(if (picture != null) maxHeight - strip else barTop)
                 .hiddenWhile(obscured)
                 .graphicsLayer {
                     alpha = 1f - searchProgress.value
@@ -184,13 +224,31 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
                     onOpen = browser::newTab,
                 )
             }
-            if (!incognito) StartShelf(browser, startPreferences, shownSpace, plate, ink, Modifier.fillMaxWidth().heightIn(max = shelfMax).padding(bottom = Spacing.page))
+            if (!incognito && picture == null) {
+                StartShelf(browser, startPreferences, shownSpace, plate, ink, Modifier.fillMaxWidth().heightIn(max = shelfMax).padding(bottom = Spacing.page))
+            } else if (!incognito && picture != null) {
+                StartShelf(
+                    browser,
+                    startPreferences,
+                    shownSpace,
+                    frosted.surfaceContainerHigh,
+                    frosted.onSurface,
+                    Modifier
+                        .padding(start = Spacing.page, end = Spacing.page, bottom = Spacing.page)
+                        .fillMaxWidth()
+                        .heightIn(max = shelfMax)
+                        .frost(picture, Corners.panel),
+                    faint = frosted.onSurfaceVariant,
+                    padding = Spacing.page,
+                )
+            }
         }
         if (!incognito) {
             StartCustomizeButton(
                 plate,
-                ink,
+                if (picture != null) frosted.onSurface else ink,
                 Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(Spacing.page).hiddenWhile(obscured).graphicsLayer { alpha = 1f - searchProgress.value },
+                picture,
             ) { if (!obscured) customizing = true }
         }
         if (paged && !incognito) {
@@ -235,7 +293,18 @@ fun StartScreen(browser: Browser, searchProgress: State<Float>) {
         BrowserOverlay(visible = spacesOpen) {
             SyncedSpacesScreen(browser) { spacesOpen = false }
         }
-        if (customizing) StartCustomizeSheet(startStore, onAirTraffic = { customizing = false; airTrafficOpen = true }) { customizing = false }
+        if (customizing) {
+            StartCustomizeSheet(
+                startStore,
+                background = backgroundOf(currentSpace),
+                onBackground = {
+                    customizing = false
+                    SettingsNav.request(SettingsPane.NewTabBackground)
+                    browser.openSettings()
+                },
+                onAirTraffic = { customizing = false; airTrafficOpen = true },
+            ) { customizing = false }
+        }
         BrowserOverlay(visible = airTrafficOpen) {
             AirTrafficPane(browser) { airTrafficOpen = false }
         }
@@ -249,8 +318,7 @@ private fun SpacePager(
     shownSpace: ViewProfile?,
     pager: PagerState,
     searching: Boolean,
-    themeOf: (ViewProfile) -> StoredTheme?,
-    gradientOf: (ViewProfile) -> List<Color>,
+    backdrop: @Composable (ViewProfile?) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -291,7 +359,7 @@ private fun SpacePager(
         userScrollEnabled = !searching,
         beyondViewportPageCount = 1,
     ) { page ->
-        StartBackdrop(gradientOf(spaces[page]), themeOf(spaces[page]), Modifier.fillMaxSize())
+        backdrop(spaces[page])
     }
 }
 

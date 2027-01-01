@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -82,7 +83,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.reading.BrowseForMeRow
+import com.ardia.android.theme.LocalAppDark
 import com.ardia.android.theme.MaterialType
+import com.ardia.android.theme.onFrost
 import com.ardia.browser.SystemTrust
 import com.ardia.design.ArdiaIconButton
 import com.ardia.design.ArdiaSymbols
@@ -142,9 +145,11 @@ private suspend fun remoteSuggestions(browser: Browser, query: String): RemoteSu
 }
 
 @Composable
-internal fun SearchSheet(browser: Browser, search: OpenSearch, progress: Animatable<Float, *>, onVoiceSearch: () -> Unit, leaving: Boolean) {
+internal fun SearchSheet(browser: Browser, search: OpenSearch, progress: Animatable<Float, *>, onVoiceSearch: () -> Unit, leaving: Boolean, picture: StartPicture? = null) {
     val (session, incognito) = search
-    val scheme = MaterialTheme.colorScheme
+    val base = MaterialTheme.colorScheme
+    val dark = LocalAppDark.current
+    val scheme = remember(base, dark, picture != null) { if (picture != null) base.onFrost(dark) else base }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val snapshot by browser.snapshot.collectAsState()
@@ -274,7 +279,7 @@ internal fun SearchSheet(browser: Browser, search: OpenSearch, progress: Animata
                     val field = fieldBounds.value ?: anchor
                     val frame = if (closing) SearchMorph.morphFrame(anchor, field, t) else SearchMorph.openingFrame(anchor, fieldAtStart.value ?: field, field, t)
                     drawRoundRect(
-                        color = scheme.surfaceContainerHigh,
+                        color = base.surfaceContainerHigh,
                         topLeft = frame.topLeft - stageOrigin.value,
                         size = frame.size,
                         cornerRadius = CornerRadius(frame.height / 2f),
@@ -295,9 +300,10 @@ internal fun SearchSheet(browser: Browser, search: OpenSearch, progress: Animata
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
+                .then(if (picture != null) Modifier.frost(picture, Corners.top(Radius.panel), lift = 0.dp, atBottom = true) else Modifier)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
             shape = Corners.top(Radius.panel),
-            color = scheme.surfaceContainerLow,
+            color = if (picture != null) Color.Transparent else scheme.surfaceContainerLow,
         ) {
             Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).union(WindowInsets(bottom = pull.heldRoom)))) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.4f)))

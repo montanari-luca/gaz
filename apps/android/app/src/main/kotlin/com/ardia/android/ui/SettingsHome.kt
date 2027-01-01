@@ -92,6 +92,7 @@ private fun settingsRows(browser: Browser, sync: AndroidSync?, query: String): L
         add(RootEntry(SettingsPane.About, SettingsBadgeTints.blue, ArdiaSymbols.info, "version build release notes source code licenses$updates"))
         add(RootEntry(SettingsPane.Licenses, SettingsBadgeTints.blue, ArdiaSymbols.docText, "open source acknowledgements third party notices"))
         if (!material) add(RootEntry(SettingsPane.Theme, SettingsBadgeTints.peach, ArdiaSymbols.paintpaletteFill, "edit custom colors"))
+        add(RootEntry(SettingsPane.NewTabBackground, SettingsBadgeTints.peach, ArdiaSymbols.paintpaletteFill, "animated static wallpaper picture start page aurora"))
         if (appIcon != null) add(RootEntry(SettingsPane.AppIcon, SettingsBadgeTints.peach, ArdiaSymbols.squareStack))
         add(RootEntry(SettingsPane.SearchEngine, SettingsBadgeTints.sky, ArdiaSymbols.magnifyingglass, engines))
         add(RootEntry(SettingsPane.CustomSiteSearches, SettingsBadgeTints.sky, ArdiaSymbols.globe, "shortcuts keywords"))
