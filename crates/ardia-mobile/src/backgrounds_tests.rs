@@ -49,6 +49,10 @@ fn colors(pixels: &BackgroundPixels) -> Vec<RgbaColor> {
         .collect()
 }
 
+fn whole(count: usize) -> f32 {
+    f32::from(u16::try_from(count).unwrap())
+}
+
 fn tints() -> Vec<String> {
     ProfileColor::ALL
         .iter()
@@ -138,12 +142,12 @@ fn the_clock_reads_over_every_background() {
                 let picture = &scene.picture;
                 for (at, color) in colors(picture).into_iter().enumerate() {
                     let (x, y) = (at % picture.width as usize, at / picture.width as usize);
-                    let down = (y as f32 + 0.5) / picture.height as f32;
+                    let down = (whole(y) + 0.5) / whole(picture.height as usize);
                     if down * screen[1] > STATUS_BAR {
                         break;
                     }
                     let column = x * shade.width as usize / picture.width as usize;
-                    let row = (down * shade.height as f32) as usize;
+                    let row = (2 * y + 1) * shade.height as usize / (2 * picture.height as usize);
                     let cover = shades[row * shade.width as usize + column].a;
                     let ground = ink_shade(background.dark).with_alpha(cover).over(color);
                     let contrast = ink.contrast_ratio(ground);
@@ -170,7 +174,7 @@ fn ink_shade(dark: bool) -> RgbaColor {
 fn the_bars_keep_the_theme_and_let_the_pictures_colors_through() {
     let mean = |pixels: &BackgroundPixels| {
         let all = colors(pixels);
-        let count = all.len() as f32;
+        let count = whole(all.len());
         all.iter().fold([0.0; 3], |sum, color| {
             [
                 sum[0] + color.r / count,
