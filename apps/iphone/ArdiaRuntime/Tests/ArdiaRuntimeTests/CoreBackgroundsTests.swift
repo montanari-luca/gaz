@@ -5,8 +5,8 @@ import Testing
 @testable import ArdiaRuntime
 
 @Suite struct CoreBackgroundsTests {
-  static let ids = CoreBackgrounds().all().map(\.id)
-  static let fieldFill = SchemeColor(light: RGBA(red: 120, green: 120, blue: 128, alpha: 0.16), dark: RGBA(red: 120, green: 120, blue: 128, alpha: 0.32))
+  nonisolated static let ids = CoreBackgrounds().all().map(\.id)
+  nonisolated static let fieldFill = SchemeColor(light: RGBA(red: 120, green: 120, blue: 128, alpha: 0.16), dark: RGBA(red: 120, green: 120, blue: 128, alpha: 0.32))
 
   private func scene(_ id: String, dark: Bool, seconds: Double) throws -> ArdiaDesign.BackgroundScene {
     let frame = ArdiaDesign.BackgroundFrame(size: CGSize(width: 402, height: 874), scale: 3, seconds: seconds, longestSide: 32)

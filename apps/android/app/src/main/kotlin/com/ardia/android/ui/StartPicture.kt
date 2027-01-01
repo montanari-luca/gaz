@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.ardia.android.theme.BackgroundInk
 import com.ardia.design.Corners
 import com.ardia.design.LookRgb
 import com.ardia.design.Radius
@@ -50,7 +51,6 @@ import com.ardia.mobile.BackgroundStar
 import com.ardia.mobile.NewTabBackground
 import kotlin.math.roundToInt
 
-private val starColor = Color(0xFFEAF3FF)
 private val pictureLift = 8.dp
 
 internal data class StartPicture(val background: NewTabBackground, val painter: BackgroundPainter, val solid: Boolean)
@@ -99,7 +99,7 @@ private fun DrawScope.sheet(image: ImageBitmap?, from: Offset = Offset.Zero, who
 internal fun DrawScope.stars(stars: List<BackgroundStar>, whole: Size = size, scale: Float = 1f) {
     for (star in stars) {
         val radius = star.size.dp.toPx() * scale / 2f
-        drawCircle(starColor.copy(alpha = star.glow), radius, Offset(star.across * whole.width + radius, star.down * whole.height + radius))
+        drawCircle(BackgroundInk.star.copy(alpha = star.glow), radius, Offset(star.across * whole.width + radius, star.down * whole.height + radius))
     }
 }
 
@@ -120,7 +120,7 @@ internal fun StartPicturePage(look: BackgroundLook, painter: BackgroundPainter, 
     ) {
         Surface(
             modifier = Modifier.fillMaxSize().padding(bottom = strip),
-            shape = Corners.of(0.dp, 0.dp, Radius.panel, Radius.panel),
+            shape = Corners.of(Radius.none, Radius.none, Radius.panel, Radius.panel),
             color = scheme.surface,
             shadowElevation = liftOf(pictureLift),
             border = flatEdge() ?: BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = FLAT_EDGE)),

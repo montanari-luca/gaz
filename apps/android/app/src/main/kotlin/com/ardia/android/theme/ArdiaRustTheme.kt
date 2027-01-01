@@ -233,6 +233,10 @@ object IncognitoInk {
     val backdropBottom = Color(0xFF0E0E10)
 }
 
+object BackgroundInk {
+    val star = Color(0xFFEAF3FF)
+}
+
 fun ColorScheme.incognito(): ColorScheme = copy(
     surface = IncognitoInk.sheet,
     surfaceContainer = IncognitoInk.card,
