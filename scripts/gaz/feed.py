@@ -3,7 +3,7 @@
 
   feed.py newest-version <feed>                                     print the version people see of the highest build
   feed.py check <feed> <version> <build> <download folder> <files>  fail unless the feed is signed and offers that build
-  feed.py manifest <version> <mac download>                         print gaz.json
+  feed.py manifest <version> <mac download> <windows download>      print gaz.json
 """
 import json
 import os
@@ -58,11 +58,11 @@ def check(path, version, build, downloads, files):
         fail(f"build {build} downloads {enclosures[0].get('url')}")
 
 
-def manifest(version, mac):
-    print(json.dumps({"latest": version, "windows": "", "macos": mac, "linux": ""}, indent=2))
+def manifest(version, mac, windows):
+    print(json.dumps({"latest": version, "windows": windows, "macos": mac, "linux": ""}, indent=2))
 
 
-COMMANDS = {"newest-version": (newest_version, 1), "check": (check, 5), "manifest": (manifest, 2)}
+COMMANDS = {"newest-version": (newest_version, 1), "check": (check, 5), "manifest": (manifest, 3)}
 
 if __name__ == "__main__":
     command, count = COMMANDS.get(sys.argv[1] if len(sys.argv) > 1 else "", (None, 0))

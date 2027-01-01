@@ -215,13 +215,13 @@ export function windowsFolder(app) {
   return /\.exe$/i.test(app) ? dirname(app) : app;
 }
 
-const UPDATE_CHANNELS = new URL("../crates/ardia-app/src/updater/channel.rs", import.meta.url);
+const OWN_FEED = new URL("../crates/ardia-app/src/updater/own_feed.rs", import.meta.url);
 
-export const ownFeed = () => /\bOWN_FEED: bool = true;/.test(readFileSync(UPDATE_CHANNELS, "utf8"));
+export const ownFeed = (platform) => readFileSync(OWN_FEED, "utf8").match(/\bSYSTEMS: &\[&str\] = &\[([^\]]*)\];/)[1].includes(`"${platform}"`);
 
-export function updatesExpectation({ platform, app, expect = "auto", exists = existsSync, feed = ownFeed() }) {
+export function updatesExpectation({ platform, app, expect = "auto", exists = existsSync, feed = ownFeed(platform) }) {
   if (expect !== "auto") return { expect, why: `--expect-updates ${expect}` };
-  if (!feed) return { expect: "off", why: "Gaz has no update feed of its own (OWN_FEED in updater/channel.rs)" };
+  if (!feed) return { expect: "off", why: "Gaz has no built-in update feed here (SYSTEMS in updater/own_feed.rs)" };
   if (platform === "macos") return { expect: "configured", why: "an exported macOS app carries SUFeedURL, SUPublicEDKey and Sparkle" };
   if (platform === "linux") return { expect: "configured", why: "Linux packages ship a signed update feed and ardia-update" };
   const folder = windowsFolder(app);

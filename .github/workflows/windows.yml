@@ -860,7 +860,7 @@ jobs:
             /scripts/lib/launchEnv.mjs
             /scripts/lib/pid.mjs
             /scripts/verify-packaged-features.mjs
-            /crates/ardia-app/src/updater/channel.rs
+            /crates/ardia-app/src/updater/own_feed.rs
             /scripts/windows/*.ps1
             /scripts/windows/app-symbols.mjs
             /scripts/windows/installer/
@@ -2145,12 +2145,13 @@ jobs:
         run: scripts/windows/make-installer.ps1 -Source "$env:RUNNER_TEMP/ArdiaGPUI" -Out "$env:RUNNER_TEMP/installer-gpui" -Cpu $env:SLUG -Version $env:VERSION
       - name: Install and uninstall it
         shell: pwsh
-        run: scripts/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer-gpui/Ardia-Setup-$env:SLUG.exe" -Shard 1
+        run: scripts/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer-gpui/Ardia-Setup-$env:SLUG.exe" -Shard 1,7
       - name: Name it Gaz
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/gaz"
           mv "$RUNNER_TEMP/installer-gpui/Ardia-Setup-$SLUG.exe" "$RUNNER_TEMP/gaz/Gaz-Setup-$SLUG.exe"
+          cp "$RUNNER_TEMP/ArdiaGPUI/Ardia.build.json" "$RUNNER_TEMP/gaz/Gaz-Setup-$SLUG.json"
           cd "$RUNNER_TEMP/gaz" && sha256sum "Gaz-Setup-$SLUG.exe" | tee "Gaz-Setup-$SLUG.exe.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

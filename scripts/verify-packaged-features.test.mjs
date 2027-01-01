@@ -149,7 +149,7 @@ test("updates are expected where the build ships update config", () => {
   for (const platform of ["macos", "linux", "windows"]) {
     assert.equal(updatesExpectation({ platform, feed: false }).expect, "off");
   }
-  assert.equal(ownFeed(), false, "Gaz has no update feed yet");
+  assert.deepEqual(["macos", "linux", "windows"].filter(ownFeed), ["windows"], "the Mac app gets its feed from scripts/gaz/updates.plist");
   assert.equal(updatesExpectation({ feed: true, platform: "macos" }).expect, "configured");
   assert.equal(updatesExpectation({ feed: true, platform: "linux" }).expect, "configured");
   const installed = updatesExpectation({ feed: true, platform: "windows", app: "C:/Users/a/AppData/Local/Programs/Ardia", exists: (path) => path.endsWith("unins000.exe") });

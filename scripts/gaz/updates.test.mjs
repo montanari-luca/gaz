@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { generateKeyPairSync, sign } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,8 +47,35 @@ test("a feed is published only when it is signed and offers this release's own f
 });
 
 test("gaz.json has the same fields as the other apps in MintFlow-Releases", () => {
-  const made = execFileSync("python3", ["-I", FEED_TOOL, "manifest", "0.3.1", `${DOWNLOADS}/Gaz-0.3.1.dmg`], { encoding: "utf8" });
-  assert.deepEqual(JSON.parse(made), { latest: "0.3.1", windows: "", macos: `${DOWNLOADS}/Gaz-0.3.1.dmg`, linux: "" });
+  const made = execFileSync("python3", ["-I", FEED_TOOL, "manifest", "0.3.1", `${DOWNLOADS}/Gaz-0.3.1.dmg`, `${DOWNLOADS}/Gaz-0.3.1-x64-setup.exe`], { encoding: "utf8" });
+  assert.deepEqual(JSON.parse(made), { latest: "0.3.1", windows: `${DOWNLOADS}/Gaz-0.3.1-x64-setup.exe`, macos: `${DOWNLOADS}/Gaz-0.3.1.dmg`, linux: "" });
+});
+
+test("the Windows feed is published only when installed copies would take exactly this installer from it", (t) => {
+  const dir = folder(t);
+  const installer = join(dir, "Gaz-0.3.1-x64-setup.exe");
+  writeFileSync(installer, "setup");
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const key = publicKey.export({ type: "spki", format: "der" }).subarray(12).toString("base64");
+  const tool = (...args) => spawnSync(process.execPath, [join(ROOT, "scripts/gaz/windows-feed.mjs"), ...args]);
+  const manifest = join(dir, "manifest.json");
+  writeFileSync(manifest, tool("manifest", "0.3.1", "20", DOWNLOADS, installer).stdout);
+  const feed = join(dir, "windows.feed");
+  const facts = [key, "0.3.1", "20", DOWNLOADS, installer];
+  const made = tool("envelope", manifest, sign(null, readFileSync(manifest), privateKey).toString("base64"));
+  writeFileSync(feed, made.stdout);
+  const good = tool("check", feed, ...facts);
+  assert.equal(good.status, 0, String(good.stderr));
+  const other = generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "der" }).subarray(12).toString("base64");
+  assert.match(String(tool("check", feed, other, ...facts.slice(1)).stderr), /signature doesn't verify/);
+  assert.match(String(tool("check", feed, key, "0.3.1", "21", DOWNLOADS, installer).stderr), /the feed offers/);
+  writeFileSync(installer, "SETUP");
+  assert.match(String(tool("check", feed, ...facts).stderr), /the feed offers/);
+  writeFileSync(installer, "setup");
+  const changed = Buffer.from(made.stdout);
+  changed[changed.length - 5] ^= 1;
+  writeFileSync(feed, changed);
+  assert.notEqual(tool("check", feed, ...facts).status, 0);
 });
 
 test("the Mac feed is Gaz's own and must be signed", () => {
@@ -60,7 +88,7 @@ test("the Mac feed is Gaz's own and must be signed", () => {
 
 test("a release reaches the feed last, after its uploads were downloaded and compared", () => {
   const script = read("scripts/gaz/release");
-  const order = ["gh release create", "cmp -s", "put_file gaz-appcast.xml"].map((step) => script.lastIndexOf(step));
+  const order = ["gh release create", "cmp -s", "put_file gaz-appcast.xml", "put_file gaz/windows-update-stable.feed", "put_file gaz.json"].map((step) => script.lastIndexOf(step));
   assert.ok(order.every((at) => at > 0));
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
 });

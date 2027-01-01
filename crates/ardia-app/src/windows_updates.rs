@@ -9,9 +9,8 @@ use ardia_crypto::RustCrypto;
 use ardia_ui::host::UpdateChannel;
 use ardia_update_core::{
     Channel, MAX_WINDOWS_BUILD, MAX_WINDOWS_MANIFEST_BYTES, PUBLIC_KEY_BYTES, SHA256_BYTES,
-    SIGNATURE_BYTES, UpdateError, Version, WINDOWS_PUBLISHED_UNDER, WINDOWS_UPDATE_PUBLIC_KEY,
-    WindowsCpu, is_valid_windows_published_under, is_valid_windows_version,
-    verify_windows_manifest, verify_windows_update,
+    SIGNATURE_BYTES, UpdateError, Version, WindowsCpu, is_valid_windows_published_under,
+    is_valid_windows_version, verify_windows_manifest, verify_windows_update,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -19,6 +18,7 @@ use sha2::{Digest, Sha256};
 use crate::desktop_update_worker::{SignedAsset, download_signed, prune_entries};
 use crate::net::{NetError, Transport};
 use crate::updater::lifecycle::{self, DesktopBackend, UpdateInstaller};
+use crate::updater::own_feed;
 
 mod at_quit;
 mod blocks;
@@ -43,7 +43,7 @@ use platform::{child_of, open_folder_held, open_held, plain_folder, single_plain
 pub(crate) use settings::unreadable;
 pub use settings::{Flushed, PREFS_FLUSH_AT_QUIT, Prefs};
 
-pub const RELEASE_FEED: &str = "https://github.com/ardia-browser/ardia/releases/latest/download/";
+pub const RELEASE_FEED: &str = own_feed::WINDOWS;
 pub const STABLE_FEED: &str = "windows-update-stable.feed";
 pub const NIGHTLY_FEED: &str = "windows-update-nightly.feed";
 pub const ENVELOPE_MAGIC: &[u8] = b"ardia-windows-update 1\n";
@@ -165,8 +165,8 @@ impl Feed {
         Feed {
             follows_redirects: base_override.is_none(),
             base: base_override.unwrap_or_else(|| RELEASE_FEED.to_owned()),
-            published_under: WINDOWS_PUBLISHED_UNDER.to_owned(),
-            key: WINDOWS_UPDATE_PUBLIC_KEY,
+            published_under: own_feed::DOWNLOADS.to_owned(),
+            key: own_feed::PUBLIC_KEY,
         }
     }
 
@@ -644,6 +644,7 @@ pub(crate) mod tests {
     use crate::net::Reply;
     use crate::net::stub::StubTransport;
     use crate::updater::lifecycle::SessionBackend;
+    use ardia_update_core::WINDOWS_PUBLISHED_UNDER;
     use ed25519_dalek::{Signer, SigningKey};
     use parking_lot::Mutex;
 
@@ -1100,7 +1101,7 @@ pub(crate) mod tests {
         )));
         assert_eq!(
             Feed::release(None).url(UpdateChannel::Nightly),
-            "https://github.com/ardia-browser/ardia/releases/latest/download/windows-update-nightly.feed"
+            "https://raw.githubusercontent.com/montanari-luca/MintFlow-Releases/main/gaz/windows-update-nightly.feed"
         );
         assert_eq!(
             Feed::release(Some("ftp://elsewhere/".to_owned())).base,

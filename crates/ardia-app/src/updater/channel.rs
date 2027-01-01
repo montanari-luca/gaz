@@ -72,8 +72,6 @@ pub fn channel_name(channel: UpdateChannel) -> &'static str {
     }
 }
 
-pub const OWN_FEED: bool = false;
-
 pub fn feed_configured(feed: &str, key: &str) -> bool {
     is_safe_feed(feed) && !key.trim().is_empty()
 }

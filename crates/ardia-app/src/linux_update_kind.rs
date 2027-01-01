@@ -325,7 +325,7 @@ pub(crate) fn feed() -> Option<crate::linux_updates::Feed> {
             .then(|| crate::linux_updates::Feed::local(&base))
             .flatten(),
         None => option_env!("ARDIA_RELEASE_VERSION")
-            .filter(|_| crate::updater::channel::OWN_FEED)
+            .filter(|_| crate::updater::own_feed::served())
             .map(|_| crate::linux_updates::Feed::release()),
     }
 }
