@@ -4,6 +4,7 @@ crates/ardia-web-demo
 packages/shaders/scripts/meadow.mjs
 scripts/site-download-buttons.test.mjs
 assets/brand/gaz
+tools/brand
 assets/shots
 :(exclude)apps/site/public/arch
 :(exclude)apps/site/src/content/release-notes

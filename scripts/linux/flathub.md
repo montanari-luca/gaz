@@ -26,7 +26,7 @@ python3 scripts/linux/linux_formats.py flathub --version "$version" --sha256 "$s
   --screenshots-ref <commit>
 ```
 
-The screenshots are `scripts/linux/flathub/screenshots/*.png`, real captures of the v0.2.49 Flatpak (2000×1400, a
+The screenshots are `packaging/linux/flathub/screenshots/*.png`, real captures of the v0.2.49 Flatpak (2000×1400, a
 1000×700 window at scale 2, under Xvfb and xcompmgr with a fresh profile, read with the window's alpha so the Settings
 window's rounded corners stay transparent). The active page is a Wikipedia article, never a store page that advertises
 other apps. Flathub needs URLs that never change,
@@ -121,7 +121,7 @@ Developers › Verification page) gives a token for `dev.ardia.Ardia`. It goes, 
   `https://ardia.dev/.well-known/org.flathub.VerifiedApps.txt`.
 
 Astro copies `public/` as is and `infra/site/deploy.sh` ships `dist/` whole, so nothing else is needed; check
-`infra/site/dist/.well-known/` after `infra/site/deploy.sh build`. Publishing it is a site deploy
+`infra/site/dist/html/.well-known/` after `infra/site/deploy.sh build`. Publishing it is a site deploy
 (`pnpm -C apps/site run deploy`), which needs the owner's OK. Then press Verify in the portal; the file must stay for
 as long as the app is on Flathub.
 

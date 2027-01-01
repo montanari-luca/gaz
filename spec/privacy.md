@@ -77,7 +77,7 @@ Gaz sends no usage counts, crash reports, freeze reports or daily "opened" count
 | `chromeuxreport.googleapis.com` | Real-user field metrics for the origin a `devtools.perfTrace` call traced, read from the tab after the trace ends: only the origin, never a path or query, with the caller's own API key; skipped when the page changed origin during the trace | The app's own client | Yes | Never for a private window's page | Not tied to a profile | None; the API key the caller passed | Only when a control-socket caller sets `includeFieldData` and gives `fieldDataKey`; off otherwise | Don't pass `includeFieldData` | `crates/ardia-app/src/control_ops/perf.rs` |
 
 Folder sync makes no network request: it writes sealed files to a folder you pick and the folder's own service carries
-them (`packages/sync/sync.md`). Only Google Drive sync and relay sync, listed above, send anything themselves. The phone apps (`apps/iphone`,
+them (`spec/sync.md`). Only Google Drive sync and relay sync, listed above, send anything themselves. The phone apps (`apps/iphone`,
 `apps/android`) are out of scope here, except for their site icons and the relay.
 
 With Continue from your other devices on, a syncing computer adds one thing to the open tabs it already syncs: when the
