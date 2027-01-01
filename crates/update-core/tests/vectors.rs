@@ -647,7 +647,9 @@ fn windows_manifest_json(
             json!({ "url": url, "sha256": sha, "bytes": bytes }),
         );
     }
-    serde_json::to_string_pretty(&Value::Object(map)).unwrap() + "\n"
+    let mut value = Value::Object(map);
+    value.sort_all_objects();
+    serde_json::to_string_pretty(&value).unwrap() + "\n"
 }
 
 fn windows_full(version: &str, build: u64) -> String {
@@ -1206,7 +1208,9 @@ fn the_stable_channel_refuses_every_signed_nightly_and_changes_nothing_else() {
 
 #[test]
 fn the_committed_vectors_are_current() {
-    let generated = serde_json::to_string_pretty(&generate()).unwrap() + "\n";
+    let mut generated = generate();
+    generated.sort_all_objects();
+    let generated = serde_json::to_string_pretty(&generated).unwrap() + "\n";
     let path = vectors_path();
     if std::env::var_os("ARDIA_WRITE_UPDATE_VECTORS").is_some() {
         fs::write(&path, &generated).unwrap();

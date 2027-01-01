@@ -7649,6 +7649,7 @@ name = "test-features"
 version = "0.3.0"
 dependencies = [
  "app",
+ "crypto",
  "fs",
  "gpui",
  "gpui_platform",
@@ -7671,9 +7672,11 @@ dependencies = [
  "state",
  "stateright",
  "sync",
+ "sync-core",
  "telemetry",
  "theme",
  "tokio",
+ "update-core",
  "util_macros",
  "webkit",
  "windows 0.62.2",
