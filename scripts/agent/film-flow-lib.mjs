@@ -200,6 +200,7 @@ const splitClick = (label, after, before = after) => ({
   beforeParams: { actions: [{ type: "click", ...before }] },
   label,
 });
+const clickInAfterOnly = (label, at) => ({ ...splitClick(label, at), beforeParams: { actions: [{ type: "move", ...at }] } });
 const splitText = (label, text) => ({ type: "rpc", method: "input", params: { actions: [{ type: "text", text }] }, label });
 const splitDrag = (label, after, before, { moves = 24, ms = 25 } = {}) => {
   const at = (path, type, t) => ({ actions: [{ type, ...alongPath(path, t) }] });
@@ -730,6 +731,42 @@ export const SCENARIOS = Object.freeze({
       { label: "page", atSec: 0.6 },
       { label: "note", atSec: 6 },
       { label: "panes", atSec: 8.8 },
+    ],
+  },
+  "new-tab-backgrounds": {
+    name: "new-tab-backgrounds",
+    description: "Open Personalize on a New Tab page, pick an animated background, match the theme to it, watch it move with the panel closed, then pick a static one",
+    route: "ardia://newtab",
+    fps: DEFAULT_FPS,
+    window: "main",
+    seed: {
+      sidebarOpen: true,
+      settings: { tabLayout: "sidebar", addressBar: "toolbar" },
+      env: {},
+    },
+    actions: [
+      { type: "wait", ms: 1200, label: "settle-page" },
+      splitClick("open-personalize", { x: 1242, y: 762 }),
+      { type: "wait", ms: 1000, label: "settle-panel", capture: "panel" },
+      clickInAfterOnly("pick-polar-night", { x: 888, y: 239 }),
+      { type: "wait", ms: 2000, label: "settle-aurora", capture: "offer" },
+      clickInAfterOnly("match-theme", { x: 1176, y: 135 }),
+      { type: "wait", ms: 1600, label: "settle-theme", capture: "matched" },
+      splitClick("close-personalize", { x: 420, y: 640 }),
+      { type: "wait", ms: 4500, label: "watch-aurora", capture: "aurora" },
+      splitClick("open-personalize-again", { x: 1242, y: 762 }),
+      { type: "wait", ms: 800, label: "settle-panel-again" },
+      clickInAfterOnly("show-static", { x: 1211, y: 186 }),
+      { type: "wait", ms: 800, label: "settle-static", capture: "static-list" },
+      clickInAfterOnly("pick-static", { x: 1188, y: 239 }),
+      { type: "wait", ms: 2000, label: "settle-picture", capture: "static-picture" },
+    ],
+    keyframes: [
+      { label: "panel", atSec: 2 },
+      { label: "offer", atSec: 4 },
+      { label: "matched", atSec: 5.6 },
+      { label: "aurora", atSec: 9 },
+      { label: "static", atSec: 14 },
     ],
   },
   "profile-switch": {

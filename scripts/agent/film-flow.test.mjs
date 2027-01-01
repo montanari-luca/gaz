@@ -72,6 +72,7 @@ const EXPECTED_SCENARIOS = [
   "peek",
   "split-view",
   "split-panels",
+  "new-tab-backgrounds",
   "profile-switch",
   "swipe-history",
   "page-overlays",
