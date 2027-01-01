@@ -41,6 +41,7 @@ if ((build)); then
   bash "$root/scripts/build-gpui-macos.sh" --release --brand release --out "$out"
 fi
 [[ -d "$built" ]] || die "no build is waiting in $out; run it without --built"
+"$root/scripts/gaz/add-updater" "$built"
 "$root/scripts/gaz/sign-app" "$built"
 if [[ -e "$installed" && "$(app_id "$installed")" != "$(app_id "$built")" ]]; then
   die "$installed is another app, so it stays"

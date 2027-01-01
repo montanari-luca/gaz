@@ -6,7 +6,7 @@ Every session loads this file, so it holds only rules that apply everywhere. Rea
 
 ## Gaz
 
-This is a private copy of `ardia-browser/ardia`. People see **Gaz**; code, commands and docs keep `ardia` for clean merges.
+This is a public copy of `ardia-browser/ardia`. People see **Gaz**; code, commands and docs keep `ardia` for clean merges.
 
 - Pull Ardia's changes only with `scripts/agent/sync-upstream`, on a clean `main`. Land it as a merge commit: squash or rebase repeats the conflicts.
 - Never consider Ardia's website when pulling: the script skips it (`apps/site/README.md`).

@@ -7,6 +7,7 @@
 # A build without a team signature encrypts passwords and cookies with a key everyone knows. A free Apple account in
 # Xcode is enough. GAZ_SIGN_IDENTITY picks a certificate by name or hash when there are several. The app is trusted
 # by its id and team, so a renewed certificate of the same team still opens the same keychain item.
+# A "Developer ID Application" certificate also gets Apple's timestamp, which notarization needs.
 set -euo pipefail
 
 die() {
@@ -16,7 +17,7 @@ die() {
 
 case "${1:-}" in
   -h | --help)
-    sed -n '2,10s/^# \{0,1\}//p' "$0"
+    sed -n '2,11s/^# \{0,1\}//p' "$0"
     exit 0
     ;;
   "") die "name the Gaz.app to sign" 2 ;;
@@ -39,12 +40,17 @@ team="$(openssl x509 -noout -subject -nameopt multiline -in "$work/certificate.p
   awk '/organizationalUnitName/ { print $3 }')"
 [[ "$team" =~ ^[A-Z0-9]{10}$ ]] || die "the certificate names no team"
 
+stamp=(--timestamp=none)
+if security find-identity -v -p codesigning | grep -F -- "$identity" | grep -F '"Developer ID Application: ' >/dev/null; then
+  stamp=(--timestamp)
+fi
+
 seal() {
   local code="$1" id
   shift
   id="$(codesign -dv "$code" 2>&1 | sed -n 's/^Identifier=//p')"
   [[ "$id" =~ ^[A-Za-z0-9._-]+$ ]] || die "$code has no usable signing identifier"
-  codesign --force --timestamp=none --sign "$identity" --identifier "$id" \
+  codesign --force "${stamp[@]}" --sign "$identity" --identifier "$id" \
     -r="designated => anchor apple generic and identifier \"$id\" and certificate leaf[subject.OU] = \"$team\"" \
     "$@" "$code" 2> "$work/codesign.log" || die "couldn't sign $code: $(cat "$work/codesign.log")"
 }
@@ -64,6 +70,13 @@ for helper in "$inside"/Helpers/*; do
   esac
 done
 seal "$framework"
+sparkle="$app/Contents/Frameworks/Sparkle.framework"
+if [[ -d "$sparkle" ]]; then
+  for helper in "$sparkle"/Versions/B/XPCServices/*.xpc "$sparkle/Versions/B/Updater.app" "$sparkle/Versions/B/Autoupdate"; do
+    seal "$helper" --options runtime
+  done
+  seal "$sparkle" --options runtime
+fi
 for library in "$app"/Contents/Frameworks/*.dylib; do
   [[ ! -e "$library" ]] || seal "$library" --options runtime
 done

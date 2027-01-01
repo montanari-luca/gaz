@@ -1,0 +1,179 @@
+#!/bin/bash
+# Make a Gaz release for the Mac, then publish it so installed copies update themselves.
+#
+#   scripts/gaz/release prepare <version> [<notes.md>]
+#   scripts/gaz/release publish <version>
+#   scripts/gaz/release -h | --help
+#
+# prepare builds Gaz from a clean, pushed main, signs it with your Developer ID certificate, has Apple notarize it and
+# writes the download, the disk image and the signed feed to target/gaz-release/<version>. It uploads nothing except
+# the copy Apple scans.
+# publish uploads what prepare made as gaz-v<version> in MintFlow-Releases, tags the same source in the gaz repo,
+# checks the uploads, and only then points the feed and gaz.json at them.
+#
+# It needs the "Developer ID Application" certificate, the notarytool login "gaz-notary" and the update key that
+# Sparkle's generate_keys keeps in the keychain under the account "gaz".
+set -euo pipefail
+
+die() {
+  echo "release: $1" >&2
+  exit "${2:-1}"
+}
+
+case "${1:-}" in
+  -h | --help)
+    sed -n '2,16s/^# \{0,1\}//p' "$0"
+    exit 0
+    ;;
+  prepare | publish) ;;
+  *) die "say prepare or publish, then a version (see --help)" 2 ;;
+esac
+step="$1"
+version="${2:-}"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "name a version like 0.3.1" 2
+[[ "$(uname -s)" == Darwin ]] || die "it makes the Mac app, so it runs on a Mac"
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+here="$root/scripts/gaz"
+source_repo=montanari-luca/gaz
+releases=montanari-luca/MintFlow-Releases
+tag="gaz-v$version"
+downloads="https://github.com/$releases/releases/download/$tag"
+feed_url="$(plutil -extract SUFeedURL raw "$here/updates.plist")"
+key="$(plutil -extract SUPublicEDKey raw "$here/updates.plist")"
+account=gaz
+out="$root/target/gaz-release/$version"
+feed="$out/feed"
+work="$(mktemp -d)"
+trap 'rm -rf "${work:?}"' EXIT
+
+[[ -n "$key" ]] || die "scripts/gaz/updates.plist has no SUPublicEDKey yet"
+command -v gh >/dev/null || die "gh isn't installed"
+sparkle="$("$root/scripts/release/sparkle.sh")" || die "couldn't get Sparkle"
+[[ "$("$sparkle/bin/generate_keys" --account "$account" -p 2>/dev/null)" == "$key" ]] ||
+  die "the keychain's \"$account\" update key isn't the one in scripts/gaz/updates.plist"
+
+release_exists() {
+  local tags
+  tags="$(gh api --paginate "repos/$releases/releases" --jq '.[].tag_name')" || die "couldn't list the releases in $releases"
+  grep -Fx -- "$1" <<<"$tags" >/dev/null
+}
+
+live_feed() {
+  local status
+  status="$(curl -sSL -o "$work/answer.xml" -w '%{http_code}' "$feed_url?$(date +%s)")" || die "couldn't reach $feed_url"
+  case "$status" in
+    200) mv "$work/answer.xml" "$1" ;;
+    404) ;;
+    *) die "$feed_url answered $status" ;;
+  esac
+}
+
+put_file() {
+  local name="$1" path="$2" sha=() listed
+  listed="$(gh api "repos/$releases/contents" --jq ".[] | select(.name == \"$name\") | .sha")" ||
+    die "couldn't list the files in $releases"
+  [[ -z "$listed" ]] || sha=(-f "sha=$listed")
+  gh api -X PUT "repos/$releases/contents/$name" -f "message=Point Gaz to $version" \
+    -f "content=$(base64 -i "$path")" ${sha[@]+"${sha[@]}"} --jq .commit.sha >/dev/null || die "couldn't update $name in $releases"
+}
+
+if [[ "$step" == prepare ]]; then
+  notes="${3:-}"
+  [[ -z "$notes" || -f "$notes" ]] || die "$notes doesn't exist" 2
+  [[ -z "$(git -C "$root" status --porcelain --untracked-files=no)" ]] || die "commit your changes first, so the release matches its source"
+  git -C "$root" fetch -q origin main || die "couldn't fetch origin"
+  commit="$(git -C "$root" rev-parse HEAD)"
+  git -C "$root" merge-base --is-ancestor "$commit" origin/main || die "push this commit to main first: a release links to its source"
+  ! release_exists "$tag" || die "$tag is already published"
+  security find-identity -v -p codesigning | grep -F '"Developer ID Application: ' >/dev/null || die "no Developer ID Application certificate"
+
+  live_feed "$work/live.xml"
+  build="$(git -C "$root" rev-list --count HEAD)"
+  previous=""
+  if [[ -f "$work/live.xml" ]]; then
+    newest="$(python3 -I "$root/.agents/skills/release/scripts/appcast.py" newest-build "$work/live.xml")"
+    [[ -z "$newest" ]] || ((build > newest)) || die "build $build isn't newer than the published build $newest"
+    previous="$(python3 -I "$here/feed.py" newest-version "$work/live.xml")"
+    [[ -z "$previous" ]] || [[ "$previous" != "$version" && "$(printf '%s\n%s\n' "$previous" "$version" | sort -V | tail -n 1)" == "$version" ]] ||
+      die "$version isn't newer than the published $previous"
+  fi
+  engine_key="$("$root/engine/engine-key.sh" --platform macos)"
+  engine="$(awk -F '\t' -v key="$engine_key" '$1 == key { print $2; exit }' "$root/packages/ardiacore/prebuilt-engines.tsv")"
+  [[ -n "$engine" ]] || die "no published engine for ${engine_key:0:12}"
+
+  rm -rf "${out:?}"
+  mkdir -p "$feed"
+  app="$out/app/Gaz.app"
+  bash "$root/scripts/build-gpui-macos.sh" --release --brand release --out "$out/app"
+  [[ "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" == "$build" ]] || die "the build number isn't $build"
+  "$here/add-updater" "$app" "$version"
+  GAZ_SIGN_IDENTITY="Developer ID Application" "$here/sign-app" "$app"
+
+  notarize() {
+    local answer
+    answer="$(xcrun notarytool submit "$1" --keychain-profile gaz-notary --wait --output-format json)" || die "Apple couldn't notarize $1: $answer"
+    [[ "$(plutil -extract status raw - <<<"$answer")" == Accepted ]] ||
+      die "Apple refused $1. See why: xcrun notarytool log $(plutil -extract id raw - <<<"$answer") --keychain-profile gaz-notary"
+  }
+  echo "sending Gaz to Apple for notarization"
+  ditto -c -k --keepParent "$app" "$work/notarize.zip"
+  notarize "$work/notarize.zip"
+  xcrun stapler staple -q "$app"
+  spctl --assess --type execute "$app" || die "macOS wouldn't open this app on another Mac"
+
+  ditto -c -k --sequesterRsrc --keepParent "$app" "$feed/Gaz-$version.zip"
+  mkdir "$work/image"
+  ditto "$app" "$work/image/Gaz.app"
+  ln -s /Applications "$work/image/Applications"
+  hdiutil create -quiet -volname Gaz -srcfolder "$work/image" -format ULFO "$out/Gaz-$version.dmg"
+  codesign --force --timestamp --sign "$(security find-identity -v -p codesigning | awk '/"Developer ID Application: / && !found { print $2; found = 1 }')" "$out/Gaz-$version.dmg"
+  notarize "$out/Gaz-$version.dmg"
+  xcrun stapler staple -q "$out/Gaz-$version.dmg"
+
+  {
+    [[ -z "$notes" ]] || { cat "$notes"; echo; }
+    echo "Source: [Gaz at ${commit:0:10}](https://github.com/$source_repo/tree/$tag) and [its browser engine](https://github.com/ardia-browser/ardia/releases/tag/$engine). Gaz is a modified version of [Ardia](https://github.com/ardia-browser/ardia), under [GPLv3](https://github.com/$source_repo/blob/$tag/LICENSE)."
+  } > "$out/notes.md"
+  cp "$out/notes.md" "$feed/Gaz-$version.md"
+  deltas=0
+  if [[ -n "$previous" ]] && gh release download "gaz-v$previous" -R "$releases" -p "Gaz-$previous.zip" -D "$feed"; then
+    deltas=1
+  fi
+  "$sparkle/bin/generate_appcast" --account "$account" --download-url-prefix "$downloads/" --embed-release-notes \
+    --versions "$build" --maximum-deltas "$deltas" -o "$feed/gaz-appcast.xml" "$feed"
+  python3 -I "$here/feed.py" check "$feed/gaz-appcast.xml" "$version" "$build" "$downloads" "$feed"
+  python3 -I "$here/feed.py" manifest "$version" "$downloads/Gaz-$version.dmg" > "$out/gaz.json"
+  printf '%s\n' "$commit" > "$out/commit"
+  echo "ready in $out. Nothing is published yet; to publish it: scripts/gaz/release publish $version"
+  exit 0
+fi
+
+[[ -f "$out/commit" ]] || die "nothing is prepared for $version; run: scripts/gaz/release prepare $version"
+commit="$(cat "$out/commit")"
+build="$(git -C "$root" rev-list --count "$commit")"
+python3 -I "$here/feed.py" check "$feed/gaz-appcast.xml" "$version" "$build" "$downloads" "$feed"
+live_feed "$work/live.xml"
+if [[ -f "$work/live.xml" ]]; then
+  newest="$(python3 -I "$root/.agents/skills/release/scripts/appcast.py" newest-build "$work/live.xml")"
+  [[ -z "$newest" ]] || ((build >= newest)) || die "build $newest was published since; prepare $version again"
+fi
+
+files=("$feed/Gaz-$version.zip" "$out/Gaz-$version.dmg")
+for delta in "$feed"/*.delta; do
+  [[ ! -f "$delta" ]] || files+=("$delta")
+done
+git -C "$root" push -q origin "$commit:refs/tags/$tag" || die "couldn't tag the source as $tag in $source_repo"
+if ! release_exists "$tag"; then
+  gh release create "$tag" -R "$releases" --title "Gaz $version" --notes-file "$out/notes.md" --latest=false "${files[@]}" ||
+    die "couldn't publish $tag"
+fi
+for file in "${files[@]}"; do
+  name="$(basename "$file")"
+  curl -fsSL --retry 3 -o "$work/download" "$downloads/$name" || die "$name isn't downloadable, so the feed stays as it was"
+  cmp -s "$file" "$work/download" || die "$name was uploaded wrong, so the feed stays as it was"
+done
+put_file gaz-appcast.xml "$feed/gaz-appcast.xml"
+put_file gaz.json "$out/gaz.json"
+echo "published Gaz $version: https://github.com/$releases/releases/tag/$tag"
+echo "installed copies find it within about 6 hours, or at once with Check for Updates"

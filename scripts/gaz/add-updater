@@ -1,0 +1,58 @@
+#!/bin/bash
+# Put Sparkle and Gaz's update feed into a built Gaz.app, before it is signed.
+#
+#   scripts/gaz/add-updater <Gaz.app> [<version>]
+#   scripts/gaz/add-updater -h | --help
+#
+# The feed and the public half of the update key are in scripts/gaz/updates.plist. Without a key there the app stays
+# as it is and never updates itself. <version> is the version people see; without it the build keeps its own.
+# GAZ_UPDATES_PLIST names another settings file, for tests.
+set -euo pipefail
+
+die() {
+  echo "add-updater: $1" >&2
+  exit "${2:-1}"
+}
+
+case "${1:-}" in
+  -h | --help)
+    sed -n '2,10s/^# \{0,1\}//p' "$0"
+    exit 0
+    ;;
+  "") die "name the Gaz.app to add the updater to" 2 ;;
+esac
+app="$1"
+version="${2:-}"
+info="$app/Contents/Info.plist"
+[[ -f "$info" ]] || die "$app isn't an app" 2
+[[ -z "$version" || "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$version isn't a version like 1.2.3" 2
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+settings="${GAZ_UPDATES_PLIST:-$root/scripts/gaz/updates.plist}"
+key="$(plutil -extract SUPublicEDKey raw "$settings")" || die "$settings has no SUPublicEDKey"
+if [[ -z "$key" ]]; then
+  echo "add-updater: $settings has no update key yet, so this Gaz won't update itself" >&2
+  exit 0
+fi
+[[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "the SUPublicEDKey in $settings isn't a public Ed25519 key"
+
+sparkle="$("$root/scripts/release/sparkle.sh")" || die "couldn't get Sparkle"
+framework="$app/Contents/Frameworks/Sparkle.framework"
+rm -rf "$framework"
+ditto "$sparkle/Sparkle.framework" "$framework"
+rm -rf "$framework/Headers" "$framework/PrivateHeaders" "$framework/Modules" \
+  "$framework"/Versions/B/{Headers,PrivateHeaders,Modules}
+
+python3 -I - "$settings" "$info" "$version" <<'PY'
+import plistlib, sys
+settings, path, version = sys.argv[1:]
+with open(path, "rb") as handle:
+    info = plistlib.load(handle)
+with open(settings, "rb") as handle:
+    info.update(plistlib.load(handle))
+if version:
+    info["CFBundleShortVersionString"] = version
+with open(path, "wb") as handle:
+    plistlib.dump(info, handle)
+PY
+echo "added Sparkle and the feed $(plutil -extract SUFeedURL raw "$info")"

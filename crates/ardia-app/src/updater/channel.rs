@@ -95,15 +95,31 @@ pub fn accepted_test_feed(feed: &str, test_copy: bool) -> Option<String> {
     (test_copy && is_safe_feed(feed)).then(|| feed.to_owned())
 }
 
-pub fn is_test_copy(scratch: bool, debug: bool, bundle_id: Option<&str>) -> bool {
-    scratch || debug || bundle_id.is_some_and(|id| id != crate::cli::RELEASE_BUNDLE_ID)
+pub fn is_test_copy(
+    scratch: bool,
+    debug: bool,
+    bundle_id: Option<&str>,
+    updates_itself: impl FnOnce() -> bool,
+) -> bool {
+    scratch
+        || debug
+        || match bundle_id {
+            None | Some(crate::cli::RELEASE_BUNDLE_ID) => false,
+            Some(crate::cli::DEV_BUNDLE_ID) => !updates_itself(),
+            Some(_) => true,
+        }
 }
 
 static TEST_COPY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub(super) fn note_test_copy(scratch: bool) {
     let bundle_id = crate::cli::main_bundle_id();
-    let is_test = is_test_copy(scratch, cfg!(debug_assertions), bundle_id.as_deref());
+    let is_test = is_test_copy(
+        scratch,
+        cfg!(debug_assertions),
+        bundle_id.as_deref(),
+        || super::platform::info_string("SUPublicEDKey").is_some(),
+    );
     TEST_COPY.store(is_test, std::sync::atomic::Ordering::Release);
 }
 
@@ -156,19 +172,25 @@ mod tests {
     #[test]
     fn an_installed_release_is_never_a_test_copy() {
         let release = Some(crate::cli::RELEASE_BUNDLE_ID);
+        let gaz = Some(crate::cli::DEV_BUNDLE_ID);
         let carry_over = Some("com.gaz.browser.carryover");
-        for (scratch, debug, bundle_id, test_copy) in [
-            (false, false, release, false),
-            (false, false, None, false),
-            (true, false, release, true),
-            (true, false, None, true),
-            (false, true, release, true),
-            (false, false, carry_over, true),
+        for (scratch, debug, bundle_id, updates_itself, test_copy) in [
+            (false, false, release, true, false),
+            (false, false, release, false, false),
+            (false, false, None, false, false),
+            (false, false, gaz, true, false),
+            (false, false, gaz, false, true),
+            (true, false, release, true, true),
+            (true, false, gaz, true, true),
+            (true, false, None, false, true),
+            (false, true, release, true, true),
+            (false, true, gaz, true, true),
+            (false, false, carry_over, true, true),
         ] {
             assert_eq!(
-                is_test_copy(scratch, debug, bundle_id),
+                is_test_copy(scratch, debug, bundle_id, || updates_itself),
                 test_copy,
-                "{scratch} {debug} {bundle_id:?}"
+                "{scratch} {debug} {bundle_id:?} {updates_itself}"
             );
         }
     }
