@@ -2,6 +2,7 @@
 # Merge the latest Ardia changes into this repo's main.
 #
 #   scripts/agent/sync-upstream
+#   scripts/agent/sync-upstream --to <commit>
 #   scripts/agent/sync-upstream -h | --help
 #
 # Run it on main with no uncommitted changes. It brings main up to date with origin, then merges main of
@@ -9,6 +10,8 @@
 # Incoming text is renamed to Gaz on the way in (scripts/gaz/rebrand.mjs), files this repo deleted stay deleted, and
 # its own logo files win. It prints each of those it dropped or kept, and any network host spec/privacy.md doesn't list.
 # Ardia's website is left out: what scripts/gaz/not-from-upstream lists always stays as it is here.
+# --to stops at an earlier commit of Ardia's main. When Ardia moved its folders, merge up to the commit before the move,
+# then the move, then the rest: git can't match a file that moved and changed a lot in one step.
 # It never pushes. On a conflict it leaves the merge open, lists the files and exits 1.
 set -euo pipefail
 
@@ -17,8 +20,10 @@ die() {
   exit "${2:-1}"
 }
 
+to=
 case "${1:-}" in
   "") ;;
+  --to) to="${2:-}"; [[ -n "$to" ]] || die "--to needs a commit of Ardia's main; see --help" 64 ;;
   -h | --help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
   *) die "unknown option $1; see --help" 64 ;;
 esac
@@ -36,8 +41,13 @@ fi
 git pull --quiet --ff-only origin main || die "couldn't fast-forward main to origin/main; see git's message above"
 git fetch --quiet upstream +refs/heads/main:refs/remotes/upstream/main || die "couldn't fetch upstream; see git's message above"
 
+goal=upstream/main
+if [[ -n "$to" ]]; then
+  goal=$(git rev-parse --verify --quiet "$to^{commit}") || die "there is no commit $to"
+  git merge-base --is-ancestor "$goal" upstream/main || die "$to isn't on Ardia's main"
+fi
 before=$(git rev-parse HEAD)
-new=$(git rev-list --count HEAD..upstream/main)
+new=$(git rev-list --count "HEAD..$goal")
 if [[ "$new" == 0 ]]; then
   echo "sync-upstream: already up to date with Ardia"
   exit 0
@@ -47,7 +57,8 @@ merge_said=$(git -c core.attributesFile="$PWD/scripts/gaz/merge-attributes" \
   -c merge.gaz.name="rename to Gaz, then merge" \
   -c merge.gaz.driver="node scripts/gaz/rebrand.mjs --merge %O %A %B %P" \
   -c merge.renames=true \
-  merge --quiet --no-ff --no-commit upstream/main 2>&1) || true
+  -c merge.renameLimit=30000 \
+  merge --quiet --no-ff --no-commit "$goal" 2>&1) || true
 [[ -e "$(git rev-parse --git-path MERGE_HEAD)" ]] || die "the merge didn't start:
 $merge_said"
 grep '^rebrand: ' <<<"$merge_said" || true
@@ -58,7 +69,7 @@ while IFS= read -r spec; do
   left_out+=("$spec")
   [[ "$spec" == :* ]] || website+=("$spec")
 done <scripts/gaz/not-from-upstream
-base=$(git merge-base "$before" upstream/main)
+base=$(git merge-base "$before" "$goal")
 ours=()
 theirs=()
 while IFS= read -r -d '' path; do

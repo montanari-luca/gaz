@@ -85,8 +85,8 @@ const world = (t) => {
   gaz.git("remote", "set-url", "origin", join(home, "origin"));
   gaz.git("remote", "add", "upstream", ardia.at);
 
-  const sync = () => {
-    const { status, stdout, stderr } = spawnSync(join(gaz.at, "scripts/agent/sync-upstream"), { encoding: "utf8", env });
+  const sync = (...args) => {
+    const { status, stdout, stderr } = spawnSync(join(gaz.at, "scripts/agent/sync-upstream"), args, { encoding: "utf8", env });
     return { status, said: stdout + stderr };
   };
   return { ardia, gaz, sync };
@@ -129,6 +129,25 @@ test("a pull leaves every kind of website change out and takes the rest", (t) =>
   assert.match(gaz.text("apps/site/src/data/versions.ts"), /changed/);
   assert.equal(gaz.text("crates/ardia-ui/src/lib.rs"), 'const NAME: &str = "Hello from Gaz";\n');
   assert.match(sync().said, /already up to date/);
+});
+
+test("--to stops at an earlier commit of Ardia's main and the next pull takes the rest", (t) => {
+  const { ardia, gaz, sync } = world(t);
+  ardia.write("first.txt", "first\n");
+  ardia.commit("first");
+  const first = ardia.git("rev-parse", "HEAD").trim();
+  ardia.write("second.txt", "second\n");
+  ardia.commit("second");
+  assert.equal(sync("--to").status, 64);
+  assert.match(sync("--to", "nowhere").said, /there is no commit nowhere/);
+  assert.match(sync("--to", "HEAD").said, /isn't on Ardia's main/);
+
+  const { status, said } = sync("--to", first);
+  assert.equal(status, 0, said);
+  assert.ok(gaz.has("first.txt") && !gaz.has("second.txt"));
+  assert.match(sync("--to", first).said, /already up to date/);
+  assert.equal(sync().status, 0);
+  assert.ok(gaz.has("second.txt"));
 });
 
 test("a website of our own in the same folder is never touched", (t) => {
