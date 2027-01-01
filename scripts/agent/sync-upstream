@@ -58,6 +58,7 @@ merge_said=$(git -c core.attributesFile="$PWD/scripts/gaz/merge-attributes" \
   -c merge.gaz.driver="node scripts/gaz/rebrand.mjs --merge %O %A %B %P" \
   -c merge.renames=true \
   -c merge.renameLimit=30000 \
+  -c merge.directoryRenames=true \
   merge --quiet --no-ff --no-commit "$goal" 2>&1) || true
 [[ -e "$(git rev-parse --git-path MERGE_HEAD)" ]] || die "the merge didn't start:
 $merge_said"

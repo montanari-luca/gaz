@@ -3,44 +3,69 @@
   "to": "Gaz",
   "text": [
     "extras/plugins/*/ext/manifest.json",
+    "plugins/*/ext/manifest.json",
     "extras/plugins/*/plugin.json",
+    "plugins/*/plugin.json",
     "README.md",
     "crates/*/src/i18n/*.json",
     "crates/ardia-ui/src/settings/*.json",
+    "crates/ui/src/settings/*.json",
     "crates/ardia-app/resources/*.plist",
+    "crates/app/resources/*.plist",
     "crates/ardia-app/resources/*.sdef",
+    "crates/app/resources/*.sdef",
     "crates/ardia-app/resources/release/*.plist",
+    "crates/app/resources/release/*.plist",
     "apps/iphone/**/*.xcstrings",
+    "apps/ios/**/*.xcstrings",
     "apps/iphone/**/*.strings",
+    "apps/ios/**/*.strings",
     "apps/iphone/**/*.plist",
+    "apps/ios/**/*.plist",
     "apps/iphone/store/**/*.json",
+    "apps/ios/store/**/*.json",
     "apps/iphone/store/**/*.txt",
+    "apps/ios/store/**/*.txt",
     "apps/android/**/res/**/*.xml",
     "apps/android/store/**/*.txt",
     "apps/docs/docs/**/*.md",
     "apps/docs/docs/**/*.mdx",
     "extras/raycast-ardia/package.json",
+    "integrations/raycast/package.json",
     "extras/raycast-ardia/README.md",
+    "integrations/raycast/README.md",
     "packages/phone/android/res*/**/*.xml",
+    "mobile/shared/android/res*/**/*.xml",
     "packages/phone/android/**/res/**/*.xml",
+    "mobile/shared/android/**/res/**/*.xml",
     "crates/ardia-app/assets/**/*.html",
-    "apps/iphone/Config/*.txt"
+    "crates/app/assets/**/*.html",
+    "apps/iphone/Config/*.txt",
+    "apps/ios/Config/*.txt"
   ],
   "strings": [
     "extras/plugins/*/src/**/*.ts",
+    "plugins/*/src/**/*.ts",
     "extras/plugins/*/src/**/*.tsx",
+    "plugins/*/src/**/*.tsx",
     "crates/**/*.rs",
     "crates/**/*.mm",
     "crates/**/*.swift",
     "packages/core/src/**/*.ts",
     "packages/core/src/**/*.tsx",
     "packages/phone/**/*.kt",
+    "mobile/shared/**/*.kt",
     "packages/phone/**/*.swift",
+    "mobile/shared/**/*.swift",
     "packages/mobile-core/**/*.ts",
+    "mobile/core/**/*.ts",
     "apps/iphone/**/*.swift",
+    "apps/ios/**/*.swift",
     "apps/android/**/*.kt",
     "extras/raycast-ardia/src/**/*.ts",
+    "integrations/raycast/src/**/*.ts",
     "extras/raycast-ardia/src/**/*.tsx",
+    "integrations/raycast/src/**/*.tsx",
     "packages/sync/ios/**/*.swift"
   ],
   "lines": [
@@ -49,7 +74,15 @@
       "MAIN_DESKTOP_ENTRY = |WINDOW_CLASSES = |is a web browser|Little Ardia opens|The Ardia web browser|'name', 'Ardia'|^Vendor: |version\\}: \\{DEB_RELEASE_NOTES"
     ],
     [
+      "scripts/build/linux/linux_formats.py",
+      "MAIN_DESKTOP_ENTRY = |WINDOW_CLASSES = |is a web browser|Little Ardia opens|The Ardia web browser|'name', 'Ardia'|^Vendor: |version\\}: \\{DEB_RELEASE_NOTES"
+    ],
+    [
       "scripts/linux/dev.ardia.linux.policy",
+      "<(description|message|vendor)"
+    ],
+    [
+      "scripts/build/linux/dev.ardia.linux.policy",
       "<(description|message|vendor)"
     ],
     [
@@ -57,7 +90,15 @@
       "^App(Ver)?Name=|^UninstallDisplayName=|Ardia (HTML|PDF) Document|\"Application(Name|Company)\"|ValueData: \"Ardia\"; Flags: uninsdeletekey|Description: \"Open|MsgBox\\(|Result := '"
     ],
     [
+      "packaging/windows/installer/Ardia.iss",
+      "^App(Ver)?Name=|^UninstallDisplayName=|Ardia (HTML|PDF) Document|\"Application(Name|Company)\"|ValueData: \"Ardia\"; Flags: uninsdeletekey|Description: \"Open|MsgBox\\(|Result := '"
+    ],
+    [
       "scripts/windows/installer-check.ps1",
+      "DisplayName -ne|ApplicationName -ne"
+    ],
+    [
+      "scripts/build/windows/installer-check.ps1",
       "DisplayName -ne|ApplicationName -ne"
     ],
     [
@@ -65,7 +106,15 @@
       "^  (Company(Short)?Name|FileDescription|Product(Short)?Name) = "
     ],
     [
+      "scripts/build/windows/launcher-identity.ps1",
+      "^  (Company(Short)?Name|FileDescription|Product(Short)?Name) = "
+    ],
+    [
       "extras/plugins/pdf-viewer/src/components/Overlays.tsx",
+      "links you open in"
+    ],
+    [
+      "plugins/pdf-viewer/src/components/Overlays.tsx",
       "links you open in"
     ],
     [
@@ -73,11 +122,23 @@
       "displayName"
     ],
     [
+      "apps/ios/scripts/generate-project.mjs",
+      "displayName"
+    ],
+    [
       "apps/iphone/Ardia.xcodeproj/project.pbxproj",
       "DISPLAY_NAME"
     ],
     [
+      "apps/ios/Ardia.xcodeproj/project.pbxproj",
+      "DISPLAY_NAME"
+    ],
+    [
       "apps/iphone/Config/release-contract.json",
+      "displayName"
+    ],
+    [
+      "apps/ios/Config/release-contract.json",
       "displayName"
     ],
     [
@@ -118,7 +179,8 @@
       "from": "\"Restart Ardia\"",
       "to": "\"Restart Gaz\"",
       "files": [
-        "scripts/gpui-invariants.test.mjs"
+        "scripts/gpui-invariants.test.mjs",
+        "tools/checks/invariants.test.mjs"
       ]
     },
     {
@@ -132,14 +194,18 @@
       "from": "Ardia[^/]*\\.app",
       "to": "Gaz[^/]*\\.app",
       "files": [
-        "scripts/**"
+        "scripts/**",
+        "packaging/**",
+        "tools/**"
       ]
     },
     {
       "from": "Ardia\\\\.app",
       "to": "Gaz\\\\.app",
       "files": [
-        "scripts/**"
+        "scripts/**",
+        "packaging/**",
+        "tools/**"
       ]
     },
     {
@@ -147,7 +213,10 @@
       "to": "Gaz\\.app",
       "files": [
         "scripts/**",
-        "extras/raycast-ardia/**"
+        "packaging/**",
+        "tools/**",
+        "extras/raycast-ardia/**",
+        "integrations/raycast/**"
       ]
     },
     {
@@ -155,7 +224,10 @@
       "to": "com\\.gaz\\.browser",
       "files": [
         "scripts/**",
-        "extras/raycast-ardia/**"
+        "packaging/**",
+        "tools/**",
+        "extras/raycast-ardia/**",
+        "integrations/raycast/**"
       ]
     },
     {
@@ -163,7 +235,8 @@
       "to": "Gaz.lnk",
       "files": [
         "crates/**",
-        "scripts/windows/installer-check.ps1"
+        "scripts/windows/installer-check.ps1",
+        "scripts/build/windows/installer-check.ps1"
       ]
     },
     {
@@ -171,14 +244,20 @@
       "to": "Gaz.exe",
       "files": [
         "scripts/windows/*",
+        "scripts/build/windows/*",
         "scripts/windows/installer/*",
+        "packaging/windows/installer/*",
         "scripts/verify-packaged-features*.mjs",
+        "scripts/dev/verify-packaged-features*.mjs",
         "scripts/agent/film-flow-windows*.mjs",
+        "scripts/dev/agent/film-flow-windows*.mjs",
         ".github/workflows/windows.yml",
         ".github/workflows/film-windows.yml",
         ".agents/guides/*.md",
         "apps/browser/src/boundaries.json",
+        "tools/checks/security/boundaries.json",
         "crates/ardia-app/src/system_probe/**",
+        "crates/app/src/system_probe/**",
         "third_party/gpui/gpui_windows/src/taskbar_icon.rs"
       ]
     },
@@ -193,7 +272,8 @@
       "from": "@(\"ardia.exe\", \"helper.dll\"",
       "to": "@(\"gaz.exe\", \"helper.dll\"",
       "files": [
-        "scripts/windows/pe-imports.test.ps1"
+        "scripts/windows/pe-imports.test.ps1",
+        "scripts/build/windows/pe-imports.test.ps1"
       ]
     },
     {
@@ -201,9 +281,13 @@
       "to": "Gaz\\.exe",
       "files": [
         "scripts/windows/*",
+        "scripts/build/windows/*",
         "scripts/windows/installer/*",
+        "packaging/windows/installer/*",
         "scripts/verify-packaged-features*.mjs",
+        "scripts/dev/verify-packaged-features*.mjs",
         "scripts/agent/film-flow-windows*.mjs",
+        "scripts/dev/agent/film-flow-windows*.mjs",
         "scripts/ci/workflow-paths.test.mjs"
       ]
     },
@@ -211,7 +295,8 @@
       "from": "programs\\ardia\\ardia.exe",
       "to": "programs\\gaz\\gaz.exe",
       "files": [
-        "crates/ardia-app/src/system_probe/**"
+        "crates/ardia-app/src/system_probe/**",
+        "crates/app/src/system_probe/**"
       ]
     },
     {
@@ -219,9 +304,12 @@
       "to": "Programs\\Gaz",
       "files": [
         "scripts/windows/installer-check.ps1",
+        "scripts/build/windows/installer-check.ps1",
         "scripts/windows/windows.md",
+        "scripts/build/windows/windows.md",
         ".github/workflows/windows.yml",
-        "crates/ardia-app/src/system_probe/**"
+        "crates/ardia-app/src/system_probe/**",
+        "crates/app/src/system_probe/**"
       ]
     },
     {
@@ -229,43 +317,50 @@
       "to": "Programs\\\\Gaz",
       "files": [
         "scripts/agent/film-flow-windows*.mjs",
+        "scripts/dev/agent/film-flow-windows*.mjs",
         "scripts/ci/workflow-paths.test.mjs",
-        "crates/ardia-app/src/system_probe/**"
+        "crates/ardia-app/src/system_probe/**",
+        "crates/app/src/system_probe/**"
       ]
     },
     {
       "from": "\"Programs\", \"Ardia\"",
       "to": "\"Programs\", \"Gaz\"",
       "files": [
-        "scripts/agent/film-flow-windows.mjs"
+        "scripts/agent/film-flow-windows.mjs",
+        "scripts/dev/agent/film-flow-windows.mjs"
       ]
     },
     {
       "from": "\\\\programs\\\\ardia(",
       "to": "\\\\programs\\\\gaz(",
       "files": [
-        "scripts/agent/film-flow-lib.mjs"
+        "scripts/agent/film-flow-lib.mjs",
+        "scripts/dev/agent/film-flow-lib.mjs"
       ]
     },
     {
       "from": "{autoprograms}\\Ardia\"",
       "to": "{autoprograms}\\Gaz\"",
       "files": [
-        "scripts/windows/installer/Ardia.iss"
+        "scripts/windows/installer/Ardia.iss",
+        "packaging/windows/installer/Ardia.iss"
       ]
     },
     {
       "from": "{autodesktop}\\Ardia\"",
       "to": "{autodesktop}\\Gaz\"",
       "files": [
-        "scripts/windows/installer/Ardia.iss"
+        "scripts/windows/installer/Ardia.iss",
+        "packaging/windows/installer/Ardia.iss"
       ]
     },
     {
       "from": "AppPublisher=Ardia",
       "to": "AppPublisher=Gaz",
       "files": [
-        "scripts/windows/installer/Ardia.iss"
+        "scripts/windows/installer/Ardia.iss",
+        "packaging/windows/installer/Ardia.iss"
       ]
     },
     {
@@ -274,10 +369,13 @@
       "files": [
         "crates/**",
         "scripts/**",
+        "packaging/**",
+        "tools/**",
         ".github/**",
         ".agents/**",
         "CONTRIBUTING.md",
-        "extras/raycast-ardia/**"
+        "extras/raycast-ardia/**",
+        "integrations/raycast/**"
       ]
     },
     {
@@ -286,17 +384,21 @@
       "files": [
         "crates/**",
         "scripts/**",
+        "packaging/**",
+        "tools/**",
         ".github/**",
         ".agents/**",
         "CONTRIBUTING.md",
-        "extras/raycast-ardia/**"
+        "extras/raycast-ardia/**",
+        "integrations/raycast/**"
       ]
     },
     {
       "from": "com.shivamhwp.ardiarust",
       "to": "dev.gaz.browser.ios",
       "files": [
-        "apps/iphone/**"
+        "apps/iphone/**",
+        "apps/ios/**"
       ]
     },
     {
@@ -304,8 +406,11 @@
       "to": "Gaz",
       "files": [
         "apps/iphone/scripts/generate-project.mjs",
+        "apps/ios/scripts/generate-project.mjs",
         "apps/iphone/Ardia.xcodeproj/project.pbxproj",
-        "apps/iphone/AGENTS.md"
+        "apps/ios/Ardia.xcodeproj/project.pbxproj",
+        "apps/iphone/AGENTS.md",
+        "apps/ios/AGENTS.md"
       ]
     },
     {
@@ -314,10 +419,13 @@
       "files": [
         "crates/**",
         "scripts/**",
+        "packaging/**",
+        "tools/**",
         ".github/**",
         ".agents/**",
         "CONTRIBUTING.md",
-        "extras/raycast-ardia/**"
+        "extras/raycast-ardia/**",
+        "integrations/raycast/**"
       ]
     },
     {
@@ -387,21 +495,24 @@
       "from": "--expect-updates configured --out",
       "to": "--expect-updates auto --out",
       "files": [
-        "scripts/windows/installer-check.ps1"
+        "scripts/windows/installer-check.ps1",
+        "scripts/build/windows/installer-check.ps1"
       ]
     },
     {
       "from": "Settings › Updates isn't set up or its",
       "to": "Settings › Updates isn't as this build expects or its",
       "files": [
-        "scripts/windows/installer-check.ps1"
+        "scripts/windows/installer-check.ps1",
+        "scripts/build/windows/installer-check.ps1"
       ]
     },
     {
       "from": "Settings › Updates is set up and its",
       "to": "Settings › Updates is as this build expects and its",
       "files": [
-        "scripts/windows/installer-check.ps1"
+        "scripts/windows/installer-check.ps1",
+        "scripts/build/windows/installer-check.ps1"
       ]
     }
   ],
@@ -410,7 +521,9 @@
     "scripts/windows/engine/**",
     "apps/site/src/content/release-notes/**",
     "crates/ardia-telemetry/**",
+    "crates/telemetry/**",
     "crates/ardia-profile/**",
+    "crates/profile/**",
     "packages/sync/ios/Core/Legacy*.swift",
     "scripts/gaz/**"
   ],
