@@ -676,6 +676,7 @@ pub fn split_empty_state(
         .debug_selector(|| "split-empty".into())
         .relative()
         .size_full()
+        .children(crate::ntp::background::layer(c, tab, rect))
         .when(top >= crate::ntp::MARK_ABOVE_BAR, |this| {
             this.child(crate::ntp::pane_mark(tab, rect.w, top))
         })

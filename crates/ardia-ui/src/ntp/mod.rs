@@ -1,3 +1,4 @@
+pub mod background;
 pub mod extras;
 pub mod motion;
 pub mod personalize;
@@ -396,6 +397,7 @@ fn stock_new_tab_page(
         .top(px(page.y))
         .w(px(page.w))
         .h(px(page.h))
+        .children(background::layer(c, tab, page))
         .child(crate::onboarding::tour::probe(
             c.window.id.clone(),
             crate::onboarding::tour::Anchor::Page,
