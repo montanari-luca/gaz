@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
@@ -23,6 +24,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
   case blockTrackers
   case blockCookieBanners
   case clearDataOnExit
+  case rockMode
   case fillPasswords
   case offerToSavePasswords
   case keepPlaying
@@ -58,6 +60,7 @@ nonisolated public enum SettingsItem: String, CaseIterable, Hashable, Sendable {
     case .blockTrackers: (.privacy, String(localized: "Block Trackers"), "eye.slash.fill", "purple", "tracking content blocking")
     case .blockCookieBanners: (.privacy, String(localized: "Block Cookie Banners"), "rectangle.slash.fill", "orange", "consent popups content blocking")
     case .clearDataOnExit: (.privacy, String(localized: "Clear Data on Exit"), "rectangle.portrait.and.arrow.right", "red", "delete history cookies cache close quit")
+    case .rockMode: (.incognito, String(localized: "Rock Mode"), ArdiaSymbol.eyes, "purple", "eyebrow eyes icon animation")
     case .fillPasswords: (.passwords, String(localized: "Fill Passwords"), "key.fill", "blue", "autofill logins face ID passcode")
     case .offerToSavePasswords: (.passwords, String(localized: "Offer to Save Passwords"), "square.and.arrow.down.fill", "green", "logins never saved sites")
     case .keepPlaying: (.pictureInPicture, String(localized: "Keep Playing in the Background"), "play.fill", "green", "audio music video")

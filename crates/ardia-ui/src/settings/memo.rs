@@ -158,7 +158,7 @@ pub(crate) struct Memos {
     pub(crate) origins: ValueMemo<Option<Listed<String>>>,
     pub(crate) zooms: ValueMemo<Listed<(String, f64)>>,
     pub(crate) extensions: ValueMemo<Option<Listed<crate::settings::subpages::ExtensionRow>>>,
-    pub(crate) password_keepers: ValueMemo<Vec<String>>,
+    pub(crate) autofill_keepers: ValueMemo<Vec<String>>,
     pub(crate) hidden: ValueMemo<Listed<crate::settings::general_subpages::HiddenHost>>,
     pub(crate) shortcut_map: Memo<
         (SameArc<Settings>, SameArc<Vec<ardia_state::ProfileId>>),

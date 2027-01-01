@@ -531,7 +531,7 @@ const x = 1;"#
                 file.display()
             );
         }
-        let keys = crate::content_blocker::scripts::PickerKeys::new();
+        let keys = crate::content_blocker::scripts::PickerKeys::new().expect("picker keys");
         let picker = crate::content_blocker::scripts::picker_call(
             &keys,
             crate::content_blocker::scripts::PickerOp::Unhide,

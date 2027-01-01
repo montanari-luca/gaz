@@ -62,14 +62,26 @@ import Testing
 @Suite struct SettingsRoutesTests {
   @Test func rootRowsFollowOffersInOneList() {
     let all = SettingsRootRow.rows(SettingsOffers(experimental: true)).map(\.page)
-    #expect(all == [.sync, .general, .appearance, .tabs, .search, .privacy, .passwords, .authenticator, .siteSettings, .pictureInPicture])
+    #expect(all == [.sync, .general, .appearance, .tabs, .search, .privacy, .incognito, .passwords, .authenticator, .siteSettings, .pictureInPicture])
     let bare = SettingsRootRow.rows(SettingsOffers(sync: false, pictureInPicture: false)).map(\.page)
-    #expect(bare == [.general, .appearance, .tabs, .search, .privacy, .authenticator, .siteSettings])
+    #expect(bare == [.general, .appearance, .tabs, .search, .privacy, .incognito, .authenticator, .siteSettings])
     #expect(SettingsPage.siteSettings.title == "Site Settings")
     #expect(SettingsPage(name: "notifications") == .notifications)
     #expect(SettingsPage(name: "privacy") == .privacy)
     #expect(NotificationsState().kinds(SettingsOffers(sync: false)) == [.downloads])
     #expect(NotificationsState().kinds(SettingsOffers()) == [.downloads, .macTabs, .scheduled, .received])
+  }
+
+  @Test func connectKeepsShowingConnectingAfterThePhraseIsUsed() {
+    let used = ConnectProgress(phraseAdded: false, isConnecting: true)
+    #expect(used.whileChoosing(true) == ConnectProgress(phraseAdded: true, isConnecting: true))
+    #expect(ConnectProgress().whileChoosing(true) == ConnectProgress(phraseAdded: true, isConnecting: true))
+    let picking = ConnectProgress(phraseAdded: true)
+    #expect(picking.whileChoosing(true) == picking)
+    let refused = ConnectProgress(phraseAdded: true, folderProblem: "Wrong folder")
+    #expect(refused.whileChoosing(true) == refused)
+    #expect(used.whileChoosing(false) == used)
+    #expect(SettingsPage.syncConnect.parents == [.sync])
   }
 
   @Test func searchFindsOfferedPagesAndPrefersTitleMatches() {
@@ -85,6 +97,8 @@ import Testing
     #expect(results("site searches") == [.siteSearches])
     #expect(results("clear history") == [.clearData, .privacy])
     #expect(results("glass clarity") == [.appearance])
+    #expect(results("rock mode") == [.incognito])
+    #expect(results("incognito").first == .incognito)
     #expect(results("recovery phrase") == [.syncWords])
     #expect(results("sync QR code") == [.syncConnect])
     #expect(results("about licenses") == [.licenses])

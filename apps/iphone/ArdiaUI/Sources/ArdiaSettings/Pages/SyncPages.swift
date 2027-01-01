@@ -286,8 +286,9 @@ struct SyncConnectPage: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var scanning = SettingsDemo.argument("ArdiaSettingsScanner") != nil
   @State private var width: CGFloat = 0
+  @State private var choosing = false
 
-  private var progress: ConnectProgress { services.connect }
+  private var progress: ConnectProgress { services.connect.whileChoosing(choosing) }
 
   var body: some View {
     Form {
@@ -339,7 +340,7 @@ struct SyncConnectPage: View {
               .buttonStyle(.ardia(.primary, fullWidth: true))
               .loading(progress.isConnecting)
             }
-            Button { actions.run(.chooseFolder) } label: {
+            Button { Task { await chooseFolder() } } label: {
               Text(progress.isConnecting && progress.relay.name == nil ? String(localized: "Connecting…") : String(localized: "Choose Folder…"))
                 .lineLimit(nil)
             }
@@ -380,6 +381,15 @@ struct SyncConnectPage: View {
     }
     .buttonStyle(.ardia(.borderless))
     .disabled(progress.isConnecting)
+  }
+
+  private func chooseFolder() async {
+    choosing = true
+    if await actions.runAndWait(.chooseFolder), path.last == .syncConnect {
+      path = SettingsPage.syncConnect.parents
+    } else {
+      choosing = false
+    }
   }
 }
 

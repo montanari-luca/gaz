@@ -1398,7 +1398,7 @@ pub fn mix(from: Hsla, to: Hsla, t: f32) -> Hsla {
 struct Band {
     key: SharedString,
     color: Option<Hsla>,
-    radius: f32,
+    corners: gpui::Corners<f32>,
     height: f32,
 }
 
@@ -1449,7 +1449,7 @@ impl gpui::RenderOnce for Band {
             window.request_animation_frame();
         }
         let band = div().absolute().inset_0();
-        top_band(band, self.height, self.radius, shown.0)
+        top_band(band, self.height, self.corners, shown.0)
     }
 }
 
@@ -1541,6 +1541,12 @@ fn stock_pane_bar(
         0.0
     };
     let drift = (pane.left + inset - lights).max(0.0);
+    let corners = c.layout.corners_in_card(Rect::new(
+        pane.left,
+        if upper { 0.0 } else { row.height },
+        pane.width,
+        row.height,
+    ));
     let width = toolbar_width(
         c,
         pane.left,
@@ -1552,7 +1558,7 @@ fn stock_pane_bar(
         let mut plan = plan(
             row,
             width,
-            c.layout.frame.radius,
+            corners.top_right,
             sidebar_toggle,
             casting,
             shown_actions,
@@ -1811,7 +1817,11 @@ fn stock_pane_bar(
                     "Incognito".into(),
                     c.p,
                 ))
-                .child(icon(Icon::Incognito, 12., bar.ink.secondary))
+                .child(icon(
+                    Icon::Incognito,
+                    Icon::Incognito.beside(crate::primitives::tokens::type_size::small()),
+                    bar.ink.secondary,
+                ))
                 .child(crate::i18n::t("Incognito")),
         );
     }
@@ -1877,7 +1887,7 @@ fn stock_pane_bar(
         .child(Band {
             key: SharedString::from(format!("toolbar-band:{key}")),
             color: bar.ink.fill,
-            radius: c.layout.page_corner_radius(),
+            corners,
             height: row.height,
         })
         .child(Dimmed {

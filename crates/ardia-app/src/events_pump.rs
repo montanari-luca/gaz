@@ -482,6 +482,7 @@ impl AppCoordinator {
         let mut batch = PageBatch::default();
         let mut commits = Vec::new();
         let mut moved = crate::moved_pages::MovedPages::default();
+        let mut recoveries = recovery::RendererRecoveries::default();
         for counted in events {
             let _counting = counted.enter();
             let event = counted.into_inner();
@@ -493,6 +494,7 @@ impl AppCoordinator {
             }
             self.note_reader_event(&event);
             self.note_page_overlay(&event);
+            recoveries.note(self, &event);
             self.note_media_event(&event);
             self.note_little_page_event(&event);
             self.note_share_event(&event);
@@ -537,6 +539,7 @@ impl AppCoordinator {
         self.flush_pages(&mut batch);
         self.report_commits(&mut commits);
         moved.let_go(self);
+        recoveries.finish(self);
         if let Some(recovery) = media_recovery {
             recovery.run(|frames| self.refresh_resynced_media(&frames));
         }
@@ -1515,8 +1518,8 @@ impl AppCoordinator {
                     && let Some(window) = self.window_of(&tab)
                     && !extension.is_empty()
                 {
-                    self.close_popup(&window);
-                    self.open_extension_popup(&window, &tab, &extension, None);
+                    let request = popup.get("request").and_then(serde_json::Value::as_i64);
+                    self.open_extension_popup(&window, &tab, &extension, None, request);
                 }
             }
             EngineEvent::NotificationRefused { tab, frame_id, id } => {
@@ -2020,6 +2023,13 @@ impl AppCoordinator {
         if disposition == "popup" && self.opens_popup_window(window, tab, opener) {
             return;
         }
+        let (opener, disposition, by_page) = if !window_private
+            && self.cli_blank_insert(&*engine, &state_window, &info, opener, disposition)
+        {
+            (None, "background_tab", false)
+        } else {
+            (opener, disposition, by_page)
+        };
         let disposition = if opener.is_some() {
             behind_if_blocked(disposition, &info.url)
         } else {
@@ -3196,6 +3206,7 @@ impl AppCoordinator {
         let Some(engine) = self.engine() else {
             return;
         };
+        self.forget_lost_popups(engine.as_ref());
         let open = engine.open_prompts_stamped();
         let still_asked: HashSet<String> = open
             .iter()

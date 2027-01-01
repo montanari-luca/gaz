@@ -13,7 +13,7 @@ pub enum Pane {
     Advanced,
 }
 
-const SECTION_ALIASES: [(&str, Pane); 22] = [
+pub(in crate::settings) const SECTION_ALIASES: [(&str, Pane); 22] = [
     ("people", Pane::Profiles),
     ("manageprofile", Pane::Profiles),
     ("syncsetup", Pane::General),

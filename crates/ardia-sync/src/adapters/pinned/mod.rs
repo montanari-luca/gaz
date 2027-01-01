@@ -6,14 +6,18 @@ mod homes;
 mod ids;
 #[cfg(test)]
 mod old_key_tests;
+mod open_copies;
 pub mod open_tabs;
 #[cfg(test)]
 mod owner_tests;
 pub mod owners;
+mod removed_pins;
+mod shared_key;
 #[cfg(test)]
 mod shared_key_tests;
 pub mod small;
 mod told_pages;
+mod tree;
 #[cfg(test)]
 mod unsent_move_tests;
 
@@ -472,6 +476,7 @@ impl Adapter for PinnedAdapter {
         let before = self.cx.host.state();
         let ok = apply::apply_pinned(&self.cx, &self.profile, visible, changed, records);
         let after = self.cx.host.state();
+        removed_pins::note_removals_that_arrived(&self.cx, &self.profile, &before, &after);
         open_tabs::note_pin_pages(&self.cx, &self.profile, &before, &after);
         ok
     }

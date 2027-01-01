@@ -394,7 +394,13 @@ fn unlocking(view: &SettingsWindowView, shown: &AuthenticatorView) -> AnyElement
         .description(Some(crate::i18n::t(
             "How long the codes stay open when you’re not using them.",
         )))
-        .control(popup(view, LOCK_AFTER_MENU, MENU_WIDTH, false, choices))
+        .control(popup(
+            view,
+            (LOCK_AFTER_MENU, "Lock after"),
+            MENU_WIDTH,
+            false,
+            choices,
+        ))
         .render(view);
     let rows = shown
         .device

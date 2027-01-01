@@ -27,7 +27,7 @@ pub struct ActionSpec {
     pub id: &'static str,
     pub symbol: &'static str,
     pub title: &'static str,
-    pub on: bool,
+    pub on: Option<bool>,
     pub msgs: Vec<Msg>,
 }
 
@@ -83,7 +83,7 @@ fn actions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec<ActionSpec> {
             id: "site-share",
             symbol: "square.and.arrow.up",
             title: "Share…",
-            on: false,
+            on: None,
             msgs: closing(vec![Msg::Share(tab.id.clone())]),
         });
     }
@@ -100,7 +100,7 @@ fn actions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec<ActionSpec> {
         id: "site-copy",
         symbol: "link",
         title: "Copy Clean Link",
-        on: false,
+        on: None,
         msgs: closing(vec![copy]),
     });
     if web {
@@ -113,7 +113,7 @@ fn actions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec<ActionSpec> {
             id: "site-find",
             symbol: "text.magnifyingglass",
             title: "Find on Page",
-            on: false,
+            on: None,
             msgs: closing(vec![find]),
         });
     }
@@ -126,7 +126,7 @@ fn actions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec<ActionSpec> {
             } else {
                 "Picture in Picture"
             },
-            on: pip,
+            on: Some(pip),
             msgs: vec![Msg::Pip(tab.id.clone()), Msg::CloseOverlays],
         });
     } else if web && Command::Cast.refusal().is_none() {
@@ -134,7 +134,7 @@ fn actions(c: &Chrome, tab: &Tab, data: &SitePanel) -> Vec<ActionSpec> {
             id: "site-cast",
             symbol: "tv.and.mediabox",
             title: "Cast…",
-            on: false,
+            on: None,
             msgs: closing(vec![Msg::Cast(crate::host::CastCommand::Show(
                 tab.id.clone(),
             ))]),

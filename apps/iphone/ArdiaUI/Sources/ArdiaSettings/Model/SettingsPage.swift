@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum SettingsPage: Hashable, Sendable {
@@ -30,6 +31,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
   case licenses
   case notifications
   case airTraffic
+  case incognito
 
   private static let named: [String: SettingsPage] = [
     "general": .general,
@@ -60,6 +62,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     "licenses": .licenses,
     "notifications": .notifications,
     "airTraffic": .airTraffic,
+    "incognito": .incognito,
   ]
 
   public init?(name: String) {
@@ -122,6 +125,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .licenses: String(localized: "Open Source Licenses")
     case .notifications: String(localized: "Notifications")
     case .airTraffic: String(localized: "Air Traffic Control")
+    case .incognito: String(localized: "Incognito")
     }
   }
 
@@ -138,6 +142,7 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
     case .pictureInPicture: ("pip.fill", "green")
     case .siteSettings: ("globe", "teal")
     case .airTraffic: ("airplane", "deepBlue")
+    case .incognito: (ArdiaSymbol.eyes, "purple")
     case .experimental: ("sparkles", "purple")
     case .defaultBrowser: ("safari.fill", "blue")
     case .notifications: ("bell.fill", "red")
@@ -219,6 +224,7 @@ nonisolated public struct SettingsRootRow: Hashable, Sendable, Identifiable {
       SettingsRootRow(page: .tabs),
       SettingsRootRow(page: .search, keywords: "engine"),
       SettingsRootRow(page: .privacy, keywords: "content blocking blockers"),
+      SettingsRootRow(page: .incognito, keywords: "private browsing"),
       SettingsRootRow(page: .passwords, keywords: "logins"),
       SettingsRootRow(page: .authenticator, keywords: "two-factor 2FA one-time codes import export Google Authenticator Face ID recovery key"),
       SettingsRootRow(page: .siteSettings, keywords: "websites domains per site permissions camera microphone location zoom desktop mode night shade"),

@@ -168,7 +168,7 @@ impl OpenLaterView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let shown = choices.get(selected).cloned().unwrap_or_default();
-        let trigger = PopUp::raw(id, shown, &self.p).label(crate::i18n::t(title));
+        let trigger = PopUp::raw(id, title, shown, &self.p);
         let view = cx.entity();
         let select = Select::new(
             trigger,

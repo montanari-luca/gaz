@@ -332,6 +332,7 @@ impl BrowserWindowView {
                 });
             }
         }
+        self.sync_split_placeholder(cx);
     }
 
     pub(crate) fn split_empty_fits(&self, tab: &TabId) -> usize {

@@ -364,10 +364,10 @@ impl SendSheet {
         let shown: Vec<SharedString> = places.into_iter().map(|p| p.label.into()).collect();
         let trigger = PopUp::raw(
             "send-place",
+            "Send to",
             shown.get(selected).cloned().unwrap_or_default(),
             &self.p,
-        )
-        .label(t("Send to"));
+        );
         let view = cx.entity();
         let select = Select::new(
             trigger,

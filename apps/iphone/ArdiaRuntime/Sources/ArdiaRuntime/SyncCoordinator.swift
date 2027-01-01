@@ -51,6 +51,7 @@ public final class SyncCoordinator {
   @ObservationIgnored private var folderUnavailable = false
   @ObservationIgnored private var replacedSession: SyncClient?
   @ObservationIgnored private var pairingUnread = false
+  @ObservationIgnored private var lostExpoDeviceIds: [String] = []
   @ObservationIgnored var pendingEntropy: Data?
   @ObservationIgnored var pendingRelay: String?
   @ObservationIgnored var asking: Task<Void, Never>?
@@ -178,6 +179,7 @@ public final class SyncCoordinator {
   private func loadPairing() -> SyncPairing? {
     do {
       let pairing = try readPairing()
+      if pairing != nil { try? LegacySyncPairing.markRecovered(directory: paths.sync) }
       pairingUnread = false
       return pairing
     } catch {
@@ -205,9 +207,11 @@ public final class SyncCoordinator {
   }
 
   private func migrateLegacy() throws -> LegacySyncPairing.Outcome {
-    try LegacySyncPairing.migrate(directory: paths.sync, defaultDeviceName: defaultDeviceName) { deviceId throws(KeychainProblem) in
+    let outcome = try LegacySyncPairing.migrate(directory: paths.sync, defaultDeviceName: defaultDeviceName) { deviceId throws(KeychainProblem) in
       try secrets.items.read(.expoSyncEntropy(deviceId: deviceId))
     }
+    if case .lost(let deviceIds) = outcome { lostExpoDeviceIds = deviceIds }
+    return outcome
   }
 
   private func migrateExpo() throws -> SyncPairing? {
@@ -221,7 +225,7 @@ public final class SyncCoordinator {
     case .stopping:
       health = .off
     case .nothing:
-      health = try LegacySyncPairing.retiring(directory: paths.sync).isEmpty ? .off : .pairingLost
+      health = try LegacySyncPairing.retireList(directory: paths.sync).needsReconnect ? .pairingLost : .off
     }
     return nil
   }
@@ -349,18 +353,30 @@ public final class SyncCoordinator {
     if stale, url.startAccessingSecurityScopedResource() {
       defer { url.stopAccessingSecurityScopedResource() }
       if let fresh = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
-        var updated = pairing
-        updated.folderBookmark = fresh
-        try? pairingStore.save(updated)
-        self.pairing = updated
+        updatePairing(of: pairing.deviceId) { $0.folderBookmark = fresh }
       }
     }
-    if pairing.folderIdentity.isEmpty, var updated = self.pairing {
-      updated.folderIdentity = LegacySyncPairing.expoIdentity(scope: url, subfolder: pairing.folderSubfolder)
-      try? pairingStore.save(updated)
-      self.pairing = updated
+    if pairing.folderIdentity.isEmpty {
+      let identity = LegacySyncPairing.expoIdentity(scope: url, subfolder: pairing.folderSubfolder)
+      updatePairing(of: pairing.deviceId) { $0.folderIdentity = identity }
     }
     return url
+  }
+
+  @discardableResult
+  private func updatePairing(of deviceId: String, _ change: (inout SyncPairing) -> Void) -> SyncPairing? {
+    guard var updated = pairing, updated.deviceId == deviceId else { return nil }
+    change(&updated)
+    try? pairingStore.save(updated)
+    self.pairing = updated
+    return updated
+  }
+
+  private func movePairing(from previous: SyncPairing, to place: SyncPlace) -> SyncPairing? {
+    updatePairing(of: previous.deviceId) {
+      $0.move(to: place)
+      $0.chainSeen = previous.chainSeen
+    }
   }
 
   private func canStart(_ pairing: SyncPairing) -> Bool {
@@ -570,10 +586,8 @@ public final class SyncCoordinator {
       let cycle = try await session.cycle(local, deadline: deadline)
       fetchedDue = cycle.visitsDue
       pending = cycle.pending
-      if cycle.chainSeen, var pairing, !pairing.chainSeen {
-        pairing.chainSeen = true
-        try? pairingStore.save(pairing)
-        self.pairing = pairing
+      if cycle.chainSeen, pairing?.chainSeen == false {
+        updatePairing(of: session.deviceId) { $0.chainSeen = true }
       }
       if let snapshot = cycle.snapshot { apply(view: snapshot.view, syncedAtMs: snapshot.syncedAtMs) }
       relayProblem = place?.relay?.problem()
@@ -933,8 +947,8 @@ public final class SyncCoordinator {
       let stopping = SyncStopping.read(directory: paths.sync)
       let stopped = stopping.list?.deviceIds ?? []
       let replaced = (self.pairing.map { [$0.deviceId] + $0.ghosts } ?? []) + stopped
-      let retiring = (try? LegacySyncPairing.retiring(directory: paths.sync)) ?? []
-      let kept = [self.pairing?.deviceId, stopping.list?.pending?.deviceId].compactMap(\.self) + retiring
+      let retiring = try? LegacySyncPairing.retiring(directory: paths.sync)
+      let kept = [self.pairing?.deviceId, stopping.list?.pending?.deviceId].compactMap(\.self) + lostExpoDeviceIds + (retiring ?? [])
       let ghosts = SyncStopping.unique(kept + replaced, excluding: deviceId)
       try syncPrepareFresh(store: ProtectedLocalStore(directory: paths.sync), deviceId: deviceId, ghosts: ghosts)
       let pairing = SyncPairing(
@@ -944,7 +958,8 @@ public final class SyncCoordinator {
       pairingUnread = false
       for id in replaced where id != deviceId { secrets.remove(deviceId: id) }
       stopping.clear()
-      LegacySyncPairing.clearRetiring(directory: paths.sync)
+      if retiring != nil { LegacySyncPairing.clearRetiring(directory: paths.sync) }
+      lostExpoDeviceIds = []
       self.pairing = pairing
       installed = true
       clearPendingEntropy()
@@ -995,10 +1010,7 @@ public final class SyncCoordinator {
       folderProblem = Self.wrongPlace(check, at: place)
       return false
     }
-    var updated = pairing
-    updated.move(to: place)
-    try? pairingStore.save(updated)
-    self.pairing = updated
+    guard let updated = movePairing(from: pairing, to: place) else { return false }
     folderProblem = nil
     health = .connecting
     await begin(pairing: updated, secret: secret, place: place)
@@ -1035,10 +1047,7 @@ public final class SyncCoordinator {
       return false
     }
     guard !Task.isCancelled else { return false }
-    var updated = pairing
-    updated.move(to: place)
-    try? pairingStore.save(updated)
-    self.pairing = updated
+    guard movePairing(from: pairing, to: place) != nil else { return false }
     use(opened)
     return true
   }
@@ -1049,10 +1058,8 @@ public final class SyncCoordinator {
 
   public func setDeviceName(_ name: String) {
     let clean = SyncPairing.cleanDeviceName(name)
-    guard !clean.isEmpty, var pairing else { return }
-    pairing.deviceName = clean
-    try? pairingStore.save(pairing)
-    self.pairing = pairing
+    guard !clean.isEmpty, let pairing else { return }
+    updatePairing(of: pairing.deviceId) { $0.deviceName = clean }
     Task { await cycleNow() }
   }
 
@@ -1060,6 +1067,7 @@ public final class SyncCoordinator {
     guard !isStopping else { return false }
     if let pairing {
       do { try SyncStopping.record(pairing, directory: paths.sync) } catch { return false }
+      try? LegacySyncPairing.markRecovered(directory: paths.sync)
     }
     stopGeneration += 1
     connecting?.cancel()

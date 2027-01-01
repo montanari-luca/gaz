@@ -332,6 +332,7 @@ fn answer_parsed(
             answered(answer);
         });
     }
+    crate::control_scope::request_queued(&id);
     let gate = coordinator.weak();
     drop(coordinator);
     ardia_profile::strict::blocking(ardia_profile::strict::Blocking::Ipc);

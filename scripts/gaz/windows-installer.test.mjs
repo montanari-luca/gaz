@@ -58,7 +58,7 @@ test("the installer is made only from an app that opened, and turns on no update
     assert.ok(options["sparse-checkout"].split("\n").includes(`/${path}`), `the feature check reads ${path}`);
   }
   assert.match(read("crates/ardia-app/src/updater/channel.rs"), /^pub const OWN_FEED: bool = false;$/m);
-  assert.match(read("scripts/windows/installer-check.ps1"), /--only updates\.configured --expect-updates auto /);
+  assert.match(read("scripts/windows/installer-check.ps1"), /--only "updates\.configured,adblock\.settings" --expect-updates auto /);
 });
 
 test("Windows installs Gaz.exe into a Gaz folder and moves an earlier copy only when it was Gaz's", () => {

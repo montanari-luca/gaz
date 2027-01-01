@@ -174,6 +174,7 @@ struct SettingsPageView: View {
     case .licenses: LicensesPage()
     case .notifications: NotificationsPage(services: services)
     case .airTraffic: AirTrafficPage()
+    case .incognito: IncognitoPage(services: services)
     }
   }
 }

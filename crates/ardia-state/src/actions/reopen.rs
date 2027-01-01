@@ -279,12 +279,10 @@ impl Tx<'_> {
             !crate::tab_share::shares_tabs(self.s) || self.s.in_pinned_container(t.id.as_str())
         });
         let id = self.rename_tab_id(new, original);
-        if is_taken {
-            let own = entry.pin_key.clone();
-            let own = own.filter(|key| !self.is_key_held(&profile, key, |_| true));
-            let key = own.unwrap_or_else(|| self.ids.tab().to_string());
-            let _ = self.edit_tab(&id, Topics::TABS, false, |t| t.pin_key = Some(key));
-        }
+        let own = entry.pin_key.clone();
+        let own = own.filter(|key| !self.is_key_held(&profile, key, |t| t.id != id));
+        let key = own.or_else(|| is_taken.then(|| self.ids.tab().to_string()));
+        let _ = self.edit_tab(&id, Topics::TABS, false, |t| t.pin_key = key);
         id
     }
 

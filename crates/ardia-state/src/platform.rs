@@ -111,6 +111,10 @@ impl PlatformCapabilities {
         self.0.is_mac()
     }
 
+    pub const fn closed_groups_menu(self) -> bool {
+        self.0.is_mac()
+    }
+
     pub const fn toolbar_right_menu(self) -> bool {
         matches!(self.0, Platform::Linux)
     }
@@ -348,6 +352,7 @@ mod tests {
         assert!(mac.capabilities.pip_captions());
         assert!(mac.capabilities.unpacks_archives_unseen());
         assert!(mac.capabilities.shared_folder_menus());
+        assert!(mac.capabilities.closed_groups_menu());
         assert!(mac.capabilities.safari_import_tile());
         assert!(!mac.capabilities.async_import_refresh());
         assert!(mac.capabilities.updater_explains_not_set_up());
@@ -406,6 +411,7 @@ mod tests {
         assert!(!windows.capabilities.pip_captions());
         assert!(!windows.capabilities.unpacks_archives_unseen());
         assert!(!windows.capabilities.shared_folder_menus());
+        assert!(!windows.capabilities.closed_groups_menu());
         assert!(!windows.capabilities.safari_import_tile());
         assert!(windows.capabilities.async_import_refresh());
         assert!(!windows.capabilities.updater_explains_not_set_up());
@@ -465,6 +471,7 @@ mod tests {
         assert!(!linux.capabilities.pip_captions());
         assert!(!linux.capabilities.unpacks_archives_unseen());
         assert!(!linux.capabilities.shared_folder_menus());
+        assert!(!linux.capabilities.closed_groups_menu());
         assert!(!linux.capabilities.safari_import_tile());
         assert!(linux.capabilities.async_import_refresh());
         assert!(!linux.capabilities.updater_explains_not_set_up());

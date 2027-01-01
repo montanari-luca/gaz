@@ -369,8 +369,9 @@ sidebar drops. OS menus and system gestures remain under platform control.
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the
   `ardia/tabs` tab fields (`url`, `title`, `favicon`, `active`, `asleep`, `unloaded`, `discarded`,
-  `audible`, `muted`, `unreadCount`), so a tab from `list()` or `active()` spreads straight in, plus
-  `icon`, `selected`, `hoverable`, and `width` (`TabRow` also takes `depth` and `loading`). `asleep`
+  `audible`, `muted`, `unreadCount`, `icon`, and for a tile `tileLetters`), so a tab from `list()` or
+  `active()` spreads straight in with the icon or letters picked for it, plus
+  `selected`, `hoverable`, and `width` (`TabRow` also takes `depth` and `loading`). `asleep`
   (or `discarded`) dims the face as the sidebar does for a sleeping tab, and `unloaded` as it does
   for an unloaded pinned page, which also leaves a Top App tile bare. Each render draws with the
   window's current theme, glass, Minimalism mode, interface scale, and appearance settings, through

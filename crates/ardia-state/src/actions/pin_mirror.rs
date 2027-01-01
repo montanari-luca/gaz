@@ -12,6 +12,7 @@ pub(super) use looks::{look_sig, tile_sig};
 use std::collections::BTreeSet;
 
 pub(super) mod dropped_copies;
+mod kept_pages;
 mod looks;
 mod window_copies;
 
@@ -971,7 +972,7 @@ impl Tx<'_> {
             .collect();
         let demoted: Vec<TabId> = leaving
             .iter()
-            .filter(|t| dropped_copies::outlives_its_pin(&w, t))
+            .filter(|t| dropped_copies::stays_open(&w, t, spec))
             .map(|t| t.id.clone())
             .collect();
         let gone: Vec<TabId> = leaving
@@ -1004,7 +1005,6 @@ impl Tx<'_> {
             } else {
                 let mut edited = (**g).clone();
                 edited.pinned = false;
-                edited.pin_key = None;
                 edited.tab_ids = left;
                 groups.insert(g.id.clone(), Arc::new(edited));
                 kept.insert(g.id.clone());

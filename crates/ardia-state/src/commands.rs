@@ -375,7 +375,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .symbol("macwindow")
         .keys(&["⌘N"]),
     spec(Command::NewIncognitoWindow, "New Incognito Window")
-        .symbol("eyeglasses")
+        .symbol("ardia.eyes")
         .keys(&["⇧⌘N"]),
     spec(Command::NewLittleArdia, "New Little Gaz Window").keys(&["⌥⌘N"]),
     spec(
@@ -607,7 +607,7 @@ pub const COMMANDS: &[CommandSpec] = &[
         .window()
         .page_in_little(),
     spec(Command::AddFolderToSidebar, "Add Folder to Sidebar"),
-    spec(Command::RestoreArcFolders, "Restore Arc Folders"),
+    spec(Command::RestoreArcFolders, "Restore Arc Folders as Groups"),
     spec(Command::ToggleMute, "Mute Tab")
         .symbol("speaker.slash")
         .page(),

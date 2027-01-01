@@ -391,15 +391,15 @@
       ]
     },
     {
-      "from": "Settings › Updates isn't set up (",
-      "to": "Settings › Updates isn't as this build expects (",
+      "from": "Settings › Updates isn't set up or its",
+      "to": "Settings › Updates isn't as this build expects or its",
       "files": [
         "scripts/windows/installer-check.ps1"
       ]
     },
     {
-      "from": "Settings › Updates is set up\"",
-      "to": "Settings › Updates is as this build expects\"",
+      "from": "Settings › Updates is set up and its",
+      "to": "Settings › Updates is as this build expects and its",
       "files": [
         "scripts/windows/installer-check.ps1"
       ]
@@ -425,7 +425,8 @@
     "join\\(format!\\(\"Ardia \\{id\\}\"",
     "\"app\"(:|\\]).*\"Ardia\"",
     "\\.join\\(\"Ardia\"\\)",
-    "const (APP_ID|DOCUMENTS_DIR|WINDOWS_RUN_VALUE|APP_EXECUTABLES)\\b",
+    "known\\(\"(LOCAL)?APPDATA\"",
+    "const (APP_ID|APP_FOLDER|WEBUI_FOLDER|DOCUMENTS_DIR|WINDOWS_RUN_VALUE|APP_EXECUTABLES)\\b",
     "starts_with\\(\"Ardia\"\\)",
     "RegisteredApplications",
     "\"Ardia GPUI\"",

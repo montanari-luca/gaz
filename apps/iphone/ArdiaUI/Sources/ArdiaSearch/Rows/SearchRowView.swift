@@ -268,7 +268,7 @@ struct SearchRowView: View, Equatable {
       if incognito {
         Button("Search in New Tab", systemImage: "square.on.square") { actions.openOtherSide(row) }
       } else {
-        Button("Search in Incognito Tab", systemImage: "eyes") { actions.openOtherSide(row) }
+        Button { actions.openOtherSide(row) } label: { Label("Search in Incognito Tab", symbol: ArdiaSymbol.eyes) }
       }
       if remembered {
         Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(text) }

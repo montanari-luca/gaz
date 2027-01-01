@@ -253,6 +253,10 @@ pub enum Action {
     ReturnToPinnedUrl {
         tab: TabId,
     },
+    KeepPinnedUrl {
+        tab: TabId,
+        url: String,
+    },
     SetPinnedUrl {
         tab: TabId,
         url: Option<String>,
@@ -314,6 +318,11 @@ pub enum Action {
     DropIntoGroup {
         group: GroupId,
         tabs: Vec<TabId>,
+    },
+    MoveIntoFolder {
+        tab: TabId,
+        group: GroupId,
+        before: Option<TabId>,
     },
     RemoveFromGroups {
         tabs: Vec<TabId>,

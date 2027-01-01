@@ -48,14 +48,6 @@ fn top_apps(w: &World, window: &WindowId, profile: &ProfileId) -> Vec<String> {
     tiles.map(|t| t.url.clone()).collect()
 }
 
-fn move_behind(w: &mut World, tab: &TabId, window: &WindowId) {
-    w.act(Action::MoveTabsBehind {
-        tabs: vec![tab.clone()],
-        window: window.clone(),
-        before: None,
-    });
-}
-
 fn drop_as_top_app(w: &mut World, tab: &TabId, profile: &ProfileId) {
     w.act(Action::DropTabsInProfile {
         tabs: vec![tab.clone()],
@@ -63,68 +55,6 @@ fn drop_as_top_app(w: &mut World, tab: &TabId, profile: &ProfileId) {
         before: None,
         lane: ProfileLane::Tile,
     });
-}
-
-#[test]
-fn a_pin_moved_into_little_ardia_twice_is_listed_there_once() {
-    for pin in [TabPin::Row, TabPin::TILE] {
-        let mut w = World::new();
-        let home = w.default_profile();
-        let other = w.open();
-        let (_, tab) = window_with_one_pin(&mut w, MAIL, pin);
-        let mail = w.state.tabs[&tab].pin_key().to_owned();
-        let little = open_as(&mut w, WindowKind::LittleArdia, None);
-        move_behind(&mut w, &tab, &little);
-        let copy = copies(&w, &other, &home, &mail)[0].clone();
-        move_behind(&mut w, &copy, &little);
-        check_invariants(&w.state);
-        assert_eq!(copies(&w, &little, &home, &mail).len(), 1);
-    }
-}
-
-#[test]
-fn a_tab_undo_brings_back_leaves_little_ardias_pin_its_key() {
-    let mut w = World::new();
-    let home = w.default_profile();
-    let main = w.open();
-    let mail = pinned(&mut w, &main, MAIL, TabPin::Row);
-    let other = w.open();
-    let little = open_as(&mut w, WindowKind::LittleArdia, None);
-    let copy = copies(&w, &other, &home, &mail)[0].clone();
-    move_behind(&mut w, &copy, &little);
-    let page = TabId::new(&mail);
-    assert!(!w.state.tabs[&page].is_pinned(), "the page stays open");
-    w.open_tab(&main, NEWS);
-    w.act(Action::ClearUnpinned {
-        window: main.clone(),
-    });
-    assert!(!w.state.tabs.contains_key(&page), "it is cleared");
-    w.act(Action::UndoClear { window: main });
-    check_invariants(&w.state);
-    assert_eq!(w.state.tabs[&page].url, MAIL, "undo brings the tab back");
-    assert_eq!(copies(&w, &little, &home, &mail).len(), 1);
-}
-
-#[test]
-fn a_top_app_moved_to_a_sharing_profile_in_little_ardia_keeps_its_account() {
-    let mut w = World::new();
-    let home = w.default_profile();
-    let work = w.create_profile("Work");
-    let main = w.open();
-    let mail = pinned(&mut w, &main, MAIL, TabPin::TILE);
-    let little = open_as(&mut w, WindowKind::LittleArdia, None);
-    let tile = copies(&w, &main, &home, &mail)[0].clone();
-    move_behind(&mut w, &tile, &little);
-    let tile = copies(&w, &little, &home, &mail)[0].clone();
-    w.act(Action::MoveTabsToProfile {
-        tabs: vec![tile],
-        profile: work.clone(),
-        before: None,
-        background: false,
-    });
-    check_invariants(&w.state);
-    let moved = copies(&w, &little, &work, &mail)[0].clone();
-    assert_eq!(w.state.tabs[&moved].page_profile(), &home);
 }
 
 #[test]

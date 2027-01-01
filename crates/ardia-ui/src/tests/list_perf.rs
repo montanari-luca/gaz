@@ -150,6 +150,7 @@ fn history_case(cx: &mut TestAppContext, n: usize, query: &str) -> Duration {
             visits: 1,
             last_visit: now - (i as i64) * 600_000,
             visit_times: Vec::new(),
+            earlier_visit: None,
         })
         .collect();
     browser.act(cx, Action::ReplaceHistory { profile, entries });
@@ -411,6 +412,7 @@ fn omnibox_browser(cx: &mut TestAppContext, n: usize, bookmarks: usize) -> Brows
             visits: (i % 37 + 1) as u32,
             last_visit: 1_800_000_000_000 - i as i64 * 60_000,
             visit_times: Vec::new(),
+            earlier_visit: None,
         })
         .collect();
     browser.act(cx, Action::ReplaceHistory { profile, entries });
@@ -516,6 +518,7 @@ fn cold_history() -> Vec<HistoryEntry> {
             visits: if i == 4095 { 50 } else { 1 },
             last_visit: 1_800_000_000_000,
             visit_times: Vec::new(),
+            earlier_visit: None,
         })
         .collect()
 }

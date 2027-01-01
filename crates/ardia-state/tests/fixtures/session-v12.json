@@ -833,6 +833,7 @@
   "continueFromDevices": false,
   "copyUrlHintsShown": 0,
   "borderlessMode": false,
+  "roundedCorners": false,
   "busyTabWarnings": true,
   "cleanUpInactiveTabsAfterMinutes": null,
   "cliControl": true,

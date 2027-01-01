@@ -179,6 +179,7 @@ struct ArdiaApp: App {
             .environment(\.mediaPreferences, mediaPreferences)
             .environment(\.barPreferences, barPreferences)
             .environment(\.collapseBottomBar, settings.bool(.collapseBottomBar))
+            .environment(\.incognitoRockMode, settings.bool(.incognitoRockMode))
             .environment(\.onboardingSettings, live?.onboarding)
             .environment(\.pageMenuSource, live?.pageMenu)
             .environment(\.authenticator, live?.authenticator ?? demoCodes)
