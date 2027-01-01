@@ -11,7 +11,7 @@ const IOS_SIDE: u32 = 1024;
 const PICTURE_SIDE: u32 = 240;
 const ADAPTIVE_SIDE: u32 = 432;
 const ADAPTIVE_LOGO_SHARE: f32 = 0.52;
-const IPHONE_CATALOG: &str = "apps/iphone/App/Assets.xcassets";
+const IPHONE_CATALOG: &str = "apps/ios/App/Assets.xcassets";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -168,7 +168,7 @@ fn write_choice(root: &Path, color: ProfileColor, dark: bool) {
         ),
     );
 
-    let launcher = root.join("packages/phone/android/res-launcher");
+    let launcher = root.join("mobile/shared/android/res-launcher");
     let plate = rasterize(&palette.render_full_bleed_svg(ADAPTIVE_SIDE), ADAPTIVE_SIDE);
     assert_opaque(&plate, &id);
     write_webp(

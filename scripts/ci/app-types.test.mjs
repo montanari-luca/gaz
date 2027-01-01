@@ -13,7 +13,7 @@ const ENDINGS = ["", ".ts", ".tsx", ".mjs", ".js", "/index.ts"];
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
 const APPS = {
-  dashboard: { scripts: ["typecheck"], reads: ["apps/site/src/data/telemetry.ts", "packages/core/src/anonymousIdentity.ts"] },
+  dashboard: { scripts: ["typecheck"], reads: ["apps/site/src/data/telemetry.ts", "spec/data/anonymousIdentity.ts"] },
 };
 
 const readFromOutside = (app) => [...new Set(globSync(`apps/${app}/{*.{ts,mjs},{src,scripts}/**/*.{ts,tsx,mjs,js,astro}}`).flatMap((file) =>

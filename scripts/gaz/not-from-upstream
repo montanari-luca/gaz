@@ -1,7 +1,7 @@
 apps/site
 infra/site
 crates/ardia-web-demo
-packages/shaders/scripts/meadow.mjs
+crates/web-demo
 scripts/site-download-buttons.test.mjs
 assets/brand/gaz
 tools/brand
