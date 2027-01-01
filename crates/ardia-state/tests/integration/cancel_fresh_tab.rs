@@ -25,7 +25,7 @@ fn page_then_blank() -> (World, WindowId, TabId, TabId) {
 fn cancel(w: &mut World, tab: &TabId, previous: &TabId) -> bool {
     w.try_act(Action::CancelFreshTab {
         tab: tab.clone(),
-        previous: previous.clone(),
+        previous: Some(previous.clone()),
     })
     .is_ok()
 }
@@ -318,4 +318,98 @@ fn changing_the_folder_itself_does_not_touch_the_tab_that_opened_in_it() {
     });
     assert!(cancel(&mut w, &blank, &page));
     assert_eq!(w.active(&window), page);
+}
+
+fn close_page(w: &mut World, tab: &TabId) -> bool {
+    w.try_act(Action::CancelFreshTab {
+        tab: tab.clone(),
+        previous: None,
+    })
+    .is_ok()
+}
+
+#[test]
+fn a_new_tab_page_left_and_returned_to_closes_without_a_recently_closed_entry() {
+    let (mut w, window, page, blank) = page_then_blank();
+    w.act(Action::ActivateTab { tab: page.clone() });
+    w.act(Action::ActivateTab { tab: blank.clone() });
+    let closed_before = w.state.closed.tabs.len();
+    assert!(close_page(&mut w, &blank));
+    assert!(w.state.tab(blank.as_str()).is_none());
+    assert_eq!(w.active(&window), page);
+    assert_eq!(w.state.closed.tabs.len(), closed_before);
+    check_invariants(&w.state);
+}
+
+#[test]
+fn a_new_tab_page_in_a_folder_closes_and_leaves_the_folder() {
+    let (mut w, _, page, blank) = page_then_blank();
+    let folder = w
+        .act(Action::GroupTabs {
+            tabs: vec![page.clone(), blank.clone()],
+            name: "Folder".into(),
+            pinned: false,
+        })
+        .group
+        .expect("a folder");
+    w.act(Action::ActivateTab { tab: blank.clone() });
+    assert!(close_page(&mut w, &blank));
+    assert!(w.state.tab(blank.as_str()).is_none());
+    assert_eq!(w.state.groups[&folder].tab_ids, vec![page]);
+    check_invariants(&w.state);
+}
+
+#[test]
+fn a_new_tab_page_closes_only_while_it_is_in_front_unpinned_and_not_the_last_one() {
+    type Change = fn(&mut World, &TabId, &TabId);
+    let kept: [(&str, Change); 7] = [
+        ("behind", |w, _, page| {
+            w.act(Action::ActivateTab { tab: page.clone() });
+        }),
+        ("the only tab", |w, blank, _| {
+            let others = w.state.tabs.keys().filter(|t| *t != blank);
+            let tabs = others.cloned().collect();
+            w.act(Action::ForgetTabs { tabs });
+        }),
+        ("pinned", |w, blank, _| {
+            w.set_pin(blank, Some(TabPin::Row));
+        }),
+        ("in a pinned folder", |w, blank, _| {
+            w.act(Action::GroupTabs {
+                tabs: vec![blank.clone()],
+                name: "Pinned".into(),
+                pinned: true,
+            });
+        }),
+        ("split", |w, blank, page| {
+            w.act(Action::SplitTabs {
+                tabs: vec![page.clone(), blank.clone()],
+                orientation: ardia_state::model::Orientation::Horizontal,
+            });
+            w.act(Action::ActivateTab { tab: blank.clone() });
+        }),
+        ("navigated", |w, blank, _| {
+            w.act(Action::Navigate {
+                tab: blank.clone(),
+                input: "https://typed.test/".into(),
+            });
+        }),
+        ("loading", |w, blank, _| {
+            w.act(Action::UpdatePage {
+                tab: blank.clone(),
+                update: PageUpdate {
+                    loading: Some(true),
+                    ..PageUpdate::default()
+                },
+            });
+        }),
+    ];
+    for (name, change) in kept {
+        let (mut w, window, page, blank) = page_then_blank();
+        change(&mut w, &blank, &page);
+        assert!(!close_page(&mut w, &blank), "{name}");
+        assert!(w.state.tab(blank.as_str()).is_some(), "{name}");
+        assert!(w.state.window(window.as_str()).is_some(), "{name}");
+        check_invariants(&w.state);
+    }
 }

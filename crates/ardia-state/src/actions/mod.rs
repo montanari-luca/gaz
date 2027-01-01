@@ -629,7 +629,7 @@ impl<'a> Tx<'a> {
                 self.forget_tabs(&tabs);
                 Ok(())
             }
-            Action::CancelFreshTab { tab, previous } => self.cancel_fresh_tab(&tab, &previous),
+            Action::CancelFreshTab { tab, previous } => self.cancel_fresh_tab(&tab, previous),
             Action::ReopenClosed { window } => self.reopen(window.as_ref()),
             Action::RestoreClosed { id, window } => self.restore_entry(&id, window.as_ref()),
             Action::RestoreLayout {

@@ -118,13 +118,13 @@ fn escape_right_after_new_tab_in_a_folder_returns_to_the_previous_tab(cx: &mut T
                 );
             }
             browser.keys(cx, "escape");
-            assert_eq!(
-                exists(&browser, &opened),
-                moved,
-                "{layout:?}, moved: {moved}"
+            assert!(
+                !exists(&browser, &opened),
+                "{layout:?}, moved: {moved}: Esc closes it in a folder too"
             );
-            let front = if moved { &opened } else { &previous };
-            assert_eq!(&browser.active(), front, "{layout:?}, moved: {moved}");
+            if !moved {
+                assert_eq!(browser.active(), previous, "{layout:?}");
+            }
         }
     }
 }
@@ -210,7 +210,7 @@ fn escape_on_a_new_tab_that_is_the_only_tab_keeps_it(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn escape_on_a_blank_tab_not_just_opened_by_new_tab_keeps_it(cx: &mut TestAppContext) {
+fn escape_closes_a_new_tab_page_you_came_back_to(cx: &mut TestAppContext) {
     for layout in LAYOUTS {
         let browser = open_in(cx, layout);
         let previous = browser.active();
@@ -220,10 +220,64 @@ fn escape_on_a_blank_tab_not_just_opened_by_new_tab_keeps_it(cx: &mut TestAppCon
         browser.redraw(cx);
         browser.keys(cx, "escape");
         assert!(
-            exists(&browser, &opened),
-            "{layout:?}: a blank tab the user came back to is no longer a fresh ⌘T tab"
+            !exists(&browser, &opened),
+            "{layout:?}: Esc closes a New Tab page you left and came back to"
         );
+        assert_eq!(browser.active(), previous, "{layout:?}");
+        assert_eq!(browser.tab_count(), 1, "{layout:?}");
+    }
+}
+
+#[gpui::test]
+fn escape_closes_a_new_tab_page_that_no_command_opened(cx: &mut TestAppContext) {
+    for layout in LAYOUTS {
+        let browser = open_in(cx, layout);
+        let previous = browser.active();
+        let opened = browser.new_tab(cx, "");
+        browser.redraw(cx);
         assert_eq!(browser.active(), opened, "{layout:?}");
+        browser.typed(cx, "weather");
+        browser.keys(cx, "escape");
+        assert!(
+            exists(&browser, &opened),
+            "{layout:?}: the first Esc only clears what you typed"
+        );
+        browser.keys(cx, "escape");
+        assert!(!exists(&browser, &opened), "{layout:?}");
+        assert_eq!(browser.active(), previous, "{layout:?}");
+    }
+}
+
+#[gpui::test]
+fn holding_escape_closes_one_new_tab_page(cx: &mut TestAppContext) {
+    for layout in LAYOUTS {
+        let browser = open_in(cx, layout);
+        for _ in 0..3 {
+            browser.new_tab(cx, "");
+        }
+        browser.redraw(cx);
+        let count = browser.tab_count();
+        for is_held in [false, true, true, true] {
+            let mut visual = browser.visual(cx);
+            visual.simulate_event(gpui::KeyDownEvent {
+                keystroke: gpui::Keystroke::parse("escape").expect("escape"),
+                is_held,
+                prefer_character_input: false,
+            });
+            visual.run_until_parked();
+            browser.redraw(cx);
+        }
+        assert_eq!(
+            browser.tab_count(),
+            count - 1,
+            "{layout:?}: one press closes one page, however long it is held"
+        );
+        browser.keys(cx, "escape");
+        assert_eq!(
+            browser.tab_count(),
+            count - 2,
+            "{layout:?}: the next press closes the next one"
+        );
     }
 }
 

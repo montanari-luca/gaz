@@ -710,25 +710,34 @@ impl Tx<'_> {
     pub(super) fn cancel_fresh_tab(
         &mut self,
         tab: &TabId,
-        previous: &TabId,
+        previous: Option<TabId>,
     ) -> Result<(), ActionError> {
+        let Some(previous) = previous else {
+            if !self.s.new_tab_page_closes(tab.as_str()) {
+                return Err(ActionError::Invalid(
+                    "the tab no longer shows the New Tab page or is the only one left",
+                ));
+            }
+            self.close_tabs(std::slice::from_ref(tab), false);
+            return Ok(());
+        };
         if !self.s.fresh_tab_returns_to(tab.as_str(), previous.as_str()) {
             return Err(ActionError::Invalid(
                 "the new tab is no longer blank or has nowhere to go back to",
             ));
         }
-        self.switch_to(previous);
-        let window = self.s.tabs.get(previous).map(|t| t.window_id.clone());
+        self.switch_to(&previous);
+        let window = self.s.tabs.get(&previous).map(|t| t.window_id.clone());
         let landed = window
             .and_then(|window| self.s.active_tab(window.as_str()))
-            .is_some_and(|active| active.id == *previous);
+            .is_some_and(|active| active.id == previous);
         if !landed {
             return Err(ActionError::Invalid(
                 "the tab to go back to could not be brought forward",
             ));
         }
         self.remove_tabs(std::slice::from_ref(tab), false);
-        self.out.tab = Some(previous.clone());
+        self.out.tab = Some(previous);
         Ok(())
     }
 

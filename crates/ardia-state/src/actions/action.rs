@@ -118,7 +118,7 @@ pub enum Action {
     },
     CancelFreshTab {
         tab: TabId,
-        previous: TabId,
+        previous: Option<TabId>,
     },
     ReopenClosed {
         window: Option<WindowId>,

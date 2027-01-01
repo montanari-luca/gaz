@@ -1,4 +1,7 @@
-use ardia_state::{BrowserState, TabId, WindowId};
+use ardia_state::{Action, BrowserState, TabId, WindowId};
+use gpui::{Context, Window};
+
+use crate::window::browser_window::BrowserWindowView;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FreshTab {
@@ -38,10 +41,88 @@ impl FreshTab {
     }
 }
 
+impl BrowserWindowView {
+    pub(crate) fn note_fresh_tab(&mut self, previous: Option<TabId>) {
+        self.fresh_tab = FreshTab::opened(&self.host.store().snapshot(), &self.window_id, previous);
+    }
+
+    fn fresh_tab_returns_to(&self) -> Option<TabId> {
+        self.fresh_tab
+            .as_ref()
+            .and_then(|fresh| fresh.returns_to(&self.state, &self.window_id))
+    }
+
+    fn new_tab_page_to_close(&self) -> Option<TabId> {
+        self.panel
+            .hero_tab
+            .clone()
+            .filter(|tab| self.panel.is_hero() && self.state.new_tab_page_closes(tab.as_str()))
+    }
+
+    pub(crate) fn key_closes_new_tab(&self) -> bool {
+        self.fresh_tab_returns_to().is_some() || self.new_tab_page_to_close().is_some()
+    }
+
+    pub(crate) fn close_new_tab_by_key(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if window.last_key_down_held() == Some(true) {
+            return self.key_closes_new_tab();
+        }
+        self.cancel_fresh_tab(window, cx) || self.close_new_tab_page(window, cx)
+    }
+
+    fn cancel_fresh_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(previous) = self.fresh_tab_returns_to() else {
+            return false;
+        };
+        let Some(fresh) = self.fresh_tab.take() else {
+            return false;
+        };
+        self.dispatch(
+            Action::CancelFreshTab {
+                tab: fresh.tab.clone(),
+                previous: Some(previous),
+            },
+            window,
+            cx,
+        );
+        let cancelled = fresh.cancel_landed(&self.state, &self.window_id);
+        if !cancelled {
+            ardia_telemetry::counts::count("fresh_new_tab_escape_cancels_refused");
+            return false;
+        }
+        ardia_telemetry::counts::count("fresh_new_tab_escape_cancels");
+        self.refocus_page(window, cx);
+        true
+    }
+
+    fn close_new_tab_page(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(tab) = self.new_tab_page_to_close() else {
+            return false;
+        };
+        self.dispatch(
+            Action::CancelFreshTab {
+                tab: tab.clone(),
+                previous: None,
+            },
+            window,
+            cx,
+        );
+        if self.state.tab(tab.as_str()).is_some() {
+            return false;
+        }
+        self.refocus_page(window, cx);
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ardia_state::{Action, BrowserStore, NewTab};
+    use ardia_state::{BrowserStore, NewTab};
 
     fn store_with_page() -> (BrowserStore, WindowId, TabId) {
         let store = BrowserStore::in_memory(

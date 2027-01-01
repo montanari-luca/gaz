@@ -209,7 +209,13 @@ fn lifecycle_moves(s: &BrowserState, a: &mut Vec<Action>) {
             {
                 a.push(Action::CancelFreshTab {
                     tab: tab.clone(),
-                    previous: previous.clone(),
+                    previous: Some(previous.clone()),
+                });
+            }
+            if s.new_tab_page_closes(tab.as_str()) {
+                a.push(Action::CancelFreshTab {
+                    tab: tab.clone(),
+                    previous: None,
                 });
             }
             a.push(Action::ForgetTabs {

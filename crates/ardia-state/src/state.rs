@@ -632,6 +632,21 @@ impl BrowserState {
             && self.fresh_tab_untouched(tab)
     }
 
+    pub fn new_tab_page_closes(&self, tab: &str) -> bool {
+        let Some(found) = self.tabs.get(tab) else {
+            return false;
+        };
+        self.active_tab(found.window_id.as_str())
+            .is_some_and(|active| active.id == found.id)
+            && found.shows_new_tab()
+            && found.live.navigation.is_none()
+            && !found.live.loading
+            && !found.live.peek
+            && !self.in_pinned_container(tab)
+            && self.split_of(tab).is_none()
+            && !self.closing_closes_window(&found.id)
+    }
+
     pub fn cleaned_tabs_for(&self, window: &str) -> &[crate::closed::ClosedTab] {
         let private = self
             .windows

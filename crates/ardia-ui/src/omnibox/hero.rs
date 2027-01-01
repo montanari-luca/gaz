@@ -148,7 +148,7 @@ impl BrowserWindowView {
         if matches!(event, InputEvent::Cancel)
             && self.panel.is_hero()
             && self.panel.is_clean(cx)
-            && self.fresh_tab_returns_to().is_some()
+            && self.key_closes_new_tab()
         {
             self.dismiss_by_key(window, cx);
             return;

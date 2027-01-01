@@ -229,7 +229,7 @@ pub struct BrowserWindowView {
     switch_redraw: switch_redraw::SwitchRedraw,
     warmed_pages: HashMap<TabId, u64>,
     last_bar: Option<CommandBarState>,
-    fresh_tab: Option<crate::window::fresh_tab::FreshTab>,
+    pub(super) fresh_tab: Option<crate::window::fresh_tab::FreshTab>,
     find_tab: Option<TabId>,
     find_memory: crate::content::find_bar::FindMemory,
     synced: Option<(
@@ -3166,51 +3166,12 @@ impl BrowserWindowView {
         }
         if DISMISSING_BY_KEY.with(std::cell::Cell::get) {
             if (!self.panel.is_hero() || self.panel.is_clean(cx))
-                && self.cancel_fresh_tab(window, cx)
+                && self.close_new_tab_by_key(window, cx)
             {
                 return;
             }
             self.return_focus_to_page(window, cx);
         }
-    }
-
-    pub(crate) fn note_fresh_tab(&mut self, previous: Option<TabId>) {
-        self.fresh_tab = crate::window::fresh_tab::FreshTab::opened(
-            &self.host.store().snapshot(),
-            &self.window_id,
-            previous,
-        );
-    }
-
-    pub(crate) fn fresh_tab_returns_to(&self) -> Option<TabId> {
-        self.fresh_tab
-            .as_ref()
-            .and_then(|fresh| fresh.returns_to(&self.state, &self.window_id))
-    }
-
-    pub(crate) fn cancel_fresh_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let Some(previous) = self.fresh_tab_returns_to() else {
-            return false;
-        };
-        let Some(fresh) = self.fresh_tab.take() else {
-            return false;
-        };
-        self.dispatch(
-            Action::CancelFreshTab {
-                tab: fresh.tab.clone(),
-                previous,
-            },
-            window,
-            cx,
-        );
-        let cancelled = fresh.cancel_landed(&self.state, &self.window_id);
-        if !cancelled {
-            ardia_telemetry::counts::count("fresh_new_tab_escape_cancels_refused");
-            return false;
-        }
-        ardia_telemetry::counts::count("fresh_new_tab_escape_cancels");
-        self.refocus_page(window, cx);
-        true
     }
 
     pub(crate) fn has_sidebar(&self) -> bool {
