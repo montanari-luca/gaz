@@ -21,6 +21,10 @@ import Testing
     }
   }
 
+  private func leastContrast(of ink: RGBA, over grounds: [RGB]) -> Double {
+    grounds.map { ink.composited(over: $0).contrast(with: $0) }.min() ?? 0
+  }
+
   @Test func `sixteen backgrounds, half of them animated`() {
     let all = CoreBackgrounds().all()
     #expect(all.count == 16)
@@ -34,12 +38,13 @@ import Testing
     let moments = CoreBackgrounds().all().first { $0.id == id }?.kind == .animated ? [0, 24, 61, 240] : [NewTabBackgrounds.still]
     for seconds in moments {
       let panel = try #require(try scene(id, dark: dark, seconds: seconds).panel)
-      for behind in colors(panel) {
-        for ink in [SemanticColor.text, .supporting].map({ $0.scheme.resolved(for: scheme) }) {
-          let field = Self.fieldFill.resolved(for: scheme).composited(over: behind)
-          #expect(ink.composited(over: behind).contrast(with: behind) >= 4.5)
-          #expect(ink.composited(over: field).contrast(with: field) >= 4.5)
-        }
+      let behind = colors(panel)
+      let fields = behind.map { Self.fieldFill.resolved(for: scheme).composited(over: $0) }
+      for ink in [SemanticColor.text.scheme, SemanticColor.supporting.scheme] {
+        #expect(leastContrast(of: ink.resolved(for: scheme), over: behind) >= 4.5)
+      }
+      for ink in [SemanticColor.text.scheme, ColorRoles.fieldInkOnPicture] {
+        #expect(leastContrast(of: ink.resolved(for: scheme), over: fields) >= 4.5)
       }
     }
   }

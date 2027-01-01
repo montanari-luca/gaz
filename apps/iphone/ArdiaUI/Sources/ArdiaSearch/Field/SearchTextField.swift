@@ -80,7 +80,7 @@ struct SearchTextField: UIViewRepresentable {
     field.offersScope = offersScope
     let font = UIFont.systemFont(ofSize: fontSize, weight: .medium)
     let faint = context.environment.searchIsOnPicture
-      ? UIColor(SearchInk.color(SearchInk.secondary, scheme: context.environment.colorScheme, incognito: incognito)) : .tertiaryLabel
+      ? UIColor(SearchInk.color(ColorRoles.fieldInkOnPicture, scheme: context.environment.colorScheme, incognito: incognito)) : .tertiaryLabel
     if field.font != font || field.attributedPlaceholder?.string != placeholder || coordinator.placeholderInk != faint {
       coordinator.placeholderInk = faint
       field.font = font

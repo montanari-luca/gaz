@@ -109,6 +109,7 @@ nonisolated public enum ColorRoles {
   public static let canvasSurface = SchemeColor(light: RGBA(.white), dark: RGBA(.black))
   public static let groupedCanvasSurface = SchemeColor(light: RGBA(hex: 0xF2F2F7), dark: RGBA(.black))
   public static let subtitleInk = SchemeColor(light: RGBA(red: 60, green: 60, blue: 67, alpha: 0.88), dark: RGBA(red: 235, green: 235, blue: 245, alpha: 0.8))
+  public static let fieldInkOnPicture = SchemeColor(light: RGBA(red: 60, green: 60, blue: 67), dark: RGBA(red: 235, green: 235, blue: 245, alpha: 0.8))
   public static let brandAccent = SchemeColor(light: RGBA(hex: 0x0F182C), dark: RGBA(hex: 0xDCCBD8))
   public static let onBrandAccent = SchemeColor(light: RGBA(.white), dark: RGBA(hex: 0x0F182C))
   public static let previewDarkPage = RGBA(RGB(red: 0.11, green: 0.11, blue: 0.11))
