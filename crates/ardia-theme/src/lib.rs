@@ -9,6 +9,7 @@ pub mod icon_theme;
 pub mod json;
 pub mod layout;
 pub mod motion;
+pub mod new_tab_background;
 mod platform;
 pub mod plugin_overlay;
 pub mod plugin_style;
