@@ -234,7 +234,7 @@ Pages, links and patterns: Ardia opens these only as pages you navigate to, or m
   kill switches and updates (`engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_telemetry_policy.h`,
   `engine/ardiacore-desktop/src/ardia/desktop/ac_desktop_report_core.h`,
   `engine/ardiacore-linux/src/ardia/linux/ac_linux_updates_policy.h`), and `api.github.com` for the Linux release list.
-- Links Ardia opens as pages: `ardia.dev` (Help › Release Notes), `chromewebstore.google.com` and `chrome.google.com` (an extension's store page),
+- Links Ardia opens as pages: `github.com` (Help › Release Notes: Gaz's releases in `montanari-luca/MintFlow-Releases`), `chromewebstore.google.com` and `chrome.google.com` (an extension's store page),
   `accounts.google.com` (Google's sign-in page for Live Folders, opened in a tab), `www.atlassian.com`,
   `your-team.atlassian.net` (a placeholder), `crbug.com`.
 - Streaming sites matched by name for DRM and media handling (`crates/ardia-webkit/assets/webkit/page_media.js`,
