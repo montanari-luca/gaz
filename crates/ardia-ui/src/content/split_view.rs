@@ -1329,7 +1329,9 @@ pub fn card_fill(
 ) -> gpui::Stateful<gpui::Div> {
     let split = c.active.and_then(|tab| c.state.split_of(tab.id.as_str()));
     let Some(split) = split else {
-        return card.continuous_corners().bg(c.p.card);
+        return card
+            .continuous_corners()
+            .when(c.look.picture().is_none(), |card| card.bg(c.p.card));
     };
     let radius = c.layout.page_corner_radius();
     let frame = PaneFrame::new(c.layout);

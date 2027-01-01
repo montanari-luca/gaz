@@ -1,13 +1,11 @@
 use std::rc::Rc;
 
-use ardia_theme::new_tab_background::{Background, Raster};
 use gpui::{Bounds, DevicePixels, DynamicTexture, Pixels, Window, point, size};
 
 const BYTES: usize = 4;
 
 pub(super) struct Sheet {
     texture: DynamicTexture,
-    pub(super) background: &'static str,
     pub(super) pixels: (usize, usize),
 }
 
@@ -24,24 +22,14 @@ fn row((width, _): (usize, usize)) -> Option<u32> {
 
 impl Sheet {
     pub(super) fn new(
-        background: &Background,
-        raster: Raster,
+        pixels: (usize, usize),
         bytes: &[u8],
         window: &mut Window,
     ) -> Option<Rc<Sheet>> {
-        let pixels = raster.size();
         let texture = window
             .create_dynamic_texture(device(pixels)?, bytes, row(pixels)?)
             .ok()?;
-        Some(Rc::new(Sheet {
-            texture,
-            background: background.id,
-            pixels,
-        }))
-    }
-
-    pub(super) fn shows(&self, background: &Background, raster: Raster) -> bool {
-        self.background == background.id && self.pixels == raster.size()
+        Some(Rc::new(Sheet { texture, pixels }))
     }
 
     pub(super) fn refill(&self, bytes: &[u8], window: &mut Window) {

@@ -161,14 +161,33 @@ impl<'a> Chrome<'a> {
         }
     }
 
-    pub fn ink(&self) -> Chrome<'a> {
-        let look = self.look.ink();
+    fn painted_in(&self, look: &'a Look) -> Chrome<'a> {
         Chrome {
             drag_source: self.drag_source.clone(),
             memo: self.memo.clone(),
             look,
             p: &look.p,
             ..*self
+        }
+    }
+
+    pub fn ink(&self) -> Chrome<'a> {
+        self.painted_in(self.look.ink())
+    }
+
+    pub fn on_ground(&self) -> Chrome<'a> {
+        self.painted_in(if self.look.picture().is_some() {
+            self.look.ink()
+        } else {
+            self.look
+        })
+    }
+
+    pub fn chip_surface(&self) -> Chrome<'a> {
+        if self.look.picture().is_some() {
+            self.ink()
+        } else {
+            self.surface()
         }
     }
 

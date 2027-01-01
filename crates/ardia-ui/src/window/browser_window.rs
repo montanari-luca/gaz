@@ -6230,7 +6230,7 @@ impl BrowserWindowView {
             .peek
             .map(|rect| {
                 crate::window::caption_buttons::window_controls(
-                    &chrome,
+                    &chrome.on_ground(),
                     control_platform,
                     maximized,
                     frame,
@@ -6242,7 +6242,7 @@ impl BrowserWindowView {
             .unwrap_or_default();
         let window_controls = if layout.peek.is_none() {
             crate::window::caption_fit::window_controls_beside_card(
-                &chrome,
+                &chrome.on_ground(),
                 control_platform,
                 maximized,
                 frame,
@@ -6253,7 +6253,7 @@ impl BrowserWindowView {
             None
         };
         let corner_captions = crate::window::caption_buttons::corner_captions(
-            &chrome,
+            &chrome.on_ground(),
             control_platform,
             maximized,
             frame,
@@ -6291,6 +6291,7 @@ impl BrowserWindowView {
             .on_any_mouse_down(cx.listener(Self::keep_focus_on_chrome_press))
             .capture_any_mouse_down(cx.listener(|view, _, _, _| view.pointer_exited = false))
             .children(painted_backdrop)
+            .children(crate::ntp::background::behind_window(&chrome))
             .child(pointer_tracker(cx))
             .child(crate::sidebar::tab_switcher::press_catcher(
                 self.window_id.as_str(),

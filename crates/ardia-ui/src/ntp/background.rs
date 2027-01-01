@@ -1,44 +1,109 @@
+mod dress;
 mod picture;
 mod sheet;
 
+use ardia_state::BrowserState;
 use ardia_state::tabs::Tab;
-use ardia_state::windows::WindowKind;
-use ardia_theme::new_tab_background::{Background, Category, STAR, find};
+use ardia_state::windows::{BrowserWindow, WindowKind};
+use ardia_theme::new_tab_background::{Background, Category, Reach, STAR, find};
 use gpui::{
     AnyElement, App, Bounds, Corners, IntoElement, ParentElement, Pixels, RenderOnce, Styled,
     Window, canvas, div, fill, point, prelude::*, size,
 };
 
+use crate::chrome_slots::{SlotId, replaced};
 use crate::primitives::ambient;
 use crate::scale::px;
 use crate::window::chrome::Chrome;
-use crate::window::layout::Rect;
+use crate::window::layout::{ChromeLayout, Rect};
+use dress::Dress;
+pub use dress::frost;
 use picture::Picture;
 
 const LAYER: &str = "new-tab-background";
+const LEAST_SIDE: f32 = 40.0;
+const LEAST_TOP: f32 = 20.0;
 
-pub fn chosen(c: &Chrome) -> Option<&'static Background> {
-    if c.window.kind == WindowKind::Incognito {
+fn of_window(state: &BrowserState, window: &BrowserWindow) -> Option<&'static Background> {
+    if window.kind == WindowKind::Incognito || window.profile_id.is_incognito() {
         return None;
     }
-    c.state
-        .profile(c.window.profile_id.as_str())
+    state
+        .profile(window.profile_id.as_str())
         .and_then(|profile| profile.new_tab_background.as_deref())
         .and_then(find)
 }
 
+pub fn chosen(c: &Chrome) -> Option<&'static Background> {
+    of_window(c.state, c.window)
+}
+
+pub fn spread(state: &BrowserState, window: &str) -> Option<&'static Background> {
+    let background = of_window(state, state.window(window)?)?;
+    let tab = state.active_tab(window)?;
+    let fills = tab.shows_new_tab()
+        && state.split_of(tab.id.as_str()).is_none()
+        && !crate::window::page_overlays::shows_empty_card(state, tab)
+        && !replaced(SlotId::NewTabRoot)
+        && !replaced(SlotId::WindowRoot);
+    (fills && crate::look::glass_permitted()).then_some(background)
+}
+
+pub fn shows_through(state: &BrowserState, window: &str) -> bool {
+    let chosen = state
+        .window(window)
+        .and_then(|window| of_window(state, window));
+    let Some(active) = state.active_tab(window).filter(|_| chosen.is_some()) else {
+        return false;
+    };
+    let empty = |id: &str| state.tab(id).is_some_and(|tab| tab.shows_new_tab());
+    let shown = active.shows_new_tab()
+        || state
+            .split_of(active.id.as_str())
+            .is_some_and(|split| split.tab_ids().iter().any(|id| empty(id.as_str())));
+    shown && crate::look::glass_permitted()
+}
+
+pub fn frosts(c: &Chrome) -> bool {
+    chosen(c).is_some() && crate::look::glass_permitted()
+}
+
+fn reach(layout: &ChromeLayout) -> Reach {
+    let page = layout.page();
+    let at_least = |least: f32, room: f32| if room < least { 0.0 } else { room };
+    Reach {
+        left: at_least(LEAST_SIDE, page.x),
+        top: at_least(LEAST_TOP, page.y),
+        right: at_least(LEAST_SIDE, layout.width - page.right()),
+    }
+}
+
+pub fn behind_window(c: &Chrome) -> Option<AnyElement> {
+    let background = c.look.picture()?;
+    Some(
+        Layer {
+            of: "window".into(),
+            background: background.id,
+            dress: Dress::window(c.look, reach(c.layout)),
+            corners: Corners::default(),
+        }
+        .into_any_element(),
+    )
+}
+
 pub fn layer(c: &Chrome, tab: &Tab, page: Rect) -> Option<AnyElement> {
     let background = chosen(c)?;
-    if page.w <= 0.0 || page.h <= 0.0 {
+    let behind = c.look.picture().is_some() && c.is_active(&tab.id);
+    if behind || page.w <= 0.0 || page.h <= 0.0 {
         return None;
     }
     let radius = c.layout.page_corner_radius();
     let top = if c.layout.toolbar > 0.0 { 0.0 } else { radius };
     Some(
         Layer {
-            tab: tab.id.as_str().to_owned().into(),
+            of: tab.id.as_str().to_owned().into(),
             background: background.id,
-            page: [page.w, page.h],
+            dress: Dress::page(c.look),
             corners: Corners {
                 top_left: top,
                 top_right: top,
@@ -50,18 +115,23 @@ pub fn layer(c: &Chrome, tab: &Tab, page: Rect) -> Option<AnyElement> {
     )
 }
 
+fn whole(window: &Window) -> Bounds<Pixels> {
+    Bounds::new(point(px(0.0), px(0.0)), window.viewport_size())
+}
+
 #[derive(IntoElement)]
 struct Layer {
-    tab: gpui::SharedString,
+    of: gpui::SharedString,
     background: &'static str,
-    page: [f32; 2],
+    dress: Dress,
     corners: Corners<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 struct Scene {
     background: &'static str,
-    page: [f32; 2],
+    window: [f32; 2],
+    dress: Dress,
     moves: bool,
 }
 
@@ -94,29 +164,20 @@ impl Surroundings {
 
 impl RenderOnce for Layer {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let [width, height] = self.page;
+        let viewport = window.viewport_size();
         let scene = Scene {
             background: self.background,
-            page: self.page,
+            window: [viewport.width, viewport.height].map(crate::scale::points),
+            dress: self.dress,
             moves: find(self.background)
                 .is_some_and(|shown| Surroundings::of(window, cx).lets_move(shown)),
         };
-        let style = gpui::StyleRefinement::default()
-            .absolute()
-            .left_0()
-            .top_0()
-            .w(px(width))
-            .h(px(height));
+        let style = gpui::StyleRefinement::default().absolute().inset_0();
         div()
-            .id(gpui::ElementId::Name(
-                format!("{LAYER}:{}", self.tab).into(),
-            ))
+            .id(gpui::ElementId::Name(format!("{LAYER}:{}", self.of).into()))
             .debug_selector(|| LAYER.into())
             .absolute()
-            .left_0()
-            .top_0()
-            .w(px(width))
-            .h(px(height))
+            .inset_0()
             .child(crate::primitives::plugin_surface::rounded_clip_frame(
                 self.corners,
                 ambient::isolated(LAYER, style, scene, draw).into_any_element(),
@@ -128,14 +189,15 @@ fn draw(scene: &Scene, window: &mut Window, cx: &mut App) -> AnyElement {
     let Some(background) = find(scene.background) else {
         return div().into_any_element();
     };
-    let [width, height] = scene.page;
+    let [width, height] = scene.window;
     let scale = crate::scale::current();
     let raster = background.raster(width * scale, height * scale, window.scale_factor());
     let picture = window.use_keyed_state("picture", cx, |_, _| Picture::default());
     let moving = scene.moves && Surroundings::of(window, cx).lets_move(background);
     let held = ambient::gesturing(window);
-    let sheet = picture.update(cx, |picture, cx| {
-        picture.show(background, raster, moving && !held, window, cx)
+    let (sheet, shade) = picture.update(cx, |picture, cx| {
+        let sheet = picture.show(background, raster, moving && !held, window, cx);
+        (sheet, picture.dressed(scene.dress, scene.window, window))
     });
     if moving {
         let after = if held {
@@ -147,10 +209,15 @@ fn draw(scene: &Scene, window: &mut Window, cx: &mut App) -> AnyElement {
     }
     canvas(
         |_, _, _| (),
-        move |bounds, (), window, _| {
-            if let Some(sheet) = sheet {
-                sheet.paint(bounds, window);
-                stars(background, bounds, window);
+        move |_, (), window, _| {
+            let Some(sheet) = sheet else {
+                return;
+            };
+            let whole = whole(window);
+            sheet.paint(whole, window);
+            stars(background, whole, window);
+            if let Some(shade) = shade {
+                shade.paint(whole, window);
             }
         },
     )
@@ -158,10 +225,10 @@ fn draw(scene: &Scene, window: &mut Window, cx: &mut App) -> AnyElement {
     .into_any_element()
 }
 
-fn stars(background: &Background, page: Bounds<Pixels>, window: &mut Window) {
+fn stars(background: &Background, sky: Bounds<Pixels>, window: &mut Window) {
     for star in background.stars() {
         let side = px(star.size);
-        let at = page.origin + point(page.size.width * star.across, page.size.height * star.down);
+        let at = sky.origin + point(sky.size.width * star.across, sky.size.height * star.down);
         window.paint_quad(
             fill(
                 Bounds::new(at, size(side, side)),

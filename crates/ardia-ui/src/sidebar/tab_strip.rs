@@ -1377,7 +1377,7 @@ const RENAME_MIN_WIDTH: f32 = 60.0;
 
 fn native_tab_chip(c: &Chrome, tab: &Tab, width: f32, tuck: Option<TabId>) -> AnyElement {
     let active = c.is_active(&tab.id);
-    let surface = c.surface();
+    let surface = c.chip_surface();
     let c = if active { &surface } else { c };
     let p = *c.p;
     let renaming = c.renaming_tab(&tab.id);
@@ -1654,7 +1654,7 @@ fn native_tab_chip(c: &Chrome, tab: &Tab, width: f32, tuck: Option<TabId>) -> An
 fn split_chip(c: &Chrome, tabs: &[TabId], width: f32) -> AnyElement {
     let focused = tabs.iter().find(|t| c.is_active(t)).cloned();
     let active = focused.is_some();
-    let surface = c.surface();
+    let surface = c.chip_surface();
     let c = if active { &surface } else { c };
     let p = *c.p;
     let first = tabs.first().cloned().unwrap_or_else(|| TabId::new(""));
@@ -2304,7 +2304,7 @@ fn strip_group(c: &Chrome, g: GroupView, ctx: &StripCtx, measures: &Measures) ->
                     .w(px(glide_w))
                     .h(px(STRIP_HEIGHT))
                     .child(selected_shape(
-                        &c.surface(),
+                        &c.chip_surface(),
                         glide_w,
                         band,
                         active_container_wash(c),
@@ -3852,7 +3852,7 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
                 allow_strip_glide,
             )
             .map(|glide| {
-                let surface = c.surface();
+                let surface = c.chip_surface();
                 let band = (!frame.floating)
                     .then(|| site_band(&surface, active_tab))
                     .flatten();
@@ -4182,7 +4182,7 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
                                         .w(px(glide.width))
                                         .h(px(STRIP_HEIGHT))
                                         .child(selected_shape(
-                                            &c.surface(),
+                                            &c.chip_surface(),
                                             glide.width,
                                             band,
                                             active_container_wash(c),

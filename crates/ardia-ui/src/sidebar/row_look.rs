@@ -405,10 +405,7 @@ pub fn selected_glow_for(
     if quiet {
         return Vec::new();
     }
-    glow_shadows(
-        look.theme
-            .selected_tab_glow(settings.selected_tab_glow.glow()),
-    )
+    glow_shadows(look.selected_tab_glow(settings))
 }
 
 pub fn glow_shadows(glow: ardia_theme::profile_theme::Glow) -> Vec<BoxShadow> {

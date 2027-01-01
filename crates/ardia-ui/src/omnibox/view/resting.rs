@@ -2,8 +2,8 @@ use ardia_state::omnibox::suggest::Suggestion;
 use gpui::{AnyElement, div, prelude::*};
 
 use super::{
-    FIELD_RIGHT, LIST_X, add_menu, body, field_lift, field_row, layout, leading_icon, list_below,
-    panel_radius, static_field, suggestion_row, surface,
+    FIELD_RIGHT, LIST_X, add_menu, body, field_lift, field_row, frosted, layout, leading_icon,
+    list_below, over_background, panel_radius, static_field, suggestion_row, surface,
 };
 use crate::msg::Msg;
 use crate::omnibox::frame::Variant;
@@ -94,7 +94,9 @@ pub fn pane_bar(
 
 fn resting_bar(c: &Chrome) -> gpui::Div {
     let radius = panel_radius(Variant::Hero);
-    if c.p.glass {
+    if over_background(c, Variant::Hero) {
+        frosted(c, Variant::Hero, radius)
+    } else if c.p.glass {
         c.p.resting_command_bar(radius, layout::panel_inset(c, true))
     } else {
         surface(c, Variant::Hero, radius)

@@ -1,3 +1,4 @@
+mod frosted;
 mod layout;
 mod resting;
 mod slots;
@@ -6,6 +7,7 @@ mod suggestions;
 use crate::chrome_slots;
 use suggestions::suggestion_list;
 
+use frosted::{frosted, over_background};
 use layout::{Footer, fit_toolbar, snap};
 pub use layout::{field_height, list_room};
 use resting::resting_rows;
@@ -775,7 +777,12 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let clip = pose.as_ref().and_then(|pose| pose.clip);
     let outline = pose.as_ref().map_or(radius, |pose| pose.radius);
     let inset = layout::panel_inset(c, variant.hero());
-    let shell = if c.p.glass {
+    let shell = if over_background(c, variant) {
+        crate::content::web_slot::page_hole_shell(
+            frosted(c, variant, outline).id("command-panel"),
+            outline,
+        )
+    } else if c.p.glass {
         c.p.command_bar_panel("command-panel", outline).p(px(inset))
     } else {
         crate::content::web_slot::page_hole_shell(

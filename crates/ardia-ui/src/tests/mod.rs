@@ -100,6 +100,7 @@ mod native_popovers;
 mod native_retire;
 mod nav_history_menu;
 mod nested_fold;
+mod new_tab_backdrop;
 mod new_tab_backgrounds;
 mod new_tab_bar_swipes;
 mod new_tab_keeps_pins;

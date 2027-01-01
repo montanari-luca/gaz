@@ -99,6 +99,14 @@ pub(super) fn strengthen_quiet_inks(p: &mut Palette) {
     p.text_tertiary.a = p.text_tertiary.a.max(FAINT_INK);
 }
 
+pub(super) fn share_floating_surfaces(sidebar: &mut Palette, window: &Palette) {
+    sidebar.surface_dark = window.surface_dark;
+    sidebar.tooltip_fill = window.tooltip_fill;
+    sidebar.tooltip_text = window.tooltip_text;
+    sidebar.tooltip_ring = window.tooltip_ring;
+    sidebar.glass_panel_tint = window.glass_panel_tint;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

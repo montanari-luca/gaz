@@ -148,7 +148,7 @@ fn raised_rim(look: &Look, radius: f32, elevation: f32) -> Div {
 }
 
 pub(crate) fn hover_card_look(look: &Look) -> &Look {
-    if look.glass {
+    if look.glass || look.picture().is_some() {
         look.surface()
     } else {
         look.ink()
@@ -220,14 +220,21 @@ pub fn floating_card(
         .shadow(raised_shadow(look, elevation))
         .shadow_outside_only()
         .child(
-            div().absolute().inset_0().opacity(elevation).child(
-                SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
-                    .circular_corners()
-                    .sidebar_tint(look.glass)
-                    .see_through(look)
-                    .keep_active(keep_active)
-                    .painted(painted),
-            ),
+            div()
+                .absolute()
+                .inset_0()
+                .opacity(elevation)
+                .child(if look.picture().is_some() {
+                    crate::ntp::background::frost(look.ink(), radius)
+                } else {
+                    SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
+                        .circular_corners()
+                        .sidebar_tint(look.glass)
+                        .see_through(look)
+                        .keep_active(keep_active)
+                        .painted(painted)
+                        .into_any_element()
+                }),
         )
         .child(body)
         .child(raised_rim(look, radius, elevation))

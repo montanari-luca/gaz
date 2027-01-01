@@ -54,6 +54,7 @@ pub struct PersonalizeCorner {
     side: SidebarSide,
     arrangement: Arrangement,
     background: Option<&'static ardia_theme::new_tab_background::Background>,
+    frost: Option<AnyElement>,
     app_dark: bool,
     follows_app: bool,
     p: Palette,
@@ -81,6 +82,8 @@ impl PersonalizeCorner {
             side: c.state.settings.sidebar_side,
             arrangement: Arrangement::for_page(page_width),
             background: super::background::chosen(c),
+            frost: super::background::frosts(c)
+                .then(|| super::background::frost(c.look, capsule(BUTTON))),
             app_dark: c.look.app_dark(c.state),
             follows_app: c.state.settings.spaces_follow_appearance,
             p: *c.p,
@@ -332,7 +335,7 @@ fn panel(
 }
 
 impl RenderOnce for PersonalizeCorner {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = window.use_keyed_state(
             ElementId::Name(SharedString::from(format!(
                 "personalize:{}",
@@ -390,7 +393,10 @@ impl RenderOnce for PersonalizeCorner {
                         .bottom(px(INSET - GLYPH_DROP))
                         .size(px(BUTTON))
                         .rounded(px(capsule(BUTTON)))
-                        .bg(p.ntp_bar),
+                        .map(|this| match self.frost.take() {
+                            Some(frost) => this.child(frost),
+                            None => this.bg(p.ntp_bar),
+                        }),
                 )
             })
             .child(

@@ -13,6 +13,7 @@ use crate::primitives::glass::{GlassLook, panel_glass_tint};
 use crate::primitives::theme_bridge::{backdrop_spec, backdrop_spec_sized, hsla};
 use crate::primitives::tokens::typography::PanelText;
 
+mod picture;
 mod preview;
 mod see_through;
 
@@ -354,6 +355,7 @@ struct LookKey {
     display: DisplayOptions,
     blurs_behind: bool,
     base_palette: u64,
+    backdrop: picture::Backdrop,
 }
 
 impl LookKey {
@@ -368,6 +370,7 @@ impl LookKey {
             display: DISPLAY_OPTIONS.get(),
             blurs_behind: see_through::blurs_behind_windows(),
             base_palette: ardia_theme::theme_file::revision(),
+            backdrop: picture::Backdrop::of(state, window),
         }
     }
 
@@ -384,6 +387,7 @@ impl LookKey {
             && self.display == other.display
             && self.blurs_behind == other.blurs_behind
             && self.base_palette == other.base_palette
+            && self.backdrop == other.backdrop
     }
 }
 
@@ -491,6 +495,7 @@ impl Look {
             display: self.key.display,
             blurs_behind: self.key.blurs_behind,
             base_palette: ardia_theme::theme_file::revision(),
+            backdrop: self.key.backdrop,
         };
         PROFILE_LOOKS.with(|cell| {
             let mut looks = cell.borrow_mut();
@@ -511,12 +516,12 @@ impl Look {
     }
 
     fn with_theme(state: &BrowserState, key: LookKey, theme: Theme, counted: bool) -> Self {
-        let ink = theme.sidebar_ink();
         let mut look = Look::painted(state, key.clone(), theme);
+        let ink = look.sidebar_theme();
         if counted && ink.dark() != look.dark {
             ardia_telemetry::counts::count("sidebar_ink_flips");
         }
-        let see_through = look.ground.see_through;
+        let see_through = look.ground.see_through || look.key.backdrop.shows();
         let sidebar = if ink != look.theme {
             Some(Look::painted(state, key, ink))
         } else {
@@ -526,11 +531,8 @@ impl Look {
             see_through::strengthen_quiet_inks(&mut look.p);
         }
         if let Some(mut tinted) = sidebar {
-            tinted.p.surface_dark = look.p.surface_dark;
-            tinted.p.tooltip_fill = look.p.tooltip_fill;
-            tinted.p.tooltip_text = look.p.tooltip_text;
-            tinted.p.tooltip_ring = look.p.tooltip_ring;
-            tinted.p.glass_panel_tint = look.p.glass_panel_tint;
+            see_through::share_floating_surfaces(&mut tinted.p, &look.p);
+            tinted.paint_over_picture();
             tinted.surface = Some(Rc::new(look.clone()));
             look.ink = Some(Rc::new(tinted));
         }

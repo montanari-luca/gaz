@@ -86,7 +86,7 @@ pub(super) fn strip_body(
                 }),
             )
         });
-        FLOATING.with(|f| f.set(frame.floating));
+        FLOATING.with(|f| f.set(frame.floating || c.look.picture().is_some()));
         let body = strip_items(c, &frame);
         FLOATING.with(|f| f.set(false));
         let strip_bottom = if frame.floating {

@@ -2,27 +2,42 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use ardia_theme::new_tab_background::{Background, Category, Raster, THUMBNAIL_SECONDS};
+use ardia_theme::new_tab_background::{Background, Category, Raster, THUMBNAIL_SECONDS, Veil};
 use gpui::{Context, Window};
 
+use super::dress::{Dress, Wardrobe};
 use super::sheet::Sheet;
 
 pub(super) const STEP_TICK: Duration = Duration::from_millis(30);
 const LONGEST_TICK: Duration = Duration::from_millis(100);
 const SETTLE: Duration = Duration::from_millis(120);
 const PREVIEW_SIDE: usize = 96;
+const STEPS_PER_VEIL: u32 = 4;
 
 thread_local! {
     static SECONDS: Cell<f64> = const { Cell::new(THUMBNAIL_SECONDS) };
-    static LAST_STILL: RefCell<Option<Rc<Sheet>>> = const { RefCell::new(None) };
+    static LAST_STILL: RefCell<Option<Shown>> = const { RefCell::new(None) };
 }
 
 type Shape = (&'static str, Raster);
+
+#[derive(Clone)]
+struct Shown {
+    background: &'static str,
+    sheet: Rc<Sheet>,
+}
+
+impl Shown {
+    fn is(&self, background: &Background, raster: Raster) -> bool {
+        self.background == background.id && self.sheet.pixels == raster.size()
+    }
+}
 
 struct Drawn {
     background: &'static Background,
     raster: Raster,
     bytes: Vec<u8>,
+    veil: Option<Veil>,
 }
 
 impl Drawn {
@@ -38,13 +53,21 @@ impl Drawn {
             background,
             raster,
             bytes,
+            veil: None,
         }
+    }
+
+    fn with_veil(mut self, seconds: f64) -> Self {
+        self.veil = Some(self.background.veil(self.raster.aspect, seconds));
+        self
     }
 }
 
 #[derive(Default)]
 pub(super) struct Picture {
-    sheet: Option<Rc<Sheet>>,
+    shown: Option<Shown>,
+    wardrobe: Wardrobe,
+    steps: u32,
     wanted: Option<Shape>,
     refused: Option<Shape>,
     seconds: Option<f64>,
@@ -65,7 +88,7 @@ impl Picture {
     ) -> Option<Rc<Sheet>> {
         self.wanted = Some((background.id, raster));
         if self.refused == self.wanted {
-            return self.sheet.clone();
+            return self.sheet();
         }
         if let Some(drawn) = self.ready.take()
             && drawn.background.id == background.id
@@ -76,20 +99,37 @@ impl Picture {
             Category::Animated => self.animate(background, raster, moving, window, cx),
             Category::Still => self.settle(background, raster, window, cx),
         }
-        self.sheet.clone()
+        self.sheet()
     }
 
-    fn take(&mut self, drawn: Drawn, window: &mut Window) {
+    pub(super) fn dressed(
+        &mut self,
+        dress: Dress,
+        size: [f32; 2],
+        window: &mut Window,
+    ) -> Option<Rc<Sheet>> {
+        self.wardrobe.wear(dress, size, window);
+        self.wardrobe.shade()
+    }
+
+    fn sheet(&self) -> Option<Rc<Sheet>> {
+        self.shown.as_ref().map(|shown| Rc::clone(&shown.sheet))
+    }
+
+    fn take(&mut self, mut drawn: Drawn, window: &mut Window) {
+        if let Some(veil) = drawn.veil.take() {
+            self.wardrobe.take(drawn.background.id, veil);
+        }
         let same = self
-            .sheet
+            .shown
             .as_ref()
-            .filter(|sheet| sheet.shows(drawn.background, drawn.raster));
-        if let Some(sheet) = same {
-            sheet.refill(&drawn.bytes, window);
+            .filter(|shown| shown.is(drawn.background, drawn.raster));
+        if let Some(shown) = same {
+            shown.sheet.refill(&drawn.bytes, window);
         } else {
             self.replace(drawn.background, drawn.raster, &drawn.bytes, window);
             if drawn.background.category == Category::Still {
-                LAST_STILL.set(self.sheet.clone());
+                LAST_STILL.set(self.shown.clone());
             }
         }
         self.spare = match drawn.background.category {
@@ -105,8 +145,11 @@ impl Picture {
         bytes: &[u8],
         window: &mut Window,
     ) {
-        self.sheet = Sheet::new(background, raster, bytes, window);
-        self.refused = self.wanted.filter(|_| self.sheet.is_none());
+        self.shown = Sheet::new(raster.size(), bytes, window).map(|sheet| Shown {
+            background: background.id,
+            sheet,
+        });
+        self.refused = self.wanted.filter(|_| self.shown.is_none());
     }
 
     fn animate(
@@ -127,27 +170,37 @@ impl Picture {
         let seconds = self.seconds.unwrap_or_else(|| SECONDS.get()) + passed.as_secs_f64();
         self.seconds = Some(seconds);
         SECONDS.set(seconds);
-        let shown = self
-            .sheet
+        let begun = self
+            .shown
             .as_ref()
-            .is_some_and(|sheet| sheet.background == background.id);
-        if !shown {
+            .is_some_and(|shown| shown.background == background.id);
+        if !begun {
             let bytes = std::mem::take(&mut self.spare);
-            self.take(Drawn::at(background, raster, seconds, bytes), window);
+            let drawn = Drawn::at(background, raster, seconds, bytes).with_veil(seconds);
+            self.take(drawn, window);
         }
         let resized = self
-            .sheet
+            .shown
             .as_ref()
-            .is_some_and(|sheet| sheet.pixels != raster.size());
-        if self.drawing || self.sheet.is_none() || !(moving || resized) {
+            .is_some_and(|shown| shown.sheet.pixels != raster.size());
+        if self.drawing || self.shown.is_none() || !(moving || resized) {
             return;
         }
         self.drawing = true;
+        self.steps = self.steps.wrapping_add(1);
+        let veiled = resized || self.steps.is_multiple_of(STEPS_PER_VEIL);
         let bytes = std::mem::take(&mut self.spare);
         cx.spawn(async move |picture, cx| {
             let drawn = cx
                 .background_executor()
-                .spawn(async move { Drawn::at(background, raster, seconds, bytes) })
+                .spawn(async move {
+                    let drawn = Drawn::at(background, raster, seconds, bytes);
+                    if veiled {
+                        drawn.with_veil(seconds)
+                    } else {
+                        drawn
+                    }
+                })
                 .await;
             let _ = picture.update(cx, |picture, cx| {
                 picture.drawing = false;
@@ -169,29 +222,29 @@ impl Picture {
         cx: &mut Context<Self>,
     ) {
         self.moved = None;
-        let sharp = |sheet: &Option<Rc<Sheet>>| {
-            sheet
-                .as_ref()
-                .is_some_and(|sheet| sheet.shows(background, raster))
-        };
-        if sharp(&self.sheet) {
+        if !self.wardrobe.suits(background.id) {
+            let veil = background.veil(raster.aspect, THUMBNAIL_SECONDS);
+            self.wardrobe.take(background.id, veil);
+        }
+        let sharp = |shown: &Shown| shown.is(background, raster);
+        if self.shown.as_ref().is_some_and(sharp) {
             return;
         }
-        let kept = LAST_STILL.with_borrow(|kept| kept.clone().filter(|_| sharp(kept)));
+        let kept = LAST_STILL.with_borrow(|kept| kept.clone().filter(sharp));
         if kept.is_some() {
-            self.sheet = kept;
+            self.shown = kept;
             return;
         }
         let resizing = self
-            .sheet
+            .shown
             .as_ref()
-            .is_some_and(|sheet| sheet.background == background.id);
+            .is_some_and(|shown| shown.background == background.id);
         if !resizing {
             let small = raster.within(PREVIEW_SIDE);
             let bytes = background.render(small, THUMBNAIL_SECONDS);
             self.replace(background, small, &bytes, window);
         }
-        if self.drawing || self.sheet.is_none() {
+        if self.drawing || self.shown.is_none() {
             return;
         }
         self.drawing = true;
@@ -207,6 +260,7 @@ impl Picture {
                     cx.background_executor()
                         .spawn(async move {
                             Drawn::at(background, raster, THUMBNAIL_SECONDS, Vec::new())
+                                .with_veil(THUMBNAIL_SECONDS)
                         })
                         .await,
                 ),
