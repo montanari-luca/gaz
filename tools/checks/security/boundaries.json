@@ -2718,7 +2718,7 @@
         "crates/sync-protocol/src/drops/parcel.rs#pub fn file_to_send",
         "crates/ui/src/tests/send_to_device.rs#a_dropped_file_goes_and_the_sheet_stays_to_show_it"
       ],
-      "count": 3
+      "count": 4
     },
     {
       "id": "rust-external-drop:ui/src/bookmarks_bar/mod.rs",
