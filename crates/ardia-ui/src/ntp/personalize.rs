@@ -382,6 +382,17 @@ impl RenderOnce for PersonalizeCorner {
                     .with_priority(PANEL_PRIORITY),
                 )
             })
+            .when(self.background.is_some(), |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .right(px(INSET))
+                        .bottom(px(INSET - GLYPH_DROP))
+                        .size(px(BUTTON))
+                        .rounded(px(capsule(BUTTON)))
+                        .bg(p.ntp_bar),
+                )
+            })
             .child(
                 IconButton::toolbar_surface(
                     "ntp-customize",
@@ -393,9 +404,6 @@ impl RenderOnce for PersonalizeCorner {
                 )
                 .aria_expanded(open)
                 .debug_selector(|| "ntp-customize".into())
-                .when(self.background.is_some() && !open, |this| {
-                    this.bg(p.ntp_bar)
-                })
                 .absolute()
                 .right(px(INSET))
                 .bottom(px(INSET - GLYPH_DROP))
