@@ -8,6 +8,7 @@ use std::f64::consts::PI;
 use std::sync::Arc;
 
 mod link;
+mod picture;
 mod selection;
 
 pub const MAX_THEME_STOPS: usize = 3;
@@ -1387,12 +1388,7 @@ impl Theme {
         if ink == own {
             return self.clone();
         }
-        let mut roles = crate::theme_file::base_roles(!self.roles.dark);
-        if self.custom.is_some()
-            && let Some(accent) = self.power_up_color
-        {
-            look_go_button(&mut roles, &look_inks(accent, &self.power_up_palette));
-        }
+        let mut roles = self.base_roles_in(!self.roles.dark);
         roles.tab_selected = self.roles.tab_selected;
         roles.pinned_selected_fill = self.roles.pinned_selected_fill;
         Theme {
@@ -1409,23 +1405,7 @@ impl Theme {
             tinted = tinted.high_contrast();
         }
         if self.adaptive_ink && self.custom.is_some() {
-            let readable = |ink, contrast| sidebar_ink_opacity(ink, &self.window_tint, contrast);
-            let roles = &mut tinted.roles;
-            let fill = roles.pinned_resting;
-            let fill = fill.with_alpha(fill.a * NEW_TAB_FILL_OPACITY);
-            let rows = self.window_tint.map(|surface| fill.over(surface.opaque()));
-            let row_text = |ink| {
-                sidebar_ink_opacity(
-                    readable(ink, SIDEBAR_TEXT_CONTRAST),
-                    &rows,
-                    SIDEBAR_TEXT_CONTRAST,
-                )
-            };
-            roles.text_tab = row_text(roles.text_tab);
-            roles.text_secondary = row_text(roles.text_secondary);
-            roles.text_tertiary = readable(roles.text_tertiary, MIN_INK_CONTRAST);
-            roles.placeholder = readable(roles.placeholder, SIDEBAR_TEXT_CONTRAST);
-            roles.icon = readable(roles.icon, MIN_INK_CONTRAST);
+            picture::lift_sidebar_text(&mut tinted.roles, &self.window_tint);
         }
         tinted
     }

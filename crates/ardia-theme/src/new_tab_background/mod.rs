@@ -10,8 +10,11 @@ mod nebula;
 mod raster;
 mod star;
 mod style;
+mod veil;
 mod waves;
 
+#[cfg(test)]
+mod readability_tests;
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +23,7 @@ pub use catalog::ALL;
 pub use raster::Raster;
 pub use star::{STAR, Star};
 pub use style::Style;
+pub use veil::{Cover, Reach, Tone, VEIL, Veil};
 
 use frame::Frame;
 

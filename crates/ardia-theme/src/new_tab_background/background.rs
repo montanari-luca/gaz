@@ -1,4 +1,5 @@
 use super::style::Style;
+use super::veil::Tone;
 use crate::RgbaColor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -16,6 +17,7 @@ pub struct Background {
     pub sky: [RgbaColor; 3],
     pub lights: [RgbaColor; 4],
     pub theme: [RgbaColor; 3],
+    pub chrome: Tone,
     pub stars: u16,
     pub seed: f32,
 }
