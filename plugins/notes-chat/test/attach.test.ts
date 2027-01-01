@@ -1,10 +1,12 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { events, host, until, web, words } from "./host.ts";
 import type { Ask, Reply } from "./host.ts";
 import { zip } from "./zip.ts";
 
+const { FILE_ROOM } = await import("../src/attach.ts");
 const { make, ready, textOf } = await import("../src/store.ts");
 const { Session, sessionOf } = await import("../src/session.ts");
 const { connect, searches, setSearches, settingsReady } = await import("../src/settings.ts");
@@ -102,7 +104,7 @@ test("files that can't be used say why, and the others stay", async () => {
   const session = await chat("anthropic");
   host.disk.set("/home/folder", { bytes: Buffer.alloc(0), modified: 1, kind: "directory" });
   const paths = [
-    put("big.pdf", Buffer.alloc(15 * 1024 * 1024 + 1, 65)),
+    put("big.pdf", Buffer.alloc(10 * 1024 * 1024 + 1, 65)),
     put("song.mp3", Buffer.from([0x49, 0x44, 0x33, 0, 0, 0])),
     put("old.doc", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0])),
     put("empty.txt", Buffer.from("  \n")),
@@ -114,7 +116,7 @@ test("files that can't be used say why, and the others stay", async () => {
   assert.deepEqual(session.given.map((each) => "source" in each && each.source.text), ["The plan"]);
   const lines = session.refused.split("\n");
   assert.equal(lines.length, 6);
-  for (const [at, why] of [/over 15 MB/, /this kind of file/, /old Office format/, /no text/, /Folders/, /No such file/].entries()) assert.match(lines[at], why);
+  for (const [at, why] of [/over 10 MB/, /this kind of file/, /old Office format/, /no text/, /Folders/, /No such file/].entries()) assert.match(lines[at], why);
 });
 
 test("a message holds ten files and no more than fits in a request", async () => {
@@ -237,4 +239,20 @@ test("a provider that can't search isn't asked to", async () => {
   const session = await chat("groq");
   await session.send("News?");
   assert.ok(bodies()[0].tools.every((tool: any) => tool.type === "function"));
+});
+
+test("a full message fits in one call to the host", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const host = read("../../../crates/shell/src/host_module.rs").match(/MAX_HOST_ARGS_BYTES: usize = (\d+) \* 1024 \* 1024/);
+  const room = read("../src/session.ts").match(/REQUEST_ROOM = ([\d_]+)/);
+  const limit = Number(host?.[1]) * 1024 * 1024;
+  const request = Number(room?.[1].replaceAll("_", ""));
+  assert.ok(request + 1_000_000 <= limit, `${request} leaves too little of ${limit} for the words`);
+  assert.ok(FILE_ROOM + 1_000_000 <= request);
+});
+
+test("the message box keeps its identity when the rows above it go", () => {
+  const chat = readFileSync(new URL("../src/chat.tsx", import.meta.url), "utf8");
+  const box = chat.slice(0, chat.indexOf('key="message"'));
+  assert.match(box.slice(box.lastIndexOf("<div")), /^<div key="entry"/);
 });

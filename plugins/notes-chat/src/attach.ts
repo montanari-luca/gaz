@@ -8,8 +8,8 @@ export type Given = { source: Source } | { file: Attached };
 type Found = { kind: string; size: number; modified: number | null };
 
 export const MOST_FILES = 10;
-export const FILE_ROOM = 20_000_000;
-const MOST_BYTES = 15 * 1024 * 1024;
+export const FILE_ROOM = 14_000_000;
+const MOST_BYTES = 10 * 1024 * 1024;
 const MOST_PICTURE = 10_000_000;
 const HEAD = 1400;
 const SPOILED = 0.05;
@@ -58,9 +58,9 @@ async function load(path: string): Promise<Given> {
   const name = baseName(path);
   const found = await look(path);
   if (found.kind === "directory") throw new Error("Folders can't be attached.");
-  if (found.size > MOST_BYTES) throw new Error("It is over 15 MB.");
+  if (found.size > MOST_BYTES) throw new Error("It is over 10 MB.");
   const data = await readBase64(path);
-  if (data.length > (MOST_BYTES * 4) / 3 + 4) throw new Error("It is over 15 MB.");
+  if (data.length > (MOST_BYTES * 4) / 3 + 4) throw new Error("It is over 10 MB.");
   const type = typeOf(data);
   if (type.startsWith("image/") && data.length > MOST_PICTURE) throw new Error("Pictures can be 7 MB at most.");
   if (type === "application/zip") {

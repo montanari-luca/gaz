@@ -411,7 +411,7 @@ function Composer(props: { session: Session; state: State; tabs: Tab[]; cx: Cx; 
       ) : null}
       {session.attaching ? <div class="px-[17px] pt-2 text-xs text-muted">Reading the files…</div> : null}
       {session.refused ? <div class="px-[17px] pt-2 text-xs text-danger whitespace-pre-wrap">{session.refused}</div> : null}
-      <div class={`px-[17px] w-full ${chips ? "pt-[10px]" : "pt-[14px]"}`}>
+      <div key="entry" class={`px-[17px] w-full ${chips ? "pt-[10px]" : "pt-[14px]"}`}>
         <TextInput
           key="message"
           plain={true}
