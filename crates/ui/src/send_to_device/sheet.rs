@@ -27,6 +27,7 @@ use crate::primitives::tokens::typography::TextRole;
 use crate::primitives::tokens::{SheetSize, radius, space};
 use crate::scale::px;
 use crate::sync_api::{SendTo, SyncAction, SyncAnswer};
+use crate::window::outside_drop::OutsideDrop as _;
 
 const NOTHING: &str = "Write something first.";
 const NOTHING_AT_ALL: &str = "Write something or choose a file first.";
@@ -507,7 +508,7 @@ impl Render for SendSheet {
             .a11y(Role::AlertDialog, title)
             .size_full()
             .font_family(ui_font())
-            .on_drop(cx.listener(|view, paths: &ExternalPaths, window, cx| {
+            .on_dropped_files(cx.listener(|view, paths: &ExternalPaths, window, cx| {
                 if let Some(path) = paths.paths().first() {
                     view.take(path.clone(), window, cx);
                 }

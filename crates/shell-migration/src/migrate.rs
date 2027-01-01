@@ -42,7 +42,7 @@ pub struct Layout {
 }
 
 pub const WEBUI_FOLDER: &str = "Ardia WebUI";
-pub const RNW_FOLDER: &str = "Gaz";
+pub const RNW_FOLDER: &str = "Ardia";
 
 impl Layout {
     pub fn standard(local_app_data: &Path, roaming_app_data: &Path, test_instance: bool) -> Layout {

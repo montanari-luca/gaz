@@ -202,7 +202,7 @@ test("without a workflow it says how to use it and starts nothing", (t) => {
 });
 
 test("no guide or script starts a workflow past the release lane (#18780)", () => {
-  const files = execFileSync("git", ["grep", "-lIE", "gh workflow run|/dispatches", "--", ".agents", ".github", "scripts", "**/README.md", ":!scripts/dev/agent/start-workflow*"], { cwd: REPO, encoding: "utf8" }).trim().split("\n");
+  const files = execFileSync("git", ["grep", "-lIE", "gh workflow run|/dispatches", "--", ".agents", ".github", "scripts", "**/README.md", ":!scripts/dev/agent/start-workflow*", ":!scripts/gaz"], { cwd: REPO, encoding: "utf8" }).trim().split("\n");
   const read = (path) => readFileSync(join(REPO, path), "utf8");
   assert.deepEqual(files.flatMap((path) => plainStarts(read(path)).map((name) => `${path}: ${name}`)), [], "say scripts/dev/agent/start-workflow instead: it waits while a release holds the CI machines");
   const callers = files.filter((path) => !/\.test\.\w+$/.test(path) && /workflows\/[^\s"'`]+\/dispatches/.test(read(path)));

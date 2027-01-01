@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const read = (path) => readFileSync(join(import.meta.dirname, path), "utf8").replaceAll("\r\n", "\n");
 const installer = read("../../../packaging/windows/installer/Ardia.iss");
-const page = read("../docs/windows-blocked.mdx");
+const page = read("../docs/windows-blocked.md");
 const setting = (pattern) => installer.match(pattern)[1];
 const list = (values) => values.map((value) => `"${value}"`).join(", ");
 const removeKey = (key) => `Remove-Item -LiteralPath "HKCU:\\${key}" -Recurse -ErrorAction SilentlyContinue`;
@@ -37,7 +37,7 @@ test("the Windows removal commands are exactly the ones Ardia's installer calls 
 
   const run = setting(/LoginItemsKey = '(.+)'/);
   const names = list([setting(/#define LoginItemName "(.+)"/), setting(/#define RetiredLoginItemName "(.+)"/)]);
-  const program = `$env:LOCALAPPDATA${setting(/^DefaultDirName=\{localappdata\}(.+)$/m)}\\Ardia.exe`;
+  const program = `$env:LOCALAPPDATA${setting(/Result := ExpandConstant\('\{localappdata\}(\\Programs\\Gaz)'\)/)}\\Gaz.exe`;
   const startsThisCopy = `($run -replace '"' -replace '\\s+--ardia-shell=(webui|rnw)$') -eq "${program}"`;
   expected.push(`foreach ($name in ${names}) { $run = (Get-ItemProperty -LiteralPath "HKCU:\\${run}" -Name "$name" -ErrorAction SilentlyContinue).$name; if (${startsThisCopy}) { ${removeValue([run, setting(/LoginApprovalsKey = '(.+)'/)], "$name")} } }`);
 

@@ -1,7 +1,9 @@
+mod held;
 mod installed;
 mod profiles;
 mod shared_bookmarks;
 
+pub use held::{HeldMenu, InstallSpec};
 pub use installed::{ItemEnabled, set_items_enabled};
 pub use profiles::ProfileEntry;
 pub use shared_bookmarks::{MenuBookmarks, SharedBookmarks};
@@ -84,6 +86,7 @@ pub enum MenuItem {
     Command(CommandItem),
     Standard(StandardItem),
     Submenu(Menu),
+    Held(HeldMenu),
     Separator,
 }
 
@@ -116,6 +119,7 @@ pub struct MenuContext {
     pub recently_closed_groups: Vec<MenuEntry>,
     pub extensions: Vec<MenuEntry>,
     pub bookmarks: SharedBookmarks,
+    pub held_bookmarks: Option<[HeldMenu; 2]>,
     pub bookmarks_hidden: bool,
     pub show_onboarding: bool,
     pub video_tour: bool,
@@ -279,13 +283,13 @@ fn bookmark_rows(nodes: &[MenuBookmark], holds_arc_holders: bool) -> Vec<MenuIte
     nodes
         .iter()
         .map(|node| match &node.children {
-            Some(children) => bookmark_folder(
+            Some(children) => MenuItem::Submenu(bookmark_folder(
                 &node.title,
                 children,
                 Some(&node.id),
                 holds_arc_holders && node.title.ends_with(" (Arc)"),
                 false,
-            ),
+            )),
             None => {
                 let title = if node.title.is_empty() {
                     node.url.as_deref().unwrap_or("")
@@ -304,7 +308,7 @@ fn bookmark_folder(
     id: Option<&str>,
     arc_holder: bool,
     holds_arc_holders: bool,
-) -> MenuItem {
+) -> Menu {
     let mut items = bookmark_rows(children, holds_arc_holders);
     if children.is_empty() {
         items.push(header("Empty"));
@@ -327,34 +331,31 @@ fn bookmark_folder(
             );
         }
     }
-    submenu(title, items)
+    menu(title, None, items)
 }
 
-fn bookmark_lists(bookmarks: &MenuBookmarks) -> Vec<MenuItem> {
+pub fn bookmark_folders(bookmarks: &MenuBookmarks) -> [Menu; 2] {
+    [
+        bookmark_folder("Bookmarks Bar", &bookmarks.bar, None, false, true),
+        bookmark_folder("Other Bookmarks", &bookmarks.other, None, false, false),
+    ]
+}
+
+fn bookmark_lists(bookmarks: &MenuBookmarks, held: Option<&[HeldMenu; 2]>) -> Vec<MenuItem> {
     let mut items = vec![sep()];
     if !bookmarks.recent.is_empty() {
         items.push(header("Recent Bookmarks"));
         items.extend(bookmark_rows(&bookmarks.recent, false));
         items.push(sep());
     }
-    items.push(bookmark_folder(
-        "Bookmarks Bar",
-        &bookmarks.bar,
-        None,
-        false,
-        true,
-    ));
-    items.push(bookmark_folder(
-        "Other Bookmarks",
-        &bookmarks.other,
-        None,
-        false,
-        false,
-    ));
+    match held {
+        Some(held) => items.extend(held.iter().cloned().map(MenuItem::Held)),
+        None => items.extend(bookmark_folders(bookmarks).map(MenuItem::Submenu)),
+    }
     items
 }
 
-pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
+pub fn app_menu_bar(context: &MenuContext) -> MenuBar {
     let app = if context.app_name.is_empty() {
         "Gaz"
     } else {
@@ -828,7 +829,10 @@ pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
             command("Export Bookmarks…", "exportBookmarks").item(),
         ]
         .into_iter()
-        .chain(bookmark_lists(&context.bookmarks))
+        .chain(bookmark_lists(
+            &context.bookmarks,
+            context.held_bookmarks.as_ref(),
+        ))
         .collect(),
     );
     let bookmarks = Menu {
@@ -965,7 +969,7 @@ impl MenuBar {
                 match item {
                     MenuItem::Command(command) => out.push(command),
                     MenuItem::Submenu(menu) => walk(&menu.items, out),
-                    MenuItem::Standard(_) | MenuItem::Separator => {}
+                    MenuItem::Standard(_) | MenuItem::Held(_) | MenuItem::Separator => {}
                 }
             }
         }
@@ -993,7 +997,7 @@ impl MenuBar {
                         walk(&menu.items, seen, conflicts);
                         continue;
                     }
-                    MenuItem::Separator => continue,
+                    MenuItem::Held(_) | MenuItem::Separator => continue,
                 };
                 let Some(shortcut) = shortcut.filter(|s| !s.key.is_empty()) else {
                     continue;
@@ -1022,7 +1026,7 @@ impl MenuBar {
     pub fn build_and_describe(&self) -> EngineResult<Value> {
         call_json(
             |json: *const c_char, out| unsafe { ffi::ardia_bridge_menu_build_describe(json, out) },
-            self,
+            &self.install_spec(&[]),
             false,
             || EngineError::NotStarted,
         )
@@ -1079,7 +1083,7 @@ mod tests {
 
     #[test]
     fn the_bar_has_dias_ten_menus_in_order() {
-        let bar = dia_menu_bar(&context());
+        let bar = app_menu_bar(&context());
         assert_eq!(
             bar.titles(),
             [
@@ -1104,7 +1108,7 @@ mod tests {
 
     #[test]
     fn only_the_edit_menu_is_left_for_appkit_to_customize() {
-        let bar = dia_menu_bar(&context());
+        let bar = app_menu_bar(&context());
         let edits: Vec<&Menu> = bar
             .menus
             .iter()
@@ -1145,7 +1149,7 @@ mod tests {
 
     #[test]
     fn shortcuts_never_point_two_ways() {
-        let bar = dia_menu_bar(&context());
+        let bar = app_menu_bar(&context());
         assert_eq!(bar.shortcut_conflicts(), Vec::<String>::new());
         let commands = bar.commands();
         let find = |id: &str| commands.iter().find(|c| c.command == id).copied().unwrap();
@@ -1165,7 +1169,7 @@ mod tests {
 
     #[test]
     fn view_browser_layout_shows_the_tab_layout_toggle_with_its_shortcut() {
-        let bar = dia_menu_bar(&context());
+        let bar = app_menu_bar(&context());
         let view = &bar.menus[3];
         let layout = view
             .items
@@ -1191,7 +1195,7 @@ mod tests {
     #[test]
     fn video_tour_shows_only_when_the_build_has_one() {
         let hidden = |video_tour: bool| {
-            let bar = dia_menu_bar(&MenuContext {
+            let bar = app_menu_bar(&MenuContext {
                 video_tour,
                 ..context()
             });
@@ -1208,7 +1212,7 @@ mod tests {
     #[test]
     fn report_a_problem_shows_only_when_the_build_has_somewhere_to_send_it() {
         let shown = |unavailable: &'static [&'static str]| {
-            let bar = dia_menu_bar(&MenuContext {
+            let bar = app_menu_bar(&MenuContext {
                 unavailable,
                 ..context()
             });
@@ -1224,7 +1228,7 @@ mod tests {
 
     #[test]
     fn dynamic_lists_fill_their_menus() {
-        let bar = dia_menu_bar(&context());
+        let bar = app_menu_bar(&context());
         let commands = bar.commands();
         for profile in context().profiles {
             let rows: Vec<_> = commands
@@ -1274,7 +1278,7 @@ mod tests {
                 .iter()
                 .any(|c| c.command == "openExtension" && c.title == "uBlock")
         );
-        let single = dia_menu_bar(&MenuContext {
+        let single = app_menu_bar(&MenuContext {
             profiles: vec![context().profiles[0].clone()],
             ..context()
         });
@@ -1287,7 +1291,7 @@ mod tests {
 
     #[test]
     fn paste_and_match_style_asks_the_page_before_plain_text() {
-        let bar = dia_menu_bar(&context()).to_json().unwrap();
+        let bar = app_menu_bar(&context()).to_json().unwrap();
         let edit = bar["menus"]
             .as_array()
             .unwrap()
@@ -1320,7 +1324,7 @@ mod tests {
             serde_json::to_value(sep()).unwrap(),
             json!({"kind": "separator"})
         );
-        let bar = dia_menu_bar(&context()).to_json().unwrap();
+        let bar = app_menu_bar(&context()).to_json().unwrap();
         assert_eq!(bar["menus"].as_array().unwrap().len(), 10);
     }
 }

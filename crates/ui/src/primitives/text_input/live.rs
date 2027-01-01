@@ -8,13 +8,14 @@ use gpui::{
 
 use super::{MISSPELLING_UNDERLINE, PointerDrag, TextInput, WrappedText};
 use crate::plugins::markdown::live::{Kind, Look, Row, Shown, outline};
+use crate::primitives::tokens::space;
 use crate::scale::px;
 
 const FENCE_ROW: f32 = 8.0;
-const CODE_INSET: f32 = 10.0;
+const CODE_INSET: f32 = space::ML;
 const QUOTE_INDENT: f32 = 14.0;
 const QUOTE_BAR: f32 = 3.0;
-const LEAD_GAP: f32 = 4.0;
+const LEAD_GAP: f32 = space::XS;
 const BULLET: &str = "\u{2022}";
 const HELD_WITHIN: f32 = 3.0;
 

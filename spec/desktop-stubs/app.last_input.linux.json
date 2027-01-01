@@ -1,0 +1,6 @@
+{
+  "source": "crates/app/src/last_input/linux.rs",
+  "stubs": {
+    "since_last_input": "desktop-only:no-idle-time-shared-by-x11-and-wayland"
+  }
+}

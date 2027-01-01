@@ -51,6 +51,7 @@ public final class LiveSettings: SettingsServices {
   @ObservationIgnored let customLists: CustomFilterLists
   @ObservationIgnored let sites: SiteStore
   @ObservationIgnored var ruleCount: (String) -> Int? = { _ in nil }
+  @ObservationIgnored var leftOutCount: (String) -> Int = { _ in 0 }
   @ObservationIgnored public var hooks = SettingsHooks()
   @ObservationIgnored private var keys: [SettingsKey: SettingKey] = [:]
   @ObservationIgnored private var events: Task<Void, Never>?
@@ -71,6 +72,7 @@ public final class LiveSettings: SettingsServices {
   public func start() async {
     guard let client = await runtime.openedClient() else { return }
     SettingsBridge.carryTalkToMe(client.settings, defaults: .standard)
+    await SettingsBridge.carryReaderPreferences(client.settings, defaults: .standard)
     reload()
     await customLists.load()
     hooks.refreshBlocking()
@@ -129,7 +131,9 @@ public final class LiveSettings: SettingsServices {
     return (try? client.settings.set(key: key, value: value)) != nil
   }
 
-  public var sync: SyncSummary {
+  public var sync: SyncSummary { Self.syncSummary(coordinator) }
+
+  static func syncSummary(_ coordinator: SyncCoordinator) -> SyncSummary {
     let devices = (coordinator.view?.devices ?? []).filter { !$0.isCurrent }.map { device in
       SyncDeviceRow(
         id: device.id, name: device.name, kind: Self.kind(device),
@@ -149,7 +153,8 @@ public final class LiveSettings: SettingsServices {
       devices: devices,
       passwordsLeftOnPhone: false,
       scheduled: coordinator.pagesToOpenLater,
-      openLater: coordinator.openLater
+      openLater: coordinator.openLater,
+      hasDeferredPairing: coordinator.hasDeferredPairing
     )
     summary.computersContinue = coordinator.view?.continues
     return summary
@@ -223,12 +228,12 @@ public final class LiveSettings: SettingsServices {
     let builtIn = bundledLists.map { id in
       FilterListRow(
         id: id, title: Self.title(forList: id), group: String(localized: "Built-in Lists"), isOn: selected.contains(id), isDefault: true,
-        rules: ruleCount(id) ?? 0)
+        rules: ruleCount(id) ?? 0, skipped: leftOutCount(id))
     }
     let custom = customLists.entries.map { entry in
       FilterListRow(
         id: entry.id, title: entry.title, group: String(localized: "Your Lists"), isOn: selected.contains(entry.id), isCustom: true,
-        rules: ruleCount(entry.id) ?? 0,
+        rules: ruleCount(entry.id) ?? 0, skipped: leftOutCount(entry.id),
         lastUpdated: customLists.updated[entry.id].map { $0.formatted(.relative(presentation: .named)) },
         source: entry.url.absoluteString,
         status: Self.status(of: entry.id, in: customLists))
@@ -277,6 +282,8 @@ public final class LiveSettings: SettingsServices {
     return ""
   }
 
+  public var myFiltersSkipped: Int { leftOutCount(LiveContentRuleSource.myFiltersId) }
+
   public var trustedHosts: [String] {
     access(keyPath: \.trustedHosts)
     return SettingsBridge.hosts(raw(.blockingExemptHosts))
@@ -311,12 +318,16 @@ public final class LiveSettings: SettingsServices {
   }
 
   public var engines: [SearchEngineRow] {
-    runtime.client?.omnibox.engines().map { SearchEngineRow(id: $0.id, name: $0.name) } ?? []
+    runtime.client?.omnibox.engines().map(Self.row) ?? []
   }
 
-  public var syncedEngine: String? {
-    _ = coordinator.view
-    return runtime.syncedEngineName
+  nonisolated static func row(_ engine: EngineInfo) -> SearchEngineRow {
+    SearchEngineRow(id: engine.id, name: engine.name, detail: engine.custom ? engine.host : nil)
+  }
+
+  public var currentEngineID: String {
+    _ = values[.searchEngine]
+    return runtime.client?.omnibox.currentEngine().id ?? "google"
   }
 
   public private(set) var appIcon = AppIcon(alternateName: UIApplication.shared.alternateIconName)

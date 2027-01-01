@@ -17,6 +17,7 @@ nonisolated public struct SyncPairing: Codable, Hashable, Sendable {
   public var chainSeen: Bool
   public var ghosts: [String]
   public var expoSeen: String?
+  var needsExpoCleanup: Bool?
 
   public init(
     deviceId: String, deviceName: String, folderBookmark: Data, folderName: String, folderIdentity: String, folderSubfolder: String? = nil,
@@ -42,20 +43,22 @@ nonisolated public struct SyncPairing: Codable, Hashable, Sendable {
 
   mutating func move(to place: SyncPlace) {
     folderIdentity = place.identity
-    folderSubfolder = nil
     switch place {
-    case .folder(let url, let bookmark):
+    case .folder(let url, let bookmark, let subfolder):
       folderBookmark = bookmark
-      folderName = url.lastPathComponent
+      folderSubfolder = subfolder
+      folderName = subfolder ?? url.lastPathComponent
       relayHost = nil
     case .relay(let host):
       folderBookmark = Data()
+      folderSubfolder = nil
       folderName = syncRelayName(address: host)
       relayHost = host
     }
   }
 
-  public static func identity(of folder: URL) -> String {
+  public static func identity(of scope: URL, subfolder: String? = nil) -> String {
+    let folder = subfolder.map { scope.appending(path: $0, directoryHint: .isDirectory) } ?? scope
     let digest = SHA256.hash(data: Data(folder.standardizedFileURL.path(percentEncoded: false).utf8))
     return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
   }

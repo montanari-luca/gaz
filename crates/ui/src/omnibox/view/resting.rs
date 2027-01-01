@@ -39,14 +39,10 @@ pub fn pane_bar(
     let rows = bar.rows.iter().enumerate().map(|(index, row)| {
         let over = hovered(row.key());
         let emit = c.emit.clone();
-        suggestion::row_slot(suggestion_row(
-            c,
-            index,
-            row,
-            Some(index) == bar.selected,
-            None,
-            true,
-        ))
+        suggestion::row_slot(
+            suggestion_row(c, index, row, Some(index) == bar.selected, None, true)
+                .into_any_element(),
+        )
         .id(("split-empty-item", index))
         .debug_selector(move || format!("split-empty-item-{index}"))
         .on_hover(move |inside, window, cx| {
@@ -112,7 +108,9 @@ pub(super) fn resting_rows(c: &Chrome) -> Option<AnyElement> {
             .px(px(LIST_X))
             .pb(px(list_below(Variant::Hero)))
             .children(rows.iter().enumerate().map(|(index, row)| {
-                suggestion::row_slot(suggestion_row(c, index, row, false, None, false))
+                suggestion::row_slot(
+                    suggestion_row(c, index, row, false, None, false).into_any_element(),
+                )
             }))
             .into_any_element()
     })

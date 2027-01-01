@@ -119,7 +119,7 @@ fn credential_manager_chunks_assemble_from_the_real_vault() {
 
 #[test]
 fn an_empty_vault_lists_nothing() {
-    match CredentialManager.list("Gaz Shell Migration Test That Does Not Exist/") {
+    match CredentialManager.list("Ardia Shell Migration Test That Does Not Exist/") {
         Ok(listed) => assert!(listed.is_empty()),
         Err(error) if error.raw_os_error() == Some(NO_LOGON_SESSION) => {
             eprintln!("Credential Manager has no logon session here: skipped")
@@ -399,7 +399,7 @@ fn a_profile_folder_moves_on_ntfs_while_its_siblings_stay() {
     let rnw = scratch.0.join("rnw");
     let layout = Layout::custom(rnw.to_str().unwrap(), &scratch.0.join("webui"), true);
     write(&layout.rnw_chromium.join("Default/History"), b"rnw");
-    write(&layout.rnw_chromium.join("Gaz p-a/History"), b"rnw a");
+    write(&layout.rnw_chromium.join("Ardia p-a/History"), b"rnw a");
     write(
         &scratch.0.join("webui/Chromium/Ardia default/History"),
         b"webui",
@@ -420,7 +420,7 @@ fn a_profile_folder_moves_on_ntfs_while_its_siblings_stay() {
     assert_eq!(kept.len(), 1);
     let kept = kept[0].as_ref().unwrap().path();
     assert_eq!(
-        fs::read(kept.join("Gaz default/Deep/Er/file")).unwrap(),
+        fs::read(kept.join("Ardia default/Deep/Er/file")).unwrap(),
         b"deep"
     );
     assert!(!scratch

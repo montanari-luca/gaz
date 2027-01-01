@@ -189,6 +189,6 @@ test("a clash in the app still stops the pull, with the website already left out
 
   const { status, said } = sync();
   assert.equal(status, 1, said);
-  assert.match(said, /git merge --abort:\ncrates\/ardia-ui\/src\/lib\.rs\n$/);
+  assert.match(said, /git merge --abort:\ncrates\/ui\/src\/lib\.rs\n$/);
   assert.ok(!gaz.has("apps/site/src/pages/index.astro"));
 });

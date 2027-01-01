@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { app, functionBody, production, read } from "../lib/gpui-source.mjs";
+import { app, functionBody, production, read } from "../../../scripts/lib/gpui-source.mjs";
 
 const host = `${app}/plugins/v3/host/browser.rs`;
 const env = `${app}/plugins/v3/env.rs`;

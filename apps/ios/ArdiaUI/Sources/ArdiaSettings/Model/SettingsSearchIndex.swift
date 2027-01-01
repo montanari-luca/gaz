@@ -7,7 +7,7 @@ public struct SettingsSearchIndex: SettingsSearching {
 
   public init(services: any SettingsServices, includeCustomLists: Bool = false) {
     let offers = services.offers
-    let engines = services.syncedEngine ?? services.engines.map(\.name).joined(separator: " ")
+    let engines = services.engines.map(\.name).joined(separator: " ")
     let notifications = services.notifications.kinds(offers).map(\.title).joined(separator: " ")
     var nested = [
       SettingsRootRow(page: .defaultBrowser),
@@ -19,7 +19,7 @@ public struct SettingsSearchIndex: SettingsSearching {
       SettingsRootRow(page: .theme, keywords: "edit colors brightness direction intensity pass-through blur noise texture effects"),
       SettingsRootRow(page: .newTabBackground, keywords: "wallpaper picture animated static moving start page aurora"),
       SettingsRootRow(page: .appIcon),
-      SettingsRootRow(page: .searchEngine, keywords: engines),
+      SettingsRootRow(page: .searchEngine, keywords: "add custom " + engines),
       SettingsRootRow(page: .siteSearches, keywords: "add custom shortcuts keywords"),
       SettingsRootRow(page: .filterLists, keywords: "content blockers update add restore defaults"),
       SettingsRootRow(page: .trustedSites, keywords: "exceptions allowlist"),

@@ -28,6 +28,7 @@ use crate::window::layout::Rect;
 
 mod actions;
 mod band;
+mod corner;
 mod edge_motion;
 mod incognito;
 mod little_extensions;
@@ -36,10 +37,12 @@ mod pane;
 mod pane_header;
 mod trailing;
 
+pub(crate) use actions::page_action_button;
 use actions::toolbar_popover_button;
 pub use actions::{PageAction, page_action, send_all, translate_tooltip};
 
 use crate::chrome_slots::{self, SlotId};
+pub(crate) use corner::plan_clear_of_resize_corner;
 use trailing::{leading_width, slot_needed, trailing, trailing_row};
 
 pub use band::band_corners;
@@ -449,15 +452,12 @@ fn page_button(bar: &Bar, tab: &Tab) -> AnyElement {
             tab: tab.id.clone(),
         })
     });
-    bar.field(
-        action.toolbar_id,
-        action.glyph,
-        action.tip,
-        false,
-        activate
-            .into_iter()
-            .chain([Msg::command(action.command)])
-            .collect(),
+    page_action_button(
+        c,
+        &tab.id,
+        bar.field_button(action.toolbar_id, action.glyph, action.tip, false),
+        action.command,
+        activate,
     )
 }
 
@@ -1477,7 +1477,9 @@ fn pane_bar(c: &Chrome, pane: PaneBar, feed: &ToolbarFeed) -> AnyElement {
         .left(px(left))
         .top_0()
         .w(px(pane.width))
-        .h(px(toolbar::row(c.state.settings.compact_toolbar).height))
+        .h(px(
+            toolbar::row(c.state.settings.compact_toolbar).height + c.layout.caption_row
+        ))
         .child(chrome_slots::compose(
             SlotId::ToolbarRoot,
             window,
@@ -1549,24 +1551,32 @@ fn stock_pane_bar(
         upper,
         pane.in_split.then_some(badges),
     );
-    let mut plan = trail.fitted(update_room(c, leading), |trail| {
-        let mut plan = plan(
-            row,
-            width,
-            corners.top_right,
-            sidebar_toggle,
-            casting,
-            shown_actions,
-            trail,
-        );
-        if sidebar_toggle {
-            plan.slide_toggle(row, drift);
-        }
-        if !pane.in_split {
-            plan.reserve_plugins(c, tab);
-        }
-        plan
-    });
+    let pane_right = c.layout.card.x + pane.left + inset + width;
+    let planned = |room: f32| {
+        trail.fitted(update_room(c, leading), |trail| {
+            let mut plan = plan(
+                row,
+                width - room,
+                corners.top_right,
+                sidebar_toggle,
+                casting,
+                shown_actions,
+                trail,
+            );
+            if sidebar_toggle {
+                plan.slide_toggle(row, drift);
+            }
+            if !pane.in_split {
+                plan.reserve_plugins(c, tab);
+            }
+            plan
+        })
+    };
+    let mut plan = if upper && !pane.in_split {
+        plan_clear_of_resize_corner(c.layout, row, pane_right, corners.top_right, planned)
+    } else {
+        planned(0.0)
+    };
     let window_id = c.window.id.as_str();
     let page_header = tab
         .filter(|_| pane.in_split)
@@ -1593,6 +1603,11 @@ fn stock_pane_bar(
                 leading,
                 minimum,
                 badges: badges.width(),
+                corner: if upper {
+                    corner::split_corner_room(c.layout, row, pane_right)
+                } else {
+                    0.0
+                },
             },
         );
         folded = split.folded;
@@ -1861,6 +1876,7 @@ fn stock_pane_bar(
                 .child(button),
         );
     }
+    let height = row.height + c.layout.caption_row;
     let lights_end = c.layout.card.x + pane.left + inset;
     let surface = match tab.filter(|_| pane.in_split) {
         Some(shown) => pane_header::drags_pane(div(), c, shown, bar.ink, lights_end),
@@ -1878,12 +1894,12 @@ fn stock_pane_bar(
         .left(px(offset))
         .top_0()
         .w(px(pane.width))
-        .h(px(row.height))
+        .h(px(height))
         .child(Band {
             key: SharedString::from(format!("toolbar-band:{key}")),
             color: bar.ink.fill,
             corners,
-            height: row.height,
+            height,
         })
         .child(Dimmed {
             key: SharedString::from(format!("toolbar-dim:{key}")),
@@ -1983,7 +1999,7 @@ pub fn toolbar(c: &Chrome, card: Rect, collapsed_height: Option<f32>) -> AnyElem
             active,
             card,
             height,
-            row.height,
+            row.height + c.layout.caption_row,
             || {
                 let bar = pane_bar(
                     c,

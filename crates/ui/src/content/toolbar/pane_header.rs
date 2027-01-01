@@ -32,6 +32,7 @@ pub(super) struct SplitRoom {
     pub leading: f32,
     pub minimum: f32,
     pub badges: f32,
+    pub corner: f32,
 }
 
 pub(super) fn split_row(row: &toolbar::ToolbarRow, room: SplitRoom) -> SplitRow {
@@ -55,7 +56,7 @@ pub(super) fn split_row(row: &toolbar::ToolbarRow, room: SplitRoom) -> SplitRow 
     } else {
         0.0
     };
-    let (close, add, field_right) = ends(true, edge);
+    let (close, add, field_right) = ends(true, edge + room.corner);
     let grip = edge + if room.toggle { pitch - slide } else { 0.0 };
     let field_left = grip + if room.navigates { 4.0 * pitch } else { pitch };
     if room.width >= field_left + least + row.field_button + field_right {
@@ -70,21 +71,23 @@ pub(super) fn split_row(row: &toolbar::ToolbarRow, room: SplitRoom) -> SplitRow 
         };
     }
     let toggle_end = (toolbar::ICON_CENTERS[0] + row.button / 2.0 - room.drift).max(0.0);
-    let tight = edge.min((room.width - row.button).max(0.0) / 2.0);
-    let (close, add, field_right) = ends(true, edge);
+    let middle = (room.width - row.button).max(0.0) / 2.0;
+    let tight = edge.min(middle);
+    let tight_end = (edge + room.corner).min(middle);
+    let (close, add, field_right) = ends(true, edge + room.corner);
     let holds = |left: f32, right: f32, least: f32| room.width >= left + least + right;
     let toggle = room.toggle && holds(toggle_end + pitch, field_right, least);
     let grip = if toggle { toggle_end } else { tight };
     let field_left = grip + pitch;
-    let (_, _, without_close) = ends(false, tight);
+    let (_, _, without_close) = ends(false, tight_end);
     let (close, add, field_right) = if holds(field_left, field_right, least) {
         (close, add, field_right)
     } else if holds(field_left, without_close, least) {
-        ends(false, tight)
+        ends(false, tight_end)
     } else if holds(field_left + room.badges, field_right, 0.0) {
         (close, add, field_right)
     } else {
-        let mut plain = ends(false, tight);
+        let mut plain = ends(false, tight_end);
         plain.1 = plain
             .1
             .filter(|_| holds(field_left + room.badges, plain.2, 0.0));

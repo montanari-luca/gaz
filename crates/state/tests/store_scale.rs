@@ -2,7 +2,7 @@ mod common;
 
 use common::{World, data_dir_with};
 use parking_lot::Mutex;
-use state::actions::{Action, NewTab, Outcome, PageUpdate, Topics};
+use state::actions::{Action, NewProfile, NewTab, Outcome, PageUpdate, Topics};
 use state::ids::{ProfileId, TabId, WindowId};
 use state::model::TabPin;
 use state::persistence::session::{LoadOptions, SESSION};
@@ -361,12 +361,11 @@ impl Bench {
         let mut profiles = vec![world.default_profile()];
         for index in 1..scale.profiles {
             let id = ProfileId::new(format!("p{index}"));
-            world.act(Action::CreateProfileAs {
-                id: id.clone(),
-                name: format!("Profile {index}"),
-                color: None,
-                icon: None,
-            });
+            world.act(Action::CreateProfileWith(Box::new(NewProfile {
+                id: Some(id.clone()),
+                share_top_apps: false,
+                ..NewProfile::named(format!("Profile {index}"))
+            })));
             profiles.push(id);
         }
         let windows: Vec<WindowId> = (0..scale.windows)
@@ -700,6 +699,15 @@ fn every_store_scale_phase_runs_on_the_store_and_owned_paths() {
             for samples in bench.run(phase, scale.iters) {
                 if phase == "title" {
                     assert!(samples.allocations > 0 && samples.bytes > 0);
+                }
+                if phase == "switch-profile" && scale.windows == 1 && scale.path() == "store" {
+                    let limit = 60 * scale.iters as u64;
+                    assert!(
+                        samples.allocations <= limit,
+                        "{} allocations for {} profile switches with one window, expected at most {limit}",
+                        samples.allocations,
+                        scale.iters
+                    );
                 }
                 if phase == "progress-tick" && scale.windows == 1 && scale.profiles == 2 {
                     progress_bytes.push((scale.path(), samples.bytes / scale.iters as u64));

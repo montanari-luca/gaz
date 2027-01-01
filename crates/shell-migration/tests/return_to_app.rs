@@ -77,7 +77,7 @@ fn case(name: &str, older: Older) -> Case {
     let sealer = FakeDpapi::new();
     let local = scratch.0.join("Local");
     let (source, target) = (
-        local.join("Gaz WebUI/Chromium"),
+        local.join("Ardia WebUI/Chromium"),
         local.join("Ardia/User Data"),
     );
     let key = sealed_key(&sealer, 9);
@@ -85,8 +85,8 @@ fn case(name: &str, older: Older) -> Case {
         &source,
         &key,
         &[
-            ("Gaz default", "web default"),
-            ("Gaz p-work", "web work"),
+            ("Ardia default", "web default"),
+            ("Ardia p-work", "web work"),
             ("Default", "never used"),
         ],
     );
@@ -95,7 +95,7 @@ fn case(name: &str, older: Older) -> Case {
         seed(
             &target,
             if older == Older::SameKey { &key } else { &own },
-            &[("Default", "older default"), ("Gaz p-old", "older only")],
+            &[("Default", "older default"), ("Ardia p-old", "older only")],
         );
     }
     let layout = Layout::back_to_app(&local, false);
@@ -134,10 +134,10 @@ fn a_new_app_folder_gets_every_web_profile_with_its_key_and_the_default_under_th
         Some("web default")
     );
     assert_eq!(
-        says(&case.target, "Gaz p-work").as_deref(),
+        says(&case.target, "Ardia p-work").as_deref(),
         Some("web work")
     );
-    assert!(!case.target.join("Gaz default").exists());
+    assert!(!case.target.join("Ardia default").exists());
     assert!(!case.target.join("Default/Cache").exists());
     assert_eq!(key_of(&case.target), json!(case.key));
     assert_eq!(
@@ -164,7 +164,7 @@ fn older_data_in_the_apps_folder_is_kept_aside_with_its_own_key() {
     assert_eq!(key_of(&case.target), json!(case.key));
     let [aside] = kept(&case).try_into().expect("one folder of older data");
     assert_eq!(says(&aside, "Default").as_deref(), Some("older default"));
-    assert_eq!(says(&aside, "Gaz p-old").as_deref(), Some("older only"));
+    assert_eq!(says(&aside, "Ardia p-old").as_deref(), Some("older only"));
     assert_eq!(key_of(&aside), older);
 }
 
@@ -175,7 +175,7 @@ fn profiles_the_web_version_got_from_the_app_come_back_as_the_web_version_left_t
     let local = scratch.0.join("Local");
     let (app, web) = (
         local.join("Ardia/User Data"),
-        local.join("Gaz WebUI/Chromium"),
+        local.join("Ardia WebUI/Chromium"),
     );
     let key = sealed_key(&sealer, 7);
     seed(
@@ -183,7 +183,7 @@ fn profiles_the_web_version_got_from_the_app_come_back_as_the_web_version_left_t
         &key,
         &[
             ("Default", "before the web version"),
-            ("Gaz p-work", "work before"),
+            ("Ardia p-work", "work before"),
         ],
     );
     let there = Layout::standard(&local, &scratch.0.join("Roaming"), false);
@@ -191,8 +191,8 @@ fn profiles_the_web_version_got_from_the_app_come_back_as_the_web_version_left_t
     assert_eq!(moved.outcome, Outcome::Migrated, "{}", moved.to_json());
     assert_eq!(key_of(&web), json!(key), "both folders have one key");
     for (folder, now) in [
-        ("Gaz default", "since the web version"),
-        ("Gaz p-work", "work since"),
+        ("Ardia default", "since the web version"),
+        ("Ardia p-work", "work since"),
     ] {
         write(&web.join(folder).join("Network/Cookies"), now.as_bytes());
     }
@@ -203,7 +203,7 @@ fn profiles_the_web_version_got_from_the_app_come_back_as_the_web_version_left_t
         says(&app, "Default").as_deref(),
         Some("since the web version")
     );
-    assert_eq!(says(&app, "Gaz p-work").as_deref(), Some("work since"));
+    assert_eq!(says(&app, "Ardia p-work").as_deref(), Some("work since"));
 }
 
 #[test]
@@ -276,8 +276,8 @@ fn a_stop_at_any_step_loses_nothing_and_the_next_start_finishes() {
                         .iter()
                         .any(|aside| says(aside, folder).as_deref() == Some(text))
                 };
-                let only = has("Gaz p-old", "older only")
-                    || says(&case.target, "Gaz p-old").as_deref() == Some("older only");
+                let only = has("Ardia p-old", "older only")
+                    || says(&case.target, "Ardia p-old").as_deref() == Some("older only");
                 assert!(
                     has("Default", "older default") && only,
                     "{older:?} stop {at}"
@@ -290,7 +290,10 @@ fn a_stop_at_any_step_loses_nothing_and_the_next_start_finishes() {
 
 #[test]
 fn both_directions_name_profiles_the_other_way_round() {
-    for (app, web) in [("Default", "Gaz default"), ("Gaz p-1a2b", "Gaz p-1a2b")] {
+    for (app, web) in [
+        ("Default", "Ardia default"),
+        ("Ardia p-1a2b", "Ardia p-1a2b"),
+    ] {
         assert_eq!(Direction::ToWebui.profile_folder(app).as_deref(), Some(web));
         assert_eq!(
             Direction::BackToApp.profile_folder(web).as_deref(),
@@ -301,7 +304,7 @@ fn both_directions_name_profiles_the_other_way_round() {
         "Default",
         "System Profile",
         "Guest Profile",
-        "Gaz ",
+        "Ardia ",
         "Profile 1",
     ] {
         assert_eq!(Direction::BackToApp.profile_folder(never), None, "{never}");
@@ -321,7 +324,7 @@ fn opened(case: &Case) -> Opened {
     let has_web_key = state
         .exists()
         .then(|| key_of(&case.target) == json!(case.key));
-    let folders = ["Default", "Gaz p-work", "Gaz p-old"];
+    let folders = ["Default", "Ardia p-work", "Ardia p-old"];
     (
         folders.map(|folder| says(&case.target, folder)).to_vec(),
         has_web_key,
@@ -332,7 +335,7 @@ fn opened(case: &Case) -> Opened {
 fn a_stopped_copy_is_finished_without_reading_the_web_versions_folder_again() {
     let everything = [Older::Nothing, Older::OwnKey, Older::SameKey];
     for (older, gone) in everything.into_iter().flat_map(|older| {
-        ["Gaz WebUI/Chromium/Ardia p-work", "Gaz WebUI"].map(|gone| (older, gone))
+        ["Ardia WebUI/Chromium/Ardia p-work", "Ardia WebUI"].map(|gone| (older, gone))
     }) {
         let mut resumed = 0;
         for at in 1.. {
@@ -360,7 +363,7 @@ fn a_stopped_copy_is_finished_without_reading_the_web_versions_folder_again() {
                 "{older:?} without {gone}, stop {at}: {}",
                 finished.to_json()
             );
-            for (folder, text) in [("Default", "web default"), ("Gaz p-work", "web work")] {
+            for (folder, text) in [("Default", "web default"), ("Ardia p-work", "web work")] {
                 assert_eq!(
                     says(&case.target, folder).as_deref(),
                     Some(text),

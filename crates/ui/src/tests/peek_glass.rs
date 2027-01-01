@@ -59,7 +59,7 @@ fn inside(scaled: Bounds<ScaledPixels>, scale: f32, area: Bounds<Pixels>) -> boo
 fn glass_in(browser: &Browser, cx: &mut TestAppContext, area: Bounds<Pixels>) -> Glass {
     cx.in_window(browser.handle.into(), |_, window, cx| {
         window.refresh();
-        window.draw(cx).clear(cx);
+        window.draw(cx);
         let scale = window.scale_factor();
         let scene = window.rendered_scene();
         Glass {
@@ -133,7 +133,7 @@ fn chips_rest_on_the_card(
     let chip = browser.drawn(cx, "command-add");
     cx.in_window(browser.handle.into(), |_, window, cx| {
         window.refresh();
-        window.draw(cx).clear(cx);
+        window.draw(cx);
         let scale = window.scale_factor();
         let scene = window.rendered_scene();
         let spans_the_card = |bounds: Bounds<ScaledPixels>| {
@@ -289,7 +289,7 @@ fn drawn_frame(browser: &Browser, cx: &mut TestAppContext, draw: bool) -> (f32, 
     cx.in_window(browser.handle.into(), |_, window, cx| {
         if draw {
             window.refresh();
-            window.draw(cx).clear(cx);
+            window.draw(cx);
         }
         let scene = window.rendered_scene();
         let knockouts = scene

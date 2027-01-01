@@ -1,5 +1,12 @@
 pub fn os_version() -> Option<String> {
-    let name = c"kern.osproductversion";
+    sysctl_text(c"kern.osproductversion")
+}
+
+pub fn model() -> Option<String> {
+    sysctl_text(c"hw.model")
+}
+
+fn sysctl_text(name: &std::ffi::CStr) -> Option<String> {
     let mut buffer = [0u8; 64];
     let mut size = buffer.len();
     let ok = unsafe {

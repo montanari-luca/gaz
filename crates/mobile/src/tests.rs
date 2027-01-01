@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use mobile_store::history::{Transition, VisitInput};
@@ -487,13 +488,14 @@ pub(crate) fn leave_log(
     dir: &Path,
     entropy: &[u8],
     device: &str,
-    (scope, id, ops): (&str, &str, String),
+    seq: u32,
+    (scope, id, ops): (&str, &str, &str),
 ) {
     use mobile_sync::SyncFolder as _;
     let keys = mobile_sync::SyncKeys::from_entropy(entropy).unwrap();
     let folder = mobile_sync::FsFolder::new(dir);
     let payload = format!(
-        r#"{{"v":1,"kind":"log","device":"{device}","seq":1,"at":1790812800000,"ops":{ops}}}"#
+        r#"{{"v":1,"kind":"log","device":"{device}","seq":{seq},"at":1790812800000,"ops":{ops}}}"#
     );
     let scope_dir = format!("{}/{}", keys.chain_tag(), keys.scope_tag(scope));
     folder.create_directory(keys.chain_tag()).ok();
@@ -504,6 +506,10 @@ pub(crate) fn leave_log(
     folder
         .write(&format!("{scope_dir}/{id}.nns"), &sealed)
         .unwrap();
+}
+
+pub(crate) fn mac_log(dir: &Path, entropy: &[u8], scope: &str, seq: u32, id: &str, ops: &str) {
+    leave_log(dir, entropy, MAC, seq, (scope, id, ops));
 }
 
 pub(crate) fn mac_folder(dir: &Path, entropy: &[u8]) {
@@ -523,8 +529,8 @@ pub(crate) fn mac_folder(dir: &Path, entropy: &[u8]) {
             ),
         ),
     ];
-    for log in logs {
-        leave_log(dir, entropy, MAC, log);
+    for (scope, id, ops) in logs {
+        mac_log(dir, entropy, scope, 1, id, &ops);
     }
 }
 
@@ -590,6 +596,7 @@ async fn a_phone_session_joins_the_mac_folder_and_announces_the_view() {
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
         parcels: None,
+        takes_mac_engine: false,
     };
     let started = core
         .start_sync(start.clone(), Arc::clone(&folder), Arc::clone(&store))
@@ -825,6 +832,8 @@ async fn content_rules_come_back_as_named_versioned_chunks() {
                     source: FilterListSource::Bundled,
                 },
             ],
+            Vec::new(),
+            HashMap::new(),
         )
         .await
         .unwrap();
@@ -841,10 +850,51 @@ async fn content_rules_come_back_as_named_versioned_chunks() {
         }]
     );
     assert!(
-        core.content_rules(Some("relative/dir".to_owned()), Vec::new())
-            .await
-            .is_err()
+        core.content_rules(
+            Some("relative/dir".to_owned()),
+            Vec::new(),
+            Vec::new(),
+            HashMap::new()
+        )
+        .await
+        .is_err()
     );
+    core.close().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_content_rule_is_found_and_left_out_of_the_next_build() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::open(config(dir.path(), None)).await.unwrap();
+    let lists = vec![FilterListInput {
+        id: "custom".to_owned(),
+        source: FilterListSource::Filters {
+            text: "||ads.example^\n||bad.example^\n||tracker.example^\n@@||ok.example^\n"
+                .to_owned(),
+        },
+    }];
+    let rules = core
+        .content_rules(None, lists.clone(), Vec::new(), HashMap::new())
+        .await
+        .unwrap();
+    assert!(rules.left_out().is_empty());
+    assert!(rules.search("ardia-phone-other-0of1".to_owned()).is_none());
+    let search = rules.search(rules.chunks()[0].identifier.clone()).unwrap();
+    let mut waiting = search.step(None);
+    while let Some(json) = waiting {
+        waiting = search.step(Some(!json.contains("bad")));
+    }
+    assert_eq!(search.refused().len(), 1);
+    assert_eq!(search.untested(), Vec::<String>::new());
+    let clean = core
+        .content_rules(None, lists, search.refused(), HashMap::new())
+        .await
+        .unwrap();
+    let json = clean.json(clean.chunks()[0].identifier.clone()).unwrap();
+    assert!(json.contains("ads") && json.contains("tracker") && !json.contains("bad"));
+    assert_eq!(clean.left_out().get("custom"), Some(&1));
+    assert_eq!(clean.chunks()[0].own_rule_count, 2);
+    assert_eq!(clean.exceptions().get("custom"), Some(&1));
     core.close().await.unwrap();
 }
 
@@ -947,6 +997,7 @@ async fn a_cancel_that_lands_while_a_cycle_waits_its_turn_stops_that_cycle() {
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
         parcels: None,
+        takes_mac_engine: false,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -1004,6 +1055,7 @@ async fn sync_calls_waiting_on_a_long_cycle_never_starve_the_rest_of_the_core() 
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: false,
         parcels: None,
+        takes_mac_engine: false,
     };
     let session = core.start_sync(start, folder, store).await.unwrap().session;
     let running = {
@@ -1044,6 +1096,7 @@ fn a_sync_start_never_prints_its_key() {
         folder_identity: "file:///shared/".to_owned(),
         chain_seen: true,
         parcels: None,
+        takes_mac_engine: false,
     };
     let printed = format!("{start:?}");
     assert!(!printed.contains("171"), "{printed}");

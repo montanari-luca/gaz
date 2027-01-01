@@ -16,8 +16,8 @@ pub const CHROMIUM_STAGING_FOLDER: &str = "rnw-chromium-staging";
 pub const LOCAL_STATE: &str = "Local State";
 pub const CHROMIUM_LOCK_FILE: &str = "lockfile";
 pub const RNW_DEFAULT_PROFILE: &str = "Default";
-pub const WEBUI_DEFAULT_PROFILE: &str = "Gaz default";
-pub const PROFILE_PREFIX: &str = "Gaz ";
+pub const WEBUI_DEFAULT_PROFILE: &str = "Ardia default";
+pub const PROFILE_PREFIX: &str = "Ardia ";
 const PROFILE_FOLDER_LIMIT: usize = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -296,7 +296,7 @@ pub fn secret_purpose(account: &str, test_instance: bool) -> String {
     )
 }
 
-pub const STANDARD_CREDENTIAL_SERVICE: &str = "Gaz Connected Accounts";
+pub const STANDARD_CREDENTIAL_SERVICE: &str = "Ardia Connected Accounts";
 
 pub fn credential_prefix(custom_data_directory: Option<&str>) -> String {
     let Some(directory) = custom_data_directory.filter(|d| !d.is_empty()) else {

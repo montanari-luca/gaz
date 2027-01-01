@@ -319,17 +319,20 @@ fn cases() -> Vec<Case> {
         ),
         case(
             "a package named for another version",
-            base.replace("Gaz-0.2.48-linux-x64.deb", "Gaz-0.2.47-linux-x64.deb"),
+            base.replace("Ardia-0.2.48-linux-x64.deb", "Ardia-0.2.47-linux-x64.deb"),
             Err(E::Manifest),
         ),
         case(
             "an arm64 package name",
-            base.replace("Gaz-0.2.48-linux-x64.deb", "Gaz-0.2.48-linux-arm64.deb"),
+            base.replace("Ardia-0.2.48-linux-x64.deb", "Ardia-0.2.48-linux-arm64.deb"),
             Err(E::Manifest),
         ),
         case(
             "a path in the package name",
-            base.replace("Gaz-0.2.48-linux-x64.deb", "../Ardia-0.2.48-linux-x64.deb"),
+            base.replace(
+                "Ardia-0.2.48-linux-x64.deb",
+                "../Ardia-0.2.48-linux-x64.deb",
+            ),
             Err(E::Manifest),
         ),
         case(
@@ -382,12 +385,12 @@ fn cases() -> Vec<Case> {
         .differs("linuxPolicy", error("tooLarge")),
         case(
             "two spaces between fields",
-            base.replacen(" Gaz-", "  Gaz-", 1),
+            base.replacen(" Ardia-", "  Ardia-", 1),
             Err(E::Manifest),
         ),
         case(
             "a tab between fields",
-            base.replacen(" Gaz-", "\tGaz-", 1),
+            base.replacen(" Ardia-", "\tArdia-", 1),
             Err(E::Manifest),
         ),
         case(
@@ -420,7 +423,7 @@ fn cases() -> Vec<Case> {
         ),
         case(
             "non-ASCII in a name",
-            base.replace("Gaz-0.2.48-linux-x64.deb", "Ardía-0.2.48-linux-x64.deb"),
+            base.replace("Ardia-0.2.48-linux-x64.deb", "Ardía-0.2.48-linux-x64.deb"),
             Err(E::Manifest),
         ),
         case(

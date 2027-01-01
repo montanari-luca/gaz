@@ -3,7 +3,6 @@ use std::sync::Arc;
 use gpui::{AnyElement, Image, ParentElement, SharedString, Styled, div, prelude::*};
 
 use super::{RecoveryFeedback, button, cmd, command, join, numbered, sheet_title};
-use crate::platform::PlatformProfile;
 use crate::platform_copy;
 use crate::primitives::controls::{ButtonKind, Notice, NoticeTone};
 use crate::primitives::sheets::{Dialog, dialog_actions};
@@ -65,6 +64,7 @@ pub(super) fn connect_sheet(
                 "The words weren’t shown. Check that device authentication is available, then try Show Words again.",
                 &p,
             ),
+            RecoveryFeedback::WordsNotCopied => super::copy_words::not_copied(&p),
             RecoveryFeedback::Failed => Notice::new(
                 "sync-connect-failed",
                 NoticeTone::Error,
@@ -169,9 +169,7 @@ pub(super) fn connect_sheet(
                         "sync-copy-words",
                         "Copy Words",
                         ButtonKind::Plain,
-                        !PlatformProfile::current()
-                            .capabilities
-                            .copies_recovery_words(),
+                        false,
                         cmd("copyWords"),
                     ))
                     .into_any_element(),

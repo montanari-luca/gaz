@@ -582,13 +582,12 @@ impl BrowserWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.host.native_menus() {
-            let entries = crate::omnibox::view::add_menu_entries(&self.state, &self.window_id);
-            let emit = to_pane(&self.emit, tab);
-            crate::popovers::context_menu::show_native(
-                &self.host, &emit, None, &entries, window, cx,
-            );
-        } else if let Some(pane) = self.split_empty.panes.get_mut(tab) {
+        let entries = crate::omnibox::view::add_menu_entries(&self.state, &self.window_id);
+        let emit = to_pane(&self.emit, tab);
+        let shown = crate::popovers::context_menu::show_native(
+            &self.host, &emit, None, &entries, window, cx,
+        );
+        if !shown && let Some(pane) = self.split_empty.panes.get_mut(tab) {
             pane.menu = Some(at);
         }
     }

@@ -55,7 +55,7 @@ seal() {
     "$@" "$code" 2> "$work/codesign.log" || die "couldn't sign $code: $(cat "$work/codesign.log")"
 }
 
-helpers="$root/packages/ardiacore/scripts/signing"
+helpers="$root/engine/scripts/signing"
 framework="$app/Contents/Frameworks/Chromium Framework.framework"
 inside="$framework/Versions/Current"
 sealed="restrict,library,kill,runtime"

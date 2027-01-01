@@ -95,7 +95,7 @@ put_file() {
 }
 
 windows_runs() {
-  gh run list -R "$source_repo" -w windows.yml -b main -c "$commit" -e workflow_dispatch -L 20 --json databaseId,conclusion --jq "$1"
+  gh run list -R "$source_repo" -w gaz-windows.yml -b main -c "$commit" -e workflow_dispatch -L 20 --json databaseId,conclusion --jq "$1"
 }
 
 take_windows() {
@@ -116,7 +116,7 @@ start_windows() {
     die "GitHub Actions is off in $source_repo, so nothing can build Gaz for Windows. Turn it on in the repo's Settings > Actions"
   [[ "$(git -C "$root" rev-parse origin/main)" == "$commit" ]] || die "GitHub builds the newest main, and this commit isn't it"
   known=" $(windows_runs '.[].databaseId' | tr '\n' ' ')"
-  gh workflow run windows.yml -R "$source_repo" --ref main -f "version=$version" -f build=x64-app -f installer=true >/dev/null ||
+  gh workflow run gaz-windows.yml -R "$source_repo" --ref main -f "version=$version" >/dev/null ||
     die "couldn't start the Windows build"
   for _ in {1..12}; do
     sleep 5
@@ -150,7 +150,7 @@ if [[ "$step" == prepare ]]; then
   build="$(git -C "$root" rev-list --count HEAD)"
   previous=""
   if [[ -f "$work/live.xml" ]]; then
-    newest="$(python3 -I "$root/.agents/skills/release/scripts/appcast.py" newest-build "$work/live.xml")"
+    newest="$(python3 -I "$root/scripts/release/appcast.py" newest-build "$work/live.xml")"
     [[ -z "$newest" ]] || ((build > newest)) || die "build $build isn't newer than the published build $newest"
     previous="$(python3 -I "$here/feed.py" newest-version "$work/live.xml")"
     [[ -z "$previous" ]] || [[ "$previous" != "$version" && "$(printf '%s\n%s\n' "$previous" "$version" | sort -V | tail -n 1)" == "$version" ]] ||
@@ -159,13 +159,13 @@ if [[ "$step" == prepare ]]; then
   engine_key="$("$root/engine/engine-key.sh" --platform macos)"
   engine="$(awk -F '\t' -v key="$engine_key" '$1 == key { print $2; exit }' "$root/engine/prebuilt/macos-arm64.tsv")"
   [[ -n "$engine" ]] || die "no published engine for ${engine_key:0:12}"
-  windows_engine="$(plutil -extract source raw "$root/scripts/windows/engine/prebuilt.json")"
+  windows_engine="$(plutil -extract source raw "$root/engine/windows/prebuilt.json")"
 
   start_windows
   rm -rf "${out:?}"
   mkdir -p "$feed"
   app="$out/app/Gaz.app"
-  bash "$root/scripts/build-gpui-macos.sh" --release --brand release --out "$out/app"
+  bash "$root/scripts/build/macos.sh" --release --brand release --out "$out/app"
   [[ "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" == "$build" ]] || die "the build number isn't $build"
   "$here/add-updater" "$app" "$version"
   GAZ_SIGN_IDENTITY="Developer ID Application" "$here/sign-app" "$app"
@@ -223,7 +223,7 @@ python3 -I "$here/feed.py" check "$feed/gaz-appcast.xml" "$version" "$build" "$d
 node "$here/windows-feed.mjs" check "$windows_feed" "$key" "$version" "$build" "$downloads" "$out/$windows_name"
 live_feed "$work/live.xml"
 if [[ -f "$work/live.xml" ]]; then
-  newest="$(python3 -I "$root/.agents/skills/release/scripts/appcast.py" newest-build "$work/live.xml")"
+  newest="$(python3 -I "$root/scripts/release/appcast.py" newest-build "$work/live.xml")"
   [[ -z "$newest" ]] || ((build >= newest)) || die "build $newest was published since; prepare $version again"
 fi
 

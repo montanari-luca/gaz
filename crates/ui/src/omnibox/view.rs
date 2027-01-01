@@ -8,6 +8,7 @@ use crate::chrome_slots;
 use suggestions::suggestion_list;
 
 use frosted::{frosted, over_background};
+pub use layout::FIELD_ANCHOR;
 use layout::{Footer, fit_toolbar, snap};
 pub use layout::{field_height, list_room};
 use resting::resting_rows;
@@ -16,8 +17,8 @@ use std::time::Duration;
 
 use crate::scale::px;
 use gpui::{
-    Animation, AnimationExt, AnyElement, FontWeight, Hsla, IntoElement, KeyDownEvent, MouseButton,
-    ParentElement, SharedString, Styled, div, prelude::*,
+    Animation, AnimationExt, AnyElement, Div, FontWeight, Hsla, IntoElement, KeyDownEvent,
+    MouseButton, ParentElement, SharedString, Stateful, Styled, div, prelude::*,
 };
 use state::model::EffectiveLayout;
 use state::omnibox::site_search::SearchScope;
@@ -45,12 +46,12 @@ use crate::primitives::controls::{IconButton, PillButton, command_bar_shell, lev
 use crate::primitives::favicon::{favicon_of, render_favicon};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::text_input::{
-    AcceptCompletion, Backspace, Copy, InputStyle, NextLine, PreviousLine,
+    AcceptCompletion, Backspace, InputStyle, NextLine, PreviousLine,
 };
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::ease;
 use crate::window::chrome::Chrome;
-use crate::window::layout::{ARC_FIELD_GAP, ARC_FIELD_ROW, Rect};
+use crate::window::layout::{Rect, SIDEBAR_FIELD_GAP, SIDEBAR_FIELD_ROW};
 
 pub const LEADING_ICON: f32 = 18.0;
 pub const PANEL_ROW: f32 = 55.0;
@@ -156,23 +157,36 @@ pub fn url_anchor(c: &Chrome) -> UrlAnchor {
     let feed =
         crate::content::toolbar_extensions::feed_from_host(c.host.as_ref(), &c.window.id, active);
     let casting = active.is_some_and(|tab| feed.casting.contains(tab));
-    let corner_room = crate::window::caption_buttons::toolbar_corner_room(
+    let corner_room = crate::window::caption_buttons::panel_corner_room(
         c.layout,
         crate::window::caption_buttons::platform(),
-        card.w,
     );
-    let mut plan = crate::content::toolbar::plan(
+    let add_room = crate::popovers::add_pane::toolbar_room(c, card.w);
+    let width = (card.w - corner_room - add_room).max(0.0);
+    let card_radius = c.layout.card_corners().top_right;
+    let plan = crate::content::toolbar::plan_clear_of_resize_corner(
+        c.layout,
         row,
-        (card.w - corner_room - crate::popovers::add_pane::toolbar_room(c, card.w)).max(0.0),
-        c.layout.card_corners().top_right,
-        sidebar_toggle,
-        casting,
-        feed.actions_of(&c.window.profile_id).len(),
-        crate::content::toolbar::NewTabTrail::default(),
+        card.x + width,
+        card_radius,
+        |room| {
+            let mut plan = crate::content::toolbar::plan(
+                row,
+                width - room,
+                card_radius,
+                sidebar_toggle,
+                casting,
+                feed.actions_of(&c.window.profile_id).len(),
+                crate::content::toolbar::NewTabTrail::default(),
+            );
+            if chrome_slots::any()
+                && active.is_none_or(|id| c.state.split_of(id.as_str()).is_none())
+            {
+                plan.reserve_plugins(c, c.active.map(|tab| tab.as_ref()));
+            }
+            plan
+        },
     );
-    if chrome_slots::any() && active.is_none_or(|id| c.state.split_of(id.as_str()).is_none()) {
-        plan.reserve_plugins(c, c.active.map(|tab| tab.as_ref()));
-    }
     UrlAnchor {
         left: card.x + plan.field_left,
         top: card.y,
@@ -211,7 +225,7 @@ pub fn sidebar_field_anchor(c: &Chrome) -> Option<UrlAnchor> {
     let shown = c.layout.shown_sidebar()?;
     Some(UrlAnchor {
         left: shown.x + sidebar::INSET,
-        top: shown.y + c.layout.first_row_top - ARC_FIELD_GAP - ARC_FIELD_ROW,
+        top: shown.y + c.layout.first_row_top - SIDEBAR_FIELD_GAP - SIDEBAR_FIELD_ROW,
         width: (shown.w - 2.0 * sidebar::INSET).max(0.0),
     })
 }
@@ -227,7 +241,7 @@ pub fn dropdown_field_row(c: &Chrome) -> f32 {
     if c.window.kind == WindowKind::LittleArdia {
         crate::little_ardia::small_chrome::SMALL_FIELD_HEIGHT
     } else {
-        ARC_FIELD_ROW
+        SIDEBAR_FIELD_ROW
     }
 }
 
@@ -254,10 +268,9 @@ pub fn panel_frame(c: &Chrome, variant: Variant, has_results: bool) -> Frame {
                     SecurityState::Insecure | SecurityState::Dangerous
                 )
             });
-            let caption_room = crate::window::caption_buttons::toolbar_corner_room(
+            let caption_room = crate::window::caption_buttons::panel_corner_room(
                 c.layout,
                 crate::window::caption_buttons::platform(),
-                c.layout.card.w,
             );
             let reach = if caption_room > 0.0 {
                 c.layout.card.right() - caption_room + crate::omnibox::frame::WINDOW_MARGIN
@@ -435,7 +448,7 @@ fn suggestion_row(
     selected: bool,
     trailing: Option<String>,
     live: bool,
-) -> AnyElement {
+) -> Stateful<Div> {
     let hint = trailing.or_else(|| row_hint(s));
     let suggested = Suggested::of(s);
     let retires = suggested.is_some_and(|row| row.retires().is_some());
@@ -524,7 +537,6 @@ fn suggestion_row(
                 ),
         )
     })
-    .into_any_element()
 }
 
 pub fn list_below(variant: Variant) -> f32 {
@@ -669,6 +681,8 @@ fn body(
         _ => (LIST_X, FIELD_RIGHT),
     };
     let field_row = field_row(c, variant, list_inset, right)
+        .relative()
+        .children(panel.map(|_| layout::field_mark(c)))
         .child(leading_icon(c, variant, panel))
         .when_some(scope, |this, scope| this.child(scope_chip(c, scope, hero)))
         .child(field)
@@ -751,7 +765,6 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
     let leave_emit = c.emit.clone();
     let next_emit = c.emit.clone();
     let previous_emit = c.emit.clone();
-    let copy_emit = c.emit.clone();
     let leaves_scope = panel.scope.is_some() && panel.typed().is_empty();
     let look = super::motion::look();
     let live = look.as_ref().is_none_or(|look| look.live);
@@ -810,9 +823,6 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
                 .capture_action(move |_: &PreviousLine, window, cx| {
                     cx.stop_propagation();
                     previous_emit.send(Msg::Panel(PanelMsg::Key(PanelKey::Previous)), window, cx);
-                })
-                .capture_action(move |_: &Copy, window, cx| {
-                    copy_emit.send(Msg::Panel(PanelMsg::Copying), window, cx);
                 })
                 .capture_action(move |_: &Backspace, window, cx| {
                     if leaves_scope {

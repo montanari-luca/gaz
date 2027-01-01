@@ -43,7 +43,7 @@ impl Sealer for Dpapi {
     fn seal(&self, plain: &[u8], purpose: &str) -> io::Result<Vec<u8>> {
         let input = blob(plain);
         let entropy = blob(purpose.as_bytes());
-        let description = wide("Gaz connected account");
+        let description = wide("Ardia connected account");
         let mut output = CRYPT_INTEGER_BLOB {
             cbData: 0,
             pbData: null_mut(),

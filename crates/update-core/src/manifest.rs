@@ -117,7 +117,7 @@ fn package_size(text: &str) -> Option<u64> {
 }
 
 fn is_package_name(name: &str, version: &str, kind: PackageKind, cpu: UpdateCpu) -> bool {
-    name.strip_prefix("Gaz-")
+    name.strip_prefix("Ardia-")
         .and_then(|rest| rest.strip_prefix(version))
         .and_then(|rest| rest.strip_prefix("-linux-"))
         .and_then(|rest| rest.strip_prefix(cpu.name()))

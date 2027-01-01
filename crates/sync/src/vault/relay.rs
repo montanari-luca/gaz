@@ -30,7 +30,7 @@ impl Vault {
         F: Fn(&str) -> bool,
     {
         let scope = self.keys.scope_tag(scope);
-        let now = super::clock_now();
+        let now = state::store::now_ms();
         let mut listing = Listing::default();
         let mut wanted = Vec::new();
         for (id, entry) in relay.scope(&scope)? {

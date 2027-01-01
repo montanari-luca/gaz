@@ -8,8 +8,8 @@ mod parcels;
 use crate::cancel::{CancelToken, CycleTicket};
 use crate::companion::adapters::{LocalTab, LocalVisit};
 use crate::companion::{
-    Abilities, CommandAnswers, Companion, CompanionError, CycleInput, DeviceCommand, LoadInput,
-    View,
+    Abilities, CommandAnswers, Companion, CompanionError, CycleInput, DeletedSpace, DeviceCommand,
+    LoadInput, SpaceReceipts, View,
 };
 use crate::error::SyncError;
 use crate::folder::SyncFolder;
@@ -121,6 +121,8 @@ pub struct CycleOutcome {
     pub texts: Vec<ArrivedText>,
     pub unsent: Vec<CarryNotice>,
     pub told: Vec<DeviceCommand>,
+    pub deleted_spaces: Vec<DeletedSpace>,
+    pub kept_receipts: Vec<DeletedSpace>,
     pub pending: u64,
     pub published: u64,
     pub changed: u64,
@@ -138,6 +140,8 @@ impl CycleOutcome {
             texts: Vec::new(),
             unsent: Vec::new(),
             told: Vec::new(),
+            deleted_spaces: Vec::new(),
+            kept_receipts: Vec::new(),
             pending: 0,
             published: 0,
             changed: 0,
@@ -514,11 +518,17 @@ impl SyncEngine {
             texts: self.told_texts(&output.texts),
             unsent: output.unsent.into_iter().map(CarryNotice::from).collect(),
             told: output.told,
+            deleted_spaces: output.deleted_spaces,
+            kept_receipts: output.kept_receipts,
             pending: output.pending,
             published: output.published as u64,
             changed: output.changed as u64,
             chain_seen: self.chain_seen.get(),
         })
+    }
+
+    pub fn set_space_receipts(&mut self, receipts: SpaceReceipts) {
+        self.companion.set_space_receipts(receipts);
     }
 
     pub fn cached_snapshot(&self) -> CachedSnapshot {

@@ -220,9 +220,9 @@ fn the_shared_hostile_corpus_as_profile_and_file_names_stays_inside_the_chromium
         let _ = fs::create_dir_all(user_data.join(value));
         plant(user_data.join(value).join("History"), b"hostile profile");
         plant(user_data.join("Default").join(value), b"hostile file");
-        let _ = fs::create_dir_all(user_data.join(format!("Gaz {value}")));
+        let _ = fs::create_dir_all(user_data.join(format!("Ardia {value}")));
         plant(
-            user_data.join(format!("Gaz {value}")).join("History"),
+            user_data.join(format!("Ardia {value}")).join("History"),
             b"hostile ardia profile",
         );
     }

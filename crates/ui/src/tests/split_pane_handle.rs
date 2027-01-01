@@ -23,6 +23,8 @@ use crate::mock::HostCall;
 use crate::msg::MenuTarget;
 use crate::window::caption_buttons::{draw_as, lay_out_as};
 
+const CORNER_CLEARANCE: f32 = 10.0;
+
 fn selector(prefix: &str, tab: &TabId) -> &'static str {
     Box::leak(format!("{prefix}:{tab}").into_boxed_str())
 }
@@ -137,7 +139,16 @@ fn every_split_pane_has_a_header_with_a_grip_and_a_close_button_in_every_layout(
                 if index == 0 && leads_with_the_tab_button {
                     continue;
                 }
-                assert!((a - b).abs() < 1.0, "{case}: {insets:?}");
+                let (corner, other) = match orientation {
+                    Orientation::Horizontal => (b, a),
+                    Orientation::Vertical => (a, b),
+                };
+                let clears_the_corner =
+                    index == 1 && (corner - other - CORNER_CLEARANCE).abs() < 1.0;
+                assert!(
+                    (a - b).abs() < 1.0 || clears_the_corner,
+                    "{case}: {insets:?}"
+                );
             }
             browser.act(
                 cx,

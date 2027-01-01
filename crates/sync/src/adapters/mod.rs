@@ -11,9 +11,13 @@ pub mod passwords;
 pub mod pinned;
 pub(crate) mod schedules;
 pub mod settings;
+mod source_token;
+pub mod spaces;
 pub mod tabs;
 #[cfg(test)]
 pub(crate) mod tests_support;
+
+pub(crate) use source_token::{release_deleted_profile_snapshots, release_unlinked_snapshots};
 
 use std::any::Any;
 use std::collections::HashMap;
@@ -47,6 +51,7 @@ pub fn record_id<'a>(prefix: &str, key: &'a str) -> &'a str {
 #[derive(Default)]
 pub struct AdapterMemory {
     slots: HashMap<String, Box<dyn Any + Send>>,
+    changes: u64,
 }
 
 impl AdapterMemory {
@@ -61,8 +66,30 @@ impl AdapterMemory {
         entry.downcast_mut::<T>().expect("the slot holds this type")
     }
 
+    pub fn read<T: Any + Send + Default>(&mut self, name: &str) -> &T {
+        self.slot(name)
+    }
+
+    pub fn update<T: Any + Send + Default + Clone + PartialEq, R>(
+        &mut self,
+        name: &str,
+        edit: impl FnOnce(&mut T) -> R,
+    ) -> R {
+        let slot = self.slot::<T>(name);
+        let before = slot.clone();
+        let out = edit(slot);
+        let changed = *slot != before;
+        self.changes += u64::from(changed);
+        out
+    }
+
+    pub fn changes(&self) -> u64 {
+        self.changes
+    }
+
     pub fn clear(&mut self) {
         self.slots.clear();
+        self.changes += 1;
     }
 }
 
@@ -164,6 +191,7 @@ pub struct CycleContext {
 pub struct DeviceDetails {
     pub version: Option<String>,
     pub os: Option<String>,
+    pub machine: Option<String>,
 }
 
 impl CycleContext {
@@ -320,6 +348,10 @@ impl<A: Adapter> Adapter for InTodaysNames<A> {
         self.0.apply(&renamed, changed, records)
     }
 
+    fn accepts_single_upsert(&self) -> bool {
+        self.0.accepts_single_upsert()
+    }
+
     fn apply_waits(&self) -> bool {
         self.0.apply_waits()
     }
@@ -330,6 +362,10 @@ impl<A: Adapter> Adapter for InTodaysNames<A> {
 
     fn extracts_only_from(&self) -> Option<u64> {
         self.0.extracts_only_from()
+    }
+
+    fn settles_from(&self, cx: &ExtractContext) -> Option<String> {
+        self.0.settles_from(cx)
     }
 
     fn adopt_remote_on_join(&self) -> bool {
@@ -393,6 +429,10 @@ impl Adapter for UntilJoined {
         self.adapter.extracts_only_from()
     }
 
+    fn settles_from(&self, cx: &ExtractContext) -> Option<String> {
+        self.adapter.settles_from(cx)
+    }
+
     fn adopt_remote_on_join(&self) -> bool {
         self.adapter.adopt_remote_on_join()
     }
@@ -444,6 +484,10 @@ impl Adapter for FromSession {
 
     fn extracts_only_from(&self) -> Option<u64> {
         self.0.extracts_only_from()
+    }
+
+    fn settles_from(&self, cx: &ExtractContext) -> Option<String> {
+        self.0.settles_from(cx)
     }
 
     fn adopt_remote_on_join(&self) -> bool {
@@ -503,6 +547,10 @@ impl Adapter for Refreshing {
         applied
     }
 
+    fn accepts_single_upsert(&self) -> bool {
+        self.adapter.accepts_single_upsert()
+    }
+
     fn apply_waits(&self) -> bool {
         self.adapter.apply_waits()
     }
@@ -513,6 +561,10 @@ impl Adapter for Refreshing {
 
     fn extracts_only_from(&self) -> Option<u64> {
         self.adapter.extracts_only_from()
+    }
+
+    fn settles_from(&self, cx: &ExtractContext) -> Option<String> {
+        self.adapter.settles_from(cx)
     }
 
     fn adopt_remote_on_join(&self) -> bool {
@@ -615,9 +667,13 @@ fn profile_adapter_list(
     ));
     if cx.type_synced("bookmarks", profile) {
         list.push(bookmarks::adapter(cx, profile));
+    } else {
+        cx.memory.lock().release_bookmark_snapshots(profile);
     }
     if cx.type_synced("history", profile) {
         list.push(history::adapter(cx, profile));
+    } else {
+        cx.memory.lock().release_history_snapshots(profile);
     }
     list.push(Box::new(InTodaysNames(tabs::DeviceTabsAdapter::new(
         cx,

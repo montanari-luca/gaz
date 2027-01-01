@@ -14,7 +14,7 @@ use parking_lot::Mutex;
 use sync_protocol::drops::shelf::Shelf;
 use zeroize::Zeroizing;
 
-use mobile_store::now_ms;
+use mobile_store::{Store, now_ms};
 
 mod bridge;
 mod commands;
@@ -36,8 +36,8 @@ pub use parcels::{
 };
 pub use pick_up::{PageToContinue, page_to_continue};
 pub use records::{
-    CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSearch, SyncSnapshot, SyncStart,
-    SyncStarted, SyncView,
+    CachedSyncView, ParcelPlaces, SyncAttention, SyncCycle, SyncSnapshot, SyncStart, SyncStarted,
+    SyncView,
 };
 pub use relay::{
     RelayCheck, RelayJoin, RelayJoinProblem, RelayJoinStep, RelayProblem, RelayWire,
@@ -47,6 +47,7 @@ pub use relay::{
 use crate::core::Inner;
 use crate::error::{CoreError, CoreResult, InvalidReason, SyncCode};
 use crate::events::CoreEvent;
+use crate::logging::{LogLevel, log};
 use crate::worker::Lane;
 
 const LONGEST_SYNC_TEXT: usize = 8 * 1024;
@@ -108,6 +109,19 @@ fn checked_reason(reason: &str) -> CoreResult<()> {
     }
 }
 
+fn settle_deleted_spaces(store: &Store, outcome: &CycleOutcome) {
+    let kept = outcome.kept_receipts.iter().map(|space| {
+        store.keep_space_receipt(&space.space_id, space.before.as_deref(), &space.receipt)
+    });
+    let cleared = outcome.deleted_spaces.iter().map(|space| {
+        let (before, fallback) = (space.before.as_deref(), space.fallback.as_deref());
+        store.clear_deleted_space(&space.space_id, before, &space.receipt, fallback, now_ms())
+    });
+    for _ in kept.chain(cleared).filter(Result::is_err) {
+        log(LogLevel::Warn, "sync.deleted_space_kept", None);
+    }
+}
+
 #[derive(uniffi::Object)]
 pub struct SyncSession {
     inner: Arc<Inner>,
@@ -116,6 +130,7 @@ pub struct SyncSession {
     cancel: mobile_sync::CancelToken,
     device_id: String,
     parcels: Option<Parcels>,
+    takes_mac_engine: bool,
 }
 
 impl SyncSession {
@@ -131,11 +146,15 @@ impl SyncSession {
             folder_identity,
             chain_seen,
             parcels,
+            takes_mac_engine,
         } = start;
         let secret = Zeroizing::new(secret);
         checked_secret(&secret)?;
         checked_text(&device_id, "device id")?;
         checked_text(&folder_identity, "folder identity")?;
+        if takes_mac_engine && !chain_seen {
+            inner.store.keep_chosen_search_engine()?;
+        }
         let options = EngineOptions {
             chain_seen,
             shelf: parcels
@@ -166,6 +185,9 @@ impl SyncSession {
         inner.desk.attach(&engine);
         if let CachedSnapshot::Read(snapshot) = &cached {
             inner.spaces.learn(&snapshot.view, &inner.store, &inner.hub);
+            if takes_mac_engine && chain_seen {
+                let _ = inner.take_mac_engine(snapshot.view.search.as_ref());
+            }
         }
         let lane = Lane::new("ardia-sync")?;
         let parcels = parcels
@@ -178,6 +200,7 @@ impl SyncSession {
             cancel,
             device_id,
             parcels,
+            takes_mac_engine,
         });
         Ok(SyncStarted {
             session,
@@ -202,6 +225,9 @@ impl SyncSession {
             pending: outcome.pending,
         });
         if let Some(snapshot) = &outcome.snapshot {
+            if self.takes_mac_engine && outcome.status == ChainStatus::Ok {
+                let _ = self.inner.take_mac_engine(snapshot.view.search.as_ref());
+            }
             hub.send(CoreEvent::SyncViewChanged);
             self.inner
                 .spaces
@@ -244,11 +270,18 @@ impl SyncSession {
         let deadline = cycle_deadline(deadline_ms);
         let desk = self.inner.desk.clone();
         let codes = self.inner.codes_to_sync();
+        let store = Arc::clone(&self.inner.store);
         let outcome = self
             .with_engine(move |engine| {
                 desk.drain_quietly(engine, now_ms());
                 engine.share_codes(codes);
+                if let Ok(receipts) = store.space_receipts() {
+                    engine.set_space_receipts(receipts);
+                }
                 let outcome = engine.cycle_since(ticket, &local, retiring, Some(deadline));
+                if let Ok(outcome) = &outcome {
+                    settle_deleted_spaces(&store, outcome);
+                }
                 desk.drain_quietly(engine, now_ms());
                 Ok(outcome)
             })

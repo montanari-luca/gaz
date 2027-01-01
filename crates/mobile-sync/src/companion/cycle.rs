@@ -5,6 +5,7 @@ use super::DeviceCommand;
 use super::abilities::Abilities;
 use super::adapters::{LocalTab, LocalVisit, Shared, Work, is_web_url};
 use super::on_disk::OnDisk;
+use super::spaces::{DeletedSpace, Deletions, SpaceReceipts, deleted_spaces};
 use super::state::{Ack, Companion, CompanionError, CompanionState, Num};
 use super::view::{View, build_view, default_profile_id, live_profiles, visible};
 use crate::clock;
@@ -22,7 +23,7 @@ use run::{Run, scopes_run};
 
 pub use mutations::{BookmarkInput, Mutation, ProfileKey, RemovalsDone, SendInput};
 
-const APP: &str = "app";
+pub(super) const APP: &str = "app";
 const GHOST_MS: f64 = 30.0 * 86_400_000.0;
 const SEND_KEY_KEPT_MS: f64 = 8.0 * 86_400_000.0;
 
@@ -80,6 +81,10 @@ pub struct CycleOutput {
     pub unsent: Vec<Unsent>,
     #[serde(skip)]
     pub told: Vec<DeviceCommand>,
+    #[serde(skip)]
+    pub deleted_spaces: Vec<DeletedSpace>,
+    #[serde(skip)]
+    pub kept_receipts: Vec<DeletedSpace>,
     pub published: usize,
     pub changed: usize,
     pub pending: u64,
@@ -254,6 +259,7 @@ impl Companion {
         let (now, passed) = (input.now.unwrap_or(now), host.passed_ms());
         let codes = self.codes();
         let on_disk = self.on_disk();
+        let receipts = self.receipts.clone();
         let c = self.state_mut()?;
         if input.can.opens_schedules {
             c.opens_since.get_or_insert(now);
@@ -272,6 +278,8 @@ impl Companion {
                 texts: Vec::new(),
                 unsent: Vec::new(),
                 told: Vec::new(),
+                deleted_spaces: Vec::new(),
+                kept_receipts: Vec::new(),
                 published: 0,
                 changed: 0,
                 pending: 0,
@@ -289,16 +297,20 @@ impl Companion {
             changed: 0,
             pending: 0,
             recovered: false,
+            deletions: Deletions::default(),
         };
         c.ghosts.retain(|g| float(now) - g.since.0 < GHOST_MS);
         let scopes_before = c.scopes.len();
         let seen_before = seen_by_device(c);
+        let deleted_before = deleted_spaces(c.scopes.get(APP));
         let asked = c.commands.clone();
         let work = take_work(c, on_disk);
-        let outcome = scopes_run(c, &work, input, &mut run, codes);
+        let outcome = scopes_run(c, &work, input, &receipts, &mut run, codes);
         let told = put_work(c, &work);
         let dirty = run.published > 0 || run.changed > 0 || run.recovered;
-        let scopes_changed = c.scopes.len() != scopes_before || seen_by_device(c) != seen_before;
+        let scopes_changed = c.scopes.len() != scopes_before
+            || seen_by_device(c) != seen_before
+            || deleted_spaces(c.scopes.get(APP)) != deleted_before;
         let clock = Some(run.clock.last());
         let shown = outcome.map_err(CompanionError::from).and_then(|()| {
             let is_due = !input.retiring && (dirty || scopes_changed || !self.has_view());
@@ -330,6 +342,8 @@ impl Companion {
             texts: std::mem::take(&mut c.untold),
             unsent: std::mem::take(&mut c.unsent),
             told,
+            deleted_spaces: run.deletions.clear,
+            kept_receipts: run.deletions.keep,
             published: run.published,
             changed: run.changed,
             pending: run.pending,
@@ -367,6 +381,10 @@ impl Companion {
             c.clock = clock;
             self.save(true, host);
         }
+    }
+
+    pub fn set_space_receipts(&mut self, receipts: SpaceReceipts) {
+        self.receipts = receipts;
     }
 
     pub fn view(&mut self) -> Result<View, CompanionError> {

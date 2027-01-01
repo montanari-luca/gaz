@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use super::*;
 
-mod little_windows;
-pub(super) use little_windows::open_at_home;
+mod little;
+pub(super) use little::open_at_home;
 
 pub const PINNED_CLOSES_BACK_TO_PINNED_URL: &str = "pinned_closes_back_to_pinned_url";
 pub const PINNED_CLOSES_KEPT_LAST_PAGE: &str = "pinned_closes_kept_last_page";

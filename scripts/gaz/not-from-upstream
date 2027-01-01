@@ -10,3 +10,5 @@ assets/shots
 :(exclude)apps/site/src/content/release-notes
 :(exclude)apps/site/src/data/desktopAssets.ts
 :(exclude)apps/site/src/data/versions.ts
+spec/dia-parity.md
+spec/dia-spec.md

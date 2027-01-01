@@ -13,6 +13,7 @@ use sync_protocol::items::shelf::Items;
 use sync_protocol::place::Place;
 
 use super::COMPUTER_TITLE;
+use super::adapters::DeviceDetails;
 use super::adapters::authenticator::SyncedVault;
 
 mod open_writes;
@@ -21,6 +22,18 @@ pub(crate) use platform::*;
 
 pub fn device_name() -> String {
     platform::computer_name().unwrap_or_else(|| format!("This {COMPUTER_TITLE}"))
+}
+
+pub fn os_label() -> Option<String> {
+    platform::os_label()
+}
+
+pub fn this_device_details(version: String) -> DeviceDetails {
+    DeviceDetails {
+        version: Some(version),
+        os: platform::os_label(),
+        machine: platform::machine_id(),
+    }
 }
 
 pub type MainJob = Box<dyn FnOnce(&dyn MainThread) + Send>;
@@ -241,7 +254,7 @@ impl SyncHost {
         answer
     }
 
-    fn answer_unless_quitting<T>(
+    pub fn answer_unless_quitting<T>(
         &self,
         receiver: &std::sync::mpsc::Receiver<T>,
         timeout: Duration,

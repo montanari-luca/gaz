@@ -1,0 +1,6 @@
+{
+  "source": "crates/app/src/authenticator/device_lock/none.rs",
+  "stubs": {
+    "system": "desktop-only:linux-fingerprint-checks-cannot-protect-a-key"
+  }
+}

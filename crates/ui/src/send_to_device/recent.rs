@@ -12,6 +12,7 @@ use crate::i18n::{t, tf};
 use crate::look::Palette;
 use crate::primitives::controls::{ButtonKind, PushButton, progress_bar};
 use crate::primitives::list::{Row, group, row_description};
+use crate::primitives::text_input::copy_text;
 use crate::primitives::tokens::space;
 use crate::primitives::tokens::typography::TextRole;
 use crate::scale::px;
@@ -89,12 +90,12 @@ fn button(
                 "Copy"
             };
             let copy =
-                PushButton::new(id, title, p).on_click(cx.listener(move |view, _, _, cx| {
-                    let item = gpui::ClipboardItem::new_string(text.to_string());
-                    if cx.write_to_clipboard(item) {
-                        view.copied = Some(key.clone());
+                PushButton::new(id, title, p).on_click(cx.listener(move |view, _, window, cx| {
+                    let key = key.clone();
+                    copy_text(text.to_string(), view, window, cx, move |view, _, cx| {
+                        view.copied = Some(key);
                         cx.notify();
-                    }
+                    });
                 }));
             Some(copy)
         }

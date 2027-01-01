@@ -267,9 +267,9 @@ pub fn rnw_layout(
         });
     }
     let comment = if generation == 0 {
-        format!("Gaz {chunks}")
+        format!("Ardia {chunks}")
     } else {
-        format!("Gaz g{generation} {chunks}")
+        format!("Ardia g{generation} {chunks}")
     };
     stored.push(StoredCredential {
         target: base,

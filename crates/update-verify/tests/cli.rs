@@ -109,7 +109,7 @@ impl Release {
                 .verifying_key()
                 .to_bytes()),
         );
-        scratch.file("Gaz-0.2.48-linux-x64.deb", &package);
+        scratch.file("Ardia-0.2.48-linux-x64.deb", &package);
         let release = Release { scratch, package };
         release.sign(&release.manifest("0.2.48"), &RELEASE_SEED);
         release
@@ -152,7 +152,7 @@ impl Release {
         let key = self.path("key.pem");
         let manifest = self.path("manifest");
         let signature = self.path("signature");
-        let package = self.path("Gaz-0.2.48-linux-x64.deb");
+        let package = self.path("Ardia-0.2.48-linux-x64.deb");
         let mut args = vec![
             command,
             "--key",
@@ -179,7 +179,7 @@ impl Release {
 
     fn ok_line(&self) -> String {
         format!(
-            "ok Gaz-0.2.48-linux-x64.deb {} {}",
+            "ok Ardia-0.2.48-linux-x64.deb {} {}",
             hex(&Sha256::digest(&self.package)),
             self.package.len()
         )
@@ -221,7 +221,7 @@ fn only_the_requested_cpu_passes_even_with_a_valid_signature() {
         "arm64 manifest on x64",
     );
     let mixed = format!(
-        "{manifest}tarball Gaz-0.2.48-linux-x64.tar.xz {} 1\n",
+        "{manifest}tarball Ardia-0.2.48-linux-x64.tar.xz {} 1\n",
         "a".repeat(64)
     );
     release.sign(&mixed, &RELEASE_SEED);
@@ -344,7 +344,7 @@ fn the_stable_channel_refuses_a_signed_nightly_and_nightly_is_the_default() {
         run(&args)
     };
     let ok = format!(
-        "ok Gaz-0.2.48-nightly.3-linux-x64.deb {} {}",
+        "ok Ardia-0.2.48-nightly.3-linux-x64.deb {} {}",
         hex(&Sha256::digest(&release.package)),
         release.package.len()
     );
@@ -359,7 +359,7 @@ fn the_package_must_match_the_signed_size_and_digest() {
     let release = Release::new();
     let mut flipped = release.package.clone();
     *flipped.last_mut().unwrap() ^= 0xff;
-    release.scratch.file("Gaz-0.2.48-linux-x64.deb", &flipped);
+    release.scratch.file("Ardia-0.2.48-linux-x64.deb", &flipped);
     expect(
         release.check("package", "0.2.48", "0.2.47", "deb"),
         "failed checksum",
@@ -368,7 +368,7 @@ fn the_package_must_match_the_signed_size_and_digest() {
     );
     let mut longer = release.package.clone();
     longer.push(b'x');
-    release.scratch.file("Gaz-0.2.48-linux-x64.deb", &longer);
+    release.scratch.file("Ardia-0.2.48-linux-x64.deb", &longer);
     expect(
         release.check("package", "0.2.48", "0.2.47", "deb"),
         "failed checksum",
@@ -377,14 +377,14 @@ fn the_package_must_match_the_signed_size_and_digest() {
     );
     release
         .scratch
-        .file("Gaz-0.2.48-linux-x64.deb", &release.package[1..]);
+        .file("Ardia-0.2.48-linux-x64.deb", &release.package[1..]);
     expect(
         release.check("package", "0.2.48", "0.2.47", "deb"),
         "failed checksum",
         1,
         "a shorter package",
     );
-    fs::remove_file(release.path("Gaz-0.2.48-linux-x64.deb")).unwrap();
+    fs::remove_file(release.path("Ardia-0.2.48-linux-x64.deb")).unwrap();
     expect(
         release.check("package", "0.2.48", "0.2.47", "deb"),
         "failed missing",
@@ -505,13 +505,13 @@ fn links_folders_and_fifos_are_never_read() {
     fs::remove_dir(release.path("manifest")).unwrap();
     fs::rename(release.path("real-manifest"), release.path("manifest")).unwrap();
     fs::rename(
-        release.path("Gaz-0.2.48-linux-x64.deb"),
+        release.path("Ardia-0.2.48-linux-x64.deb"),
         release.path("real.deb"),
     )
     .unwrap();
     std::os::unix::fs::symlink(
         release.path("real.deb"),
-        release.path("Gaz-0.2.48-linux-x64.deb"),
+        release.path("Ardia-0.2.48-linux-x64.deb"),
     )
     .unwrap();
     expect(
@@ -520,8 +520,8 @@ fn links_folders_and_fifos_are_never_read() {
         1,
         "a symlinked package",
     );
-    fs::remove_file(release.path("Gaz-0.2.48-linux-x64.deb")).unwrap();
-    let fifo = release.path("Gaz-0.2.48-linux-x64.deb");
+    fs::remove_file(release.path("Ardia-0.2.48-linux-x64.deb")).unwrap();
+    let fifo = release.path("Ardia-0.2.48-linux-x64.deb");
     make_fifo(&fifo);
     expect(
         release.check("package", "0.2.48", "0.2.47", "deb"),

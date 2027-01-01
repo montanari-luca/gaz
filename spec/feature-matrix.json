@@ -21,7 +21,7 @@
     },
     "add-pane-menu": {
       "title": "Add button for split panes",
-      "core": "ardia-ui",
+      "core": "ui",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -41,17 +41,14 @@
       "title": "Air Traffic Control link routing",
       "core": "browsing",
       "macos": "shared",
-      "windows": "tracked:#13148",
+      "windows": "shared",
       "linux": "tracked:#13148",
       "iphone": "shared",
-      "android": "shared",
-      "needs": [
-        "stub:app.link_sources#current_sender"
-      ]
+      "android": "shared"
     },
     "authenticator": {
       "title": "Authenticator for two-factor codes",
-      "core": "ardia-otp",
+      "core": "otp",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -96,7 +93,7 @@
     },
     "continue-from-devices": {
       "title": "Continue the page used last on another device",
-      "core": "ardia-sync-merge, ardia-sync-protocol, ardia-sync, ardia-mobile-sync",
+      "core": "sync-merge, sync-protocol, sync, mobile-sync",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -186,7 +183,7 @@
     },
     "new-tab-backgrounds": {
       "title": "Animated and static New Tab backgrounds for each profile, with a matching theme",
-      "core": "ardia-theme",
+      "core": "theme",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -195,7 +192,7 @@
     },
     "new-tab-suggestions": {
       "title": "Suggestions in an empty New Tab bar",
-      "core": "ardia-ui",
+      "core": "ui",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -204,7 +201,7 @@
     },
     "notes-and-chat": {
       "title": "Notes and AI chat beside a page (opt-in plugin, your own API keys)",
-      "core": "ardia-app",
+      "core": "app",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -213,7 +210,7 @@
     },
     "notes-sync": {
       "title": "Notes and plugin data the same on every computer (Sync)",
-      "core": "ardia-sync-protocol, ardia-sync, ardia-app",
+      "core": "sync-protocol, sync, app",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -231,7 +228,7 @@
     },
     "other-devices-tabs": {
       "title": "Close a tab on another device, or bring all of its tabs here",
-      "core": "ardia-sync, ardia-sync-protocol, ardia-mobile-sync",
+      "core": "sync, sync-protocol, mobile-sync",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -263,7 +260,7 @@
       "title": "Automatic Picture in Picture on tab switch",
       "core": "platform-native",
       "macos": "implemented",
-      "windows": "tracked:#8567",
+      "windows": "implemented",
       "linux": "tracked:#8567",
       "iphone": "implemented",
       "android": "tracked:#13902"
@@ -288,7 +285,7 @@
     },
     "reader-panel": {
       "title": "Reader beside a page, with AI answers",
-      "core": "ardia-ui",
+      "core": "ui",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -322,6 +319,15 @@
       "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
       "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
     },
+    "sliding-layers": {
+      "title": "Slides the system compositor moves without a window redraw",
+      "core": "platform-native",
+      "macos": "implemented",
+      "windows": "tracked:#18093",
+      "linux": "tracked:#18093",
+      "iphone": "desktop-only:desktop-sidebar-and-desktop-tabs",
+      "android": "desktop-only:desktop-sidebar-and-desktop-tabs"
+    },
     "spaces": {
       "title": "Spaces / Profiles",
       "core": "sync-merge, mobile-store",
@@ -336,7 +342,7 @@
     },
     "split-pane-headers": {
       "title": "The same header, surface and edge on every split pane",
-      "core": "ardia-ui",
+      "core": "ui",
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
@@ -464,7 +470,7 @@
     },
     "autoPictureInPicture": {
       "macos": "implemented",
-      "windows": "tracked:#8567",
+      "windows": "implemented",
       "linux": "tracked:#8567",
       "iphone": "implemented",
       "android": "tracked:#13902",
@@ -648,15 +654,16 @@
       "macos": "shared",
       "windows": "shared",
       "linux": "shared",
-      "iphone": "tracked:#11986",
-      "android": "tracked:#11986"
+      "iphone": "shared",
+      "android": "tracked:#11986",
+      "mobileKey": "search.customSearchEngines"
     },
     "customSearchUrl": {
       "macos": "implemented",
       "windows": "implemented",
       "linux": "implemented",
-      "iphone": "tracked:#11986",
-      "android": "tracked:#11986"
+      "iphone": "desktop-only:desktop-older-single-search-address",
+      "android": "desktop-only:desktop-older-single-search-address"
     },
     "customSiteSearches": {
       "macos": "shared",
@@ -689,7 +696,7 @@
     },
     "dragWindowFromAnySite": {
       "macos": "implemented",
-      "windows": "tracked:#13144",
+      "windows": "implemented",
       "linux": "tracked:#13144",
       "iphone": "desktop-only:desktop-windowing",
       "android": "desktop-only:desktop-windowing",
@@ -1180,13 +1187,10 @@
     },
     "popupsOpenAsTabs": {
       "macos": "implemented",
-      "windows": "tracked:#7167",
+      "windows": "implemented",
       "linux": "tracked:#7167",
       "iphone": "tracked:#11987",
-      "android": "tracked:#11987",
-      "needs": [
-        "op:tab.openPopupWindow"
-      ]
+      "android": "tracked:#11987"
     },
     "pressMotion": {
       "macos": "implemented",
@@ -1194,6 +1198,13 @@
       "linux": "implemented",
       "iphone": "desktop-only:desktop-pointer-and-keyboard-ux",
       "android": "desktop-only:desktop-pointer-and-keyboard-ux"
+    },
+    "pressTwiceToQuit": {
+      "macos": "implemented",
+      "windows": "implemented",
+      "linux": "implemented",
+      "iphone": "desktop-only:desktop-windowing",
+      "android": "desktop-only:desktop-windowing"
     },
     "protectedVideoInWebKit": {
       "macos": "implemented",

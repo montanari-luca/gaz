@@ -1,6 +1,6 @@
 use crate::common;
 use crate::common::{World, check_invariants};
-use state::actions::{Action, GroupPlace, PageUpdate};
+use state::actions::{Action, GroupPlace, PageUpdate, ProfileLane};
 use state::groups;
 use state::model::{Orientation, TabPin};
 use state::saved_layout::SavedLayout;
@@ -56,6 +56,99 @@ fn moving_into_the_same_profile_changes_nothing() {
 
 fn work_profile(w: &mut World) -> state::ProfileId {
     w.create_profile("Work")
+}
+
+fn check_returning_pin(parked: bool, asleep: bool, address: &str, pin: TabPin) {
+    let mut w = World::new();
+    let home = w.default_profile();
+    let work = work_profile(&mut w);
+    w.act(Action::UpdateProfile {
+        profile: work.clone(),
+        patch: state::actions::ProfilePatch {
+            share_top_apps: Some(false),
+            ..Default::default()
+        },
+    });
+    let one = w.open();
+    let first = w.order(&one)[0].clone();
+    w.act(Action::Navigate {
+        tab: first.clone(),
+        input: "https://a.test/".into(),
+    });
+    w.set_pin(&first, Some(pin.clone()));
+    let two = w.open();
+    let second = w.order(&two)[0].clone();
+    w.act(Action::MoveTabsToProfile {
+        tabs: w.order(&two),
+        profile: work,
+        before: None,
+        background: false,
+    });
+    w.set_pin(&first, Some(pin.clone()));
+    w.act(Action::SetPinnedUrl {
+        tab: second.clone(),
+        url: Some(address.into()),
+    });
+    if asleep {
+        w.act(Action::SleepTabs {
+            tabs: vec![second.clone()],
+        });
+    }
+    let key = w.state.tabs[&first].pin_key().to_owned();
+    assert_eq!(w.state.tabs[&second].pin_key(), key);
+    if parked {
+        w.act(Action::CloseWindow { window: one });
+        assert!(w.state.persisted.parked_pins.contains_key(&home));
+    }
+    let move_pin = |background| Action::MoveTabsToProfile {
+        tabs: vec![second.clone()],
+        profile: home.clone(),
+        before: None,
+        background,
+    };
+    let drop_pin = Action::DropTabsInProfile {
+        tabs: vec![second.clone()],
+        profile: home.clone(),
+        before: None,
+        lane: if pin.is_row() {
+            ProfileLane::Row
+        } else {
+            ProfileLane::Tile
+        },
+    };
+    let mut expected = vec![("https://a.test/", true)];
+    if address != "https://a.test/" {
+        expected.push((address, false));
+    }
+    for action in [move_pin(false), move_pin(true), drop_pin] {
+        let mut next = w.state.clone();
+        next.apply(action.clone(), w.now + 1, &w.ids).unwrap();
+        let mut pins: Vec<_> = next
+            .view_tabs(two.as_str(), Some(&home))
+            .into_iter()
+            .filter(|t| t.is_pinned())
+            .map(|t| (t.pin_home(), t.pin_key() == key))
+            .collect();
+        pins.sort_unstable();
+        assert_eq!(
+            pins, expected,
+            "{action:?}, {pin:?}, parked={parked}, asleep={asleep}, address={address}"
+        );
+        check_invariants(&next);
+    }
+}
+
+#[test]
+fn returning_pins_with_different_saved_addresses_keep_both_homes() {
+    for parked in [false, true] {
+        for asleep in [true, false] {
+            for address in ["https://b.test/", "https://a.test/#two", "https://a.test/"] {
+                for pin in [TabPin::Row, TabPin::TILE] {
+                    check_returning_pin(parked, asleep, address, pin);
+                }
+            }
+        }
+    }
 }
 
 #[test]

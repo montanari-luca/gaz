@@ -97,6 +97,16 @@ impl Tx<'_> {
             .unwrap_or_else(|| self.arrival_index(&w, profile));
         let mut moved = (*tab).clone();
         moved.move_to_profile(profile.clone());
+        if moved.is_pinned()
+            && self.s.tabs.values().any(|other| {
+                other.profile_id == *profile
+                    && other.pin_key() == moved.pin_key()
+                    && !same_address(other.pin_home(), moved.pin_home())
+                    && self.s.in_pinned_container(other.id.as_str())
+            })
+        {
+            moved.pin_key = Some(self.ids.tab().to_string());
+        }
         if crate::pin_share::is_top_app(&tab)
             && crate::pin_share::top_apps_shared(self.s, &tab.profile_id, profile)
         {

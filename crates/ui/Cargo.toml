@@ -21,6 +21,7 @@ required-features = ["preview"]
 authenticator.workspace = true
 dev-dylib = { workspace = true, optional = true }
 theme.workspace = true
+fs.workspace = true
 state.workspace = true
 engine.workspace = true
 telemetry.workspace = true

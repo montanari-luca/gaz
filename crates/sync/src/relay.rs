@@ -89,7 +89,7 @@ impl Session {
     }
 
     fn pause(&self, problem: Problem) {
-        if let Some(wait) = problem.pause_ms(crate::vault::clock_now()) {
+        if let Some(wait) = problem.pause_ms(state::store::now_ms()) {
             let wait = Duration::from_millis(wait.unsigned_abs());
             *self.paused.lock() = Some((Instant::now() + wait, problem));
         }
@@ -148,7 +148,7 @@ impl Relay {
                 }
                 Err(problem) => return Err(problem),
             };
-            if index.take(Page::parse(&body)?, crate::vault::clock_now())? {
+            if index.take(Page::parse(&body)?, state::store::now_ms())? {
                 self.session.seq.store(index.seq(), Ordering::Release);
                 return Ok(true);
             }
@@ -186,7 +186,7 @@ impl Relay {
         let size = sealed.len() as u64;
         let url = self.endpoint(&["file", &self.chain, scope, id])?;
         self.settle(Method::PUT, url, Some(sealed), CARRY_WAIT)?;
-        let now = crate::vault::clock_now();
+        let now = state::store::now_ms();
         self.session
             .index
             .lock()

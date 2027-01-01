@@ -29,7 +29,7 @@ mod word_replacement;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, Weak};
 
-use gpui::{AppContext, Entity, Pixels, Point, Window};
+use gpui::{AppContext, Entity, EntityInputHandler, Pixels, Point, Window};
 use state::bookmarks::BookmarkTree;
 use state::commands::{COMMANDS, Command};
 use state::history::History;
@@ -175,7 +175,6 @@ pub enum PanelMsg {
     Dictate,
     SiteControls,
     RowsHovered(bool),
-    Copying,
 }
 
 #[derive(Clone, Debug)]
@@ -743,6 +742,7 @@ impl CommandPanel {
             input.set_style(style, cx);
             input.set_placeholder(placeholder(None, incognito), cx);
             input.stands_for(&shown, text);
+            input.unmark_text(window, cx);
             input.set_text(shown, select_all, cx);
         });
         crate::primitives::text_input::focus_input(&self.input, window, cx);
@@ -774,6 +774,7 @@ impl CommandPanel {
             input.set_style(style, cx);
             input.set_placeholder(placeholder(None, incognito), cx);
             input.stands_for(&saved, &saved);
+            input.unmark_text(window, cx);
             input.set_text(saved, false, cx);
         });
         crate::primitives::text_input::focus_input(&self.input, window, cx);
@@ -912,6 +913,7 @@ impl CommandPanel {
                 self.defer_rows();
                 return;
             };
+            self.incognito = crate::pages::links::private_window(state, window);
             self.refresh_actions(state, cx);
             Some(indexed)
         } else {
@@ -1971,6 +1973,8 @@ pub fn other_open_tabs(state: &BrowserState, window: &WindowId) -> Vec<(TabId, S
 
 #[cfg(test)]
 mod tests {
+    mod lifetime;
+
     use super::*;
     use crate::platform::Platform;
     use state::omnibox::built_in_engines;

@@ -2,14 +2,14 @@ import ArdiaCoreKit
 import Foundation
 
 nonisolated enum SyncPlace: Sendable {
-  case folder(URL, bookmark: Data)
+  case folder(URL, bookmark: Data, subfolder: String? = nil)
   case relay(String)
 
   static let relayPrefix = "ardia-relay:"
 
   var identity: String {
     switch self {
-    case .folder(let url, _): SyncPairing.identity(of: url)
+    case .folder(let url, _, let subfolder): SyncPairing.identity(of: url, subfolder: subfolder)
     case .relay(let host): Self.relayPrefix + host
     }
   }
@@ -18,9 +18,9 @@ nonisolated enum SyncPlace: Sendable {
     if case .relay = self { true } else { false }
   }
 
-  func open(secret: Data, subfolder: String? = nil, client: CoreClient?) -> OpenSyncPlace? {
+  func open(secret: Data, client: CoreClient?) -> OpenSyncPlace? {
     switch self {
-    case .folder(let url, _): return .folder(CoordinatedSyncFolder(root: url, subfolder: subfolder))
+    case .folder(let url, _, let subfolder): return .folder(CoordinatedSyncFolder(root: url, subfolder: subfolder))
     case .relay(let host):
       let connection = RelayConnection()
       guard let relay = try? client?.relay(at: host, secret: secret, over: connection) else { return nil }
@@ -34,6 +34,16 @@ nonisolated enum SyncPlaceCheck: Hashable, Sendable {
   case noSyncData
   case mismatch
   case unavailable(RelayProblem?)
+
+  init(_ folder: FolderCheck) {
+    self =
+      switch folder {
+      case .matches: .matches
+      case .noSyncData: .noSyncData
+      case .mismatch: .mismatch
+      case .unavailable: .unavailable(nil)
+      }
+  }
 }
 
 nonisolated enum OpenSyncPlace: Sendable {
@@ -64,13 +74,7 @@ nonisolated enum OpenSyncPlace: Sendable {
 
   func check(secret: Data) async -> SyncPlaceCheck {
     switch self {
-    case .folder(let folder):
-      switch await SyncCoordinator.check(secret: secret, folder: folder) {
-      case .matches: return .matches
-      case .noSyncData: return .noSyncData
-      case .mismatch: return .mismatch
-      case .unavailable: return .unavailable(nil)
-      }
+    case .folder(let folder): return SyncPlaceCheck(await SyncCoordinator.check(secret: secret, folder: folder))
     case .relay(let relay, _):
       switch try? await relay.check() {
       case .holds: return .matches

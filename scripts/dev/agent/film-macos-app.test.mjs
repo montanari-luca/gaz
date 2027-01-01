@@ -105,7 +105,7 @@ mkdir -p "$2/Gaz.app/Contents/MacOS"
 cat source > "$2/Gaz.app/Contents/MacOS/ardia"
 chmod +x "$2/Gaz.app/Contents/MacOS/ardia"
 ln -s MacOS "$2/Gaz.app/Contents/Current"
-for part in Resources/ContentRules/rulesets.json Resources/HSTS/hosts.bin Resources/Extensions/ublock/manifest.json Frameworks/libardia_translate.dylib Frameworks/libardia_popovers.dylib; do
+for part in Resources/ContentRules/rulesets.json Resources/HSTS/hosts.bin Resources/Extensions/ublock/manifest.json Frameworks/libardia_translate.dylib Frameworks/libardia_popovers.dylib Frameworks/libardia_unlock.dylib; do
   mkdir -p "$2/Gaz.app/Contents/$(dirname "$part")"
   [ "$part" = "$(cat "${dir}/fails" 2>/dev/null)" ] || echo part > "$2/Gaz.app/Contents/$part"
 done

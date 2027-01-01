@@ -7,7 +7,7 @@ use state::store::{BrowserStore, Interest, Subscription};
 use state::{BrowserState, Topics};
 use telemetry::{AppInfo, SharingSource, counts};
 
-pub use crate::platform::telemetry::{boot_time_ms, memory_gb, os_version};
+pub use crate::platform::telemetry::{boot_time_ms, memory_gb, model, os_version};
 
 pub const ENGINE_MATCHES: [&str; 4] = ["exact", "nearest", "local", "unknown"];
 

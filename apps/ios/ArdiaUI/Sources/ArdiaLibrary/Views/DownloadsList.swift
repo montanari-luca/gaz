@@ -31,6 +31,10 @@ struct DownloadsList: View {
                     item: item,
                     onOpen: {
                       guard !app.hidesPrivateContent(in: scenePhase) else { return }
+                      store.openDownload(item, showingPrivate: app.isShowingPrivate) { previewing = $0 }
+                    },
+                    onPreview: {
+                      guard !app.hidesPrivateContent(in: scenePhase), !item.isPrivate || app.isShowingPrivate else { return }
                       previewing = item.fileURL
                     },
                     onCancel: { cancel(item) },
@@ -56,6 +60,12 @@ struct DownloadsList: View {
     .quickLookPreview($previewing)
     .sheet(item: $sending) { file in
       if let parcelDesk { SendSheet(desk: parcelDesk, file: file.url) }
+    .overlay {
+      if app.toasts.current?.key == "wallet-pass" {
+        GeometryReader { proxy in
+          ToastHost(center: app.toasts, anchor: .none, miniPlayerShowing: false, keyboardHeight: 0, screen: proxy.size, safeArea: proxy.safeAreaInsets)
+        }
+      }
     }
     .onChange(of: scenePhase) { _, phase in
       if app.hidesPrivateContent(in: phase) { dismissPrivatePreview() }
@@ -155,6 +165,7 @@ private struct DownloadsLoadKey: Equatable {
 struct DownloadRow: View {
   let item: DownloadItem
   let onOpen: () -> Void
+  let onPreview: () -> Void
   let onCancel: () -> Void
   let onRetry: () -> Void
   let onDelete: () -> Void
@@ -169,7 +180,7 @@ struct DownloadRow: View {
       if finishedFile != nil {
         Button(action: onOpen) { content }
           .buttonStyle(.ardiaRow)
-          .accessibilityHint("Opens a preview.")
+          .accessibilityHint("Opens the file.")
       } else {
         content
       }
@@ -177,7 +188,11 @@ struct DownloadRow: View {
     .draggableLink(finishedFile)
     .contextMenu {
       if let url = finishedFile {
-        Button("Open", systemImage: "eye", action: onOpen)
+        if item.walletPass?.isSupported == true {
+          Button("Quick Look", systemImage: "eye", action: onPreview)
+        } else {
+          Button("Open", systemImage: "eye", action: onOpen)
+        }
         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
         if let onSend { Button("Send to Device…", systemImage: "paperplane", action: onSend) }
         Divider()

@@ -1,6 +1,8 @@
-pub(crate) const MONO_FAMILY: &str = mono_family(cfg!(target_os = "macos"), cfg!(windows));
+const IS_MAC: bool = cfg!(target_os = "macos");
 
-pub(crate) const SERIF_FAMILY: &str = serif_family(cfg!(target_os = "macos"), cfg!(windows));
+pub(crate) const MONO_FAMILY: &str = mono_family(IS_MAC, cfg!(windows));
+
+pub(crate) const SERIF_FAMILY: &str = serif_family(IS_MAC, cfg!(windows));
 
 const fn serif_family(mac: bool, windows: bool) -> &'static str {
     if mac {

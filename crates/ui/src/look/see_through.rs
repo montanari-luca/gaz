@@ -105,6 +105,8 @@ pub(super) fn share_floating_surfaces(sidebar: &mut Palette, window: &Palette) {
     sidebar.tooltip_text = window.tooltip_text;
     sidebar.tooltip_ring = window.tooltip_ring;
     sidebar.glass_panel_tint = window.glass_panel_tint;
+    sidebar.theme_panel = window.theme_panel;
+    sidebar.theme_backdrop = window.theme_backdrop;
 }
 
 #[cfg(test)]

@@ -84,7 +84,7 @@ extension SyncCoordinator {
   private func isKnown(_ address: String) async -> Bool {
     if pairing != nil, !hasLostPlace { return true }
     guard health != .needsReset, let pairing, let secret = try? secrets.startSecret(deviceId: pairing.deviceId) else { return false }
-    return await check(.relay(address), secret: secret) == .matches
+    return await find(.relay(address), secret: secret).check == .matches
   }
 
   private func take(_ join: RelayJoin) async -> Bool {

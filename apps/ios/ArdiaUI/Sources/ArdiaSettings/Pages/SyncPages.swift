@@ -88,6 +88,7 @@ struct SyncPage: View {
         EmptyView()
       }
       if sync.isEnabled && sync.attention != .reset { connected }
+      if sync.canStop { stopSyncing }
     }
     .settingsChrome(SettingsPage.sync.title, hero: true)
     .refreshable { if sync.isEnabled { await syncNow() } }
@@ -170,6 +171,9 @@ struct SyncPage: View {
       Text("Shown on your computer. Encrypted so only your devices can read it.")
         .textRole(.tiny)
     }
+  }
+
+  private var stopSyncing: some View {
     Section {
       SettingsActionRow(title: String(localized: "Stop Syncing…"), systemImage: "stop.circle.fill", isBusy: services.isBusy.contains(.stopping), role: .destructive) { confirmingStop = true }
         .asks {

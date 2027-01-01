@@ -47,7 +47,11 @@ fn crate_sources() -> BTreeSet<String> {
                     .unwrap()
                     .to_string_lossy()
                     .replace('\\', "/");
-                if relative != "crates/crypto/src/rustcrypto.rs" {
+                let apart = [
+                    "crates/crypto/src/rustcrypto.rs",
+                    "crates/sync-core/src/pairing.rs",
+                ];
+                if !apart.contains(&relative.as_str()) {
                     out.insert(relative);
                 }
             }

@@ -19,6 +19,7 @@ pub mod bookmark_actions;
 pub mod bookmark_engine;
 pub mod bookmark_merge;
 pub mod boot;
+mod bridge_busy;
 pub mod bundle_icon;
 pub mod busy_tabs;
 pub mod calendar;
@@ -60,6 +61,7 @@ mod dev_hot_tokens_shared;
 pub(crate) mod device_commands;
 pub use platform::dev_hot_tokens;
 pub mod dock_default;
+pub mod dock_draws;
 pub mod download_hooks;
 pub mod download_mover;
 pub mod download_watch;
@@ -171,9 +173,12 @@ pub mod page_icons;
 pub mod page_inert;
 #[cfg(windows)]
 pub mod page_keys;
+#[cfg(windows)]
+pub mod page_mirror;
 pub mod page_notifications;
 pub mod page_overlays;
 mod page_owner;
+mod page_popups;
 pub mod page_script;
 pub mod page_scroll_direction;
 pub mod page_surfaces;
@@ -209,6 +214,7 @@ pub mod profiling;
 pub mod program_control;
 mod program_control_caller;
 pub mod prompts;
+mod quit_shortcut;
 mod quote_link;
 #[cfg(test)]
 mod race_lab;

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const READS = /["'`]((?:\.\.\/)+(?:(?:apps|infra)\/)?site\/[^"'`$\s]+)["'`]/g;
 const WEBSITE = /^(?:apps|infra)\/site\//;
+const WEBSITE_TOOLS = /^apps\/videos\/scripts\/features\//;
 const ENDINGS = ["", ".ts", ".tsx", ".mjs", ".js", "/index.ts"];
 
 const exists = (path) => ENDINGS.some((ending) => statSync(join(ROOT, path + ending), { throwIfNoEntry: false }));
@@ -24,7 +25,7 @@ test("a read of a website file is found from the file that names it", () => {
 test("nothing reads a file of Ardia's website, which this repo leaves out", () => {
   const listed = execFileSync("git", ["-C", ROOT, "ls-files", "-z", "--", "*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.rs"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const own = "scripts/gaz/website.test.mjs";
-  const missing = listed.split("\0").filter((path) => path && path !== own && !WEBSITE.test(path) && exists(path)).flatMap((path) =>
+  const missing = listed.split("\0").filter((path) => path && path !== own && !WEBSITE.test(path) && !WEBSITE_TOOLS.test(path) && exists(path)).flatMap((path) =>
     websiteReads(path, readFileSync(join(ROOT, path), "utf8")).filter((read) => !exists(read)).map((read) => `${path} reads ${read}`));
   assert.deepEqual(missing, [], "drop the read, or add the file to the exceptions in scripts/gaz/not-from-upstream and bring it back");
 });

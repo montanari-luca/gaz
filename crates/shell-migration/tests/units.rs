@@ -9,7 +9,7 @@ use shell_migration::migrate::overlapping;
 use shell_migration::names;
 use zeroize::Zeroizing;
 
-const PREFIX: &str = "Gaz Connected Accounts/";
+const PREFIX: &str = "Ardia Connected Accounts/";
 
 fn stored(target: &str, comment: Option<&str>, blob: &[u8]) -> StoredCredential {
     let account = target.rsplit('/').next().unwrap_or("");
@@ -46,21 +46,21 @@ fn secrets(assembled: Vec<Assembled>) -> Vec<(String, Vec<u8>)> {
 #[test]
 fn the_comment_says_the_generation_and_chunk_count_as_keychain_module_writes_it() {
     assert_eq!(
-        layout_of(Some("Gaz g1 3")),
+        layout_of(Some("Ardia g1 3")),
         Layout {
             chunks: 3,
             generation: 1
         }
     );
     assert_eq!(
-        layout_of(Some("Gaz g2 64")),
+        layout_of(Some("Ardia g2 64")),
         Layout {
             chunks: 64,
             generation: 2
         }
     );
     assert_eq!(
-        layout_of(Some("Gaz 2")),
+        layout_of(Some("Ardia 2")),
         Layout {
             chunks: 2,
             generation: 0
@@ -73,13 +73,13 @@ fn the_comment_says_the_generation_and_chunk_count_as_keychain_module_writes_it(
             generation: 0
         }
     );
-    assert_eq!(chunk_count(Some("Gaz g1 65")), 1);
-    assert_eq!(chunk_count(Some("Gaz g1 0")), 1);
-    assert_eq!(chunk_count(Some("Gaz g1 3x")), 1);
-    assert_eq!(chunk_count(Some("Gaz")), 1);
-    assert_eq!(generation_of(Some("Gaz g3 2")), 0);
-    assert_eq!(generation_of(Some("Gaz g12 2")), 0);
-    assert_eq!(generation_of(Some("Gaz g1")), 0);
+    assert_eq!(chunk_count(Some("Ardia g1 65")), 1);
+    assert_eq!(chunk_count(Some("Ardia g1 0")), 1);
+    assert_eq!(chunk_count(Some("Ardia g1 3x")), 1);
+    assert_eq!(chunk_count(Some("Ardia")), 1);
+    assert_eq!(generation_of(Some("Ardia g3 2")), 0);
+    assert_eq!(generation_of(Some("Ardia g12 2")), 0);
+    assert_eq!(generation_of(Some("Ardia g1")), 0);
     assert_eq!(chunk_target("A/x", 0, 2), "A/x#2");
     assert_eq!(chunk_target("A/x", 2, 5), "A/x#g2#5");
 }
@@ -166,7 +166,7 @@ fn orphan_continuation_chunks_are_never_sealed_as_accounts() {
     let parts = vec![
         stored(&format!("{PREFIX}work#1"), None, b"half of a secret"),
         stored(&format!("{PREFIX}home#g2#3"), None, b"another half"),
-        stored(&format!("{PREFIX}plain"), Some("Gaz g1 1"), b"real"),
+        stored(&format!("{PREFIX}plain"), Some("Ardia g1 1"), b"real"),
     ];
     let assembled = assemble(PREFIX, parts);
     assert_eq!(
@@ -236,10 +236,10 @@ fn a_base_never_borrows_another_accounts_base_as_a_chunk() {
 fn other_prefixes_and_bad_account_names_are_left_out() {
     let parts = vec![
         stored("Other/acct", None, b"x"),
-        stored("Gaz Connected Accounts [C:\\d]/acct", None, b"x"),
+        stored("Ardia Connected Accounts [C:\\d]/acct", None, b"x"),
         stored(PREFIX, None, b"empty account"),
         stored(&format!("{PREFIX}bad\nname"), None, b"x"),
-        stored(&format!("{PREFIX}ok"), Some("Gaz g1 1"), b"yes"),
+        stored(&format!("{PREFIX}ok"), Some("Ardia g1 1"), b"yes"),
     ];
     let assembled = assemble(PREFIX, parts);
     assert_eq!(
@@ -369,22 +369,22 @@ fn secret_file_names_are_case_safe_and_cannot_escape() {
 
 #[test]
 fn the_credential_prefix_matches_keychain_module() {
-    assert_eq!(names::credential_prefix(None), "Gaz Connected Accounts/");
+    assert_eq!(names::credential_prefix(None), "Ardia Connected Accounts/");
     assert_eq!(
         names::credential_prefix(Some("")),
-        "Gaz Connected Accounts/"
+        "Ardia Connected Accounts/"
     );
     assert_eq!(
         names::credential_prefix(Some("C:/Scratch/Ardia/")),
-        "Gaz Connected Accounts [C:\\Scratch\\Ardia]/"
+        "Ardia Connected Accounts [C:\\Scratch\\Ardia]/"
     );
     assert_eq!(
         names::credential_prefix(Some("C:\\")),
-        "Gaz Connected Accounts [C:\\]/"
+        "Ardia Connected Accounts [C:\\]/"
     );
     assert_eq!(
         names::credential_prefix(Some("D:\\a\\\\")),
-        "Gaz Connected Accounts [D:\\a]/"
+        "Ardia Connected Accounts [D:\\a]/"
     );
 }
 
@@ -440,7 +440,7 @@ fn the_command_line_needs_an_explicit_request() {
     };
     assert_eq!(layout.rnw_data, PathBuf::from("/L").join("Ardia"));
     assert_eq!(layout.rnw_config, PathBuf::from("/R").join("Ardia"));
-    assert_eq!(layout.webui_data, PathBuf::from("/L").join("Gaz WebUI"));
+    assert_eq!(layout.webui_data, PathBuf::from("/L").join("Ardia WebUI"));
     assert!(!layout.test_instance);
     assert!(parse(
         &args(&["--from-rnw"]),
@@ -479,7 +479,7 @@ fn the_command_line_needs_an_explicit_request() {
     };
     assert_eq!(
         custom.credential_prefix,
-        "Gaz Connected Accounts [C:\\s\\rnw]/"
+        "Ardia Connected Accounts [C:\\s\\rnw]/"
     );
     assert_eq!(custom.rnw_config, PathBuf::from("C:/s/rnw").join("config"));
     assert!(custom.test_instance);
@@ -562,13 +562,13 @@ fn a_chunk_two_bases_both_claim_fails_both() {
     let parts = vec![
         owned(
             &format!("{PREFIX}a"),
-            Some("Gaz g1 2"),
+            Some("Ardia g1 2"),
             "a",
             &[1u8; CHUNK_BYTES],
         ),
         owned(
             &format!("{PREFIX}a#g1"),
-            Some("Gaz 2"),
+            Some("Ardia 2"),
             "a#g1",
             &[2u8; CHUNK_BYTES],
         ),
@@ -606,7 +606,7 @@ fn owners_must_be_the_exact_account_and_never_two_blanks() {
     assert!(secrets(assemble(PREFIX, borrowed)).is_empty());
     let single = vec![owned(
         &format!("{PREFIX}solo"),
-        Some("Gaz g1 1"),
+        Some("Ardia g1 1"),
         "SOLO",
         b"x",
     )];
@@ -627,7 +627,7 @@ fn the_namespace_matches_without_case_but_the_account_keeps_its_case() {
         Some("MixedCase")
     );
     assert_eq!(
-        credentials::account_in(&asked, "Gaz Connected Accounts [d:\\other]/x"),
+        credentials::account_in(&asked, "Ardia Connected Accounts [d:\\other]/x"),
         None
     );
     assert_eq!(credentials::account_in("Ärdia/", "ärdia/Ä"), Some("Ä"));

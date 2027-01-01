@@ -7,6 +7,7 @@ use theme::new_tab_background::{Background, Tone};
 use super::{Look, see_through};
 use crate::ntp::background;
 use crate::primitives::theme_bridge::{hsla, theme_color};
+use crate::primitives::tokens::typography::PanelText;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) enum Backdrop {
@@ -53,6 +54,12 @@ impl Look {
     pub(super) fn beside(&mut self, sidebar: Option<Look>) {
         if let Some(mut tinted) = sidebar {
             see_through::share_floating_surfaces(&mut tinted.p, &self.p);
+            tinted.p.panel_text = PanelText::resolve(
+                &tinted.theme.roles,
+                tinted.theme.high_contrast_text,
+                self.p.theme_panel,
+                hsla(self.treatment.content_fill),
+            );
             tinted.paint_over_picture();
             tinted.surface = Some(Rc::new(self.clone()));
             self.ink = Some(Rc::new(tinted));

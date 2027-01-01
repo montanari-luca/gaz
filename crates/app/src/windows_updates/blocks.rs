@@ -131,6 +131,15 @@ pub fn install_failure_notice() -> String {
     "Gaz wasn't updated. Choose Update to try again.".to_owned()
 }
 
+pub fn fetch_failure_notice(failure: &Failure, offered: bool) -> String {
+    let next = if offered {
+        " Choose Update to try again."
+    } else {
+        ""
+    };
+    format!("Gaz couldn't get the update. {}{next}", failure.sentence())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

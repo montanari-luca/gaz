@@ -43,6 +43,7 @@ mod store_commands_tests;
 mod store_groups;
 mod store_library;
 mod store_sites;
+mod store_spaces;
 mod store_tabs;
 pub mod tab_groups;
 pub mod tabs;
@@ -63,6 +64,7 @@ pub use crate::db::{DATABASE_FILE, Database, set_aside_damaged};
 pub use crate::error::{StoreError, StoreResult};
 pub use crate::settings::{SettingKey, SettingValue};
 pub use crate::store_commands::{Asked, Brought, BroughtPage, Done, TabHere};
+pub use crate::store_sites::TakenEngine;
 pub use crate::tabs::{
     AutoArchiveInterval, Delta, IncomingTab, OpenRequest, SharedTab, Tab, TabOrigin, TabPatch,
     TabSpaces, TabsData,

@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use state::sync_engine::sync_core::SyncKeys;
@@ -97,39 +96,5 @@ impl Vault {
             drive.reject_copy(row);
         }
         Ok(DriveRead::Damaged)
-    }
-
-    pub(super) fn write_to_drive(
-        &self,
-        drive: &Drive,
-        scope_tag: &str,
-        id: &str,
-        sealed: &[u8],
-    ) -> Result<(), TransportError> {
-        let chain = self.keys.chain_tag();
-        if !drive.state(chain)? {
-            return Err(TransportError::ChainMissing);
-        }
-        drive
-            .write(chain, scope_tag, id, sealed)
-            .map_err(Into::into)
-    }
-
-    pub(super) fn remove_from_drive(
-        &self,
-        drive: &Drive,
-        scope_tag: &str,
-        ids: &[String],
-    ) -> Result<(), TransportError> {
-        let chain = self.keys.chain_tag();
-        let covered: HashSet<_> = ids.iter().map(String::as_str).collect();
-        for (id, copies) in drive.scope(chain, scope_tag)? {
-            if covered.contains(id.as_str()) {
-                for row in copies {
-                    drive.delete(&row)?;
-                }
-            }
-        }
-        Ok(())
     }
 }

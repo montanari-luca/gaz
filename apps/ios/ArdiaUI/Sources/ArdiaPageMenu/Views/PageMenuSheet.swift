@@ -62,7 +62,7 @@ struct PageMenuSheet: View {
     let groups = PageMenuLayout.groups(for: facts)
     return VStack(spacing: PageMenuLayout.spacing) {
       NavCapsule(facts: facts, feedback: feedback, run: run)
-      PageMenuTiles(isEnabled: facts.isWebPage, isPrivate: facts.isPrivate, run: tile)
+      PageMenuTiles(isEnabled: facts.isWebPage, isPrivate: facts.isPrivate, run: tile, runAlternate: run)
       ForEach(Array(groups.enumerated()), id: \.offset) { index, rows in
         MenuGroup(
           rows: rows, isLast: index == groups.count - 1, run: run,

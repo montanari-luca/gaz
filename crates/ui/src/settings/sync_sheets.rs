@@ -77,6 +77,7 @@ pub enum PhraseChange {
 pub enum RecoveryFeedback {
     CodeHidden,
     WordsHidden,
+    WordsNotCopied,
     Failed,
     Problem(String),
 }
@@ -380,6 +381,7 @@ fn show_menu(
 
 mod arrival;
 mod connect;
+mod copy_words;
 mod in_window_menus;
 pub mod join;
 mod menus;
@@ -658,7 +660,6 @@ pub fn run(
             }
         }
         "menu:kit" | "kit" => open(view, SyncSheet::recovery_kit(), window, cx),
-        "menu:copy" => ask(view, SyncAction::CopyRecoveryPhrase, cx, |_, _, _| {}),
         "menu:now" => ask(view, SyncAction::SyncNow, cx, |_, _, _| {}),
         "menu:reveal" => {
             if let Some(info) = info {
@@ -777,7 +778,7 @@ pub fn run(
                 request_recovery(view, SyncAction::RecoveryWords, cx);
             }
         }
-        "copyWords" => ask(view, SyncAction::CopyRecoveryPhrase, cx, |_, _, _| {}),
+        "copyWords" | "menu:copy" => copy_words::copy_words(view, command == "copyWords", cx),
         "stopConfirm" => open(
             view,
             SyncSheet::DeleteData {
@@ -2166,7 +2167,7 @@ mod tests {
         );
         assert_eq!(
             adv_ids(Platform::Linux),
-            ["kit!", "-", "now", "reveal!", "-", "stop"]
+            ["kit!", "copy!", "-", "now", "reveal!", "-", "stop"]
         );
     }
 

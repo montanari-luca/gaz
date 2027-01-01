@@ -48,7 +48,7 @@ impl ToolbarPlace {
             ToolbarPlace::AbovePage
         } else if input.address == AddressChrome::Bare {
             ToolbarPlace::Nowhere
-        } else if input.layout != EffectiveLayout::ArcSidebar {
+        } else if input.layout != EffectiveLayout::FieldSidebar {
             ToolbarPlace::AbovePage
         } else if input.address.field_hidden() {
             ToolbarPlace::Nowhere
@@ -68,9 +68,10 @@ impl ToolbarPlace {
 
 impl ChromeLayout {
     pub fn sidebar_shows_address(&self) -> bool {
-        self.layout == EffectiveLayout::ArcSidebar
+        self.layout == EffectiveLayout::FieldSidebar
     }
 
+    #[cfg(test)]
     pub fn toolbarless(&self) -> bool {
         !self.toolbar_place.draws_a_row()
     }

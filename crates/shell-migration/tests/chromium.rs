@@ -109,17 +109,17 @@ fn seed_rnw(layout: &Layout, sealer: &FakeDpapi) -> String {
     ] {
         write(&default.join(path), &bytes);
     }
-    write(&user_data.join("Gaz p-work/History"), b"work history");
-    write(&user_data.join("Gaz p-work/Preferences"), b"{}");
+    write(&user_data.join("Ardia p-work/History"), b"work history");
+    write(&user_data.join("Ardia p-work/Preferences"), b"{}");
     write(
-        &user_data.join("Gaz p-work/Network/Cookies"),
+        &user_data.join("Ardia p-work/Network/Cookies"),
         &cookie(&key, "work-cookie"),
     );
     write(&user_data.join("System Profile/Preferences"), b"system");
     write(&user_data.join("Guest Profile/Preferences"), b"guest");
     write(
-        &user_data.join("Gaz Upper/History"),
-        b"not a Gaz profile name",
+        &user_data.join("Ardia Upper/History"),
+        b"not an Ardia profile name",
     );
     write(&user_data.join("Crashpad/settings.dat"), b"crash");
     write(&user_data.join("First Run"), b"");
@@ -130,7 +130,7 @@ fn webui_state_with(key: &str) -> Vec<u8> {
     let state = json!({
         "os_crypt": { "encrypted_key": key, "audit_enabled": true },
         "browser": { "last_redirect_origin": "" },
-        "profile": { "info_cache": { "Gaz default": { "name": "default" } } },
+        "profile": { "info_cache": { "Ardia default": { "name": "default" } } },
     });
     serde_json::to_vec(&state).unwrap()
 }
@@ -139,19 +139,19 @@ fn seed_webui_049(layout: &Layout, sealer: &FakeDpapi) -> String {
     let chromium = webui_chromium(layout);
     let key = chromium_key(sealer, &WEBUI_KEY);
     write(&chromium.join(names::LOCAL_STATE), &webui_state_with(&key));
-    write(&chromium.join("Gaz default/History"), b"webui history");
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/History"), b"webui history");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
     write(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &cookie(&key, "webui-cookie"),
     );
-    write(&chromium.join("Gaz p-new/History"), b"made on 0.2.49");
-    write(&chromium.join("Gaz p-new/Preferences"), b"{}");
+    write(&chromium.join("Ardia p-new/History"), b"made on 0.2.49");
+    write(&chromium.join("Ardia p-new/Preferences"), b"{}");
     write(
-        &chromium.join("Gaz p-new/Network/Cookies"),
+        &chromium.join("Ardia p-new/Network/Cookies"),
         &cookie(&key, "new-cookie"),
     );
-    write(&chromium.join("Gaz p-new/Cache/data_0"), b"cache");
+    write(&chromium.join("Ardia p-new/Cache/data_0"), b"cache");
     write(
         &layout.webui_data.join(names::MARKER_NAME),
         b"{\"outcome\":\"migrated\"}",
@@ -181,9 +181,9 @@ fn seed_rnw_lite(layout: &Layout, sealer: &FakeDpapi) -> String {
         ("Default/History", b"rnw history".to_vec()),
         ("Default/Network/Cookies", cookie(&key, "rnw-cookie")),
         ("Default/Preferences", b"{\"extensions\":{}}".to_vec()),
-        ("Gaz p-work/History", b"work history".to_vec()),
-        ("Gaz p-work/Preferences", b"{}".to_vec()),
-        ("Gaz p-work/Network/Cookies", cookie(&key, "work-cookie")),
+        ("Ardia p-work/History", b"work history".to_vec()),
+        ("Ardia p-work/Preferences", b"{}".to_vec()),
+        ("Ardia p-work/Network/Cookies", cookie(&key, "work-cookie")),
     ] {
         write(&user_data.join(path), &bytes);
     }
@@ -344,24 +344,24 @@ fn assert_nothing_lost(layout: &Layout, seeded: &Seeded, label: &str) {
     );
     assert!(
         has_line(
-            &chromium.join("Gaz default/Network/Cookies"),
+            &chromium.join("Ardia default/Network/Cookies"),
             &format!("{}|rnw-cookie", seeded.rnw_key)
         ),
         "{label}: the RNW default profile's cookie is live and decrypts"
     );
     assert!(
         has_line(
-            &chromium.join("Gaz p-work/Network/Cookies"),
+            &chromium.join("Ardia p-work/Network/Cookies"),
             &format!("{}|work-cookie", seeded.rnw_key)
         ),
         "{label}: the RNW work profile's cookie is live and decrypts"
     );
     assert!(
-        kept_holds(layout, "Gaz default", &seeded.webui_key, "webui-cookie"),
+        kept_holds(layout, "Ardia default", &seeded.webui_key, "webui-cookie"),
         "{label}: 0.2.49's default profile cookie is kept beside its key"
     );
     assert!(
-        kept_holds(layout, "Gaz p-new", &seeded.webui_key, "new-cookie"),
+        kept_holds(layout, "Ardia p-new", &seeded.webui_key, "new-cookie"),
         "{label}: the profile made only on 0.2.49 keeps its cookie beside its key"
     );
     assert_backups_open_with_their_own_key(layout, label);
@@ -422,7 +422,7 @@ fn a_fresh_upgrade_copies_every_profile_without_caches_and_carries_only_the_dpap
     assert_eq!(report.exit_code(), 0);
 
     let chromium = webui_chromium(&layout);
-    let default = files(&chromium.join("Gaz default"));
+    let default = files(&chromium.join("Ardia default"));
     let expected: Vec<&str> = vec![
         "Bookmarks",
         "Extensions/abcdef/1.0_0/manifest.json",
@@ -441,10 +441,10 @@ fn a_fresh_upgrade_copies_every_profile_without_caches_and_carries_only_the_dpap
     assert_eq!(default["History"], b"rnw history");
     assert_eq!(default["Network/Cookies"], cookie(&rnw_key, "rnw-cookie"));
     assert_eq!(
-        files(&chromium.join("Gaz p-work"))["Network/Cookies"],
+        files(&chromium.join("Ardia p-work"))["Network/Cookies"],
         cookie(&rnw_key, "work-cookie")
     );
-    assert_eq!(profiles(&chromium), ["Gaz default", "Gaz p-work"]);
+    assert_eq!(profiles(&chromium), ["Ardia default", "Ardia p-work"]);
     assert_eq!(
         local_state(&layout),
         json!({ "os_crypt": { "encrypted_key": rnw_key } })
@@ -488,7 +488,7 @@ fn a_second_run_answers_already_migrated_and_touches_nothing() {
     seed_rnw(&layout, &sealer);
     assert_eq!(run(&layout, &sealer).outcome, Outcome::Migrated);
     write(
-        &webui_chromium(&layout).join("Gaz default/History"),
+        &webui_chromium(&layout).join("Ardia default/History"),
         b"browsed since",
     );
     let after_first = snapshot(&layout.webui_data);
@@ -512,16 +512,16 @@ fn a_user_who_already_ran_0_2_49_gets_the_old_profiles_back_and_every_new_one_ke
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     let chromium = webui_chromium(&layout);
     assert_eq!(
-        fs::read(chromium.join("Gaz default/History")).unwrap(),
+        fs::read(chromium.join("Ardia default/History")).unwrap(),
         b"rnw history"
     );
-    assert!(!chromium.join("Gaz default/Cache").exists());
+    assert!(!chromium.join("Ardia default/Cache").exists());
     assert_eq!(
-        fs::read(chromium.join("Gaz p-work/History")).unwrap(),
+        fs::read(chromium.join("Ardia p-work/History")).unwrap(),
         b"work history"
     );
     assert_eq!(
-        fs::read(chromium.join("Gaz p-new/History")).unwrap(),
+        fs::read(chromium.join("Ardia p-new/History")).unwrap(),
         b"made on 0.2.49"
     );
 
@@ -533,7 +533,7 @@ fn a_user_who_already_ran_0_2_49_gets_the_old_profiles_back_and_every_new_one_ke
     );
     assert_eq!(state["browser"], json!({ "last_redirect_origin": "" }));
     assert_eq!(
-        state["profile"]["info_cache"]["Gaz default"]["name"],
+        state["profile"]["info_cache"]["Ardia default"]["name"],
         "default"
     );
 
@@ -544,14 +544,14 @@ fn a_user_who_already_ran_0_2_49_gets_the_old_profiles_back_and_every_new_one_ke
         webui_state
     );
     assert_eq!(
-        fs::read(kept.join("Gaz default/History")).unwrap(),
+        fs::read(kept.join("Ardia default/History")).unwrap(),
         b"webui history"
     );
     assert_eq!(
-        fs::read(kept.join("Gaz p-new/History")).unwrap(),
+        fs::read(kept.join("Ardia p-new/History")).unwrap(),
         b"made on 0.2.49"
     );
-    assert!(!kept.join("Gaz p-new/Cache").exists());
+    assert!(!kept.join("Ardia p-new/Cache").exists());
     let mut fresh = 0;
     launch_chromium(&layout, &mut fresh);
     assert_nothing_lost(&layout, &seeded, "one run");
@@ -583,19 +583,19 @@ fn a_profile_restored_by_hand_is_left_alone_and_only_missing_profiles_are_copied
     let restored = webui_state_with(&rnw_key);
     write(&chromium.join(names::LOCAL_STATE), &restored);
     write(
-        &chromium.join("Gaz default/History"),
+        &chromium.join("Ardia default/History"),
         b"restored by hand, then browsed",
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
 
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert_eq!(
-        fs::read(chromium.join("Gaz default/History")).unwrap(),
+        fs::read(chromium.join("Ardia default/History")).unwrap(),
         b"restored by hand, then browsed"
     );
     assert_eq!(
-        fs::read(chromium.join("Gaz p-work/History")).unwrap(),
+        fs::read(chromium.join("Ardia p-work/History")).unwrap(),
         b"work history"
     );
     assert_eq!(
@@ -838,7 +838,7 @@ fn a_failure_after_the_key_swap_rolls_everything_back() {
         }
         if after_the_swap(&report) {
             assert_eq!(
-                fs::read(webui_chromium(&layout).join("Gaz default/History")).unwrap(),
+                fs::read(webui_chromium(&layout).join("Ardia default/History")).unwrap(),
                 b"rnw history",
                 "stop at {at}: a failed report after a whole swap leaves the swap in place"
             );
@@ -931,7 +931,7 @@ fn a_copy_stopped_part_way_copies_every_file_again() {
     assert_eq!(second.outcome, Outcome::Migrated);
     assert_eq!(counts(&second)["files"], 12);
     assert_eq!(
-        fs::read(webui_chromium(&layout).join("Gaz default/History")).unwrap(),
+        fs::read(webui_chromium(&layout).join("Ardia default/History")).unwrap(),
         b"rnw history"
     );
 }
@@ -943,36 +943,36 @@ fn a_torn_or_stale_staged_file_never_reaches_the_live_profile() {
     let layout = layout(&scratch.0);
     seed_rnw(&layout, &sealer);
     let staging = layout.webui_data.join(names::CHROMIUM_STAGING_FOLDER);
-    write(&staging.join("Gaz default/History"), b"rnw hist");
-    write(&staging.join("Gaz default/Login Data"), b"v10 rnw XXXXXX");
+    write(&staging.join("Ardia default/History"), b"rnw hist");
+    write(&staging.join("Ardia default/Login Data"), b"v10 rnw XXXXXX");
     let long_ago = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
     fs::File::options()
         .write(true)
-        .open(staging.join("Gaz default/Login Data"))
+        .open(staging.join("Ardia default/Login Data"))
         .unwrap()
         .set_modified(long_ago)
         .unwrap();
     write(
-        &staging.join("Gaz default/.ardia-mig-1-0-dead.rnw-migration.partial"),
+        &staging.join("Ardia default/.ardia-mig-1-0-dead.rnw-migration.partial"),
         b"a copy that never finished",
     );
     write(
-        &staging.join("Gaz default/Login Data-wal"),
+        &staging.join("Ardia default/Login Data-wal"),
         b"stale sidecar",
     );
     write(
-        &staging.join("Gaz default/Extensions/removed/1.0/manifest.json"),
+        &staging.join("Ardia default/Extensions/removed/1.0/manifest.json"),
         b"uninstalled",
     );
-    write(&staging.join("Gaz default/Cache/data_0"), b"cache");
+    write(&staging.join("Ardia default/Cache/data_0"), b"cache");
     write(
-        &staging.join("Gaz p-gone/History"),
+        &staging.join("Ardia p-gone/History"),
         b"a profile RNW no longer has",
     );
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated);
     let chromium = webui_chromium(&layout);
-    let default = chromium.join("Gaz default");
+    let default = chromium.join("Ardia default");
     assert_eq!(fs::read(default.join("History")).unwrap(), b"rnw history");
     assert_eq!(
         fs::read(default.join("Login Data")).unwrap(),
@@ -981,7 +981,7 @@ fn a_torn_or_stale_staged_file_never_reaches_the_live_profile() {
     assert!(!default.join("Login Data-wal").exists());
     assert!(!default.join("Extensions/removed").exists());
     assert!(!default.join("Cache").exists());
-    assert_eq!(profiles(&chromium), ["Gaz default", "Gaz p-work"]);
+    assert_eq!(profiles(&chromium), ["Ardia default", "Ardia p-work"]);
 }
 
 #[cfg(unix)]
@@ -1006,7 +1006,7 @@ fn a_file_that_cannot_be_read_fails_the_try_instead_of_being_left_out() {
     let retried = run(&layout, &sealer);
     assert_eq!(retried.outcome, Outcome::Migrated);
     assert_eq!(
-        fs::read(webui_chromium(&layout).join("Gaz default/Login Data")).unwrap(),
+        fs::read(webui_chromium(&layout).join("Ardia default/Login Data")).unwrap(),
         b"v10 rnw logins"
     );
 }
@@ -1101,7 +1101,7 @@ fn a_missing_or_unreadable_rnw_key_still_copies_the_profiles_but_never_writes_a_
             "{label}"
         );
         assert_eq!(
-            fs::read(webui_chromium(&layout).join("Gaz default/History")).unwrap(),
+            fs::read(webui_chromium(&layout).join("Ardia default/History")).unwrap(),
             b"rnw history",
             "{label}"
         );
@@ -1273,7 +1273,7 @@ fn a_scratch_data_dir_reads_the_rnw_profile_from_its_chromium_folder() {
     seed_rnw(&layout, &sealer);
     assert_eq!(run(&layout, &sealer).outcome, Outcome::Migrated);
     assert_eq!(
-        fs::read(webui_chromium(&layout).join("Gaz default/History")).unwrap(),
+        fs::read(webui_chromium(&layout).join("Ardia default/History")).unwrap(),
         b"rnw history"
     );
 }
@@ -1354,7 +1354,7 @@ fn links_in_the_rnw_profile_are_skipped() {
         layout.rnw_chromium.join("Default/linked.txt"),
     )
     .unwrap();
-    symlink(&secret, layout.rnw_chromium.join("Gaz p-linked")).unwrap();
+    symlink(&secret, layout.rnw_chromium.join("Ardia p-linked")).unwrap();
     fs::hard_link(
         secret.join("passwords.txt"),
         layout.rnw_chromium.join("Default/hard.txt"),
@@ -1366,7 +1366,7 @@ fn links_in_the_rnw_profile_are_skipped() {
     assert_eq!(counted["skipped_links"], 3);
     assert_eq!(counted["skipped_invalid"], 1);
     let chromium = webui_chromium(&layout);
-    assert!(!chromium.join("Gaz p-linked").exists());
+    assert!(!chromium.join("Ardia p-linked").exists());
     for path in files(&chromium).keys() {
         assert!(!path.contains("inked") && !path.contains("hard"), "{path}");
     }
@@ -1406,21 +1406,21 @@ fn base64_round_trips_and_rejects_junk() {
 fn profile_folders_map_the_way_both_shells_name_them() {
     assert_eq!(
         names::webui_profile_folder("Default").as_deref(),
-        Some("Gaz default")
+        Some("Ardia default")
     );
     assert_eq!(
-        names::webui_profile_folder("Gaz p-1a2b").as_deref(),
-        Some("Gaz p-1a2b")
+        names::webui_profile_folder("Ardia p-1a2b").as_deref(),
+        Some("Ardia p-1a2b")
     );
     for refused in [
         "default",
-        "Gaz ",
-        "Gaz P-1",
-        "Gaz a b",
-        "Gaz a_b",
+        "Ardia ",
+        "Ardia P-1",
+        "Ardia a b",
+        "Ardia a_b",
         "Profile 1",
         "System Profile",
-        "Gaz ü",
+        "Ardia ü",
     ] {
         assert_eq!(names::webui_profile_folder(refused), None, "{refused}");
     }
@@ -1476,7 +1476,7 @@ fn a_staged_copy_is_bound_to_the_key_it_was_staged_with() {
     let chromium = webui_chromium(&layout);
     assert_eq!(live_key(&chromium).as_deref(), Some(newer.as_str()));
     assert!(has_line(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &format!("{newer}|after-rnw-ran-again")
     ));
 }
@@ -1516,19 +1516,19 @@ fn a_profile_restored_by_hand_between_tries_is_still_left_alone() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
     assert_eq!(
         migrate_chromium(&layout, &sealer, &faults(Some(Stop::Fail(2)))).outcome,
         Outcome::Failed
     );
     write(
-        &chromium.join("Gaz p-work/History"),
+        &chromium.join("Ardia p-work/History"),
         b"restored by hand between tries",
     );
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert_eq!(
-        fs::read(chromium.join("Gaz p-work/History")).unwrap(),
+        fs::read(chromium.join("Ardia p-work/History")).unwrap(),
         b"restored by hand between tries"
     );
     assert!(kept_folders(&layout).is_empty());
@@ -1543,7 +1543,7 @@ fn a_staged_entry_whose_kind_changed_is_replaced() {
     let staged = layout
         .webui_data
         .join(names::CHROMIUM_STAGING_FOLDER)
-        .join("Gaz default");
+        .join("Ardia default");
     write(
         &staged.join("Extensions"),
         b"a file where RNW now has a folder",
@@ -1554,7 +1554,7 @@ fn a_staged_entry_whose_kind_changed_is_replaced() {
     );
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
-    let live = webui_chromium(&layout).join("Gaz default");
+    let live = webui_chromium(&layout).join("Ardia default");
     assert_eq!(fs::read(live.join("History")).unwrap(), b"rnw history");
     assert!(live.join("Extensions/abcdef/1.0_0/manifest.json").is_file());
 }
@@ -1588,7 +1588,7 @@ fn crash_points() -> (usize, usize, usize) {
                         && p["local_state"] == json!(true)
                         && p["installed"]
                             .as_array()
-                            .is_some_and(|i| i.iter().any(|n| n == "Gaz default"))
+                            .is_some_and(|i| i.iter().any(|n| n == "Ardia default"))
                     {
                         installed = Some(at);
                     }
@@ -1638,7 +1638,7 @@ fn a_progress_file_that_says_the_key_is_in_place_is_checked_against_the_live_key
         Some(seeded.rnw_key.as_str())
     );
     assert!(has_line(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &format!("{}|rnw-cookie", seeded.rnw_key)
     ));
 }
@@ -1653,8 +1653,8 @@ fn a_profile_the_record_calls_installed_but_that_is_back_in_staging_is_installed
     let staging = layout.webui_data.join(names::CHROMIUM_STAGING_FOLDER);
     fs::create_dir_all(&staging).unwrap();
     fs::rename(
-        webui_chromium(&layout).join("Gaz default"),
-        staging.join("Gaz default"),
+        webui_chromium(&layout).join("Ardia default"),
+        staging.join("Ardia default"),
     )
     .unwrap();
     let report = run(&layout, &sealer);
@@ -1675,15 +1675,15 @@ fn a_regular_file_where_a_restored_profile_should_be_is_moved_aside() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default"), b"not a profile");
+    write(&chromium.join("Ardia default"), b"not a profile");
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert_eq!(
-        fs::read(chromium.join("Gaz default/History")).unwrap(),
+        fs::read(chromium.join("Ardia default/History")).unwrap(),
         b"rnw history"
     );
     assert_eq!(
-        fs::read(kept_folders(&layout)[0].join("Gaz default")).unwrap(),
+        fs::read(kept_folders(&layout)[0].join("Ardia default")).unwrap(),
         b"not a profile"
     );
 }
@@ -1699,8 +1699,8 @@ fn everything_restored_by_hand_finishes_without_needing_disk_space() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
-    write(&chromium.join("Gaz p-work/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
+    write(&chromium.join("Ardia p-work/Preferences"), b"{}");
     let tight = Faults {
         free_space: Some(1024),
         ..Faults::default()
@@ -1727,10 +1727,10 @@ fn a_profile_removed_from_rnw_after_its_key_changed_is_dropped_from_the_plan() {
         serde_json::to_vec(&state).unwrap(),
     )
     .unwrap();
-    fs::remove_dir_all(layout.rnw_chromium.join("Gaz p-work")).unwrap();
+    fs::remove_dir_all(layout.rnw_chromium.join("Ardia p-work")).unwrap();
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
-    assert_eq!(profiles(&webui_chromium(&layout)), ["Gaz default"]);
+    assert_eq!(profiles(&webui_chromium(&layout)), ["Ardia default"]);
 }
 
 #[cfg(unix)]
@@ -1783,7 +1783,7 @@ fn a_cookie_added_in_rnw_after_a_rolled_back_try_is_migrated() {
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert!(has_line(
-        &webui_chromium(&layout).join("Gaz default/Network/Cookies"),
+        &webui_chromium(&layout).join("Ardia default/Network/Cookies"),
         &format!("{}|signed-in-after-the-rollback", seeded.rnw_key)
     ));
     let mut fresh = 0;
@@ -1802,7 +1802,7 @@ fn a_restored_plan_is_planned_again_when_the_webui_key_changed() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
     let mut crashed_after_plan = false;
     for at in 1..=8 {
         let report = migrate_chromium(&layout, &sealer, &faults(Some(Stop::Crash(at))));
@@ -1826,7 +1826,7 @@ fn a_restored_plan_is_planned_again_when_the_webui_key_changed() {
     let other = "T1RIRVI=";
     write(&chromium.join(names::LOCAL_STATE), &webui_state_with(other));
     write(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &cookie(other, "under-a-new-key"),
     );
     let report = run(&layout, &sealer);
@@ -1838,10 +1838,15 @@ fn a_restored_plan_is_planned_again_when_the_webui_key_changed() {
     );
     assert_eq!(live_key(&chromium).as_deref(), Some(rnw_key.as_str()));
     assert!(has_line(
-        &chromium.join("Gaz p-work/Network/Cookies"),
+        &chromium.join("Ardia p-work/Network/Cookies"),
         &format!("{rnw_key}|work-cookie")
     ));
-    assert!(kept_holds(&layout, "Gaz default", other, "under-a-new-key"));
+    assert!(kept_holds(
+        &layout,
+        "Ardia default",
+        other,
+        "under-a-new-key"
+    ));
     assert_backups_open_with_their_own_key(&layout, "restored then rekeyed");
 }
 
@@ -1854,7 +1859,7 @@ fn a_profile_chromium_recreated_after_the_key_swap_is_kept_beside_the_key_that_o
     crash_at(&layout, &sealer, crash_points().0);
     let mut fresh = 0;
     launch_chromium(&layout, &mut fresh);
-    let recreated = webui_chromium(&layout).join("Gaz default/Network/Cookies");
+    let recreated = webui_chromium(&layout).join("Ardia default/Network/Cookies");
     assert!(has_line(
         &recreated,
         &format!("{}|made-after-a-crash", seeded.rnw_key)
@@ -1863,7 +1868,7 @@ fn a_profile_chromium_recreated_after_the_key_swap_is_kept_beside_the_key_that_o
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert!(kept_holds(
         &layout,
-        "Gaz default",
+        "Ardia default",
         &seeded.rnw_key,
         "made-after-a-crash"
     ));
@@ -1882,7 +1887,7 @@ fn a_rekeyed_webui_under_an_installed_profile_is_backed_up_before_the_key_is_wri
     let other = "UkVLRVlFRA==";
     write(&chromium.join(names::LOCAL_STATE), &webui_state_with(other));
     write(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &cookie(other, "browsed-under-another-key"),
     );
     let mut fresh = 0;
@@ -1895,7 +1900,7 @@ fn a_rekeyed_webui_under_an_installed_profile_is_backed_up_before_the_key_is_wri
     );
     assert!(kept_holds(
         &layout,
-        "Gaz default",
+        "Ardia default",
         other,
         "browsed-under-another-key"
     ));
@@ -1913,7 +1918,7 @@ fn an_unfinished_restored_plan_becomes_a_replace_when_rnw_changes_its_key() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
     let mut stopped = false;
     for at in 1..=6 {
         let report = migrate_chromium(&layout, &sealer, &faults(Some(Stop::Crash(at))));
@@ -1936,7 +1941,7 @@ fn an_unfinished_restored_plan_becomes_a_replace_when_rnw_changes_its_key() {
     )
     .unwrap();
     fs::write(
-        layout.rnw_chromium.join("Gaz p-work/Network/Cookies"),
+        layout.rnw_chromium.join("Ardia p-work/Network/Cookies"),
         cookie(&newer, "after-rnw-rekeyed"),
     )
     .unwrap();
@@ -1945,7 +1950,7 @@ fn an_unfinished_restored_plan_becomes_a_replace_when_rnw_changes_its_key() {
     assert_eq!(counts(&report)["key_shared"], 0);
     assert_eq!(live_key(&chromium).as_deref(), Some(newer.as_str()));
     assert!(has_line(
-        &chromium.join("Gaz p-work/Network/Cookies"),
+        &chromium.join("Ardia p-work/Network/Cookies"),
         &format!("{newer}|after-rnw-rekeyed")
     ));
 }
@@ -2037,7 +2042,7 @@ fn a_cleared_staging_and_a_new_rnw_key_still_finish_the_migration() {
     let chromium = webui_chromium(&layout);
     assert_eq!(live_key(&chromium).as_deref(), Some(newer.as_str()));
     assert!(has_line(
-        &chromium.join("Gaz default/Network/Cookies"),
+        &chromium.join("Ardia default/Network/Cookies"),
         &format!("{newer}|rnw-under-a-new-key")
     ));
     launch_chromium(&layout, &mut fresh);
@@ -2051,15 +2056,15 @@ fn a_profile_made_in_rnw_between_tries_is_migrated_too() {
     let layout = layout(&scratch.0);
     let seeded = seed_both_lite(&layout, &sealer);
     crash_at(&layout, &sealer, crash_points().0);
-    write(&layout.rnw_chromium.join("Gaz p-late/Preferences"), b"{}");
+    write(&layout.rnw_chromium.join("Ardia p-late/Preferences"), b"{}");
     write(
-        &layout.rnw_chromium.join("Gaz p-late/Network/Cookies"),
+        &layout.rnw_chromium.join("Ardia p-late/Network/Cookies"),
         &cookie(&seeded.rnw_key, "late-cookie"),
     );
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert!(has_line(
-        &webui_chromium(&layout).join("Gaz p-late/Network/Cookies"),
+        &webui_chromium(&layout).join("Ardia p-late/Network/Cookies"),
         &format!("{}|late-cookie", seeded.rnw_key)
     ));
 }
@@ -2075,14 +2080,14 @@ fn a_profile_restored_by_hand_between_tries_is_not_staged_again() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
     assert_eq!(
         migrate_chromium(&layout, &sealer, &faults(Some(Stop::Fail(2)))).outcome,
         Outcome::Failed
     );
     assert_eq!(progress(&layout).unwrap()["mode"], "restored");
     write(
-        &chromium.join("Gaz p-work/Preferences"),
+        &chromium.join("Ardia p-work/Preferences"),
         b"restored by hand",
     );
     let tight = Faults {
@@ -2092,7 +2097,7 @@ fn a_profile_restored_by_hand_between_tries_is_not_staged_again() {
     let report = migrate_chromium(&layout, &sealer, &tight);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert_eq!(
-        fs::read(chromium.join("Gaz p-work/Preferences")).unwrap(),
+        fs::read(chromium.join("Ardia p-work/Preferences")).unwrap(),
         b"restored by hand"
     );
 }
@@ -2105,7 +2110,7 @@ fn a_backup_that_stops_part_way_already_holds_the_key_beside_it() {
     let sealer = FakeDpapi::new();
     let layout = layout(&scratch.0);
     let seeded = seed_both(&layout, &sealer);
-    let locked = webui_chromium(&layout).join("Gaz p-new/History");
+    let locked = webui_chromium(&layout).join("Ardia p-new/History");
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
     if fs::File::open(&locked).is_ok() {
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o644)).unwrap();
@@ -2197,13 +2202,13 @@ fn rnw_changing_its_key_after_a_profile_is_installed_moves_it_aside_and_installs
                     );
                     assert!(
                         has_line(
-                            &chromium.join("Gaz default/Network/Cookies"),
+                            &chromium.join("Ardia default/Network/Cookies"),
                             &format!("{newer_ref}|rnw-rekeyed")
                         ),
                         "{label}: the default profile is installed again under the new key"
                     );
                     assert!(
-                        kept_holds(&layout, "Gaz default", rnw_key, "rnw-cookie"),
+                        kept_holds(&layout, "Ardia default", rnw_key, "rnw-cookie"),
                         "{label}: the copy installed under the old key is kept beside it"
                     );
                     assert_backups_open_with_their_own_key(&layout, &label);
@@ -2227,8 +2232,8 @@ fn an_empty_saved_plan_still_picks_up_a_profile_made_in_rnw_since() {
         &chromium.join(names::LOCAL_STATE),
         &webui_state_with(&rnw_key),
     );
-    write(&chromium.join("Gaz default/Preferences"), b"{}");
-    write(&chromium.join("Gaz p-work/Preferences"), b"{}");
+    write(&chromium.join("Ardia default/Preferences"), b"{}");
+    write(&chromium.join("Ardia p-work/Preferences"), b"{}");
     let mut saved_empty = false;
     for at in 1..=6 {
         let report = migrate_chromium(&layout, &sealer, &faults(Some(Stop::Crash(at))));
@@ -2241,15 +2246,15 @@ fn an_empty_saved_plan_still_picks_up_a_profile_made_in_rnw_since() {
         }
     }
     assert!(saved_empty, "a crash saved an empty plan");
-    write(&layout.rnw_chromium.join("Gaz p-late/Preferences"), b"{}");
+    write(&layout.rnw_chromium.join("Ardia p-late/Preferences"), b"{}");
     write(
-        &layout.rnw_chromium.join("Gaz p-late/Network/Cookies"),
+        &layout.rnw_chromium.join("Ardia p-late/Network/Cookies"),
         &cookie(&rnw_key, "late-cookie"),
     );
     let report = run(&layout, &sealer);
     assert_eq!(report.outcome, Outcome::Migrated, "{}", report.to_json());
     assert!(has_line(
-        &chromium.join("Gaz p-late/Network/Cookies"),
+        &chromium.join("Ardia p-late/Network/Cookies"),
         &format!("{rnw_key}|late-cookie")
     ));
 }

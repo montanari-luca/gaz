@@ -545,6 +545,10 @@ pub trait UiHost:
         None
     }
 
+    fn toasts_shown(&self, window_id: &WindowId, toasts: &[u64]) {
+        let _ = (window_id, toasts);
+    }
+
     fn run_app_command(&self, window_id: WindowId, command: &str) {
         let _ = (window_id, command);
     }
@@ -719,6 +723,7 @@ pub trait UiHost:
         reply
     }
 
+    #[must_use]
     fn show_menu(
         &self,
         items: Vec<NativeMenuItem>,
@@ -727,6 +732,7 @@ pub trait UiHost:
         None
     }
 
+    #[must_use]
     fn show_popup_menu(
         &self,
         items: Vec<NativeMenuItem>,
@@ -988,6 +994,8 @@ pub trait UiHost:
     fn tab_switch_ticket(&self, _window_id: &WindowId, _tab_id: &TabId) -> u64 {
         0
     }
+
+    fn finish_pin_switch(&self, _window_id: &WindowId) {}
 
     fn finish_tab_switch(&self, _window_id: &WindowId, _tab_id: &TabId, _ticket: u64) {}
 
@@ -1759,7 +1767,7 @@ impl UtilityWindowKind {
     pub fn from_app_url(url: &str) -> Option<Self> {
         let page = url
             .strip_prefix("ardia://")?
-            .split(['/', '?', '#'])
+            .split(['/', '\\', '?', '#'])
             .next()?;
         match page {
             "import" => Some(Self::Import),

@@ -5,12 +5,12 @@ use crate::migrate::Layout;
 pub const USAGE: &str = "usage: ardia-webui-migrate --from-rnw [--chromium-profiles] [--test-instance]
        ardia-webui-migrate --from-rnw [--chromium-profiles] --rnw-data <dir> --webui-data <dir> [--test-instance]
 
-Copies a React Native Windows Gaz's documents, window placement, config, sealed sync keys and
+Copies a React Native Windows Ardia's documents, window placement, config, sealed sync keys and
 Credential Manager accounts into the WebUI host's data folder, once. The React Native Windows data
 and Credential Manager items are only read. Prints a JSON report with counts and an outcome.
 With --chromium-profiles it instead copies the Chromium profiles (history, cookies, saved passwords,
 extensions) and the os_crypt key that unlocks them into the WebUI host's Chromium folder, once, while
-neither shell is running; the setup program runs it before it starts Gaz.
+neither shell is running; the setup program runs it before it starts Ardia.
 Exit codes: 0 migrated or nothing to do, 1 failed (run again), 2 refused, 3 another run holds the lock
 or a shell is running, 64 usage.";
 

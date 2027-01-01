@@ -594,7 +594,7 @@ fn overlapping_or_relative_folders_are_refused() {
         ..base.clone()
     };
     let relative = Layout {
-        webui_data: "Gaz WebUI".into(),
+        webui_data: "Ardia WebUI".into(),
         ..base.clone()
     };
     let dotted = Layout {
@@ -953,7 +953,7 @@ mod ancestors {
             Outcome::Refused
         );
         assert!(
-            !real.join("Local").join("Gaz WebUI").exists(),
+            !real.join("Local").join("Ardia WebUI").exists(),
             "nothing was created through the link"
         );
 
@@ -963,7 +963,7 @@ mod ancestors {
         let webui_parent = scratch.0.join("webui-parent");
         symlink(&elsewhere, &webui_parent).unwrap();
         let linked_webui = Layout {
-            webui_data: webui_parent.join("Gaz WebUI"),
+            webui_data: webui_parent.join("Ardia WebUI"),
             ..plain.clone()
         };
         assert_eq!(

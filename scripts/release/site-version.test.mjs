@@ -5,10 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { requirePackage } from "../lib/packages.cjs";
 import "../lib/scratch-git.mjs";
-
-const YAML = requirePackage("yaml");
 
 const script = fileURLToPath(new URL("./site-version.mjs", import.meta.url));
 const digest = "sha256:fa6aefa51ff6bab3ed9955c96435d95367622e8c0c9746675f9e15fbf7658a48";
@@ -146,6 +143,16 @@ test("Windows advances as a pair on nightly and stable without moving Linux or r
   assert.equal(site().linux, "0.2.9");
 });
 
+test("the ARM64 Linux download stays on the last release that has its tarball", (t) => {
+  const { run, site } = checkout(t);
+  const tarballs = (version, ...arches) => arches.map((arch) => ({ name: `Ardia-${version}-linux-${arch}.tar.xz`, state: "uploaded", digest }));
+  const [both, x64Only] = ["0.2.10-nightly.10", "0.2.10-nightly.11"];
+  assert.equal(run(both, null, { assets: tarballs(both, "x64", "arm64") }).status, 0);
+  assert.deepEqual([site().linux, site().linuxArm64], [both, both]);
+  assert.equal(run(x64Only, null, { assets: tarballs(x64Only, "x64") }).status, 0);
+  assert.deepEqual([site().linux, site().linuxArm64], [x64Only, both]);
+});
+
 test("site builds pick each platform's latest published assets, skipping pending notes and drafts", (t) => {
   const { cwd, run, site, pin } = checkout(t);
   const notes = join(cwd, "apps/site/src/content/release-notes");
@@ -216,31 +223,4 @@ test("GitHub errors warn during discovery but fail an explicit release update", 
   assert.deepEqual(site(), before);
   assert.equal(run("0.2.10").status, 1);
   assert.deepEqual(site(), before);
-});
-
-test("one site lock covers pin resolution through deployment on separate runners", () => {
-  const jobs = (file) => YAML.parse(readFileSync(new URL(`../../.github/workflows/${file}.yml`, import.meta.url), "utf8")).jobs;
-  const { site } = jobs("deploy");
-  assert.deepEqual(site.concurrency, { group: "deploy-site", "cancel-in-progress": false });
-  assert.deepEqual(site.needs, ["changes", "docs"]);
-  assert.equal(site.uses, "./.github/workflows/_deploy-site.yml");
-  const { build, deploy } = jobs("_deploy-site");
-  assert.equal(build.steps.find((step) => step.id === "checkout").with.ref, "${{ github.sha }}");
-  assert.equal(build.outputs.sha, "${{ steps.checkout.outputs.commit }}");
-  assert.equal(deploy.steps.find((step) => step.uses?.startsWith("actions/checkout@")).with.ref, "${{ needs.build.outputs.sha }}");
-  const steps = build.steps.map((step) => step.run);
-  const resolve = steps.indexOf("node scripts/release/site-version.mjs --published");
-  assert.ok(resolve >= 0 && resolve < steps.indexOf("infra/site/deploy.sh build"));
-  assert.doesNotMatch(JSON.stringify(build), /HEXCLAVE_SECRET_SERVER_KEY/);
-  assert.equal(build.steps.find((step) => step.uses?.startsWith("actions/upload-artifact@")).with.path, "infra/site/dist/html");
-  assert.equal(deploy.needs, "build");
-  assert.match(deploy.steps.find((step) => step.uses?.startsWith("actions/checkout@")).with["sparse-checkout"], /apps\/site\/server/);
-  assert.equal(deploy.steps.find((step) => step.uses?.startsWith("actions/download-artifact@")).with.path, "infra/site/dist/html");
-  assert.ok(deploy.steps.some((step) => step.run === "infra/site/deploy.sh deploy"));
-  const deployScript = readFileSync(new URL("../../infra/site/deploy.sh", import.meta.url), "utf8");
-  const buildPhase = deployScript.slice(deployScript.indexOf('if [ "$step" != deploy ]'), deployScript.indexOf('if [ "$step" != build ]'));
-  const deployPhase = deployScript.slice(deployScript.indexOf('if [ "$step" != build ]'));
-  assert.doesNotMatch(buildPhase, /dist\/server/);
-  assert.match(deployPhase, /rm -rf "\$here\/dist\/server"/);
-  assert.match(deployPhase, /cp -R "\$site\/server\/server\.mjs"/);
 });

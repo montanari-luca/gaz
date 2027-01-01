@@ -219,7 +219,7 @@ fn walk(root: &Path, dir: &Path, found: &mut BTreeMap<String, Vec<u8>>) {
     }
 }
 
-pub const PREFIX: &str = "Gaz Connected Accounts/";
+pub const PREFIX: &str = "Ardia Connected Accounts/";
 
 pub struct Populated {
     pub layout: Layout,
@@ -321,7 +321,7 @@ pub fn populate(root: &Path, sealer: &FakeDpapi) -> Populated {
         .items
         .retain(|(target, _, _, _)| target != &format!("{PREFIX}torn#g1#2"));
     vault.add_rnw(
-        "Gaz Connected Accounts [C:\\scratch]/",
+        "Ardia Connected Accounts [C:\\scratch]/",
         "github",
         b"scratch only",
         1,

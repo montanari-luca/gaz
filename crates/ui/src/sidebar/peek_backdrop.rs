@@ -149,8 +149,7 @@ fn raised_rim(look: &Look, radius: f32, elevation: f32) -> Div {
 }
 
 pub(crate) fn hover_card_look(look: &Look) -> &Look {
-    let window = look.surface();
-    if window.glass { window } else { look.ink() }
+    look.panel_look()
 }
 
 pub(crate) fn hover_card_surface(

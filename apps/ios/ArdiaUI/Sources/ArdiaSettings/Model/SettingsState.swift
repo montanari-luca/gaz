@@ -51,8 +51,17 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
   public var scheduled: [PageToOpenLater]
   public var openLater: OpenLaterOffer?
   public var computersContinue: Bool?
+  public var hasDeferredPairing: Bool
 
-  public init(isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false, deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false, scheduled: [PageToOpenLater] = [], openLater: OpenLaterOffer? = nil) {
+  public var canStop: Bool {
+    isEnabled ? attention != .reset : hasDeferredPairing && attention == .stalled
+  }
+
+  public init(
+    isEnabled: Bool = false, attention: SyncAttention = .none, statusText: String = "", hasOversized: Bool = false,
+    deviceName: String = "iPhone", folderName: String? = nil, relayName: String? = nil, devices: [SyncDeviceRow] = [], passwordsLeftOnPhone: Bool = false,
+    scheduled: [PageToOpenLater] = [], openLater: OpenLaterOffer? = nil, hasDeferredPairing: Bool = false
+  ) {
     self.isEnabled = isEnabled
     self.attention = attention
     self.statusText = statusText
@@ -64,6 +73,7 @@ nonisolated public struct SyncSummary: Hashable, Sendable {
     self.passwordsLeftOnPhone = passwordsLeftOnPhone
     self.scheduled = scheduled
     self.openLater = openLater
+    self.hasDeferredPairing = hasDeferredPairing
   }
 
   public static let off = SyncSummary()
@@ -186,10 +196,12 @@ nonisolated public struct FilterListRow: Hashable, Sendable, Identifiable {
 nonisolated public struct SearchEngineRow: Hashable, Sendable, Identifiable {
   public var id: String
   public var name: String
+  public var detail: String?
 
-  public init(id: String, name: String) {
+  public init(id: String, name: String, detail: String? = nil) {
     self.id = id
     self.name = name
+    self.detail = detail
   }
 }
 

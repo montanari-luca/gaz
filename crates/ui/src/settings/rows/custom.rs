@@ -22,6 +22,7 @@ pub enum Custom {
     AskWhereToSave,
     ProfileDownloadsFolder,
     RestoreSession,
+    QuitShortcut,
     SyncSection,
     SyncSectionPart,
     InterfaceSize,

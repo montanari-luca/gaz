@@ -9,7 +9,10 @@ use state::sync::ProfileLink;
 use state::sync_engine::canonical;
 use state::sync_engine::scope::{Adapter, ApplyRecords, ExtractContext, Extraction};
 use state::sync_engine::{IndexMap, IndexSet};
+use sync_protocol::spaces::COMPUTER;
 use theme::ProfileColor;
+
+use super::spaces::computer_id;
 
 use state::drops::TAKES_DROPS;
 use state::schedule::OPENS_SCHEDULES;
@@ -138,6 +141,7 @@ impl DeviceAdapter {
             "f".into(),
             json!([RECEIVES_TABS, OPENS_SCHEDULES, TAKES_DROPS, TAKES_COMMANDS]),
         );
+        record.insert(COMPUTER.into(), json!(computer_id(&cx.doc.lock())));
         if let Some(v) = &cx.details.version {
             record.insert("v".into(), Value::String(v.clone()));
         }

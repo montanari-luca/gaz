@@ -37,6 +37,7 @@ impl PaneScroller {
 
 impl Render for PaneScroller {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _icons = crate::primitives::favicon::readers::begin(cx);
         chrome_slots::sync_thread(cx);
         let owner = self.owner.upgrade();
         let owner = owner.as_ref().map(|owner| owner.read(cx));
@@ -56,6 +57,7 @@ impl Render for PaneScroller {
 
 impl Render for PaneBlocks {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _icons = crate::primitives::favicon::readers::begin(cx);
         chrome_slots::sync_thread(cx);
         let blocks = self
             .owner

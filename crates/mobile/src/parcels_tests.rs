@@ -53,6 +53,7 @@ impl Phone {
                 shelf: at("Local"),
                 downloads: at("Downloads"),
             }),
+            takes_mac_engine: false,
         };
         let folder = sync_folder_at(path_text(shared)).unwrap();
         let session = core.start_sync(start, folder, store).await.unwrap().session;
@@ -296,8 +297,8 @@ async fn what_is_shared_before_the_first_profile_is_known_waits() {
     let device = format!(
         r#"[{{"k":"dev:{first}","h":"0muorpc00.0000.{first}","v":{{"n":"iPad","k":"ipad","f":["drop"]}}}}]"#
     );
-    let log = ("app", "faaaaaaaaaaaaaaaaaaaaaaaab", device);
-    leave_log(shared.path(), &entropy, first, log);
+    let log = ("app", "faaaaaaaaaaaaaaaaaaaaaaaab", device.as_str());
+    leave_log(shared.path(), &entropy, first, 1, log);
     let view = phone.cycle().await.snapshot.unwrap().view;
     assert_eq!((view.profiles.len(), view.devices.len()), (0, 2));
     phone.hand_over("a", &letter(true), b"Bring milk");

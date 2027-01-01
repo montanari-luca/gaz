@@ -1,9 +1,9 @@
 pub(crate) mod oauth;
+mod problem;
 #[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, HashSet};
-use std::io;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -12,12 +12,14 @@ use parking_lot::Mutex;
 use reqwest::{Method, StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use state::sync_engine::scope::TransportError;
 use state::sync_engine::sync_core::is_tag;
 use url::Url;
 
 use crate::http_client::HTTP;
+use crate::vault::access::Access;
+
 pub(super) use oauth::{Credentials, configured};
+pub(super) use problem::Problem;
 
 const API: &str = "https://www.googleapis.com/";
 const ROOT: &str = "ardia-sync-v1.root.";
@@ -26,38 +28,6 @@ const BINARY: &str = "application/octet-stream";
 const METADATA_LIMIT: usize = 4 * 1024 * 1024;
 pub(super) const MEDIA_LIMIT: usize = 4_000_000;
 const CYCLE_LIMIT: Duration = Duration::from_secs(24);
-
-#[derive(Debug, thiserror::Error)]
-pub(super) enum Problem {
-    #[error("Google Drive is unavailable. Check your connection and try again.")]
-    Unavailable,
-    #[error("The Google Drive sync marker isn’t visible yet.")]
-    MarkerNotVisible,
-    #[error("Reconnect Google Drive to keep syncing.")]
-    Access,
-    #[error("Google Drive is limiting sync requests.")]
-    Limited,
-    #[error("Google Drive’s storage or daily quota was reached.")]
-    Quota,
-    #[error("Google Drive returned an incomplete sync response.")]
-    Invalid,
-    #[error("This sync file is too large for Google Drive sync.")]
-    TooLarge,
-    #[error("This Google Drive sync was deleted. Set up a new sync instead.")]
-    Deleted,
-}
-
-impl From<Problem> for io::Error {
-    fn from(value: Problem) -> Self {
-        Self::other(value)
-    }
-}
-
-impl From<Problem> for TransportError {
-    fn from(value: Problem) -> Self {
-        Self::Unreadable(value.to_string())
-    }
-}
 
 struct Response {
     status: StatusCode,
@@ -361,7 +331,7 @@ impl Drive {
             .iter()
             .any(|row| row.name.ends_with(".chain") && row.size == 0)
         {
-            self.create(&format!("{ROOT}{chain}.chain"), &[])?;
+            self.create(&format!("{ROOT}{chain}.chain"), &[], &Access::default())?;
         }
         *self.chain_ok.lock() = Some(true);
         Ok(())
@@ -376,7 +346,7 @@ impl Drive {
             .iter()
             .any(|row| row.name == deleted && row.size == 0)
         {
-            self.create(&deleted, &[])?;
+            self.create(&deleted, &[], &Access::default())?;
         }
         let mut files = self.list(&prefix, true)?;
         files.sort_by_key(|row| row.name.ends_with(".scope"));
@@ -409,12 +379,19 @@ impl Drive {
         self.list(&format!("{PREFIX}{chain}.{scope}.{id}.nns"), false)
     }
 
-    pub fn write(&self, chain: &str, scope: &str, id: &str, data: &[u8]) -> Result<(), Problem> {
+    pub fn write(
+        &self,
+        chain: &str,
+        scope: &str,
+        id: &str,
+        data: &[u8],
+        access: &Access,
+    ) -> Result<(), Problem> {
         let marker = format!("{PREFIX}{chain}.{scope}.scope");
         if !self.list(&marker, false)?.iter().any(|row| row.size == 0) {
-            self.create(&marker, &[])?;
+            self.create(&marker, &[], access)?;
         }
-        self.create(&format!("{PREFIX}{chain}.{scope}.{id}.nns"), data)
+        self.create(&format!("{PREFIX}{chain}.{scope}.{id}.nns"), data, access)
     }
 
     fn list(&self, name: &str, prefix: bool) -> Result<Vec<Entry>, Problem> {
@@ -508,7 +485,7 @@ impl Drive {
         Ok(())
     }
 
-    fn create(&self, name: &str, bytes: &[u8]) -> Result<(), Problem> {
+    fn create(&self, name: &str, bytes: &[u8], access: &Access) -> Result<(), Problem> {
         if !valid_name(name) {
             return Err(Problem::Invalid);
         }
@@ -542,17 +519,19 @@ impl Drive {
         body.extend_from_slice(bytes);
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
         let send = |body| {
-            self.call(
-                Method::POST,
-                endpoint(
-                    "upload/drive/v3/files",
-                    &[("uploadType", "multipart"), ("fields", "id")],
-                ),
-                &[("content-type", &content_type)],
-                Some(body),
-                METADATA_LIMIT,
-                false,
-            )
+            access.change(|| {
+                self.call(
+                    Method::POST,
+                    endpoint(
+                        "upload/drive/v3/files",
+                        &[("uploadType", "multipart"), ("fields", "id")],
+                    ),
+                    &[("content-type", &content_type)],
+                    Some(body),
+                    METADATA_LIMIT,
+                    false,
+                )
+            })
         };
         let made = match send(body.clone()) {
             Err(Problem::Unavailable) => send(body),

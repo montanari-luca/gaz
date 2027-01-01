@@ -1,5 +1,6 @@
 pub const DESCRIBED: &[(&str, &str)] = &[
     ("warnBeforeQuitting", "must be true or false"),
+    ("pressTwiceToQuit", "must be true or false"),
     ("warnBeforeClosingWindow", "must be true or false"),
     ("restoreSession", "must be true or false"),
     ("restoreTabsUnloaded", "must be true or false"),

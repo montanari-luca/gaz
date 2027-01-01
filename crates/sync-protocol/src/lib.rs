@@ -18,4 +18,5 @@ pub mod pick_up;
 pub mod place;
 pub mod relay;
 pub mod schedule;
+pub mod spaces;
 pub mod tabs;

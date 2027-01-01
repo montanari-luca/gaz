@@ -85,4 +85,4 @@ const api = createServer(async (request, response) => {
 });
 
 api.listen(0, "127.0.0.1", () => console.log(api.address().port));
-process.stdin.on("end", () => process.exit(0)).resume();
+process.stdin.on("end", () => process.kill(process.pid, "SIGTERM")).resume();

@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkWindowsFeed } from "../release/windows-feed-check.mjs";
-import { windowsEnvelope } from "../windows/sign-update.mjs";
+import { windowsEnvelope } from "../build/windows/sign-update.mjs";
 
 const USAGE = `usage: node scripts/gaz/windows-feed.mjs manifest <version> <build> <download folder> <installer>
        node scripts/gaz/windows-feed.mjs envelope <manifest> <signature> > <feed>

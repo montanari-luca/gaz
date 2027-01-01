@@ -427,13 +427,6 @@ fn refresh_user_idle() {
     crate::control_signals::watch_user_idle(needs);
 }
 
-const SYSTEM_SIGNALS: &[&str] = &[
-    "app.activated",
-    "app.deactivated",
-    "system.sleep",
-    "system.wake",
-];
-
 pub fn stop_all() {
     let watching = with_book(|book| {
         book.subs.clear();
@@ -1755,9 +1748,6 @@ impl AppCoordinator {
             start_idle_thread(self);
         }
         crate::control_ops::challenge::watch(self);
-        if SYSTEM_SIGNALS.iter().any(|name| sub.events.contains(name)) {
-            crate::control_signals::start();
-        }
         refresh_user_idle();
         if sub.events.contains("user.idle") {
             let idle: Vec<i64> = sub

@@ -4,6 +4,7 @@ mod common;
 mod codes;
 mod commands;
 mod crypto;
+mod deleted_spaces;
 mod drops;
 mod engine;
 mod moving;

@@ -79,7 +79,9 @@ pub(crate) fn settle_awaited(cx: &CycleContext, scopes: &Scopes, view: &CycleVie
             }
         }
     }
-    *cx.memory.lock().slot::<HashSet<String>>(AWAITED) = awaited;
+    cx.memory
+        .lock()
+        .update(AWAITED, |kept: &mut HashSet<String>| *kept = awaited);
     if arrived.is_empty() {
         return;
     }
@@ -107,13 +109,14 @@ impl OwnersAdapter {
 
     fn awaited(&self) -> HashSet<String> {
         let mut memory = self.cx.memory.lock();
-        memory.slot::<HashSet<String>>(AWAITED).clone()
+        memory.read::<HashSet<String>>(AWAITED).clone()
     }
 
     fn await_owner_of(&self, key: &str) {
         let mut memory = self.cx.memory.lock();
-        let awaited = memory.slot::<HashSet<String>>(AWAITED);
-        awaited.insert(key.to_owned());
+        memory.update(AWAITED, |awaited: &mut HashSet<String>| {
+            awaited.insert(key.to_owned())
+        });
     }
 
     fn shares(&self, state: &BrowserState) -> bool {
