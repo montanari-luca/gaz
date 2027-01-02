@@ -2,7 +2,7 @@ use libloading::os::windows::{LOAD_LIBRARY_SEARCH_SYSTEM32, Library};
 use std::fs::File;
 use std::io::{self, Seek, Write};
 use std::os::windows::ffi::OsStrExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, OwnedHandle};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
@@ -58,6 +58,13 @@ pub(crate) fn rewrite(
 }
 
 pub(crate) struct Transaction(OwnedHandle);
+
+impl Transaction {
+    pub(crate) fn for_registry(&self) -> io::Result<windows_registry::Transaction> {
+        let handle = self.0.try_clone()?;
+        Ok(unsafe { windows_registry::Transaction::from_raw(handle.into_raw_handle()) })
+    }
+}
 
 pub(crate) fn transaction(
     stage: impl FnOnce(&Transaction) -> io::Result<bool>,

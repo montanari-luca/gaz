@@ -5598,7 +5598,7 @@ test("plugin pointers and CLI PATH shims stay live during atomic replacement", (
 });
 
 test("Windows launcher transactions never require ktmw32.dll at app startup", () => {
-  const direct = /\b(?:Create|Commit|Rollback)Transaction\s*\(/;
+  const direct = /\b(?:(?:Create|Commit|Rollback)Transaction|Transaction::new)\s*\(/;
   assert.deepEqual(rust(app).filter((path) => direct.test(maskLiterals(production(read(path))))), [],
     "resolve optional transaction functions at runtime so the Windows app has no static KTM import");
   const source = production(read(`${app}/plugins/os_fs/windows/in_place.rs`));

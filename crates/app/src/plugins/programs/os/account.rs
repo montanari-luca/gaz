@@ -1,5 +1,6 @@
 use super::super::{Bin, Places};
 use super::{launcher_target, path_entry, read_launcher_bytes};
+use crate::platform::plugin_fs::transaction;
 use crate::plugins::beneath::Folder;
 use crate::plugins::os_fs::strip_verbatim_str;
 use windows::core::HRESULT;
@@ -19,25 +20,31 @@ fn value(key: &Key, name: &str) -> windows_registry::Result<Option<Value>> {
     }
 }
 
-fn update(bin: &str, linked: bool) -> anyhow::Result<bool> {
-    let transaction = Transaction::new()?;
+fn update(bin: &str, linked: bool) -> std::io::Result<bool> {
+    let mut changed = false;
+    transaction(|tx| {
+        changed = stage(&tx.for_registry()?, bin, linked).map_err(std::io::Error::other)?;
+        Ok(true)
+    })?;
+    Ok(changed)
+}
+
+fn stage(transaction: &Transaction, bin: &str, linked: bool) -> anyhow::Result<bool> {
     let open = |key: &str| {
         CURRENT_USER
             .options()
-            .transaction(&transaction)
+            .transaction(transaction)
             .read()
             .write()
             .create()
             .open(key)
     };
-    let changed = edit(
+    edit(
         &open(r"Software\Ardia")?,
         &open("Environment")?,
         bin,
         linked,
-    )?;
-    transaction.commit()?;
-    Ok(changed)
+    )
 }
 
 fn edit(app: &Key, environment: &Key, bin: &str, linked: bool) -> anyhow::Result<bool> {
