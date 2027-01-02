@@ -493,7 +493,7 @@ fn a_mac_and_a_phone_send_each_other_texts_and_files() {
     else {
         panic!("the phone takes the file");
     };
-    assert!(path.ends_with("/Downloads/Plan.pdf"));
+    assert!(std::path::Path::new(&path).ends_with("Downloads/Plan.pdf"));
     assert!(std::fs::read(path).unwrap() == whole);
 
     let send = |what: Enclosure| {

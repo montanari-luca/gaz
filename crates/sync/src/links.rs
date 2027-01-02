@@ -1,5 +1,7 @@
+mod backgrounds;
 mod sharing;
 
+pub use backgrounds::background_record;
 pub use sharing::shares_its_data_with;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
@@ -207,8 +209,10 @@ pub fn shared_data_chain(
 }
 
 mod arriving;
+mod removal;
 mod setup_wait;
 pub use arriving::{arriving, forget_vanished, note_deleted_here, note_wanted_here};
+use removal::live_keys;
 pub use setup_wait::follow_before_saving;
 use setup_wait::{follow_clock, move_setup, pairing_overdue};
 
@@ -311,6 +315,7 @@ pub fn link_profiles(doc: &mut SyncDoc, scopes: &mut Scopes, host: &SyncHost) {
         {
             patch.sync_tabs = Some(on);
         }
+        patch.new_tab_background = backgrounds::newer(scopes, &matched, profile);
         let top_apps_changed = patch.share_top_apps;
         if patch != ProfilePatch::default() {
             let _ = host.dispatch_started_by_sync(Action::UpdateProfile {
@@ -420,6 +425,7 @@ fn add_linked_profile(
         "shareWith": share_with.map(|p| p.as_str().to_owned()),
         "topApps": flag_record(app_value(scopes, &format!("{PROFILE_TOP_APPS}{sync_id}"))),
         "openTabs": flag_record(app_value(scopes, &format!("{PROFILE_OPEN_TABS}{sync_id}"))) == Some(true),
+        "background": backgrounds::shared(scopes, sync_id).flatten(),
         "theme": match app {
             Some(app) => paired_theme_value(app, sync_id),
             None => record.th.clone().filter(|t| ProfileTheme::sanitize(t).is_some()),
@@ -507,6 +513,7 @@ pub fn finish_linked_profile(host: &SyncHost, id: &ProfileId, details: &Value) {
     if on("openTabs") && !profile.sync_tabs {
         patch.sync_tabs = Some(true);
     }
+    patch.new_tab_background = backgrounds::arriving(details, &profile);
     let top_apps = patch.share_top_apps;
     if patch != ProfilePatch::default() {
         let _ = host.dispatch_started_by_sync(Action::UpdateProfile {
@@ -784,31 +791,6 @@ pub fn settle_theme_adoption(doc: &mut SyncDoc, app: Option<&ScopeState>, after_
             link.extra.shift_remove(THEME_ADOPTING);
         }
     }
-}
-
-fn removal_keys(sync_id: &str) -> Vec<String> {
-    let mut keys: Vec<String> = [
-        PROFILE,
-        SHARE,
-        PROFILE_THEME,
-        PROFILE_TOP_APPS,
-        PROFILE_OPEN_TABS,
-    ]
-    .iter()
-    .map(|p| format!("{p}{sync_id}"))
-    .collect();
-    keys.push(theme_angle_key(sync_id));
-    keys
-}
-
-fn live_keys(app: Option<&ScopeState>, sync_id: &str) -> Map<String, Value> {
-    removal_keys(sync_id)
-        .into_iter()
-        .filter_map(|key| {
-            let record = app?.records.get(&key)?;
-            (!record.v.is_null()).then(|| (key, Value::String(record.h.clone())))
-        })
-        .collect()
 }
 
 fn is_removal(value: &Value) -> bool {
