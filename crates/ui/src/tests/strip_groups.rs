@@ -691,6 +691,7 @@ fn a_member_dropped_on_a_loose_tab_leaves_every_group(cx: &mut TestAppContext) {
 
 fn crowded(cx: &mut TestAppContext) -> World {
     let browser = top_strip(cx);
+    super::support::widen_for_windows_captions(&browser, cx);
     let tabs: Vec<TabId> = (0..8)
         .map(|i| browser.new_tab(cx, &format!("https://c{i}.test/")))
         .collect();

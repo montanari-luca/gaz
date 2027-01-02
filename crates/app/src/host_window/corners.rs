@@ -17,5 +17,6 @@ pub(crate) fn linux_corner_sample(
         square_now: fullscreen || maximized || tiled,
         radius: None,
         windowed_radius: None,
+        page_frame_radius: None,
     }
 }

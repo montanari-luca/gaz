@@ -354,6 +354,14 @@ fn double_clicking_any_top_bar_control_high_or_centred_never_zooms(cx: &mut Test
             });
         }
         let labels: Vec<&str> = targets.iter().map(|t| t.label.as_str()).collect();
+        let captions_wait_in_the_title_band = state::shortcuts::Platform::current()
+            == state::shortcuts::Platform::Windows
+            && !layout.bars.contains(&"toolbar");
+        let off_mac = if captions_wait_in_the_title_band {
+            &off_mac[..1]
+        } else {
+            off_mac
+        };
         for control in layout.controls.iter().chain(off_mac).copied() {
             let accepted = spoken_as(&browser, control);
             assert!(
@@ -419,45 +427,30 @@ fn double_clicking_the_top_of_the_page_never_zooms(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_plate_behind_the_corner_buttons_moves_the_window_and_never_zooms(cx: &mut TestAppContext) {
-    use super::corner_plate_overlays::Drawn;
-    let _windows = Drawn::on(state::shortcuts::Platform::Windows, None);
-    let sharing = super::sharing::on("corner-plate-drag");
+fn the_title_band_moves_and_zooms_the_window_and_its_buttons_never_do(cx: &mut TestAppContext) {
+    use crate::tests::support::{DrawnPlatform, SteppedClock};
+    let _clock = SteppedClock::start();
+    let _windows = DrawnPlatform::on(cx, state::platform::Platform::Windows);
+    let sharing = super::sharing::on("title-band-drag");
     let browser = open(cx, &LAYOUTS[2]);
-    browser.update(cx, |view, window, cx| {
-        view.handle(crate::msg::Msg::command("toggleSidebar"), window, cx);
-        view.snap_dock(0.0);
-    });
-    browser.redraw(cx);
-    let plate = browser.drawn(cx, "caption-corner-plate");
+    let width = browser.view(cx, |view| view.layout.expect("a laid out window").width);
+    let edge = point(crate::scale::px(width - 300.0), px(3.0));
+    browser
+        .visual(cx)
+        .simulate_mouse_move(edge, None, Modifiers::none());
+    for _ in 0..40 {
+        crate::sidebar::motion_clock::advance(std::time::Duration::from_millis(16));
+        browser.redraw(cx);
+    }
+    let band = browser.drawn(cx, "title-band");
     let buttons = ["caption-minimize", "caption-maximize", "caption-close"]
         .map(|selector| browser.drawn(cx, selector));
-    let middle = plate.center().y;
-    let mut spots = vec![
-        point(plate.center().x, plate.top() + px(EDGE)),
-        point(plate.center().x, plate.bottom() - px(EDGE)),
-    ];
-    spots.extend(
-        buttons
-            .windows(2)
-            .map(|pair| point((pair[0].right() + pair[1].left()) / 2.0, middle)),
-    );
-    let _ = sharing.taken("window_drags_native");
-    for at in spots {
-        let mut visual = browser.visual(cx);
-        visual.simulate_mouse_move(at, None, Modifiers::none());
-        assert_eq!(
-            visual.window_control_under_mouse(),
-            None,
-            "{at:?} must not be a native caption, whose double-click Windows turns into a zoom"
-        );
-        assert_eq!(double_click_zooms(&browser, cx, at), 0, "{at:?}");
-        assert_eq!(
-            sharing.taken("window_drags_native"),
-            2,
-            "each press on the plate at {at:?} hands the move to the system"
-        );
+    for button in buttons {
+        assert!(band.contains(&button.center()), "{button:?} in {band:?}");
     }
+    let empty = point(buttons[0].left() - px(40.0), band.center().y);
+    assert_eq!(double_click_zooms(&browser, cx, empty), 1, "{empty:?}");
+    let _ = sharing.taken("window_drags_native");
     for button in buttons {
         browser.visual(cx).simulate_mouse_down(
             button.center(),

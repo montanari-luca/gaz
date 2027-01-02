@@ -92,6 +92,7 @@ pub(crate) struct DirectXRenderPipelines {
     pub(crate) quad_pipeline: PipelineState<Quad>,
     pub(crate) opaque_quad_pipeline: OpaqueQuadPipeline,
     pub(crate) frame_blur: PipelineState<Quad>,
+    pub(crate) panel_blur: PipelineState<Quad>,
     pub(crate) path_tile_pipeline: PipelineState<PathTile>,
     pub(crate) path_curves: StructuredBuffer<PathCurve>,
     pub(crate) path_paints: StructuredBuffer<PathPaint>,
@@ -947,8 +948,9 @@ impl DirectXRenderer {
             return Ok(Vec::new());
         };
         let devices = self.devices.as_ref().context("devices missing")?;
-        let erases = native_view_erases(&scene.native_views, shows_native_view);
+        let mut erases = native_view_erases(&scene.native_views, shows_native_view);
         let regions = backdrop_regions(&erases, &scene.native_views, background_appearance);
+        keep_what_panels_blur(&mut erases, scene);
         direct_composition
             .grow_backdrop(devices, &regions)
             .context("showing the backdrop behind pages")?;
@@ -1377,12 +1379,20 @@ impl DirectXRenderPipelines {
             1,
             create_blend_state(device)?,
         )?;
+        let panel_blur = PipelineState::new(
+            device,
+            "panel_blur_pipeline",
+            ShaderModule::PanelBlur,
+            1,
+            create_opaque_blend_state(device)?,
+        )?;
 
         Ok(Self {
             shadow_pipeline,
             quad_pipeline,
             opaque_quad_pipeline,
             frame_blur,
+            panel_blur,
             path_tile_pipeline,
             path_curves,
             path_paints,
@@ -1686,6 +1696,24 @@ pub(crate) fn native_view_erases(
             }
         })
         .collect()
+}
+
+pub(crate) fn blurs_the_frame(scene: &Scene, view: &PaintNativeView) -> bool {
+    view.id == NativeViewId::LIQUID_GLASS
+        && scene.visual_effect_regions.iter().any(|region| {
+            region.blending == gpui::VisualEffectBlending::WithinWindow
+                && region.triangle.is_none()
+                && region.order == view.order
+                && region.bounds.intersects(&view.bounds)
+        })
+}
+
+fn keep_what_panels_blur(erases: &mut [NativeViewErase], scene: &Scene) {
+    for (erase, view) in erases.iter_mut().zip(&scene.native_views) {
+        if blurs_the_frame(scene, view) {
+            erase.opacity = 0.;
+        }
+    }
 }
 
 pub(crate) fn backdrop_regions(
@@ -2440,8 +2468,12 @@ fn report_live_objects(device: &ID3D11Device) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{DirectXRendererDevices, RENDER_TARGET_FORMAT, create_rasterizer_state, outside};
+    use super::{
+        DirectXRendererDevices, RENDER_TARGET_FORMAT, create_rasterizer_state,
+        keep_what_panels_blur, native_view_erases, outside,
+    };
     use crate::DirectXDevices;
+    use gpui::{Bounds, ScaledPixels, Scene, point, size};
     use std::slice;
     use windows::Win32::Graphics::{
         Direct3D11::{
@@ -2450,6 +2482,46 @@ mod tests {
         },
         Dxgi::Common::DXGI_SAMPLE_DESC,
     };
+
+    #[test]
+    fn a_panel_keeps_the_frame_it_blurs_and_still_cuts_the_tiles_behind_a_page() {
+        let area = Bounds {
+            origin: point(ScaledPixels(10.), ScaledPixels(10.)),
+            size: size(ScaledPixels(100.), ScaledPixels(80.)),
+        };
+        for (blending, keeps) in [
+            (gpui::VisualEffectBlending::WithinWindow, true),
+            (gpui::VisualEffectBlending::BehindWindow, false),
+        ] {
+            let mut scene = Scene::default();
+            scene.insert_visual_effect(gpui::VisualEffectRegion {
+                id: 1,
+                order: 0,
+                bounds: area,
+                content_mask: area,
+                corner_radii: gpui::Corners::all(ScaledPixels(12.)),
+                continuous: false,
+                material: Default::default(),
+                blending,
+                state: Default::default(),
+                emphasized: false,
+                appearance: gpui::BackdropAppearance::System,
+                layers: None,
+                alpha: 1.,
+                triangle: None,
+            });
+            scene.finish();
+            assert!(scene.native_views.len() > 1);
+            let mut erases = native_view_erases(&scene.native_views, &|_| true);
+            assert!(erases.iter().all(|erase| erase.opacity == 1.));
+            keep_what_panels_blur(&mut erases, &scene);
+            assert!(
+                erases
+                    .iter()
+                    .all(|erase| (erase.opacity == 0.) == keeps)
+            );
+        }
+    }
 
     #[test]
     fn a_page_is_covered_once_everywhere_but_under_panels() {
@@ -2560,6 +2632,7 @@ pub(crate) mod shader_resources {
         PolychromeSprite,
         NativeView,
         FrameBlur,
+        PanelBlur,
     }
 
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -2640,6 +2713,10 @@ pub(crate) mod shader_resources {
                 ShaderModule::FrameBlur => match target {
                     ShaderTarget::Vertex => FRAME_BLUR_VERTEX_BYTES,
                     ShaderTarget::Fragment => FRAME_BLUR_FRAGMENT_BYTES,
+                },
+                ShaderModule::PanelBlur => match target {
+                    ShaderTarget::Vertex => PANEL_BLUR_VERTEX_BYTES,
+                    ShaderTarget::Fragment => PANEL_BLUR_FRAGMENT_BYTES,
                 },
             };
             Self { inner: bytes }
@@ -2724,6 +2801,7 @@ pub(crate) mod shader_resources {
                 ShaderModule::PolychromeSprite => "polychrome_sprite",
                 ShaderModule::NativeView => "native_view",
                 ShaderModule::FrameBlur => "frame_blur",
+                ShaderModule::PanelBlur => "panel_blur",
             }
         }
     }

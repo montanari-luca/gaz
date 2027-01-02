@@ -189,6 +189,9 @@ fn leading_overhang(c: &Chrome) -> f32 {
         }
         return mac_indicator_overhang();
     }
+    if crate::window::caption_buttons::platform() == Platform::Windows {
+        return sidebar::INSET - INDICATOR_X;
+    }
     if corner_over_peek(c.layout).is_some()
         && strip_slot_empty(Platform::Linux, c.layout.window_frame)
     {
@@ -606,11 +609,8 @@ fn nav_lights_hidden(c: &Chrome) -> bool {
     if platform == Platform::Mac {
         return c.layout.window_frame.full_screen;
     }
-    if platform == Platform::Linux {
-        let placed = placement(platform, Spot::of(c.layout), false, c.layout.window_frame);
-        return placed.caption_row || placed.spot.is_empty();
-    }
-    c.layout.window_frame.full_screen && !crate::sidebar::app_menu::shown_on(platform)
+    let placed = placement(platform, Spot::of(c.layout), false, c.layout.window_frame);
+    placed.caption_row || placed.spot.is_empty()
 }
 
 pub fn nav_plate(step: f32, first_from_toggle: Option<f32>) -> f32 {

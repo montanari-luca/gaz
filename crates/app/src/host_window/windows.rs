@@ -37,6 +37,8 @@ pub fn capabilities() -> HostCapabilities {
     HostCapabilities::for_os(OsKind::Windows)
 }
 
+pub(crate) const PAGE_FRAME_RADIUS: f64 = 20.0;
+
 pub(crate) fn windowed_radius(build: u32) -> f64 {
     if build >= FIRST_ROUNDED_BUILD {
         ROUNDED_RADIUS
@@ -299,6 +301,7 @@ pub fn corner_sample(window: &gpui::Window) -> Option<CornerSample> {
         square_now,
         radius: Some(windowed),
         windowed_radius: Some(windowed),
+        page_frame_radius: Some(PAGE_FRAME_RADIUS),
     })
 }
 

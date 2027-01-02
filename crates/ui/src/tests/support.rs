@@ -71,6 +71,25 @@ fn mac_chords_press_the_keys_their_shortcuts_bind_on_windows_and_linux() {
     }
 }
 
+pub fn windows_corner_room() -> f32 {
+    use crate::window::caption_buttons::{MOST_CONTROLS, corner_room, platform};
+    if platform() == state::shortcuts::Platform::Windows {
+        corner_room(MOST_CONTROLS)
+    } else {
+        0.0
+    }
+}
+
+pub fn widen_for_windows_captions(browser: &Browser, cx: &mut TestAppContext) {
+    let room = windows_corner_room();
+    if room > 0.0 {
+        let mut visual = browser.visual(cx);
+        let size = visual.update(|window, _| window.viewport_size());
+        visual.simulate_resize(gpui::size(size.width + gpui::px(room), size.height));
+        browser.redraw(cx);
+    }
+}
+
 pub trait MacGlass {
     fn composite_mac_glass(&mut self, composites: bool);
     fn blur_only_behind_the_window(&mut self);
@@ -93,6 +112,7 @@ impl MacGlass for VisualTestContext {
 
     fn blur_only_behind_the_window(&mut self) {
         self.set_blurs_behind_window(true);
+        self.set_composites_opacity_groups(false);
         crate::look::note_liquid_glass_available(false);
         crate::look::note_blurs_behind_windows(true);
         self.update(|window, cx| {

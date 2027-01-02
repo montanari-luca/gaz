@@ -115,7 +115,9 @@ impl crate::BrowserWindowView {
             | HostTopics::SYNC;
         topics.intersects(HostTopics::ALL.without(transient))
             || (topics.contains(HostTopics::PICTURES)
-                && (self.thumbnail_visible.get() || self.host.has_retired_tab_pictures()))
+                && (self.thumbnail_visible.get()
+                    || self.host.has_retired_tab_pictures()
+                    || crate::content::page_under::any(&self.window_id)))
             || (topics.contains(HostTopics::SYNC)
                 && crate::content::toolbar::is_new_tab_page(self.active_tab().as_deref()))
     }

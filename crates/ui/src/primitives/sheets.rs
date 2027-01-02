@@ -9,7 +9,7 @@ use smallvec::SmallVec;
 
 use crate::content::web_slot::{PageHoleShell, page_hole_shell};
 use crate::look::Palette;
-use crate::primitives::controls::theme_backdrop_layer;
+use crate::primitives::controls::{backed_by_material, theme_backdrop_layer};
 use crate::primitives::presence::{Showing, inert};
 use crate::primitives::tokens::{
     HAIRLINE, ShadowLevel, SheetSize, line_height, radius, shadow, shadows, space, spacing,
@@ -79,10 +79,7 @@ pub fn panel_surface(p: &Palette, corner: f32, level: ShadowLevel) -> PageHoleSh
         if p.glass {
             crate::primitives::glass::sheet_shell(corner, p.glass_panel_tint)
         } else {
-            div()
-                .relative()
-                .rounded(px(corner))
-                .bg(p.theme_panel)
+            backed_by_material(div().relative().rounded(px(corner)), p.theme_panel)
                 .border(px(HAIRLINE))
                 .border_color(p.panel_border)
                 .shadow(shadows(&level, p.dark))

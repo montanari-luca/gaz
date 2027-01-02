@@ -114,9 +114,7 @@ fn command_bar_frost(radius: f32, p: &Palette) -> gpui::Stateful<VisualEffect> {
 }
 
 pub(crate) fn command_bar_shell(shell: Div, radius: f32, p: &Palette) -> Div {
-    let shell = shell
-        .rounded(px(radius))
-        .bg(p.ntp_bar)
+    let shell = backed_by_material(shell.rounded(px(radius)), p.ntp_bar)
         .border(px(crate::primitives::tokens::HAIRLINE))
         .border_color(p.ntp_bar_border);
     if crate::look::see_through_allowed() {
@@ -217,9 +215,16 @@ fn glass_backing(
     }
 }
 
+pub(crate) fn backed_by_material<E: Styled>(shell: E, fill: Hsla) -> E {
+    if crate::look::paints_see_through_materials() {
+        shell.shadow_outside_only()
+    } else {
+        shell.bg(fill)
+    }
+}
+
 fn solid_backing<E: Styled + ParentElement>(shell: E, radius: f32, p: &Palette) -> E {
-    shell
-        .bg(p.theme_panel)
+    backed_by_material(shell, p.theme_panel)
         .border(px(POPOVER_BORDER))
         .border_color(p.popover_border)
         .shadow(panel_shadows(p))

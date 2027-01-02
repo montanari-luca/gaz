@@ -76,6 +76,27 @@ impl Window {
         self.composites_visual_effects() || self.platform_window.blurs_behind_window()
     }
 
+    #[allow(missing_docs)]
+    pub fn paint_panel_blur(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        corner_radii: Corners<Pixels>,
+        radius: Pixels,
+        legible: impl FnOnce(crate::Background) -> crate::Background,
+    ) -> bool {
+        self.invalidator.debug_assert_paint();
+        if radius <= Pixels::ZERO
+            || self.composites_visual_effects()
+            || !self.platform_window.blurs_painted_frame()
+        {
+            return false;
+        }
+        let radius = f32::from(radius) * self.scale_factor();
+        let blur = legible(crate::panel_blur(radius));
+        self.paint_quad(crate::fill(bounds, blur).corner_radii(corner_radii));
+        true
+    }
+
     /// Shows a system material beneath the window's content within the given
     /// bounds, clipped to the current content mask. What is painted before it
     /// there is hidden and what is painted after it is drawn on top.

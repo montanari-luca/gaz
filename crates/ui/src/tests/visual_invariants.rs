@@ -175,9 +175,10 @@ fn check_active_switcher_icon(
     room: f32,
 ) -> Result<(), String> {
     let icon_cell = crate::sidebar::footer::switcher_cell(true);
-    let icon_min = crate::sidebar::footer::SWITCHER_ICON_CELL_MIN;
+    let icon_min = crate::sidebar::footer::switcher_sizes().icon_cell_min;
     let dot_cell = crate::sidebar::footer::switcher_cell(false);
-    let total_needed = dot_cell * inactive_widths.len() as f32 + icon_min;
+    let dot_min = crate::sidebar::footer::switcher_sizes().dot_cell_min;
+    let total_needed = dot_min * inactive_widths.len() as f32 + icon_min;
     if total_needed <= room + 0.5 && !(icon_min - 0.5..=icon_cell + 0.5).contains(&active_width) {
         return Err(format!(
             "active profile fell back to {active_width:.1}pt instead of an icon cell of {icon_min:.1}-{icon_cell:.1}pt (room={room:.1}pt, needed={total_needed:.1}pt)"
@@ -194,7 +195,7 @@ fn check_active_switcher_icon(
         }
     } else {
         for (idx, width) in inactive_widths.iter().enumerate() {
-            if (*width - dot_cell).abs() > 0.5 {
+            if !(dot_min - 0.5..=dot_cell + 0.5).contains(width) {
                 return Err(format!(
                     "inactive profile {idx} stayed {width:.1}pt instead of compacting to dot {dot_cell:.1}pt"
                 ));
@@ -665,10 +666,8 @@ fn profile_icons_stay_put_when_only_one_profile_has_downloads(cx: &mut TestAppCo
     let original = cells(cx);
     assert!(original[0].left() >= downloads.right());
     for cell in &original {
-        assert_eq!(
-            cell.size.width,
-            px(crate::sidebar::footer::SWITCHER_ICON_CELL)
-        );
+        assert_eq!(cell.size.width, original[0].size.width);
+        assert!(cell.size.width > px(crate::sidebar::footer::switcher_cell(false)));
     }
     browser.click(cx, dot_selector(&order[1]));
     assert_eq!(browser.profile(), order[1]);

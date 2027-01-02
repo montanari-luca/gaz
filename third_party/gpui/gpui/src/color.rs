@@ -867,6 +867,13 @@ pub fn frame_blur(radius: f32) -> Background {
     }
 }
 
+#[allow(missing_docs)]
+pub fn panel_blur(radius: f32) -> Background {
+    let mut background = frame_blur(radius);
+    background.colors[0].percentage = 1.;
+    background
+}
+
 /// Creates a solid background color.
 pub fn solid_background(color: impl Into<Hsla>) -> Background {
     Background {
@@ -943,8 +950,25 @@ impl Background {
     }
 
     #[allow(missing_docs)]
+    pub fn is_panel_blur(&self) -> bool {
+        self.tag == BackgroundTag::FrameBlur && self.colors[0].percentage > 0.
+    }
+
+    #[allow(missing_docs)]
     pub fn frame_blur_reach(radius: f32) -> f32 {
         (radius.abs() * 1.2).ceil() + 1.
+    }
+
+    #[allow(missing_docs)]
+    pub fn blur_luma_at_least(mut self, luma: f32) -> Self {
+        self.colors[1].percentage = luma;
+        self
+    }
+
+    #[allow(missing_docs)]
+    pub fn blur_luma_at_most(mut self, luma: f32) -> Self {
+        self.colors[1].percentage = -luma;
+        self
     }
 
     /// Use specified color space for color interpolation.

@@ -258,6 +258,9 @@ pub trait UiHost:
     fn page_holes_closed(&self, _window: &WindowId) -> bool {
         true
     }
+    fn page_slots_need_round_corners(&self) -> bool {
+        false
+    }
     fn set_mounted_viewports(&self, _window: WindowId, _tabs: Vec<TabId>) {}
     fn set_chrome_recoverable(&self, _window: WindowId, _recoverable: bool) {}
     fn page_slots(

@@ -349,16 +349,17 @@ fn the_active_profile_keeps_its_icon_when_the_others_fall_back_to_dots(cx: &mut 
     browser.redraw(cx);
     let icon_cell = crate::sidebar::footer::switcher_cell(true);
     let dot_cell = crate::sidebar::footer::switcher_cell(false);
-    assert_eq!(
-        switcher_cell_width(&browser, cx, &active),
-        icon_cell,
-        "the profile you are in keeps its icon"
+    let least = crate::sidebar::footer::switcher_sizes();
+    let shown = switcher_cell_width(&browser, cx, &active);
+    assert!(
+        (least.icon_cell_min..=icon_cell).contains(&shown),
+        "the profile you are in keeps its icon: {shown}"
     );
     for id in order.iter().filter(|id| **id != active) {
-        assert_eq!(
-            switcher_cell_width(&browser, cx, id),
-            dot_cell,
-            "{id} falls back to a dot"
+        let shown = switcher_cell_width(&browser, cx, id);
+        assert!(
+            (least.dot_cell_min..=dot_cell).contains(&shown),
+            "{id} falls back to a dot: {shown}"
         );
     }
 }

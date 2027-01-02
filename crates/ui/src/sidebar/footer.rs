@@ -27,9 +27,11 @@ use crate::window::chrome::Chrome;
 
 mod beside;
 mod row_fit;
+mod sizes;
 
 pub use beside::{keeps_its_cells_beside, room_for_dots};
 pub use row_fit::{fitted_cells, switcher_icons};
+pub use sizes::{dot_size, switcher_cell, switcher_sizes};
 
 pub const SWITCHER_ICON_CELL: f32 = 26.0;
 pub const SWITCHER_ICON_CELL_MIN: f32 = 22.0;
@@ -76,14 +78,6 @@ pub fn switcher_levels(icon: bool) -> SwitcherLevels {
     }
 }
 
-pub fn switcher_cell(icon: bool) -> f32 {
-    if icon {
-        SWITCHER_ICON_CELL
-    } else {
-        sidebar::SWITCHER_ITEM
-    }
-}
-
 pub fn switcher_band_top() -> f32 {
     (sidebar::FOOTER_HEIGHT - FOOTER_BOTTOM_GAP - sidebar::SWITCHER_BAND_HEIGHT) / 2.0
 }
@@ -104,12 +98,6 @@ pub fn within_row(widths: &[f32], index: usize, offset: f32) -> f32 {
     let start: f32 = widths.iter().take(index).sum();
     let end: f32 = widths.iter().sum::<f32>() - widths.get(index).copied().unwrap_or(0.0);
     offset.clamp(-start, (end - start).max(-start))
-}
-
-pub fn dot_size(cell: f32) -> f32 {
-    sidebar::SWITCHER_DOT
-        .min(cell - SQUEEZED_DOT_GAP)
-        .max(cell / 2.0)
 }
 
 pub fn dots_row_left_inset(width: f32, row: f32, side_room: f32) -> f32 {
@@ -284,14 +272,15 @@ fn mark(
     color: gpui::Hsla,
     opacity: f32,
 ) -> AnyElement {
+    let sizes = switcher_sizes();
     if let Some(name) = crate::icon_picker::symbols::icon_symbol(icon) {
         return div()
             .opacity(opacity)
             .child(crate::icon_picker::symbols::symbol(
                 host,
                 name,
-                SWITCHER_ICON,
-                SWITCHER_ICON_CELL_MIN,
+                sizes.icon,
+                sizes.icon_cell_min,
                 crate::icon_picker::symbols::SymbolWeight::Semibold,
                 color,
             ))
@@ -299,11 +288,11 @@ fn mark(
     }
     match icon {
         Some(text) => div()
-            .w(px(cell.min(SWITCHER_ICON_CELL)))
+            .w(px(cell.min(sizes.icon_cell)))
             .flex()
             .justify_center()
-            .text_size(px(SWITCHER_ICON))
-            .line_height(px(SWITCHER_ICON_CELL))
+            .text_size(px(sizes.icon))
+            .line_height(px(sizes.icon_cell.min(sidebar::SWITCHER_BAND_HEIGHT)))
             .text_color(color)
             .opacity(opacity)
             .child(SharedString::from(text.to_owned()))
@@ -821,6 +810,8 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::window::caption_buttons::draw_as;
+    use state::shortcuts::Platform;
 
     #[test]
     fn the_switcher_band_sits_above_the_footer_gap() {
@@ -833,6 +824,7 @@ mod tests {
 
     #[test]
     fn switcher_marks_use_the_legacy_cells_and_levels() {
+        draw_as(Some(Platform::Mac));
         assert_eq!(switcher_cell(false), 12.0);
         assert_eq!(switcher_cell(true), 26.0);
         let dots = switcher_levels(false);
@@ -872,6 +864,7 @@ mod tests {
 
     #[test]
     fn squeezed_dots_fill_whole_pixels_inside_the_room() {
+        draw_as(Some(Platform::Mac));
         let dots = vec![None; 13];
         assert_eq!(fitted_cells(&dots, 85.0, 1.0), Some(vec![6.0; 13]));
         assert_eq!(fitted_cells(&dots, 85.0, 0.5), Some(vec![6.5; 13]));
@@ -943,7 +936,7 @@ mod tests {
     #[test]
     fn the_row_is_as_wide_as_dots_plus_one_icon_and_no_wider() {
         let n = 11;
-        let needed = switcher_cell(false) * (n - 1) as f32 + SWITCHER_ICON_CELL_MIN;
+        let needed = switcher_sizes().dot_cell_min * (n - 1) as f32 + SWITCHER_ICON_CELL_MIN;
         assert_eq!(
             switcher_icons(emoji(n), Some(4), needed, 1.0),
             only_icon_at(n, 4)

@@ -5,6 +5,7 @@ use super::stationary_dock::peek_out;
 use super::support::{Browser, InWindow, MacGlass, SteppedClock, settle};
 use crate::look::DisplayOptions;
 use crate::primitives::controls::{COMMAND_BAR_FROST_DARK, COMMAND_BAR_FROST_LIGHT};
+use crate::primitives::effect_layers::{DARK_TINT_OVER_BLUR, LIGHT_TINT_OVER_BLUR};
 use crate::primitives::glass::GlassRole;
 
 fn reduce_transparency(cx: &mut TestAppContext, reduce: bool) {
@@ -520,10 +521,7 @@ fn painted_over(browser: &Browser, cx: &mut TestAppContext, selector: &'static s
 
 #[gpui::test]
 fn windows_paints_the_command_bar_see_through_over_its_blur(cx: &mut TestAppContext) {
-    for (dark, frost) in [
-        (true, COMMAND_BAR_FROST_DARK),
-        (false, COMMAND_BAR_FROST_LIGHT),
-    ] {
+    for (dark, frost) in [(true, DARK_TINT_OVER_BLUR), (false, LIGHT_TINT_OVER_BLUR)] {
         let browser = open_on_windows(cx, dark);
         let shown = painted_over(&browser, cx, "command-panel");
         assert!(
@@ -555,6 +553,13 @@ fn windows_paints_its_floating_panels_see_through(cx: &mut TestAppContext) {
             );
             cx.in_window(browser.handle.into(), |_, window, _| {
                 let scene = window.rendered_scene().flatten_groups();
+                assert!(
+                    scene
+                        .quads
+                        .iter()
+                        .any(|quad| quad.background.is_panel_blur()),
+                    "{name}, dark {dark}: nothing blurs what the panel covers"
+                );
                 let region = scene
                     .visual_effect_regions
                     .iter()

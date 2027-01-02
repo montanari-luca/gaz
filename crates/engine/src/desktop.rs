@@ -1820,6 +1820,18 @@ fn slot_args(key: &str, slot: Option<PageSlot>, holes: &[PageHole]) -> Value {
 }
 
 impl<T: DesktopTransport> DesktopEngine<T> {
+    fn show_page(&self, args: Value, was_shown: bool, native: u64) -> EngineResult<()> {
+        let showing_drops_the_cuts = !was_shown
+            && args.get("holes").is_some()
+            && self.transport.backend() == EngineBackend::Windows;
+        let sends = if showing_drops_the_cuts { 2 } else { 1 };
+        for _ in 0..sends {
+            let answer = self.sync("tab.show", args.clone(), native)?;
+            acknowledged("tab.show", &answer)?;
+        }
+        Ok(())
+    }
+
     pub fn new(transport: T) -> EngineResult<Self> {
         Self::with_bus(transport, EventBus::new())
     }
@@ -2346,11 +2358,7 @@ impl<T: DesktopTransport> DesktopEngine<T> {
                     .or_else(|| entry.frame.map(|frame| show_args(key, Some(frame))))
             })
         };
-        let shown_again = args.is_some_and(|args| {
-            self.sync("tab.show", args, native)
-                .and_then(|reply| acknowledged("tab.show", &reply))
-                .is_ok()
-        });
+        let shown_again = args.is_some_and(|args| self.show_page(args, false, native).is_ok());
         if shown_again {
             return;
         }
@@ -3357,12 +3365,13 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
                 "the page slot must be finite and nonempty",
             ));
         }
-        let (key, native, generation) = {
+        let (key, native, generation, was_shown) = {
             let mut state = self.shared.state.lock();
             let entry = state.live_tab(tab)?;
             if entry.window != Some(window) {
                 return Err(EngineError::UnknownTab(tab));
             }
+            let was_shown = entry.slot_shown;
             let only_moved = slot.is_some()
                 && entry.app_places
                 && entry.slot_shown
@@ -3378,10 +3387,10 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
                 }
                 return Ok(());
             }
-            (key, native, generation)
+            (key, native, generation, was_shown)
         };
-        let answer = self.sync("tab.show", slot_args(&key, slot, holes), native)?;
-        acknowledged("tab.show", &answer)?;
+        let args = slot_args(&key, slot, holes);
+        self.show_page(args, was_shown, native)?;
         let mut state = self.shared.state.lock();
         if let Some(entry) = state
             .tabs
@@ -4913,6 +4922,37 @@ mod tests {
             before + 2,
             "without holes the app moves the page itself again"
         );
+    }
+
+    #[test]
+    fn a_windows_page_that_appears_gets_its_cuts_again_once_it_is_on_screen() {
+        for linux in [false, true] {
+            let (engine, host, window, profile) = desktop();
+            *host.linux.lock() = linux;
+            let tab = open(&engine, window, profile, true);
+            let corner = PageHole::new(Rect::new(189.0, 9.0, 4.0, 1.0), 0.0);
+            let cuts = || {
+                host.calls
+                    .lock()
+                    .iter()
+                    .filter(|(verb, args, _)| verb == "tab.show" && args.get("holes").is_some())
+                    .count()
+            };
+            let place = |x: f64, holes: &[PageHole]| {
+                let frame = Rect::new(x, 9.0, 800.0, 601.0);
+                engine
+                    .set_tab_slot(window, tab, Some(frame.into()), holes)
+                    .unwrap();
+            };
+            let appearing = if linux { 1 } else { 2 };
+            place(189.0, &[corner]);
+            assert_eq!(cuts(), appearing, "linux: {linux}");
+            place(190.0, &[corner]);
+            assert_eq!(cuts(), appearing + 1, "a page on screen keeps its cuts");
+            engine.set_tab_slot(window, tab, None, &[]).unwrap();
+            place(190.0, &[corner]);
+            assert_eq!(cuts(), appearing * 2 + 1, "linux: {linux}");
+        }
     }
 
     #[test]

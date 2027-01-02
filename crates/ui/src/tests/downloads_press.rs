@@ -647,6 +647,7 @@ fn the_header_downloads_arrow_points_at_its_button_clear_of_the_corner(cx: &mut 
 
 #[gpui::test]
 fn the_right_sidebar_downloads_panel_preserves_the_corner_near_the_button(cx: &mut TestAppContext) {
+    let _mac = super::corner_plate_overlays::Drawn::on(state::shortcuts::Platform::Mac, None);
     let browser = Browser::open(cx);
     browser.patch(
         cx,

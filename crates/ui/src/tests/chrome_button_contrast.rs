@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use gpui::{Hsla, TestAppContext};
 use state::actions::PageUpdate;
@@ -7,8 +8,10 @@ use state::shortcuts::Platform;
 use state::{Action, ProfilePatch};
 use theme::RgbaColor;
 
-use super::support::Browser;
+use super::support::{Browser, SteppedClock};
+use crate::sidebar::motion_clock;
 use crate::window::caption_buttons::draw_as;
+use crate::window::title_band;
 
 const READABLE: f32 = 3.0;
 const WHITE: [f64; 3] = [1.0, 1.0, 1.0];
@@ -112,7 +115,9 @@ fn grounds_under(
         let holds = |rect: crate::window::layout::Rect| {
             (rect.x..=rect.right()).contains(&x) && (rect.y..=rect.bottom()).contains(&y)
         };
-        if holds(layout.card) {
+        let on_the_band = selector.starts_with("caption-")
+            && title_band::wanted(crate::window::caption_buttons::platform(), layout);
+        if holds(layout.card) && !on_the_band {
             vec![site.unwrap_or_else(|| rgba(view.look.p.card))]
         } else {
             view.look.theme.window_tint.map(RgbaColor::opaque).to_vec()
@@ -133,6 +138,22 @@ fn show_sidebar(browser: &Browser, cx: &mut TestAppContext, shown: bool) {
     browser.redraw(cx);
 }
 
+fn open_title_band(browser: &Browser, cx: &mut TestAppContext, platform: Platform) {
+    let layout = browser.view(cx, |view| view.layout.expect("a layout"));
+    if !title_band::wanted(platform, &layout) {
+        return;
+    }
+    browser.visual(cx).simulate_mouse_move(
+        gpui::point(gpui::px(layout.width - 300.0), gpui::px(3.0)),
+        None,
+        gpui::Modifiers::default(),
+    );
+    for _ in 0..40 {
+        motion_clock::advance(Duration::from_millis(16));
+        browser.redraw(cx);
+    }
+}
+
 fn assert_buttons_read(
     cx: &mut TestAppContext,
     platform: Platform,
@@ -140,6 +161,7 @@ fn assert_buttons_read(
     at_least: usize,
 ) {
     let _drawn = Drawn;
+    let _clock = SteppedClock::start();
     draw_as(Some(platform));
     let browser = Browser::open(cx);
     let mut unreadable = Vec::new();
@@ -154,6 +176,7 @@ fn assert_buttons_read(
                 .set("spacesFollowAppearance", false),
         );
         show_sidebar(&browser, cx, sidebar);
+        open_title_band(&browser, cx, platform);
         for appearance in ["light", "dark"] {
             browser.patch(cx, SettingsPatch::new().set("appearance", appearance));
             for window in [

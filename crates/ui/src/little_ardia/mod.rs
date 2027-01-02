@@ -1633,6 +1633,7 @@ pub fn fits_below_saved(fitted: [f32; 2], saved: [f64; 2]) -> bool {
 
 fn utility_buttons(frame: WindowFrame, maximized: bool) -> UtilityButtons {
     caption_buttons::caption_buttons(theme::layout::lights::LITTLE_ARDIA_CENTER, maximized, frame)
+        .compact()
 }
 
 pub fn nav_left(frame: WindowFrame) -> f32 {

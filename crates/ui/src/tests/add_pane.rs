@@ -57,7 +57,10 @@ fn it_sits_top_right_beside_the_address_bar_and_bottom_right_in_the_sidebar(
     let bar = browser.drawn(cx, "toolbar");
     let field = browser.drawn(cx, "url-field");
     assert!(field.right() <= button.left(), "{field:?} {button:?}");
-    assert!(button.right() <= bar.right() && bar.right() - button.right() < px(12.0));
+    let end = browser
+        .bounds(cx, "caption-corner")
+        .map_or(bar.right(), |corner| corner.left());
+    assert!(button.right() <= end && end - button.right() < px(12.0));
 
     address(&browser, cx, "sidebar");
     let button = browser.drawn(cx, BUTTON);

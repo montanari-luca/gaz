@@ -10,7 +10,7 @@ use gpui::{
 use crate::content::web_slot::{PageHoleShell, page_hole_shell};
 use crate::look::Palette;
 use crate::primitives::a11y::{Accessible, Role};
-use crate::primitives::controls::{ClickHandler, theme_backdrop_layer};
+use crate::primitives::controls::{ClickHandler, backed_by_material, theme_backdrop_layer};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::tokens::{
     HAIRLINE, capsule, line_height, radius, shadow, shadows, space, spacing, toast_layout,
@@ -52,9 +52,7 @@ impl Palette {
             if self.glass {
                 crate::primitives::glass::liquid_glass_shell(corner, self.glass_panel_tint)
             } else {
-                div()
-                    .rounded(px(corner))
-                    .bg(self.theme_panel)
+                backed_by_material(div().rounded(px(corner)), self.theme_panel)
                     .border(px(HAIRLINE))
                     .border_color(gpui::transparent_black())
                     .shadow(shadows(&shadow::POPOVER, self.dark))

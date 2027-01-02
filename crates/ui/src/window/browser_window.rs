@@ -5007,7 +5007,8 @@ impl BrowserWindowView {
         let page = chrome.layout.page();
         let held_origin = held_page.unwrap_or(page);
         let raster = Raster::new(window.scale_factor());
-        let stock = |tab: &Arc<Tab>, rect: Rect, viewport: Rect| -> AnyElement {
+        let drop = crate::window::title_band::lowered(&self.window_id);
+        let body = |tab: &Arc<Tab>, rect: Rect, viewport: Rect| -> AnyElement {
             if let Some(drawn) = self.drawn_tab_body(chrome, tab, rect, false) {
                 return drawn;
             }
@@ -5054,6 +5055,14 @@ impl BrowserWindowView {
                 );
             }
             self.ntp_reveal.wrap(&tab.id, live)
+        };
+        let stock = |tab: &Arc<Tab>, rect: Rect, viewport: Rect| -> AnyElement {
+            let at_the_top = rect.y <= 0.5;
+            crate::window::title_band::lowered_page(
+                body(tab, rect, viewport),
+                if at_the_top { drop } else { 0.0 },
+                chrome.layout.corners_under_toolbar(rect),
+            )
         };
         if let Some(full) = self.full_screen_page() {
             let local = Rect::new(0.0, 0.0, page.w, page.h);
@@ -5440,6 +5449,15 @@ impl BrowserWindowView {
         );
         self.pager_tint(window, cx, now);
         let strip_cover = layout.strip_cover(strip_reveal.slide);
+        let title_band =
+            crate::window::title_band::wanted(crate::window::caption_buttons::platform(), &layout);
+        let title_reveal = crate::window::title_band::reveal(
+            &self.window_id,
+            &layout,
+            self.reduce_motion(cx),
+            now,
+            window,
+        );
         let fading = self.sync_platform(&layout, strip_cover, window, cx, now);
         self.overlays.close_history_of(active_id.as_ref());
         self.overlays
@@ -5530,6 +5548,12 @@ impl BrowserWindowView {
             && crate::content::auto_hide::with_motion(&self.window_id, |m| m.gliding(now));
         let dock_moving = self.dock_moving(now);
         self.follow_theme_blend(&layout, strip_cover, window, cx);
+        let tabs_cover = strip_cover;
+        let strip_cover = if title_band {
+            layout.card.y + crate::window::title_band::lowered(&self.window_id)
+        } else {
+            strip_cover
+        };
         if toolbar_gliding || self.peek.running(now) {
             window.request_interactive_frame();
         } else if fading
@@ -5796,6 +5820,9 @@ impl BrowserWindowView {
         }
         let sidebar_toggle = layout.layout != EffectiveLayout::TopStrip && self.has_sidebar();
         let page_slots = PageSlots::collect(&self.host, &self.window_id, window, cx);
+        if let Some(slots) = &page_slots {
+            slots.lower(page.y, crate::window::title_band::lowered(&self.window_id));
+        }
         let peek_scrim = crate::content::peek_overlay::PeekScrim::over_pages(
             page_slots.is_some(),
             window.shades_foreign_windows(),
@@ -5996,14 +6023,14 @@ impl BrowserWindowView {
             }
             view => view,
         };
-        let strip_view = tab_strip::strip_band(&layout, strip_cover).and_then(|spec| {
+        let strip_view = tab_strip::strip_band(&layout, tabs_cover).and_then(|spec| {
             self.strip_pane.set_live(sweeping);
             let view = self.strip_pane.place(&chrome, &spec, cx);
             if root_replaced {
                 root_portal.push((SlotId::TabStripRoot.as_str().into(), view));
                 None
             } else {
-                Some(tab_strip::uncovered_above(view, &layout, spec, strip_cover))
+                Some(tab_strip::uncovered_above(view, &layout, spec, tabs_cover))
             }
         });
         let (strip_under, strip_over) = if stock_shown && strip_cover > card.y {
@@ -6469,10 +6496,17 @@ impl BrowserWindowView {
                     &chrome.ink(),
                     strip_peek_controls,
                     strip_reveal,
-                    strip_cover,
+                    tabs_cover,
                 ))
             })
             .children(corner_captions)
+            .when(title_band, |this| {
+                this.child(crate::window::title_band::title_band(
+                    &chrome,
+                    maximized,
+                    title_reveal,
+                ))
+            })
             .when(downloads_open || downloads_appear > 0.0, |this| {
                 this.child(
                     deferred(downloads(&chrome, downloads_appear, downloads_press_away))

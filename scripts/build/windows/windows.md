@@ -67,6 +67,25 @@ old one, and a scratch folder never opens a real instance's file. Turning sync o
 shaped like a new name (`x` or `h` followed only by hex digits) is not looked up under the old name, so it can't be
 mistaken for another device's file.
 
+## Window chrome (GPUI)
+
+- **Window buttons.** They sit at the top right. With tabs in the sidebar and no toolbar there, the top border of the
+  window grows into a band that holds them while the pointer is on it (`crates/ui/src/window/title_band.rs`). They
+  are native caption areas, so Snap layouts open from Maximize. It moves as Peppermint's does: 200 ms of waiting, then
+  150 ms of ease-in-out, both ways. The page's card moves its top edge down and the window's own background shows above
+  it, while what is on the page stays where it is. A live page is cut along the card's edge: a deeper cut waits until
+  Gaz's frame is on screen, a shallower one goes first (`content/page_cuts.rs`).
+- **Page corners.** Windows rounds a window by 8 and the page's frame is 9 wide, so a concentric page corner would be
+  square. `page_frame_radius` in `host_window` gives pages and Peeks their own rounding, maximized too. A live page is
+  its own window over that frame, so `content/page_corners.rs` also cuts its corners away, as holes. It cuts every pixel
+  the curve touches: Gaz's smooth card edge shows there, where a window region would be jagged. The engine cuts a page
+  before it shows its window, and showing it drops the cut, so `crates/engine` sends a page that appears twice.
+- **Panels.** A floating panel blurs what Gaz painted under it (`panel_blur`) and tints that. Under a light panel the
+  blur is never darker than a set luma, and under a dark one never lighter, so its text stays readable over any page
+  (`legible` in `primitives/effect_layers.rs`). The web page is another window's pixels, so the page is cut away under
+  a panel, and Gaz blurs a picture of the page taken as the panel opened (`content/page_under.rs`). It does not follow
+  a page that moves. A private page is never pictured, so the blurred desktop shows there.
+
 ## Data from the web-based versions (0.2.49 to 0.2.50-nightly.1)
 
 Those versions kept everything in `%LOCALAPPDATA%\Ardia WebUI`. The first normal start of the GPUI app takes it over (#18882):

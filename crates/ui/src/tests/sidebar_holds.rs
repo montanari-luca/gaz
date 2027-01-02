@@ -214,7 +214,8 @@ fn reader_and_zoom(browser: &Browser, cx: &mut TestAppContext) {
 #[gpui::test]
 fn narrow_toolbar_keeps_page_controls_inside_the_field_beside_a_pin(cx: &mut TestAppContext) {
     use super::support::setting;
-    let browser = pinned_toolbar(cx, theme::layout::MIN_WINDOW_WIDTH);
+    let least = theme::layout::MIN_WINDOW_WIDTH + super::support::windows_corner_room();
+    let browser = pinned_toolbar(cx, least);
     setting(&browser, cx, "windowButtons", "hidden");
     reader_and_zoom(&browser, cx);
     let tab = browser.active();
@@ -227,10 +228,9 @@ fn narrow_toolbar_keeps_page_controls_inside_the_field_beside_a_pin(cx: &mut Tes
         if last == "url-popups" {
             super::split_pane_handle::block_popup(&browser, &tab);
         }
-        browser.visual(cx).simulate_resize(gpui::size(
-            gpui::px(theme::layout::MIN_WINDOW_WIDTH + extra),
-            gpui::px(600.0),
-        ));
+        browser
+            .visual(cx)
+            .simulate_resize(gpui::size(gpui::px(least + extra), gpui::px(600.0)));
         browser.redraw(cx);
         let field = browser.drawn(cx, "url-field");
         let pin = browser.drawn(cx, "toolbar-action:fixture");

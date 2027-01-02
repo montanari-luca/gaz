@@ -122,6 +122,111 @@ fn a_frame_blur_softens_only_the_active_edges() {
     }
 }
 
+fn panel(radius: f32, opacity: f32) -> Quad {
+    let mut panel = quad(sp(16., 16., 64., 64.), Hsla::default());
+    panel.background = gpui::panel_blur(radius).opacity(opacity);
+    panel.corner_radii = gpui::Corners::all(ScaledPixels(12.));
+    panel
+}
+
+fn under_a_panel(panel: Option<Quad>) -> Scene {
+    let mut scene = Scene::default();
+    scene.insert_primitive(fill(sp(0., 0., 48., 96.), WHITE));
+    scene.insert_primitive(fill(sp(48., 0., 48., 96.), RED));
+    if let Some(panel) = panel {
+        scene.insert_primitive(panel);
+    }
+    scene
+}
+
+#[test]
+fn a_panel_blur_softens_everything_under_it_and_nothing_around_it() {
+    let Some(mut harness) = harness() else {
+        return;
+    };
+    for depth in [false, true] {
+        let bare = render(&mut harness, under_a_panel(None), (96, 96), depth);
+        let image = render(
+            &mut harness,
+            under_a_panel(Some(panel(12., 1.))),
+            (96, 96),
+            depth,
+        );
+        let green = |x: usize| pixel(&image, 96, x, 48)[1];
+        assert!((60..200).contains(&green(47)), "{}", green(47));
+        assert!((60..200).contains(&green(48)), "{}", green(48));
+        assert!(green(20) > green(44) && green(44) > green(52) && green(52) > green(76));
+        assert!(
+            green(20) > 230 && green(76) < 25,
+            "{} {}",
+            green(20),
+            green(76)
+        );
+        for (x, y) in [(8, 48), (48, 8), (88, 48), (48, 90), (16, 16), (79, 79)] {
+            assert_eq!(
+                pixel(&image, 96, x, y),
+                pixel(&bare, 96, x, y),
+                "at {x},{y}"
+            );
+        }
+        for (x, y) in [(20, 48), (48, 20), (76, 76)] {
+            assert_eq!(pixel(&image, 96, x, y)[3], 255, "opaque at {x},{y}");
+        }
+        let faded = render(
+            &mut harness,
+            under_a_panel(Some(panel(12., 0.5))),
+            (96, 96),
+            depth,
+        );
+        let halfway = pixel(&faded, 96, 50, 48)[1];
+        assert!(
+            halfway > 10 && halfway < green(50),
+            "{halfway} {}",
+            green(50)
+        );
+    }
+}
+
+#[test]
+fn a_panel_blur_keeps_text_legible_over_black_and_white() {
+    let Some(mut harness) = harness() else {
+        return;
+    };
+    let mut shown = |under: u32, limit: fn(gpui::Background) -> gpui::Background| {
+        let mut scene = Scene::default();
+        scene.insert_primitive(fill(sp(0., 0., 96., 96.), under));
+        let mut blur = panel(12., 1.);
+        blur.background = limit(blur.background);
+        scene.insert_primitive(blur);
+        scene.finish();
+        let image = harness.render(&scene, device_size(96, 96), rgba(0x00000000));
+        pixel(&image, 96, 48, 48)
+    };
+    let near = |pixel: [u8; 4], wanted: u8| {
+        pixel[..3].iter().all(|level| level.abs_diff(wanted) <= 2) && pixel[3] == 255
+    };
+    let light = shown(0x000000ff, |blur| blur.blur_luma_at_least(0.6));
+    assert!(near(light, 153), "{light:?}");
+    let light = shown(0xffffffff, |blur| blur.blur_luma_at_least(0.6));
+    assert!(near(light, 255), "{light:?}");
+    let dark = shown(0xffffffff, |blur| blur.blur_luma_at_most(0.5));
+    assert!(near(dark, 128), "{dark:?}");
+    let dark = shown(0x000000ff, |blur| blur.blur_luma_at_most(0.5));
+    assert!(near(dark, 0), "{dark:?}");
+}
+
+#[test]
+fn a_panel_blur_keeps_what_is_see_through_see_through() {
+    let Some(mut harness) = harness() else {
+        return;
+    };
+    let mut scene = Scene::default();
+    scene.insert_primitive(panel(12., 1.));
+    scene.finish();
+    let image = harness.render(&scene, device_size(96, 96), rgba(0x00000000));
+    assert_eq!(pixel(&image, 96, 48, 48), [0; 4]);
+}
+
 #[test]
 fn a_fading_frame_blur_mixes_with_the_sharp_frame() {
     let Some(mut harness) = harness() else {

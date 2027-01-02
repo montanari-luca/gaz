@@ -11,6 +11,7 @@ const FAINT_INK: f32 = 0.45;
 
 thread_local! {
     static BLURS_BEHIND_WINDOWS: Cell<bool> = const { Cell::new(false) };
+    static PAINTS_MATERIALS: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn panel_backdrop(
@@ -32,7 +33,12 @@ pub fn note_blurs_behind_windows(blurs: bool) {
 pub fn note_window_glass(window: &gpui::Window) {
     note_liquid_glass_available(window.liquid_glass_available());
     note_blurs_behind_windows(window.blurs_behind_window());
+    PAINTS_MATERIALS.set(window.blurs_behind_window() && !window.composites_visual_effects());
     gpui::paint_visual_effect_layers_with(crate::primitives::effect_layers::paint);
+}
+
+pub fn paints_see_through_materials() -> bool {
+    PAINTS_MATERIALS.get() && see_through_allowed()
 }
 
 pub(super) fn blurs_behind_windows() -> bool {

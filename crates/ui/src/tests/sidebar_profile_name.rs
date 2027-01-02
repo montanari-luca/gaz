@@ -80,7 +80,11 @@ fn in_full_screen_the_profile_name_stays_centred_while_the_sidebar_resizes(
     for width in WIDTHS {
         resize_sidebar(&browser, cx, width);
         let (name, sidebar) = measure(&browser, cx, width);
-        let off_centre = centre_x(name) - centre_x(sidebar);
+        let menu = match crate::window::caption_buttons::platform() {
+            state::shortcuts::Platform::Windows => crate::sidebar::header::TOOLS_PITCH,
+            _ => 0.0,
+        };
+        let off_centre = centre_x(name) - (centre_x(sidebar) - menu / 2.0);
         assert!(
             off_centre.abs() <= 1.0,
             "at {width} pt the name's centre is {} pt and the sidebar's {} pt",
@@ -105,6 +109,12 @@ fn outside_full_screen_the_profile_name_keeps_its_place_right_of_the_traffic_lig
         lefts.iter().all(|left| (left - lefts[0]).abs() < 0.5),
         "the name moved as the sidebar resized: {lefts:?}"
     );
+    let platform = crate::window::caption_buttons::platform();
+    if platform == state::shortcuts::Platform::Windows {
+        let inset = theme::layout::sidebar::INSET;
+        assert!((lefts[0] - inset).abs() < 0.5, "{} pt", lefts[0]);
+        return;
+    }
     assert!(
         lefts[0] >= crate::sidebar::strip_layout::TRAFFIC_LIGHTS_WIDTH,
         "the name starts at {} pt, over the traffic lights",

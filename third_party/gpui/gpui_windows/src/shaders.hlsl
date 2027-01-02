@@ -1461,3 +1461,50 @@ float4 frame_blur_fragment(FrameBlurFragmentInput input): SV_Target {
     }
     return float4(color, quad.background.solid.a);
 }
+
+FrameBlurFragmentInput panel_blur_vertex(uint vertex_id: SV_VertexID, uint instance_id: SV_InstanceID) {
+    return frame_blur_vertex(vertex_id, instance_id);
+}
+
+float4 panel_blur_legible(float4 color, float limit) {
+    float luma = dot(color.rgb, float3(0.2126, 0.7152, 0.0722));
+    if (limit > 0.0) {
+        color.rgb = min(color.rgb + max(limit * color.a - luma, 0.0), color.a);
+    } else if (limit < 0.0) {
+        color.rgb *= min(-limit * color.a / max(luma, 0.0001), 1.0);
+    }
+    return color;
+}
+
+float4 panel_blur_fragment(FrameBlurFragmentInput input): SV_Target {
+    Quad quad = quads[input.quad_id];
+    float2 position = input.position.xy;
+    float2 copied_from = max(floor(quad.bounds.origin), 0.0);
+    float2 copied_to = min(ceil(quad.bounds.origin + quad.bounds.size), global_viewport_size);
+    float2 copied = copied_to - copied_from;
+    float4 center = t_sprite.Load(int3(int2(position - copied_from), 0));
+    float coverage = saturate(0.5 - quad_sdf(position, quad.bounds, quad.corner_radii));
+    coverage *= quad.background.solid.a * fast_clip_coverage(position);
+
+    float radius = quad.background.gradient_angle_or_pattern_height;
+    float level = clamp(floor(log2(max(radius * 0.3, 1.0))), 0.0, 4.0);
+    float texel = exp2(level);
+    float2 low = min(float2(texel, texel) * 0.5, copied * 0.5);
+    float2 high = max(floor(copied / texel) * texel - texel * 0.5, low);
+    float2 extent;
+    t_sprite.GetDimensions(extent.x, extent.y);
+
+    float4 color = 0.0;
+    float total = 0.0;
+    [unroll] for (int index = 0; index < 24; ++index) {
+        float share = (float(index) + 0.5) / 24.0;
+        float angle = float(index) * 2.3999632;
+        float2 offset = float2(cos(angle), sin(angle)) * sqrt(share) * radius;
+        float weight = exp(-2.0 * share);
+        float2 at = clamp(position - copied_from + offset, low, high);
+        color += t_sprite.SampleLevel(s_sprite, at / extent, level) * weight;
+        total += weight;
+    }
+    color = panel_blur_legible(color / total, quad.background.colors[1].percentage);
+    return lerp(center, color, coverage);
+}

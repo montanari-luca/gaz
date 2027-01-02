@@ -214,6 +214,9 @@ pub(crate) fn upload_native_views(
         .iter()
         .map(|view| {
             if view.id == gpui::NativeViewId::LIQUID_GLASS {
+                if crate::directx_renderer::blurs_the_frame(scene, view) {
+                    return Default::default();
+                }
                 return crate::directx_renderer::native_view_erase(view);
             }
             frame
@@ -531,7 +534,13 @@ fn draw_frame_blur(
     index: usize,
 ) -> Result<()> {
     let quad = &scene.quads[index];
-    let Some(copy) = frame.frame_blur.copy(target, quad)? else {
+    let panel = quad.background.is_panel_blur();
+    let copy = if panel {
+        frame.frame_blur.copy_panel(target, quad)?
+    } else {
+        frame.frame_blur.copy(target, quad)?
+    };
+    let Some(copy) = copy else {
         return Ok(());
     };
     let context = target.device_context;
@@ -539,7 +548,11 @@ fn draw_frame_blur(
         let depth = gpui::quad_depth(index as u32, scale);
         set_depth_range(context, &viewport, depth, depth);
     }
-    let pipeline = &mut pipelines.frame_blur;
+    let pipeline = if panel {
+        &mut pipelines.panel_blur
+    } else {
+        &mut pipelines.frame_blur
+    };
     pipeline.update_buffer(target.device, context, slice::from_ref(quad))?;
     let batch_params = target.globals.batch_params_buffer.as_ref();
     let batch_params = batch_params.context("batch params buffer missing")?;

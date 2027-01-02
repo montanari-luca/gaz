@@ -30,6 +30,7 @@ pub struct CornerSample {
     pub square_now: bool,
     pub radius: Option<f64>,
     pub windowed_radius: Option<f64>,
+    pub page_frame_radius: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

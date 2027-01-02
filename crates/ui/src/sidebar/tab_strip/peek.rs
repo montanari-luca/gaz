@@ -315,7 +315,9 @@ pub fn cover_page(
     let layout = c.layout;
     let card = layout.card;
     let drop = cover - card.y;
-    if drop <= 0.0 {
+    let over_the_ground =
+        crate::window::title_band::wanted(crate::window::caption_buttons::platform(), layout);
+    if drop <= 0.0 || over_the_ground {
         return [Some(card_view), None];
     }
     let radius = layout.page_corner_radius();

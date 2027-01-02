@@ -1412,6 +1412,10 @@ impl PlatformWindow for WindowsWindow {
         true
     }
 
+    fn knocks_out_shadows(&self) -> bool {
+        true
+    }
+
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
         self.state.renderer.borrow().sprite_atlas()
     }

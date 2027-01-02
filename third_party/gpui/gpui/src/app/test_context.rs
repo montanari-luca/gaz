@@ -1066,6 +1066,14 @@ impl VisualTestContext {
     }
 
     #[allow(missing_docs)]
+    pub fn set_composites_opacity_groups(&mut self, composites: bool) {
+        self.cx
+            .test_window(self.window)
+            .set_composites_opacity_groups(composites);
+        self.update(|window, _| window.refresh());
+    }
+
+    #[allow(missing_docs)]
     pub fn set_composites_visual_effects(&mut self, composites: bool) {
         self.cx
             .test_window(self.window)

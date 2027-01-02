@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use gpui::{
-    BackdropLayerSpec, Bounds, Corners, PaintVisualEffect, PathBuilder, Pixels, RenderImage, Rgba,
-    VisualEffectLayers, Window, WindowId, fill, point,
+    BackdropAppearance, BackdropLayerSpec, Bounds, Corners, PaintVisualEffect, PathBuilder, Pixels,
+    RenderImage, Rgba, VisualEffectBlending, VisualEffectLayers, Window, WindowId, fill, point, px,
 };
 
 use crate::window::backdrop::drop_next_frame;
@@ -79,6 +79,30 @@ fn keep(
     (image, stale)
 }
 
+pub(crate) const PANEL_BLUR: f32 = 30.0;
+pub(crate) const DARK_TINT_OVER_BLUR: f32 = 0.56;
+pub(crate) const LIGHT_TINT_OVER_BLUR: f32 = 0.5;
+const DARKEST_UNDER_LIGHT: f32 = 0.6;
+const LIGHTEST_UNDER_DARK: f32 = 0.5;
+
+fn legible(blur: gpui::Background, appearance: BackdropAppearance) -> gpui::Background {
+    if appearance == BackdropAppearance::Light {
+        blur.blur_luma_at_least(DARKEST_UNDER_LIGHT)
+    } else {
+        blur.blur_luma_at_most(LIGHTEST_UNDER_DARK)
+    }
+}
+
+fn clear_for_blur(colors: &mut FallbackBackdrop) {
+    let most = if colors.spec.appearance == BackdropAppearance::Light {
+        LIGHT_TINT_OVER_BLUR
+    } else {
+        DARK_TINT_OVER_BLUR
+    };
+    let tint = &mut colors.spec.base_tint;
+    tint.a = tint.a.min(most);
+}
+
 fn colors_of(effect: &PaintVisualEffect, layers: &VisualEffectLayers) -> FallbackBackdrop {
     let clear = Rgba::default();
     let grain = layers.grain;
@@ -103,7 +127,15 @@ pub fn paint(effect: &PaintVisualEffect, window: &mut Window) {
     let Some(layers) = effect.layers.as_deref() else {
         return;
     };
-    let colors = colors_of(effect, layers);
+    let mut colors = colors_of(effect, layers);
+    let blurred = effect.blending == VisualEffectBlending::WithinWindow
+        && effect.triangle.is_none()
+        && window.paint_panel_blur(effect.bounds, effect.corner_radii, px(PANEL_BLUR), |blur| {
+            legible(blur, effect.appearance)
+        });
+    if blurred {
+        clear_for_blur(&mut colors);
+    }
     match effect.triangle {
         Some(corners) => paint_triangle(effect.bounds, corners, &colors, window),
         None => {
@@ -185,7 +217,7 @@ fn paint_triangle(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{BackdropAppearance, BackdropGradient, BackdropGradients, rgba};
+    use gpui::{BackdropGradient, BackdropGradients, rgba};
 
     fn window(index: u64) -> WindowId {
         WindowId::from(index)

@@ -20,7 +20,8 @@ mod see_through;
 use see_through::panel_backdrop;
 
 pub use see_through::{
-    note_blurs_behind_windows, note_window_glass, see_through_allowed, window_ground,
+    note_blurs_behind_windows, note_window_glass, paints_see_through_materials,
+    see_through_allowed, window_ground,
 };
 
 pub const UI_FONT: &str = ".SystemUIFont";

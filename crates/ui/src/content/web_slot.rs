@@ -13,6 +13,7 @@ use state::omnibox::url::display_url;
 use state::tabs::Tab;
 use state::{TabId, WindowId};
 
+pub use super::page_corners::docked_corners;
 use super::page_cuts::{holes_by_tab, shade_id};
 use crate::look::Palette;
 use crate::primitives::controls::spinner;
@@ -23,8 +24,10 @@ use crate::window::layout::RoundEach;
 #[derive(Default)]
 struct Measured {
     frames: Vec<(TabId, PageSlot)>,
+    corners: Vec<(TabId, PageHole)>,
     holes: Vec<(usize, PageHole)>,
     shades: Vec<(usize, f32)>,
+    lowered: Option<(f32, f32)>,
 }
 
 type Shared = Rc<RefCell<Measured>>;
@@ -75,7 +78,12 @@ impl PageSlots {
             if window.shades_foreign_windows() {
                 window.set_foreign_window_shades(page_shades(&measured));
             }
-            super::page_cuts::send(&host, id, measured.frames, holes, window);
+            let corners = if host.page_slots_need_round_corners() {
+                measured.corners
+            } else {
+                Vec::new()
+            };
+            super::page_cuts::send(&host, id, measured.frames, holes, corners, window);
         });
         Some(slots)
     }
@@ -83,6 +91,10 @@ impl PageSlots {
     pub(crate) fn current(window: &Window) -> Option<Self> {
         let window_id = window.window_handle().window_id();
         OPEN_SLOTS.with_borrow(|open| open.get(&window_id).cloned().map(PageSlots))
+    }
+
+    pub(crate) fn lower(&self, page_top: f32, drop: f32) {
+        self.0.borrow_mut().lowered = (drop > 0.0).then_some((page_top, drop));
     }
 
     pub(crate) fn measure(&self, tab: &TabId) -> impl IntoElement {
@@ -98,26 +110,29 @@ impl PageSlots {
         let tab = tab.clone();
         canvas(
             move |bounds, window, _| {
-                let bounds = window.visible_native_view_bounds(bounds);
-                if let Some(frame) = device_frame(bounds, window.scale_factor()) {
+                let scale = window.scale_factor();
+                let visible = window.visible_native_view_bounds(bounds);
+                let mut measured = measured.borrow_mut();
+                let drop = measured
+                    .lowered
+                    .filter(|(top, _)| (f32::from(bounds.top() - px(*top))).abs() < 1.0)
+                    .map_or(gpui::px(0.0), |(_, drop)| px(drop));
+                let visible = super::page_corners::under_the_band(visible, bounds, drop);
+                if let Some(frame) = device_frame(visible, scale) {
                     let radii = [
                         corners.top_left,
                         corners.top_right,
                         corners.bottom_right,
                         corners.bottom_left,
                     ]
-                    .map(|r| {
-                        hole_radius(
-                            f32::from(r),
-                            1.0,
-                            window.paint_scale(),
-                            window.scale_factor(),
-                        )
-                    });
-                    measured
-                        .borrow_mut()
-                        .frames
-                        .push((tab, PageSlot { frame, radii }));
+                    .map(|r| hole_radius(f32::from(r), 1.0, window.paint_scale(), scale));
+                    if let Some(whole) = device_frame(bounds, scale) {
+                        let cuts = super::page_corners::lowered_cuts(whole, drop, corners, scale);
+                        measured
+                            .corners
+                            .extend(cuts.into_iter().map(|cut| (tab.clone(), cut)));
+                    }
+                    measured.frames.push((tab, PageSlot { frame, radii }));
                 }
             },
             |_, (), _, _| {},
@@ -872,39 +887,12 @@ pub fn placeholder(c: &Chrome, tab: &Tab, corners: gpui::Corners<f32>) -> AnyEle
                 .child(SharedString::from(display_url(&tab.url))),
         )
         .when(loading, |this| this.child(spinner(14., p.text_secondary)))
+        .children(super::page_under::picture(c, tab, corners))
         .into_any_element();
     if loading && (corners.top_left > 0.0 || corners.top_right > 0.0) {
         crate::primitives::plugin_surface::rounded_clip_frame(corners, card)
     } else {
         card
-    }
-}
-
-pub fn docked_corners(
-    shape: gpui::Corners<gpui::Pixels>,
-    rect: engine::Rect,
-    container: [f32; 2],
-) -> gpui::Corners<gpui::Pixels> {
-    let zero = gpui::px(0.0);
-    let width = f64::from(container[0].max(0.0).trunc());
-    let height = f64::from(container[1].max(0.0).trunc());
-    let left = rect.x <= 0.5;
-    let top = rect.y <= 0.5;
-    let right = rect.x + rect.width >= width - 0.5;
-    let bottom = rect.y + rect.height >= height - 0.5;
-    gpui::Corners {
-        top_left: if left && top { shape.top_left } else { zero },
-        top_right: if right && top { shape.top_right } else { zero },
-        bottom_right: if right && bottom {
-            shape.bottom_right
-        } else {
-            zero
-        },
-        bottom_left: if left && bottom {
-            shape.bottom_left
-        } else {
-            zero
-        },
     }
 }
 
@@ -992,7 +980,9 @@ pub(crate) fn web_slot(
                 .min_w_0()
                 .h_full()
                 .relative()
-                .when_some(slots, |pane, slots| pane.child(slots.measure(&tab.id)))
+                .when_some(slots, |pane, slots| {
+                    pane.child(slots.measure_shaped(&tab.id, corners.map(|r| px(*r))))
+                })
                 .child(page),
         )
         .when_some(devtools, |this, devtools| {

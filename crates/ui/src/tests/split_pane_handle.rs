@@ -134,9 +134,12 @@ fn every_split_pane_has_a_header_with_a_grip_and_a_close_button_in_every_layout(
                 assert!((grip.top() - close.top()).abs() < px(1.0), "{case}");
                 [grip.left() - pane.left(), pane.right() - close.right()].map(f32::from)
             });
+            let ends_at_the_window_buttons = super::support::windows_corner_room() > 0.0;
             let leads_with_the_tab_button = !split.address_elsewhere();
             for (index, (a, b)) in insets[0].iter().zip(&insets[1]).enumerate() {
-                if index == 0 && leads_with_the_tab_button {
+                if index == 0 && leads_with_the_tab_button
+                    || index == 1 && ends_at_the_window_buttons
+                {
                     continue;
                 }
                 let (corner, other) = match orientation {

@@ -361,6 +361,7 @@ pub fn corner_sample(window: &gpui::Window) -> Option<CornerSample> {
             square_now: style & FULL_SCREEN_MASK != 0,
             radius,
             windowed_radius: None,
+            page_frame_radius: None,
         })
     }
 }

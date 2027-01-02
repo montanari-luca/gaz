@@ -6003,6 +6003,11 @@ impl Window {
     }
 
     #[allow(missing_docs)]
+    pub fn live_mouse_position(&self) -> Point<Pixels> {
+        self.platform_window.mouse_position()
+    }
+
+    #[allow(missing_docs)]
     pub fn pointer_exited(&self) -> bool {
         self.pointer_exited
     }

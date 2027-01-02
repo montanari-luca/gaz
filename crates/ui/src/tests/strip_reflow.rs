@@ -18,6 +18,7 @@ fn tick(browser: &Browser, cx: &mut TestAppContext) {
 
 fn strip_of(cx: &mut TestAppContext, mode: &str, count: usize) -> (Browser, Vec<TabId>) {
     let browser = top_strip(cx);
+    super::support::widen_for_windows_captions(&browser, cx);
     browser.patch(cx, SettingsPatch::new().set("tabStripMode", mode));
     let mut tabs = vec![browser.active()];
     for i in 1..count {

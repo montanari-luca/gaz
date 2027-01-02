@@ -18,6 +18,8 @@ const LONGEST_HOLD: u8 = 4;
 #[cfg_attr(test, derive(Clone))]
 struct Cuts {
     open: CutPages,
+    corners: Vec<(TabId, PageHole)>,
+    deeper: Option<Deeper>,
     waiting: Vec<Waiting>,
     ticking: bool,
     closing: u8,
@@ -31,7 +33,49 @@ struct Waiting {
     frames: u8,
 }
 
+#[cfg_attr(test, derive(Clone))]
+struct Deeper {
+    corners: Vec<(TabId, PageHole)>,
+    frames: u8,
+}
+
+fn area(cuts: &[(TabId, PageHole)]) -> f64 {
+    cuts.iter()
+        .map(|(_, cut)| cut.frame.width * cut.frame.height)
+        .sum()
+}
+
 impl Cuts {
+    fn rounded(&self, (frames, mut holes): CutPages) -> CutPages {
+        holes.extend(self.corners.iter().cloned());
+        (frames, holes)
+    }
+
+    fn round(&mut self, frames: &[(TabId, PageSlot)], corners: Vec<(TabId, PageHole)>) {
+        let before = self.deeper.take().map_or(0, |deeper| deeper.frames);
+        if self.open.0 == frames && area(&corners) > area(&self.corners) {
+            self.deeper = Some(Deeper {
+                corners,
+                frames: before,
+            });
+        } else {
+            self.corners = corners;
+        }
+    }
+
+    fn deepen(&mut self, on_screen: Option<bool>) -> bool {
+        let Some(mut deeper) = self.deeper.take() else {
+            return false;
+        };
+        deeper.frames = deeper.frames.saturating_add(1);
+        if on_screen == Some(false) && deeper.frames < LONGEST_WAIT {
+            self.deeper = Some(deeper);
+            return false;
+        }
+        self.corners = deeper.corners;
+        true
+    }
+
     fn draw(&mut self, frames: Vec<(TabId, PageSlot)>, holes: Vec<(TabId, PageHole)>) -> bool {
         let before = std::mem::take(&mut self.waiting);
         let mut ready = Vec::new();
@@ -58,10 +102,12 @@ impl Cuts {
             self.closing = LONGEST_HOLD;
         }
         self.open = drawn;
-        !self.waiting.is_empty() && !std::mem::replace(&mut self.ticking, true)
+        (!self.waiting.is_empty() || self.deeper.is_some())
+            && !std::mem::replace(&mut self.ticking, true)
     }
 
     fn tick(&mut self, on_screen: Option<bool>) -> Option<CutPages> {
+        let deepened = self.deepen(on_screen);
         let mut skipped = 0;
         let previous = self.open.1.len();
         self.waiting.retain_mut(|waiting| {
@@ -76,8 +122,8 @@ impl Cuts {
             );
             false
         });
-        self.ticking = !self.waiting.is_empty();
-        (self.open.1.len() != previous).then(|| self.open.clone())
+        self.ticking = !self.waiting.is_empty() || self.deeper.is_some();
+        (deepened || self.open.1.len() != previous).then(|| self.rounded(self.open.clone()))
     }
 
     fn holds(&mut self, drawn: Option<CutPages>, closed: impl FnOnce() -> bool) -> bool {
@@ -105,19 +151,22 @@ pub(super) fn send(
     id: WindowId,
     frames: Vec<(TabId, PageSlot)>,
     holes: Vec<(TabId, PageHole)>,
+    corners: Vec<(TabId, PageHole)>,
     window: &Window,
 ) {
     if let Some(holed) = HOLED.with_borrow(|holed| holed.get(&id).cloned()) {
         holed.borrow_mut().collecting = false;
     }
+    super::page_under::note(host, &id, &holes, window);
     if window.frame_on_screen().is_none() {
-        host.page_slots(id, frames, holes);
+        host.page_slots(id, frames, [holes, corners].concat());
         return;
     }
     let (now, starts) = CUTS.with_borrow_mut(|cuts| {
         let cuts = cuts.entry(id.clone()).or_default();
+        cuts.round(&frames, corners);
         let starts = cuts.draw(frames, holes);
-        (cuts.open.clone(), starts)
+        (cuts.rounded(cuts.open.clone()), starts)
     });
     host.page_slots(id.clone(), now.0, now.1);
     if starts {
@@ -520,6 +569,105 @@ mod tests {
         cuts.draw(pages, vec![(other, holes[0].1)]);
         assert!(cuts.tick(Some(false)).is_none());
         assert!(cuts.open.1.is_empty());
+    }
+
+    #[gpui::test]
+    fn a_live_page_has_round_corners_with_and_without_a_menu_over_it(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let browser = Browser::open_with(cx, |host| {
+            host.enable_page_slots();
+            host.round_page_slots();
+        });
+        let next_frame = |cx: &mut gpui::TestAppContext, shown: bool| {
+            cx.set_frame_on_screen(browser.handle.into(), Some(shown));
+            cx.show_next_frame(browser.handle.into());
+            cx.run_until_parked();
+        };
+        cx.set_frame_on_screen(browser.handle.into(), Some(false));
+        browser.patch(
+            cx,
+            state::settings::SettingsPatch::new().set("addressBar", "sidebar"),
+        );
+        browser
+            .visual(cx)
+            .simulate_resize(gpui::size(gpui::px(1150.0), gpui::px(820.0)));
+        browser.redraw(cx);
+        next_frame(cx, false);
+        let page = browser.host.measured_page_slots().remove(0).1;
+        let corner_cuts = |holes: &[PageHole]| {
+            [
+                (page.x, page.y),
+                (page.x + page.width - 1.0, page.y),
+                (page.x, page.y + page.height - 1.0),
+                (page.x + page.width - 1.0, page.y + page.height - 1.0),
+            ]
+            .map(|(x, y)| {
+                holes.iter().any(|hole| {
+                    let cut = hole.frame;
+                    hole.radius == 0.0
+                        && x >= cut.x
+                        && y >= cut.y
+                        && x < cut.x + cut.width
+                        && y < cut.y + cut.height
+                })
+            })
+        };
+        let resting = browser.host.measured_page_holes();
+        assert_eq!(corner_cuts(&resting), [true; 4], "{page:?} {resting:?}");
+        browser
+            .handle
+            .update(cx, |view, window, cx| {
+                let at = gpui::point(gpui::px(400.0), gpui::px(200.0));
+                view.handle(
+                    Msg::Menu(Some((MenuTarget::SidebarOverflow, at))),
+                    window,
+                    cx,
+                );
+            })
+            .expect("the window is open");
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "context-menu").is_some(), "it is open");
+        assert_eq!(browser.host.measured_page_holes(), resting, "not drawn yet");
+        next_frame(cx, false);
+        next_frame(cx, true);
+        let opened = browser.host.measured_page_holes();
+        assert!(
+            opened.len() > resting.len(),
+            "the menu cuts the page too: {opened:?}"
+        );
+        assert_eq!(corner_cuts(&opened), [true; 4], "{opened:?}");
+    }
+
+    #[test]
+    fn a_deeper_cut_waits_for_its_frame_and_a_shallower_one_does_not() {
+        let page = TabId::from("page");
+        let frames = vec![(page.clone(), Rect::new(199.0, 9.0, 800.0, 600.0).into())];
+        let band = |drop: f64| {
+            let cut = Rect::new(199.0, 9.0, 800.0, drop);
+            vec![(page.clone(), PageHole::new(cut, 0.0))]
+        };
+        let mut cuts = Cuts::default();
+        let draw = |cuts: &mut Cuts, drop: f64| {
+            cuts.round(&frames, band(drop));
+            cuts.draw(frames.clone(), Vec::new())
+        };
+        assert!(!draw(&mut cuts, 1.0), "a page that appears is cut at once");
+        assert_eq!(cuts.corners, band(1.0));
+        assert!(draw(&mut cuts, 9.0));
+        assert_eq!(cuts.corners, band(1.0), "the band isn't on screen yet");
+        assert!(cuts.tick(Some(false)).is_none() && cuts.ticking);
+        assert!(!draw(&mut cuts, 15.0), "it is already waiting");
+        assert_eq!(cuts.tick(Some(true)), Some((frames.clone(), band(15.0))));
+        assert_eq!(cuts.corners, band(15.0));
+        assert!(!draw(&mut cuts, 6.0));
+        assert_eq!(cuts.corners, band(6.0), "the page covers the band first");
+        assert!(draw(&mut cuts, 9.0));
+        for _ in 1..LONGEST_WAIT {
+            assert!(cuts.tick(Some(false)).is_none() && cuts.ticking);
+        }
+        assert!(cuts.tick(Some(false)).is_some());
+        assert!(cuts.tick(Some(true)).is_none() && !cuts.ticking);
     }
 
     #[test]

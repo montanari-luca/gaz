@@ -364,6 +364,7 @@ struct Recorded {
     editing_pages: HashMap<TabId, Option<bool>>,
     page_slots: Vec<(TabId, engine::PageSlot)>,
     page_holes: Vec<(TabId, engine::PageHole)>,
+    rounds_page_slots: bool,
     mounted_viewports: HashMap<WindowId, Vec<TabId>>,
     page_presses: std::collections::HashSet<WindowId>,
     swipe_lists: Vec<(WindowId, crate::window::swipe_overlay::SwipeList)>,
@@ -532,6 +533,10 @@ impl MockUiHost {
 
     pub fn enable_page_slots(&self) {
         self.recorded.lock().tracks_page_slots = true;
+    }
+
+    pub fn round_page_slots(&self) {
+        self.recorded.lock().rounds_page_slots = true;
     }
 
     pub fn enable_viewless_page_slots(&self) {
@@ -1972,6 +1977,10 @@ impl UiHost for MockUiHost {
         } else {
             recorded.inert_pages.remove(&window);
         }
+    }
+
+    fn page_slots_need_round_corners(&self) -> bool {
+        self.recorded.lock().rounds_page_slots
     }
 
     fn page_slots(

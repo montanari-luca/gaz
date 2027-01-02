@@ -261,6 +261,10 @@ impl UiHost for AppCoordinator {
         self.bridge.lock().page_holes_closed(window)
     }
 
+    fn page_slots_need_round_corners(&self) -> bool {
+        self.backend == EngineBackend::Windows
+    }
+
     fn page_slots(
         &self,
         window: WindowId,

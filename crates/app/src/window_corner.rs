@@ -18,6 +18,17 @@ fn plausible(radius: Option<f64>) -> Option<f32> {
 }
 
 fn corner_of(sample: CornerSample, windowed: &mut HashMap<HostWindowHandle, f32>) -> WindowCorner {
+    let measured = measured_corner(sample, windowed);
+    WindowCorner {
+        windowed: plausible(sample.page_frame_radius).unwrap_or(measured.windowed),
+        ..measured
+    }
+}
+
+fn measured_corner(
+    sample: CornerSample,
+    windowed: &mut HashMap<HostWindowHandle, f32>,
+) -> WindowCorner {
     if sample.square_now {
         let kept = windowed
             .get(&sample.window)
@@ -49,6 +60,7 @@ mod tests {
             square_now,
             radius,
             windowed_radius: None,
+            page_frame_radius: None,
         }
     }
 
@@ -91,6 +103,30 @@ mod tests {
     }
 
     #[test]
+    fn a_page_frame_radius_rounds_pages_in_small_and_square_window_corners() {
+        use theme::layout::{CARD_INSET, PageFrame};
+        let mut windowed = HashMap::new();
+        for (square_now, current) in [(false, 8.0), (true, 0.0)] {
+            let sample = CornerSample {
+                windowed_radius: Some(8.0),
+                page_frame_radius: Some(20.0),
+                ..sample(3, square_now, Some(8.0))
+            };
+            let corner = corner_of(sample, &mut windowed);
+            assert_eq!(
+                corner,
+                WindowCorner {
+                    current,
+                    windowed: 20.0
+                }
+            );
+            let frame = PageFrame::concentric(CARD_INSET, corner.windowed);
+            assert!(frame.radius >= 8.0 && frame.peek.radius >= 8.0);
+        }
+        assert_eq!(PageFrame::concentric(CARD_INSET, 8.0).radius, 0.0);
+    }
+
+    #[test]
     fn an_unreadable_corner_falls_back_to_16_points() {
         let mut windowed = HashMap::new();
         for radius in [None, Some(f64::NAN), Some(-4.0), Some(400.0)] {
@@ -121,6 +157,7 @@ mod tests {
             square_now: true,
             radius: Some(8.0),
             windowed_radius: Some(8.0),
+            page_frame_radius: None,
         };
         assert_eq!(
             corner_of(maximized, &mut windowed),

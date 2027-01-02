@@ -1,9 +1,10 @@
 use gpui::AnyElement;
 use state::shortcuts::Platform;
 
+use super::CaptionInk;
 use super::{
-    CloseWith, Control, LIGHT_METRICS, Metrics, Sides, WindowFrame, caption_button,
-    caption_metrics_of, lights, platform, sides,
+    COMPACT_TITLE_METRICS, CloseWith, Control, LIGHT_METRICS, Metrics, Sides, TITLE_METRICS,
+    WindowFrame, caption_button, caption_metrics_of, lights, platform, sides, title_captions_in,
 };
 use crate::look::Palette;
 
@@ -11,6 +12,7 @@ pub struct UtilityButtons {
     sides: Sides,
     first: [f32; 2],
     metrics: Metrics,
+    flush: bool,
 }
 
 pub fn caption_buttons(
@@ -21,11 +23,14 @@ pub fn caption_buttons(
     let platform = platform();
     let mut sides = sides(platform, maximized, frame);
     let traffic_lights = lights(&sides.trailing);
-    if platform == Platform::Windows || traffic_lights {
+    let flush = platform == Platform::Windows && !traffic_lights;
+    if traffic_lights {
         sides.leading = std::mem::take(&mut sides.trailing);
     }
     let metrics = if traffic_lights {
         LIGHT_METRICS
+    } else if flush {
+        TITLE_METRICS
     } else {
         caption_metrics_of(platform)
     };
@@ -33,10 +38,18 @@ pub fn caption_buttons(
         sides,
         first: [first_light[0] - metrics.lead, first_light[1]],
         metrics,
+        flush,
     }
 }
 
 impl UtilityButtons {
+    pub fn compact(mut self) -> Self {
+        if self.flush {
+            self.metrics = COMPACT_TITLE_METRICS;
+        }
+        self
+    }
+
     fn room(&self, row: &[Control]) -> f32 {
         if row.is_empty() {
             return 0.0;
@@ -49,10 +62,17 @@ impl UtilityButtons {
     }
 
     pub fn trailing(&self) -> f32 {
+        if self.flush {
+            return self.sides.trailing.len() as f32 * self.metrics.pitch;
+        }
         self.room(&self.sides.trailing)
     }
 
     pub fn draw(self, width: f32, p: &Palette, close: CloseWith) -> Vec<AnyElement> {
+        if self.flush {
+            let ink = CaptionInk::of_palette(p);
+            return title_captions_in(self.metrics, &self.sides.trailing, width, ink, &close);
+        }
         let m = self.metrics;
         let right = width - self.trailing() + m.button / 2.0;
         let mut buttons = Vec::with_capacity(self.sides.leading.len() + self.sides.trailing.len());
