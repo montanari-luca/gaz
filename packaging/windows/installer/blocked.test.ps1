@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $windows = Join-Path $PSScriptRoot "..\..\..\scripts\build\windows"
 . (Join-Path $windows "inno-compiler.ps1")
 
-$folder = Join-Path $env:LOCALAPPDATA "Programs\Ardia"
+$folder = Join-Path $env:LOCALAPPDATA "Programs\Gaz"
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{47A92F18-32B0-4548-A1EF-72C217FE1836}_is1"
 if ((Test-Path -LiteralPath $folder) -or (Test-Path -LiteralPath $entry)) { throw "Ardia is already installed for this user" }
 
@@ -70,7 +70,7 @@ end;
     $deadline = (Get-Date).AddSeconds($(if ($case.StaysClosed) { 3 } else { 30 }))
     while (-not (Test-Path -LiteralPath $reopened) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
     $left = (Get-ChildItem -LiteralPath $folder -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join ", "
-    $expected = if ($case.StaysClosed) { "Gaz.exe, ArdiaApp.dll" } else { "Gaz.exe, ArdiaApp.dll, reopened.txt" }
+    $expected = if ($case.StaysClosed) { "ArdiaApp.dll, Gaz.exe" } else { "ArdiaApp.dll, Gaz.exe, reopened.txt" }
     if ($left -ne $expected) { throw "$($case.Name): $folder has $left" }
     if ([System.IO.File]::ReadAllText((Join-Path $folder "ArdiaApp.dll")) -ne "old") { throw "$($case.Name): the old version was replaced" }
     if (Test-Path -LiteralPath $entry) { throw "$($case.Name): setup registered an install" }

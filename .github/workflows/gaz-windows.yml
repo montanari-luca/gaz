@@ -122,9 +122,9 @@ jobs:
       - name: Make the installer
         shell: pwsh
         run: scripts/build/windows/make-installer.ps1 -Source "$env:RUNNER_TEMP/app" -Out "$env:RUNNER_TEMP/installer" -Cpu $env:CPU -Version $env:VERSION
-      - name: Install, update and uninstall it
+      - name: Install, update, block and uninstall it
         shell: pwsh
-        run: scripts/build/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer/Ardia-Setup-$env:CPU.exe" -Shard 1,7
+        run: scripts/build/windows/installer-check.ps1 -Setup "$env:RUNNER_TEMP/installer/Ardia-Setup-$env:CPU.exe" -Shard 1,6,7
       - name: Name it Gaz
         shell: bash
         run: |

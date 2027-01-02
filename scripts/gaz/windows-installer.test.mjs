@@ -33,7 +33,7 @@ test("the installer is made only from an app that opened, then installed and upd
   assert.ok(at("/smoke.ps1") >= 0 && at("/smoke.ps1") < at("make-installer.ps1"));
   assert.ok(at("make-installer.ps1") < at("installer-check.ps1"));
   assert.doesNotMatch(read(WORKFLOW), /ARDIA_UPDATE_FEED|sign-update/);
-  assert.match(steps[at("installer-check.ps1")], / -Shard 1,7$/, "a fresh install and an update");
+  assert.match(steps[at("installer-check.ps1")], / -Shard 1,6,7$/, "a fresh install, a blocked update and an update");
   assert.match(read("scripts/build/windows/installer-check.ps1"), /--only "updates\.configured,adblock\.settings" --expect-updates auto /);
   for (const [, script] of steps.join("\n").matchAll(/(scripts\/[\w/-]+\.\w+)/g)) assert.ok(read(script), script);
 });
@@ -53,6 +53,15 @@ test("Windows installs Gaz.exe into a Gaz folder and moves an earlier copy only 
   assert.match(read("scripts/build/windows/layout.ps1"), /^  Launcher = "Gaz\.exe"$/m);
   const check = read("scripts/build/windows/installer-check.ps1");
   assert.match(check, /Add-EarlierCopy\n[^]*"the installer"\n  Check-EarlierCopyMoved/);
+});
+
+test("the blocked update check looks where Gaz installs and lists its files in the order Windows sorts them", () => {
+  const blocked = read("packaging/windows/installer/blocked.test.ps1");
+  const [, folder] = read("packaging/windows/installer/Ardia.iss").match(/Result := ExpandConstant\('\{localappdata\}\\(Programs\\[^'{]+)'\);/);
+  assert.ok(blocked.includes(`$folder = Join-Path $env:LOCALAPPDATA "${folder}"`));
+  const lists = [...blocked.match(/\$expected = (.+)/)[1].matchAll(/"([^"]+)"/g)].map(([, names]) => names.split(", "));
+  assert.equal(lists.length, 2);
+  for (const names of lists) assert.deepEqual(names, names.toSorted((a, b) => a.localeCompare(b, "en")));
 });
 
 test("Windows shows the program as Gaz", () => {
