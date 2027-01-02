@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -62,6 +62,15 @@ test("the blocked update check looks where Gaz installs and lists its files in t
   const lists = [...blocked.match(/\$expected = (.+)/)[1].matchAll(/"([^"]+)"/g)].map(([, names]) => names.split(", "));
   assert.equal(lists.length, 2);
   for (const names of lists) assert.deepEqual(names, names.toSorted((a, b) => a.localeCompare(b, "en")));
+});
+
+test("every repository file the Windows build scripts name exists, and the app and its installer share Gaz's icon", () => {
+  const named = (path) => [...read(path).matchAll(/Join-Path \$repository "([^"$]+)"/g)].map(([, file]) => file.replaceAll("\\", "/"));
+  const scripts = readdirSync(join(ROOT, "scripts/build/windows")).filter((name) => name.endsWith(".ps1")).map((name) => `scripts/build/windows/${name}`);
+  assert.deepEqual(scripts.flatMap((path) => named(path).filter((file) => !existsSync(join(ROOT, file))).map((file) => `${path}: ${file}`)), []);
+  for (const script of ["assemble", "make-installer"]) {
+    assert.ok(named(`scripts/build/windows/${script}.ps1`).includes("crates/app/resources/windows-app.ico"), script);
+  }
 });
 
 test("Windows shows the program as Gaz", () => {
